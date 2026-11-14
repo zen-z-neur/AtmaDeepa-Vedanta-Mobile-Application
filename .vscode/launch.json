@@ -1,0 +1,36 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "AtmaDeepa (Debug)",
+            "request": "launch",
+            "type": "dart",
+            "cwd": "${workspaceFolder}/atmadeepa",
+            "program": "${workspaceFolder}/atmadeepa/lib/main.dart"
+        },
+        {
+            "name": "AtmaDeepa (Phone)",
+            "request": "launch",
+            "type": "dart",
+            "deviceId": "10AE9M1LH1000HF",
+            "cwd": "${workspaceFolder}/atmadeepa",
+            "program": "${workspaceFolder}/atmadeepa/lib/main.dart"
+        },
+        {
+            "name": "AtmaDeepa (Profile Mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "cwd": "${workspaceFolder}/atmadeepa",
+            "program": "${workspaceFolder}/atmadeepa/lib/main.dart"
+        },
+        {
+            "name": "AtmaDeepa (Release Mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release",
+            "cwd": "${workspaceFolder}/atmadeepa",
+            "program": "${workspaceFolder}/atmadeepa/lib/main.dart"
+        }
+    ]
+}

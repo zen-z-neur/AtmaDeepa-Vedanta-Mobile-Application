@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "kaivalya",
+  "fetchedAt": "2026-11-02T16:17:46.948Z",
+  "source": {
+    "title": "कैवल्योपनिषद्",
+    "url": "https://sa.wikisource.org/wiki/कैवल्योपनिषद्",
+    "revisionId": 407195,
+    "revisionUrl": "https://sa.wikisource.org/wiki/कैवल्योपनिषद्?oldid=407195",
+    "license": "CC BY-SA 4.0",
+    "recension": "two-khanda, 26-mantra Atharvaveda edition (24+2)",
+    "unit": "mantra"
+  },
+  "expectedUnits": 26,
+  "extractedUnits": 26,
+  "validationErrors": [],
+  "units": [
+    {
+      "id": "kaivalya_1_1",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 1,
+      "sanskritVerse": "अथाश्वलायनो भगवन्तं परमेष्ठिनमुपसमेत्योवाच ।\nअधीहि भगवन्ब्रह्मविद्यां वरिष्ठां सदा सद्भिः सेव्यमानां निगूढाम् ।\nयथाऽचिरात्सर्वपापं व्यपोह्य परात्परं पुरुषं याति विद्वान् ॥ १ ॥"
+    },
+    {
+      "id": "kaivalya_1_2",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 2,
+      "sanskritVerse": "तस्मै स होवाच पितामहश्च श्रद्धाभक्तिध्यानयोगादवैहि ॥ २ ॥"
+    },
+    {
+      "id": "kaivalya_1_3",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 3,
+      "sanskritVerse": "न कर्मणा न प्रजया धनेन त्यागेनैके अमृतत्वमानशुः ।\nपरेण नाकं निहितं गुहायां विभ्राजते यद्यतयो विशन्ति ॥ ३ ॥"
+    },
+    {
+      "id": "kaivalya_1_4",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 4,
+      "sanskritVerse": "वेदान्तविज्ञानसुनिश्चितार्थाः संन्यासयोगाद्यतयः शुद्धसत्त्वाः ।\nते ब्रह्मलोकेषु परान्तकाले परामृताः परिमुच्यन्ति सर्वे ॥ ४ ॥"
+    },
+    {
+      "id": "kaivalya_1_5",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 5,
+      "sanskritVerse": "विविक्तदेशे च सुखासनस्थः शुचिः समग्रीवशिरः शरीरः ।\nअत्याश्रमस्थः सकलेन्द्रियाणि निरुध्य भक्त्या स्वगुरुं प्रणम्य ॥  ५ ॥"
+    },
+    {
+      "id": "kaivalya_1_6",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 6,
+      "sanskritVerse": "हृत्पुण्डरीकं विरजं विशुद्धं विचिन्त्य मध्ये विशदं विशोकम् ।\nअचिन्त्यमव्यक्तमनन्तरूपं शिवं प्रशान्तममृतं ब्रह्मयोनिम् ॥ ६ ॥"
+    },
+    {
+      "id": "kaivalya_1_7",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 7,
+      "sanskritVerse": "तमादिमध्यान्तविहीनमेकं विभुं चिदानन्दमरूपमद्भुतम् ।\nउमासहायं परमेश्वरं प्रभुं त्रिलोचनं नीलकण्ठं प्रशान्तम् ।\nध्यात्वा मुनिर्गच्छति भूतयोनिं समस्तसाक्षिं तमसः परस्तात् ॥ ७ ॥"
+    },
+    {
+      "id": "kaivalya_1_8",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 8,
+      "sanskritVerse": "स ब्रह्मा स शिवः सेन्द्रः सोऽक्षरः परमः स्वराट् ।\nस एव विष्णुः स प्राणः स कालोऽग्निः स चन्द्रमाः ॥ ८ ॥"
+    },
+    {
+      "id": "kaivalya_1_9",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 9,
+      "sanskritVerse": "स एव सर्वं यद्भूतं यच्च भव्यं सनातनम् ।\nज्ञात्वा तं मृत्युमत्येति नान्यः पन्था विमुक्तये ॥ ९ ॥"
+    },
+    {
+      "id": "kaivalya_1_10",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 10,
+      "sanskritVerse": "सर्वभूतस्थमात्मानं सर्वभूतानि चात्मनि ।\nसम्पश्यन्ब्रह्म परमं याति नान्येन हेतुना ॥ १० ॥"
+    },
+    {
+      "id": "kaivalya_1_11",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 11,
+      "sanskritVerse": "आत्मानमरणिं कृत्वा प्रणवं चोत्तरारणिम् ।\nज्ञाननिर्मथनाभ्यासात्पापं दहति पण्डितः ॥ ११ ॥"
+    },
+    {
+      "id": "kaivalya_1_12",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 12,
+      "sanskritVerse": "स एव मायापरिमोहितात्मा शरीरमास्थाय करोति सर्वम् ।\nस्त्रियन्नपानादिविचित्रभोगैः स एव जाग्रत्परितृप्तिमेति ॥ १२ ॥"
+    },
+    {
+      "id": "kaivalya_1_13",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 13,
+      "sanskritVerse": "स्वप्ने स जीवः सुखदुःखभोक्ता स्वमायया कल्पितजीवलोके ।\nसुषुप्तिकाले सकले विलीने तमोऽभिभूतः सुखरूपमेति ॥ १३ ॥"
+    },
+    {
+      "id": "kaivalya_1_14",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 14,
+      "sanskritVerse": "पुनश्च जन्मान्तरकर्मयोगात्स एव जीवः स्वपिति प्रबुद्धः ।\nपुरत्रये क्रीडति यश्च जीवस्ततस्तु जातं सकलं विचित्रम् ।\nआधारमानन्दमखण्डबोधं यस्मिँल्लयं याति पुरत्रयं च ॥ १४ ॥"
+    },
+    {
+      "id": "kaivalya_1_15",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 15,
+      "sanskritVerse": "एतस्माज्जायते प्राणो मनः सर्वेन्द्रियाणि च ।\nखं वायुर्ज्योतिरापश्च पृथिवी विश्वस्य धारिणी ॥ १५ ॥"
+    },
+    {
+      "id": "kaivalya_1_16",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 16,
+      "sanskritVerse": "यत्परं ब्रह्म सर्वात्मा विश्वस्यायतनं महत् ।\nसूक्ष्मात्सूक्ष्मतरं नित्यं तत्त्वमेव त्वमेव तत् ॥ १६ ॥"
+    },
+    {
+      "id": "kaivalya_1_17",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 17,
+      "sanskritVerse": "जाग्रत्स्वप्नसुषुप्त्यादिप्रपञ्चं यत्प्रकाशते ।\nतद्ब्रह्माहमिति ज्ञात्वा सर्वबन्धैः प्रमुच्यते ॥ १७ ॥"
+    },
+    {
+      "id": "kaivalya_1_18",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 18,
+      "sanskritVerse": "त्रिषु धामसु यद्भोग्यं भोक्ता भोगश्च यद्भवेत् ।\nतेभ्यो विलक्षणः साक्षी चिन्मात्रोऽहं सदाशिवः ॥ १८ ॥"
+    },
+    {
+      "id": "kaivalya_1_19",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 19,
+      "sanskritVerse": "मय्येव सकलं जातं मयि सर्वं प्रतिष्ठितम् ।\nमयि सर्वं लयं याति तद्ब्रह्माद्वयमस्म्यहम् ॥ १९ ॥"
+    },
+    {
+      "id": "kaivalya_1_20",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 20,
+      "sanskritVerse": "अणोरणीयानहमेव तद्वन्महानहं विश्वमहं विचित्रम् ।\nपुरातनोऽहं पुरुषोऽहमीशो हिरण्मयोऽहं शिवरूपमस्मि ॥ २० ॥"
+    },
+    {
+      "id": "kaivalya_1_21",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 21,
+      "sanskritVerse": "अपाणिपादोऽहमचिन्त्यशक्तिः पश्याम्यचक्षुः स शृणोम्यकर्णः ।\nअहं विजानामि विविक्तरूपो न चास्ति वेत्ता मम चित्सदाऽहम् ॥ २१ ॥"
+    },
+    {
+      "id": "kaivalya_1_22",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 22,
+      "sanskritVerse": "वेदैरनेकैरहमेव वेद्यो वेदान्तकृद्वेदविदेव चाहम् ॥ २२ ॥"
+    },
+    {
+      "id": "kaivalya_1_23",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 23,
+      "sanskritVerse": "न पुण्यपापे मम नास्ति नाशो न जन्म देहेन्द्रियबुद्धिरस्ति ।\nन भूमिरापो न च वह्निरस्ति न चानिलो मेऽस्ति न चाम्बरं च ॥ २३ ॥"
+    },
+    {
+      "id": "kaivalya_1_24",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 24,
+      "sanskritVerse": "एवं विदित्वा परमात्मरूपं गुहाशयं निष्कलमद्वितीयम् ।\nसमस्तसाक्षिं सदसद्विहीनं प्रयाति शुद्धं परमात्मरूपम् ॥ २४ ॥"
+    },
+    {
+      "id": "kaivalya_1_25",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 25,
+      "sanskritVerse": "यः शतरूद्रियमधीते सोऽग्निपूतो भवति स वायुपूतो भवति स आत्मपूतो भवति स सुरापानात्पूतो भवति स ब्रह्महत्यायाः पूतो भवति स सुवर्णस्तेयात्पूतो भवति स कृत्याकृत्यात्पूतो भवति तस्मादविमुक्तमाश्रितो भवत्त्वित्याश्रमी सर्वदा सकृद्वा जपेत् ॥ २५ ॥"
+    },
+    {
+      "id": "kaivalya_1_26",
+      "scriptureId": "kaivalya",
+      "chapterNumber": 1,
+      "verseNumber": 26,
+      "sanskritVerse": "अनेन ज्ञानमाप्नोति संसारार्णवनाशनम् । तस्मादेवं विदित्वैनं कैवल्यं पदमश्नुते कैवल्यं पदमश्नुत इति ॥ २६ ॥"
+    }
+  ]
+}

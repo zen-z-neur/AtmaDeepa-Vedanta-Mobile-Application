@@ -1,0 +1,33 @@
+{
+  "dependencies": {
+    "express": "^4.22.3",
+    "firebase-admin": "^14.5.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.0.0",
+    "firebase-tools": "^15.34.0"
+  },
+  "name": "atmadeepa-backend-verification",
+  "private": true,
+  "description": "Shared content schema and isolated backend verification tools",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "web:build": "npm run build --prefix website",
+    "web:preview": "npm run preview --prefix website",
+    "web:test": "npm test --prefix website",
+    "test": "node --test backend/test/unit.test.js",
+    "test:firestore": "firebase emulators:exec --project demo-atmadeepa --config backend/firebase.json --only firestore \"node --test backend/test/firestore.test.js\"",
+    "test:sangha": "firebase emulators:exec --project demo-atmadeepa --config backend/firebase.json --only firestore \"node --test backend/test/firestore.test.js backend/test/sangha.test.js\"",
+    "test:sangha-live": "firebase emulators:exec --project demo-atmadeepa --config backend/firebase.sangha-live.json --only firestore \"node --test backend/test/sangha_live.test.js\"",
+    "audit:content": "node backend/scripts/audit_fixture.js",
+    "preview:admin": "npm run preview --prefix website"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.6",
+    "uuid": "^11.1.1",
+    "@opentelemetry/core": "^2.8.0"
+  }
+}

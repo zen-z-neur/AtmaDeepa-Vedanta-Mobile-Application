@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The adaptive-icon background is not independently normalized. On the
+     Vivo's Android splash viewport, a 90dp artwork box inside the 108dp canvas
+     maps to 160dp, including the logo asset's own transparent edge pixels just
+     like Flutter. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/launch_background_color" />
+        </shape>
+    </item>
+    <item android:width="90dp" android:height="90dp" android:gravity="center">
+        <bitmap
+            android:src="@drawable/launch_brand_mark"
+            android:gravity="fill" />
+    </item>
+</layer-list>

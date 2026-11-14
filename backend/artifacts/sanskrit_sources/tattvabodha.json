@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "tattvabodha",
+  "fetchedAt": "2026-11-02T15:56:05.898Z",
+  "source": {
+    "title": "तत्त्वबोधः",
+    "url": "https://sa.wikisource.org/wiki/तत्त्वबोधः",
+    "revisionId": 212537,
+    "revisionUrl": "https://sa.wikisource.org/wiki/तत्त्वबोधः?oldid=212537",
+    "license": "CC BY-SA 4.0",
+    "recension": "application editorial segmentation; completeness checked against full text",
+    "unit": "prose section",
+    "notes": [
+      "Tattvabodha is prose with a deep source outline rather than a stable verse enumeration. The 38 units are an application editorial grouping that preserves the complete source order; sectionStart records the first source outline address in each group.",
+      "A literal page-layout artifact (स्मल्ल्स्किप/ह्रुले) is removed during staging. Repeated wording and orthographic readings in the Sanskrit witness were preserved for editorial review.",
+      "Editorial review against the SanskritDocuments witness removes one duplicated phrase in the आत्मन् section and normalizes गच्च्हति to गच्छति in the closing karma section."
+    ],
+    "comparisonWitness": {
+      "title": "Tattvabodha — SanskritDocuments complete text",
+      "url": "https://sanskritdocuments.org/doc_z_misc_major_works/tattvabodharearranged.html"
+    }
+  },
+  "expectedUnits": 38,
+  "extractedUnits": 38,
+  "validationErrors": [],
+  "units": [
+    {
+      "id": "tattvabodha_1_1",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 1,
+      "verseNumber": 1,
+      "sectionStart": "introduction",
+      "sanskritVerse": "वासुदेवेन्द्रयोगीन्द्रं नत्वा ज्ञानप्रदं गुरुम् ।\nमुमुक्षूणां हितार्थाय तत्त्वबोधोऽभिधीयते ॥\nसाधनचतुष्टयसम्पन्नाधिकारिणां मोक्षसाधनभूतं\nतत्त्वविवेकप्रकारं वक्ष्यामः ।"
+    },
+    {
+      "id": "tattvabodha_1_2",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 1,
+      "verseNumber": 2,
+      "sectionStart": "1॥0",
+      "sanskritVerse": "साधनचतुष्टयम्\nसाधनचतुष्टयं किम् ?\nनित्यानित्यवस्तुविवेकः ।\nइहामुत्रार्थफलभोगविरागः ।\nशमादिषट्कसम्पत्तिः ।\nमुमुक्षुत्वं चेति ।"
+    },
+    {
+      "id": "tattvabodha_1_3",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 1,
+      "verseNumber": 3,
+      "sectionStart": "1॥1॥1",
+      "sanskritVerse": "विवेकः\nनित्यानित्यवस्तुविवेकः कः ?\nनित्यवस्त्वेकं ब्रह्म तद्व्यतिरिक्तं सर्वमनित्यम् ।\nअयमेव नित्यानित्यवस्तुविवेकः ।"
+    },
+    {
+      "id": "tattvabodha_1_4",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 1,
+      "verseNumber": 4,
+      "sectionStart": "1॥1॥2",
+      "sanskritVerse": "वैराग्यम्\nविरागः कः ?\nइहस्वर्गभोगेषु इच्छाराहित्यम् ।"
+    },
+    {
+      "id": "tattvabodha_1_5",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 1,
+      "verseNumber": 5,
+      "sectionStart": "1॥1॥3",
+      "sanskritVerse": "शमादिसाधनसम्पत्तिः का ?\nशमो दम उपरमस्तितिक्षा श्रद्धा समाधानं च इति ।\nशमः\nशमः कः ?\nमनोनिग्रहः ।\nदमः\nदमः कः ?\nचक्षुरादिबाह्येन्द्रियनिग्रहः ।\nउपरमः\nउपरमः कः ?\nस्वधर्मानुष्ठानमेव ।"
+    },
+    {
+      "id": "tattvabodha_1_6",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 1,
+      "verseNumber": 6,
+      "sectionStart": "1॥1॥3॥4",
+      "sanskritVerse": "तितिक्षा\nतितिक्षा का ?\nशीतोष्णसुखदुःखादिसहिष्णुत्वम् ।\nश्रद्धा\nश्रद्धा कीदृशी ?\nगुरुवेदान्तवाक्यादिषु विश्वासः श्रद्धा ।\nसमाधानम्\nसमाधानं किम् ?\nचित्तैकाग्रता ।"
+    },
+    {
+      "id": "tattvabodha_1_7",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 1,
+      "verseNumber": 7,
+      "sectionStart": "1॥4",
+      "sanskritVerse": "मुमुक्षुत्वम्\nमुमुक्षुत्वं किम् ?\nमोक्षो मे भूयाद् इति इच्छा ।\nएतत् साधनचतुष्टयम् ।\nततस्तत्त्वविवेकस्याधिकारिणो भवन्ति ।"
+    },
+    {
+      "id": "tattvabodha_2_1",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 2,
+      "verseNumber": 1,
+      "sectionStart": "2॥0",
+      "sanskritVerse": "तत्त्वविवेकः\nतत्त्वविवेकः कः ?\nआत्मा सत्यं तदन्यत् सर्वं मिथ्येति ।\nआत्मा कः ?\nस्थूलसूक्ष्मकारणशरीराद्व्यतिरिक्तः पञ्चकोशातीतः\nसन् अवस्थात्रयसाक्षी सच्चिदानन्दस्वरूपः सन्\nयस्तिष्ठति स आत्मा ।"
+    },
+    {
+      "id": "tattvabodha_2_2",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 2,
+      "verseNumber": 2,
+      "sectionStart": "3॥0",
+      "sanskritVerse": "शरीरत्रयम्\nस्थूलशरीरं किम् ?\nपञ्चीकृतपञ्चमहाभूतैः कृतं सत्कर्मजन्यं\nसुखदुःखादिभोगायतनं शरीरम्\nअस्ति जायते वर्धते विपरिणमते अपक्षीयते विनश्यतीति\nषड्विकारवदेतत्स्थूलशरीरम् ।"
+    },
+    {
+      "id": "tattvabodha_2_3",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 2,
+      "verseNumber": 3,
+      "sectionStart": "3॥2",
+      "sanskritVerse": "सूक्ष्मशरीरं किम् ?\nअपञ्चीकृतपञ्चमहाभूतैः कृतं  सत्कर्मजन्यं\nसुखदुःखादिभोगसाधनं पञ्चज्ञानेन्द्रियाणि\nपञ्चकर्मेन्द्रियाणि पञ्चप्राणादयः मनश्चैकं\nबुद्धिश्चैका एवं सप्तदशकलाभिः सह यत्तिष्ठति\nतत्सूक्ष्मशरीरम् ।"
+    },
+    {
+      "id": "tattvabodha_2_4",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 2,
+      "verseNumber": 4,
+      "sectionStart": "3॥3",
+      "sanskritVerse": "कारणशरीरं किम् ?\nअनिर्वाच्यानाद्यविद्यारूपं शरीरद्वयस्य  कारणमात्रं\nसत्स्वरूपाज्ञानं निर्विकल्पकरूपं यदस्ति\nतत्कारणशरीरम् ।"
+    },
+    {
+      "id": "tattvabodha_2_5",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 2,
+      "verseNumber": 5,
+      "sectionStart": "4॥0",
+      "sanskritVerse": "ज्ञानेन्द्रियाणि\nश्रोत्रं त्वक् चक्षुः रसना घ्राणम् इति पञ्च ज्ञानेन्द्रियाणि ।\nज्ञानेन्द्रियदेवताः\nश्रोत्रस्य दिग्देवता ।\nत्वचो वायुः ।\nचक्षुषः सूर्यः ।\nरसनाया वरुणः ।\nघ्राणस्य अश्विनौ ।\nइति ज्ञानेन्द्रियदेवताः ।\nज्ञानेन्द्रियविषयाः\nश्रोत्रस्य विषयः शब्दग्रहणम् ।\nत्वचो विषयः स्पर्शग्रहणम् ।\nचक्षुषो विषयः रूपग्रहणम् ।\nरसनाया विषयः रसग्रहणम् ।\nघ्राणस्य विषयः गन्धग्रहणम् इति ।"
+    },
+    {
+      "id": "tattvabodha_2_6",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 2,
+      "verseNumber": 6,
+      "sectionStart": "5॥0",
+      "sanskritVerse": "कर्मेन्द्रियाणि\nवाक्पाणिपादपायूपस्थानीति पञ्चकर्मेन्द्रियाणि ।\nकर्मेन्द्रियदेवताः\nवाचो देवता वह्निः ।\nहस्तयोरिन्द्रः ।\nपादयोर्विष्णुः ।\nपायोर्मृत्युः ।\nउपस्थस्य प्रजापतिः ।\nइति कर्मेन्द्रियदेवताः ।\nकर्मेन्द्रियविषयाः\nवाचो विषयः भाषणम् ।\nपाण्योर्विषयः वस्तुग्रहणम् ।\nपादयोर्विषयः गमनम् ।\nपायोर्विषयः मलत्यागः ।\nउपस्थस्य विषयः आनन्द इति ।"
+    },
+    {
+      "id": "tattvabodha_2_7",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 2,
+      "verseNumber": 7,
+      "sectionStart": "6॥0",
+      "sanskritVerse": "अवस्थात्रयम्\nअवस्थात्रयं किम् ?\nजाग्रत्स्वप्नसुषुप्त्यवस्थाः ।"
+    },
+    {
+      "id": "tattvabodha_3_1",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 3,
+      "verseNumber": 1,
+      "sectionStart": "6॥1॥1",
+      "sanskritVerse": "जाग्रदवस्था का ?\nश्रोत्रादिज्ञानेन्द्रियैः शब्दादिविषयैश्च ज्ञायते\nइति यत् सा जाग्रदवस्था ।\nस्थूल शरीराभिमानी आत्मा विश्व इत्युच्यते ।"
+    },
+    {
+      "id": "tattvabodha_3_2",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 3,
+      "verseNumber": 2,
+      "sectionStart": "6॥1॥2",
+      "sanskritVerse": "स्वप्नावस्था केति चेत् ?\nजाग्रदवस्थायां यद्दृष्टं यद् श्रुतम्\nतज्जनितवासनया निद्रासमये यः प्रपञ्चः प्रतीयते\nसा स्वप्नावस्था ।\nसूक्ष्मशरीराभिमानी आत्मा तैजस इत्युच्यते ।"
+    },
+    {
+      "id": "tattvabodha_3_3",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 3,
+      "verseNumber": 3,
+      "sectionStart": "6॥1॥3",
+      "sanskritVerse": "अतः सुषुप्त्यवस्था का ?\nअहं किमपि न जानामि सुखेन मया  निद्राऽनुभूयत इति\nसुषुप्त्यवस्था ।\nकारणशरीराभिमानी आत्मा प्राज्ञ इत्युच्यते ।"
+    },
+    {
+      "id": "tattvabodha_3_4",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 3,
+      "verseNumber": 4,
+      "sectionStart": "7॥0",
+      "sanskritVerse": "पञ्चकोशाः\nपञ्च कोशाः के ?\nअन्नमयः प्राणमयः मनोमयः विज्ञानमयः आनन्दमयश्चेति ।"
+    },
+    {
+      "id": "tattvabodha_3_5",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 3,
+      "verseNumber": 5,
+      "sectionStart": "7॥1॥1",
+      "sanskritVerse": "अन्नमयः कः ?\nअन्नरसेनैव भूत्वा अन्नरसेनैव वृद्धिं  प्राप्य\nअन्नरूपपृथिव्यां यद्विलीयते तदन्नमयः कोशः\nस्थूलशरीरम् ।\nप्राणमयः कः ?\nप्राणाद्याः पञ्चवायवः वागादीन्द्रियपञ्चकं\nप्राणमयः कोशः ।\nमनोमयः कोशः कः ?\nमनश्च ज्ञानेन्द्रियपञ्चकं मिलित्वा यो भवति  स\nमनोमयः कोशः ।\nविज्ञानमयः कः ?\nबुद्धिज्ञानेन्द्रियपञ्चकं मिलित्वा यो भवति स\nविज्ञानमयः कोशः ।\nआनन्दमयः कः ?\nएवमेव कारणशरीरभूताविद्यास्थमलिनसत्त्वं\nप्रियादिवृत्तिसहितं सत् आनन्दमयः कोशः ।\nएतत्कोशपञ्चकम् ।"
+    },
+    {
+      "id": "tattvabodha_3_6",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 3,
+      "verseNumber": 6,
+      "sectionStart": "8॥0",
+      "sanskritVerse": "आत्मन्\nमदीयं शरीरं मदीयाः प्राणाः मदीयं  मनश्च\nमदीया बुद्धिर्मदीयं अज्ञानमिति स्वेनैव  ज्ञायते\nतद्यथा मदीयत्वेन ज्ञातं कटककुण्डलगृहादिकं\nस्वस्मद्भिन्नं तथा पञ्चकोशादिकं स्वस्मद्भिन्नं\nमदीयत्वेन ज्ञातमात्मा न भवति ॥\nआत्मा तर्हि कः ?\nसच्चिदानन्दस्वरूपः ।\nसत्किम् ?\nकालत्रयेऽपि तिष्ठतीति सत् ।\nचित्किम् ?\nज्ञानस्वरूपः ।\nआनन्दः कः ?\nसुखस्वरूपः ।\nएवं सच्चिदानन्दस्वरूपं स्वात्मानं  विजानीयात् ।"
+    },
+    {
+      "id": "tattvabodha_4_1",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 4,
+      "verseNumber": 1,
+      "sectionStart": "9॥0",
+      "sanskritVerse": "अथ चतुर्विंशतितत्त्वोत्पत्तिप्रकारं वक्ष्यामः ।\nब्रह्माश्रया सत्त्वरजस्तमोगुणात्मिका माया अस्ति ।\nततः आकाशः सम्भूतः ।\nआकाशाद् वायुः ।\nवायोस्तेजः ।\nतेजस आपः ।\nअद्भ्यः पृथिवी ।"
+    },
+    {
+      "id": "tattvabodha_4_2",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 4,
+      "verseNumber": 2,
+      "sectionStart": "9॥2",
+      "sanskritVerse": "ज्ञानेन्द्रियसम्बूति\nएतेषां पञ्चतत्त्वानां मध्ये\nआकाशस्य सात्विकांशात् श्रोत्रेन्द्रियं  सम्भूतम् ।\nवायोः सात्विकांशात् त्वगिन्द्रियं सम्भूतम् ।\nअग्नेः सात्विकांशात् चक्षुरिन्द्रियं सम्भूतम् ।\nजलस्य सात्विकांशात् रसनेन्द्रियं सम्भूतम् ।\nपृथिव्याः सात्विकांशात् घ्राणेन्द्रियं  सम्भूतम् ।"
+    },
+    {
+      "id": "tattvabodha_4_3",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 4,
+      "verseNumber": 3,
+      "sectionStart": "9॥3",
+      "sanskritVerse": "एतेषां पञ्चतत्त्वानां समष्टिसात्विकांशात्\nमनोबुद्ध्यहङ्कार चित्तान्तःकरणानि सम्भूतानि ।\nसङ्कल्पविकल्पात्मकं मनः ।\nनिश्चयात्मिका बुद्धिः ।\nअहंकर्ता अहंकारः ।\nचिन्तनकर्तृ चित्तम् ।\nअन्तःकरणदेवताः\nमनसो देवता चन्द्रमाः ।\nबुद्धेर्ब्रह्मा ।\nअहंकारस्य रुद्रः ।\nचित्तस्य वासुदेवः ।"
+    },
+    {
+      "id": "tattvabodha_4_4",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 4,
+      "verseNumber": 4,
+      "sectionStart": "9॥5",
+      "sanskritVerse": "कर्मेन्द्रितसम्भूति\nएतेषां पञ्चतत्त्वानां मध्ये\nआकाशस्य राजसांशात् वागिन्द्रियं सम्भूतम् ।\nवायोः राजसांशात् पाणीन्द्रियं सम्भूतम् ।\nवन्हे राजसांशात् पादेन्द्रियं सम्भूतम् ।\nजलस्य राजसांशात् उपस्थेन्द्रियं सम्भूतम् ।\nपृथिव्या राजसांशात् गुदेन्द्रियं सम्भूतम् ।\nएतेषां समष्टिराजसांशात् पञ्चप्राणाः सम्भूताः ।"
+    },
+    {
+      "id": "tattvabodha_4_5",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 4,
+      "verseNumber": 5,
+      "sectionStart": "9॥6",
+      "sanskritVerse": "पञ्चतत्त्वसम्भूति\nएतेषां पञ्चतत्त्वानां तामसांशात्\nपञ्चीकृतपञ्चतत्त्वानि भवन्ति ।\nपञ्चीकरणं कथम् इति चेत् ।\nएतेषां पञ्चमहाभूतानां तामसांशस्वरूपम्\nएकमेकं भूतं द्विधा विभज्य एकमेकमर्धं पृथक्\nतूष्णीं व्यवस्थाप्य अपरमपरमर्धं चतुर्धां विभज्य\nस्वार्धमन्येषु अर्धेषु स्वभागचतुष्टयसंयोजनं\nकार्यम् ।  तदा पञ्चीकरणं भवति ।"
+    },
+    {
+      "id": "tattvabodha_4_6",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 4,
+      "verseNumber": 6,
+      "sectionStart": "9॥6॥3",
+      "sanskritVerse": "एतेभ्यः पञ्चीकृतपञ्चमहाभूतेभ्यः स्थूलशरीरं\nभवति ।\nएवं पिण्डब्रह्माण्डयोरैक्यं सम्भूतम् ।"
+    },
+    {
+      "id": "tattvabodha_5_1",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 5,
+      "verseNumber": 1,
+      "sectionStart": "10॥0",
+      "sanskritVerse": "जीवेश्वरभेदबुद्धिः\nस्थूलशरीराभिमानी जीवनामकं ब्रह्मप्रतिबिम्बं भवति ।\nस एव जीवः प्रकृत्या स्वस्मात् ईश्वरं भिन्नत्वेन जानाति ।"
+    },
+    {
+      "id": "tattvabodha_5_2",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 5,
+      "verseNumber": 2,
+      "sectionStart": "10॥2",
+      "sanskritVerse": "अविद्योपाधिः सन् आत्मा जीव इत्युच्यते ।"
+    },
+    {
+      "id": "tattvabodha_5_3",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 5,
+      "verseNumber": 3,
+      "sectionStart": "10॥3",
+      "sanskritVerse": "मायोपाधिः सन् ईश्वर इत्युच्यते ।\nएवं उपाधिभेदात् जीवेश्वरभेददृष्टिः यावत्पर्यन्तं तिष्ठति\nतावत्पर्यन्तं जन्ममरणादिरूपसंसारो न निवर्तते ।"
+    },
+    {
+      "id": "tattvabodha_5_4",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 5,
+      "verseNumber": 4,
+      "sectionStart": "10॥5",
+      "sanskritVerse": "तस्मात्कारणान्न जीवेश्वरयोर्भेदबुद्धिः स्वीकार्या ।"
+    },
+    {
+      "id": "tattvabodha_5_5",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 5,
+      "verseNumber": 5,
+      "sectionStart": "11॥0",
+      "sanskritVerse": "जीवेश्वरैक्यम्\nननु साहंकारस्य किंचिदज्ञस्य जीवस्य निरहंकारस्य\nसर्वज्ञस्य ईश्वरस्य तत्त्वमसीति महावाक्यात्\nकथमभेदबुद्धिः स्यादुभयोः\nविरुद्धधर्माक्रान्तत्वात् । इति चेन्न ।"
+    },
+    {
+      "id": "tattvabodha_5_6",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 5,
+      "verseNumber": 6,
+      "sectionStart": "11॥1",
+      "sanskritVerse": "स्थूलसूक्ष्मशरीराभिमानी त्वंपदवाच्यार्थः ।\nउपाधिविनिर्मुक्तं समाधिदशासंपन्नं शुद्धं चैतन्यं\nत्वंपदलक्ष्यार्थः ।"
+    },
+    {
+      "id": "tattvabodha_5_7",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 5,
+      "verseNumber": 7,
+      "sectionStart": "11॥2",
+      "sanskritVerse": "एवं सर्वज्ञत्वादिविशिष्ट ईश्वरः तत्पदवाच्यार्थः ।\nउपाधिशून्यं शुद्धचैतन्यं तत्पदलक्ष्यार्थः ।\nएवं च जीवेश्वरयो चैतन्यरूपेणाभेदे बाधकाभावः ।"
+    },
+    {
+      "id": "tattvabodha_6_1",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 6,
+      "verseNumber": 1,
+      "sectionStart": "12॥0",
+      "sanskritVerse": "जीवन्मुक्तिः\nएवं च वेदान्तवाक्यैः सद्गुरूपदेशेन च सर्वेष्वपि भूतेषु\nयेषां ब्रह्मबुद्धिरुत्पन्ना ते जीवन्मुक्ताः इत्यर्थः ।"
+    },
+    {
+      "id": "tattvabodha_6_2",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 6,
+      "verseNumber": 2,
+      "sectionStart": "12॥1",
+      "sanskritVerse": "ननु जीवन्मुक्तः कः ?\nयथा देहोऽहं पुरुषोऽहं ब्राह्मणोऽहं शूद्रोऽहमस्मीति\nदृढनिश्चयस्तथा नाहं ब्राह्मणः न शूद्रः न पुरुषः\nकिन्तु असंगः सच्चिदानन्दस्वरूपः  प्रकाशरूपः\nसर्वान्तर्यामी चिदाकाशरूपोऽस्मीति दृढनिश्चय\nरूपोऽपरोक्षज्ञानवान् जीवन्मुक्तः ॥"
+    },
+    {
+      "id": "tattvabodha_6_3",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 6,
+      "verseNumber": 3,
+      "sectionStart": "12॥2",
+      "sanskritVerse": "ब्रह्मैवाहमस्मीत्यपरोक्षज्ञानेन निखिलकर्मबन्धविनिर्मुक्तः स्यात् ।"
+    },
+    {
+      "id": "tattvabodha_6_4",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 6,
+      "verseNumber": 4,
+      "sectionStart": "13॥0",
+      "sanskritVerse": "कर्माणि\nकर्माणि कतिविधानि सन्तीति चेत्\nआगामिसञ्चितप्रारब्धभेदेन त्रिविधानि सन्ति ।\nज्ञानोत्पत्त्यनन्तरं ज्ञानिदेहकृतं पुण्यपापरूपं कर्म\nयदस्ति तदागामीत्यभिधीयते ।"
+    },
+    {
+      "id": "tattvabodha_6_5",
+      "scriptureId": "tattvabodha",
+      "chapterNumber": 6,
+      "verseNumber": 5,
+      "sectionStart": "13॥1॥2",
+      "sanskritVerse": "सञ्चितं कर्म किम् ?\nअनन्तकोटिजन्मनां बीजभूतं सत् यत्कर्मजातं पूर्वार्जितं\nतिष्ठति तत् सञ्चितं ज्ञेयम् ।\nप्रारब्धं कर्म किमिति चेत् ।\nइदं शरीरमुत्पाद्य इह लोके एवं सुखदुःखादिप्रदं\nयत्कर्म तत्प्रारब्धं\nभोगेन नष्टं भवति प्रारब्धकर्मणां भोगादेव क्षय इति ।\nसञ्चितं कर्म ब्रह्मैवाहमिति निश्चयात्मकज्ञानेन नश्यति ।\nआगामि कर्म अपि ज्ञानेन नश्यति किंच आगामि कर्मणां\nनलिनीदलगतजलवत् ज्ञानिनां सम्बन्धो नास्ति ।\nकिंच ये ज्ञानिनं स्तुवन्ति भजन्ति अर्चयन्ति तान्प्रति\nज्ञानिकृतं आगामि पुण्यं गच्छति ।\nये ज्ञानिनं निन्दन्ति द्विषन्ति दुःखप्रदानं कुर्वन्ति तान्प्रति\nज्ञानिकृतं सर्वमागामि क्रियमाणं यदवाच्यं कर्म\nपापात्मकं तद्गच्छति ।\nतथा चात्मवित्संसारं तीर्त्वा ब्रह्मानन्दमिहैव प्राप्नोति ।\nतरति शोकमात्मवित् इति श्रुतेः ।\nतनुं त्यजतु वा काश्यां श्वपचस्य गृहेऽथ वा ।\nज्ञानसंप्राप्तिसमये मुक्तोऽसौ विगताशयः । इति स्मृतेश्च ।\nइति तत्त्वबोधप्रकरणं समाप्तम् ।"
+    }
+  ]
+}

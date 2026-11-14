@@ -1,0 +1,60 @@
+i  emulators: Starting emulators: auth, firestore
+i  emulators: Detected demo project ID "demo-atmadeepa", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  firestore: Firestore Emulator logging to firestore-debug.log
++  firestore: Firestore Emulator was started in standard edition.
++  firestore: Firestore Emulator UI websocket is running on 9150.
+i  Running script: powershell -NoProfile -ExecutionPolicy Bypass -File backend/test/run_sangha_android.ps1 -DeviceId 10AE9M1LH1000HF
+8080
+9099
+Running Gradle task 'assembleDebug'...                          
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/C:/Users/CYBORG/.gradle/wrapper/dists/gradle-9.3.1-all/9ot9r568e8zfvvd4mn8rbu1j0/gradle-9.3.1/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): firebase_auth, firebase_core, flutter_tts
+Future versions of Flutter will fail to build if your app uses plugins that apply KGP.
+
+Please check the changelogs of these plugins and upgrade to a version that supports Built-in Kotlin.
+If no such version exists, report the issue to the plugin. If necessary, here is a guide on filing
+an issue against a plugin: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers#report-incompatible-kotlin-gradle-plugin-usage-to-plugin-authors
+
+If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
+Running Gradle task 'assembleDebug'...                             26.2s
+√ Built build\app\outputs\flutter-apk\app-debug.apk
+Installing build\app\outputs\flutter-apk\app-debug.apk...          13.5s
+I/TextToSpeech(14401): Setting up the connection to TTS engine...
+D/FirebaseAuth(14401): Notifying id token listeners about a sign-out event.
+D/FirebaseAuth(14401): Notifying auth state listeners about a sign-out event.
+I/FirebaseAuth(14401): Creating user with sangha-other-1793510118597451@example.com with empty reCAPTCHA token
+W/System  (14401): Ignoring header X-Firebase-Locale because its value was null.
+W/System  (14401): Ignoring header X-Firebase-Locale because its value was null.
+D/ProfileInstaller(14401): Installing profile for com.atmadeep.atmadeep
+D/FirebaseAuth(14401): Notifying id token listeners about user ( MsGZjkeYTKCvwfupp7MoFD5ZXmIP ).
+D/FirebaseAuth(14401): Notifying auth state listeners about user ( MsGZjkeYTKCvwfupp7MoFD5ZXmIP ).
+W/Firestore(14401): (27.1.0) [Firestore]: Listen for QueryWrapper(query=Query(target=Query(sanghaMembers/YR844ltbTd5NXJSVPg19UN2hLYde order by __name__);limitType=LIMIT_TO_FIRST)) failed: Status{code=PERMISSION_DENIED, description=
+W/Firestore(14401): false for 'get' @ L72, false for 'get' @ L215, cause=null}
+D/FirebaseAuth(14401): Notifying id token listeners about a sign-out event.
+D/FirebaseAuth(14401): Notifying auth state listeners about a sign-out event.
+I/FirebaseAuth(14401): Logging in as sangha-1793510113596387@example.com with empty reCAPTCHA token
+W/System  (14401): Ignoring header X-Firebase-Locale because its value was null.
+W/System  (14401): Ignoring header X-Firebase-Locale because its value was null.
+D/FirebaseAuth(14401): Notifying id token listeners about user ( YR844ltbTd5NXJSVPg19UN2hLYde ).
+D/FirebaseAuth(14401): Notifying auth state listeners about user ( YR844ltbTd5NXJSVPg19UN2hLYde ).
+D/FirebaseAuth(14401): Notifying id token listeners about a sign-out event.
+D/FirebaseAuth(14401): Notifying auth state listeners about a sign-out event.
+I/flutter (14401): 00:07 +1: (tearDownAll)
+I/flutter (14401): 00:07 +2: All tests passed!
+VMServiceFlutterDriver: Connecting to Flutter application at http://127.0.0.1:52359/dnAXK_FNJEc=/
+VMServiceFlutterDriver: Isolate found with number: 2121421374024727
+VMServiceFlutterDriver: Isolate 2121421374024727 is runnable.
+VMServiceFlutterDriver: Isolate is not paused. Assuming application is ready.
+VMServiceFlutterDriver: Connected to Flutter application.
+All tests passed.
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  firestore: Stopping Firestore Emulator
+!  Firestore Emulator has exited upon receiving signal: SIGINT
+i  auth: Stopping Authentication Emulator
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

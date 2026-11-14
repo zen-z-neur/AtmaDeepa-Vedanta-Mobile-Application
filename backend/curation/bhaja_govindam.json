@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "bhaja_govindam",
+  "localeSources": {
+    "hi": "AtmaDeepa original Hindi rendering from the 31-verse Sanskrit text, Sanskrit Wikisource revision 368051.",
+    "ne": "AtmaDeepa original Nepali rendering from the 31-verse Sanskrit text, Sanskrit Wikisource revision 368051."
+  },
+  "verses": {
+    "bhaja_govindam_1_1": {
+      "asItIsMeaning": "Worship Govinda, worship Govinda, worship Govinda, O deluded mind. When the appointed hour draws near, the grammatical rule dukrn-karane will not save you.",
+      "vedanticExplanation": "The refrain does not reject learning; it rejects mistaking technical mastery for liberation. Grammar can clarify words, but at death only a life turned toward Govinda—God, the sustaining Reality and inner knower—has addressed the fundamental problem of identification.",
+      "contemplationQuestion": "Which knowledge do I display but fail to let transform the way I live, love, and face death?",
+      "translations": {
+        "hi": {"meaning":"गोविन्द का भजन करो, गोविन्द का भजन करो, गोविन्द का भजन करो, हे मोहग्रस्त बुद्धि। मृत्यु का निश्चित समय निकट आने पर ‘डुकृञ् करणे’ का व्याकरण-सूत्र तुम्हारी रक्षा नहीं करेगा।","commentary":"यह पद विद्या का निषेध नहीं करता; तकनीकी पाण्डित्य को मुक्ति मानने की भूल रोकता है। व्याकरण शब्द स्पष्ट कर सकता है, पर मृत्यु के सामने गोविन्द—ईश्वर, जगत् के आधार और अन्तर्यामी—की ओर मुड़ा जीवन ही मूल तादात्म्य की समस्या का सामना करता है।","contemplation":"कौन-सा ज्ञान मैं प्रदर्शित तो करता हूँ, पर उसे अपने जीवन, प्रेम और मृत्यु-दृष्टि को बदलने नहीं देता?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"गोविन्दको भजन गर, गोविन्दको भजन गर, गोविन्दको भजन गर, हे मोहित बुद्धि। मृत्युको निश्चित घडी नजिक आउँदा ‘डुकृञ् करणे’ को व्याकरण-सूत्रले तिमीलाई बचाउने छैन।","commentary":"यस पदले विद्यालाई अस्वीकार गर्दैन; प्राविधिक पाण्डित्यलाई मुक्ति ठान्ने भूल रोक्छ। व्याकरणले शब्द स्पष्ट गर्न सक्छ, तर मृत्युका सामु गोविन्द—ईश्वर, जगत्को आधार र अन्तर्यामी—तर्फ मोडिएको जीवनले मात्र मूल तादात्म्यको समस्या सामना गर्छ।","contemplation":"कुन ज्ञान म प्रदर्शन गर्छु, तर त्यसलाई आफ्नो जीवन, प्रेम र मृत्यु-दृष्टि बदल्न दिँदिनँ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_2": {
+      "asItIsMeaning": "O deluded one, abandon the thirst for acquiring wealth. Cultivate in the mind sound understanding free from craving. Let the mind find contentment in the wealth obtained through your own rightful action.",
+      "vedanticExplanation": "The problem is not responsible livelihood but trishna, the conviction that one more acquisition will complete the self. Right action and contentment support each other: effort meets present duty, while discernment refuses to make possessions the measure of inner worth.",
+      "contemplationQuestion": "What purchase, income, or accumulation am I asking to provide a completeness that no object has sustained?",
+      "translations": {
+        "hi": {"meaning":"हे मोहग्रस्त मनुष्य, धन प्राप्त करने की तृष्णा छोड़ो। मन में तृष्णारहित सद्बुद्धि उत्पन्न करो। अपने उचित कर्म से जो धन मिले, उसी से चित्त को सन्तुष्ट रखो।","commentary":"समस्या उत्तरदायी आजीविका नहीं, तृष्णा है—यह विश्वास कि एक और वस्तु मुझे पूर्ण कर देगी। उचित कर्म और सन्तोष परस्पर सहायक हैं: प्रयत्न वर्तमान कर्तव्य निभाता है और विवेक सम्पत्ति को आत्म-मूल्य का माप नहीं बनने देता।","contemplation":"मैं किस खरीद, आय या संचय से ऐसी पूर्णता माँग रहा हूँ जिसे कोई वस्तु स्थायी रूप से नहीं दे सकी?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"हे मोहित मानिस, धन कमाउने तृष्णा छोड। मनमा तृष्णारहित सद्बुद्धि विकास गर। आफ्नै उचित कर्मबाट प्राप्त धनमै चित्त सन्तुष्ट राख।","commentary":"समस्या जिम्मेवार आजीविका होइन, तृष्णा हो—अर्को वस्तुले मलाई पूर्ण बनाउँछ भन्ने विश्वास। उचित कर्म र सन्तोष परस्पर सहयोगी छन्: प्रयासले वर्तमान कर्तव्य पूरा गर्छ र विवेकले सम्पत्तिलाई आत्म-मूल्यको माप बन्न दिँदैन।","contemplation":"म कुन खरिद, आम्दानी वा सञ्चयबाट त्यस्तो पूर्णता माग्दै छु जुन कुनै वस्तुले स्थायी रूपमा दिन सकेन?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_3": {
+      "asItIsMeaning": "Seeing a woman's breasts and navel, do not fall into the agitation of infatuation. Again and again reflect in the mind that this is a modification of flesh, fat, and the other bodily constituents.",
+      "vedanticExplanation": "The verse prescribes counter-contemplation against erotic projection, not contempt for women or bodies. The same discipline applies to any body made into an object of obsession: see the person ethically and the body accurately, without the fantasy that turns desire into bondage.",
+      "contemplationQuestion": "When attraction becomes compulsive, can I see both the person's dignity and the body's changing material nature without feeding fantasy or aversion?",
+      "translations": {
+        "hi": {"meaning":"स्त्री के स्तन और नाभि-प्रदेश को देखकर मोह के आवेश में मत पड़ो। बार-बार मन में विचार करो कि यह मांस, वसा आदि शरीर-तत्त्वों का ही परिवर्तन है।","commentary":"यह पद स्त्री या शरीर के प्रति तिरस्कार नहीं, कामनाजनित कल्पना के विरुद्ध प्रतिपक्ष-भावना सिखाता है। यही अनुशासन किसी भी आसक्ति-ग्रस्त दृष्टि पर लागू है: व्यक्ति की गरिमा और शरीर की बदलती भौतिकता दोनों देखो, बिना कल्पना या घृणा बढ़ाए।","contemplation":"आकर्षण जब बाध्यकारी हो, क्या मैं कल्पना या विकर्षण बढ़ाए बिना व्यक्ति की गरिमा और शरीर की परिवर्तनशील भौतिकता दोनों देख सकता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"स्त्रीको स्तन र नाभि-प्रदेश देखेर मोहको आवेगमा नपर। यो मासु, बोसो आदि शरीर-तत्त्वकै परिवर्तन हो भनी मनमा बारम्बार विचार गर।","commentary":"यस पदले स्त्री वा शरीरप्रति तिरस्कार होइन, कामनाजनित कल्पनाविरुद्ध प्रतिपक्ष-भावना सिकाउँछ। यही अनुशासन जुनसुकै आसक्त दृष्टिमा लागू हुन्छ: कल्पना वा घृणा नबढाई व्यक्तिको गरिमा र शरीरको बदलिने भौतिकता दुवै हेर।","contemplation":"आकर्षण बाध्यकारी हुँदा, के म कल्पना वा विकर्षण नबढाई व्यक्तिको गरिमा र शरीरको परिवर्तनशील भौतिकता दुवै देख्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_4": {
+      "asItIsMeaning": "Water resting on a lotus leaf is exceedingly unstable; human life is just as fleeting. Know that the whole world is seized by disease and conceit and struck by sorrow.",
+      "vedanticExplanation": "Impermanence is not offered to produce despair but urgency and proportion. Health, status, and plans can shift like a drop on a leaf. Remembering this makes postponement less credible and compassion for a vulnerable world more natural.",
+      "contemplationQuestion": "If today's stability is as delicate as a drop on a lotus leaf, what worthy action or inquiry should no longer be postponed?",
+      "translations": {
+        "hi": {"meaning":"कमल-पत्र पर पड़ा जल अत्यन्त अस्थिर है; मानव जीवन भी वैसा ही अत्यन्त चंचल है। जानो कि पूरा संसार रोग और अभिमान से ग्रस्त तथा शोक से आहत है।","commentary":"अनित्यता का स्मरण निराशा नहीं, तात्कालिकता और सही अनुपात उत्पन्न करता है। स्वास्थ्य, प्रतिष्ठा और योजनाएँ पत्ते की बूँद की तरह बदल सकती हैं। यह स्मृति टालने की आदत घटाती और असुरक्षित जगत् के लिए करुणा बढ़ाती है।","contemplation":"यदि आज की स्थिरता कमल-पत्र की बूँद जितनी नाजुक है, तो कौन-सा सार्थक कर्म या आत्मविचार अब नहीं टालना चाहिए?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"कमलको पातमा रहेको पानी अत्यन्त अस्थिर हुन्छ; मानव जीवन पनि त्यस्तै चञ्चल छ। सारा संसार रोग र अभिमानले ग्रस्त तथा शोकले आहत छ भनी जान।","commentary":"अनित्यताको स्मरण निराशा होइन, तात्कालिकता र सही अनुपात ल्याउँछ। स्वास्थ्य, प्रतिष्ठा र योजना पातको थोपा जस्तै बदलिन सक्छन्। यस स्मृतिले टार्ने बानी घटाउँछ र असुरक्षित संसारप्रति करुणा बढाउँछ।","contemplation":"आजको स्थिरता कमलको पातको थोपा जति नाजुक छ भने कुन सार्थक कर्म वा आत्मविचार अब टार्नु हुँदैन?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_5": {
+      "asItIsMeaning": "As long as a person is capable of earning wealth, the family remains attached. Later, when the body lives on in decrepitude, no one at home may even ask after him.",
+      "vedanticExplanation": "The verse uses a severe observation to expose dependence on utility. It should not be turned into suspicion of every family bond. Its contemplative force is to ask whether identity and security rest on earning power, and to cultivate love not reduced to exchange.",
+      "contemplationQuestion": "If my usefulness, income, or status disappeared, what would remain of my self-worth and of the love I give to others?",
+      "translations": {
+        "hi": {"meaning":"जब तक मनुष्य धन कमाने में समर्थ है, तब तक अपना परिवार उससे अनुरक्त रहता है। बाद में जर्जर शरीर से जीते रहने पर घर में कोई उसका हाल भी न पूछे।","commentary":"पद उपयोगिता पर टिके सम्बन्ध की कठोर सम्भावना दिखाता है; इसे हर पारिवारिक प्रेम पर अविश्वास नहीं बनाना चाहिए। इसका प्रश्न है: क्या मेरी पहचान और सुरक्षा कमाने की शक्ति पर टिकी है, और क्या मेरा प्रेम लेन-देन से ऊपर है?","contemplation":"यदि मेरी उपयोगिता, आय या प्रतिष्ठा समाप्त हो जाए, तो मेरे आत्म-मूल्य और दूसरों को दिए जाने वाले प्रेम में क्या शेष रहेगा?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जबसम्म मानिस धन कमाउन समर्थ हुन्छ, परिवार ऊसँग अनुरक्त रहन्छ। पछि जर्जर शरीर लिएर बाँच्दा घरमा कसैले उसको हाल पनि नसोध्न सक्छ।","commentary":"पदले उपयोगितामा टिकेको सम्बन्धको कठोर सम्भावना देखाउँछ; यसलाई हरेक पारिवारिक प्रेममाथिको अविश्वास बनाउनु हुँदैन। यसको प्रश्न हो: के मेरो पहिचान र सुरक्षा कमाउने शक्तिमा टिकेको छ, र के मेरो प्रेम लेनदेनभन्दा माथि छ?","contemplation":"यदि मेरो उपयोगिता, आय वा प्रतिष्ठा समाप्त भयो भने मेरो आत्म-मूल्य र अरूलाई दिने प्रेममा के बाँकी रहन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_6": {
+      "asItIsMeaning": "As long as breath dwells in the body, those at home inquire about one's welfare. When the breath departs and the body falls, even one's wife is afraid of that body.",
+      "vedanticExplanation": "The contrast separates the living person from the inert body without denying care for the body. What was addressed, loved, and answered is absent when life departs. The verse asks the seeker not to reduce the self to the perishable frame.",
+      "contemplationQuestion": "The body is perceived and constantly changing; what makes it a living 'someone' now, and can that knower be reduced to the body alone?",
+      "translations": {
+        "hi": {"meaning":"जब तक प्राण शरीर में रहता है, घर के लोग कुशल पूछते हैं। प्राण निकल जाने और देह गिरने पर पत्नी भी उस शरीर से डरती है।","commentary":"यह विरोध जीवित व्यक्ति और जड़ शरीर का भेद दिखाता है, शरीर की देखभाल का निषेध नहीं। जिसे पुकारा, प्रेम किया और जिससे उत्तर मिला, जीवन जाने पर वह उपस्थित नहीं। पद साधक को आत्मा को नश्वर ढाँचे तक सीमित न करने को कहता है।","contemplation":"शरीर देखा जाता और निरन्तर बदलता है; अभी उसे जीवित ‘व्यक्ति’ क्या बनाता है, और क्या ज्ञाता को केवल शरीर में घटाया जा सकता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जबसम्म प्राण शरीरमा बस्छ, घरका मानिसले कुशल सोध्छन्। प्राण निस्किएर देह ढलेपछि पत्नी पनि त्यस शरीरसँग डराउँछिन्।","commentary":"यस विरोधले जीवित व्यक्ति र जड शरीरको भेद देखाउँछ, शरीरको हेरचाह अस्वीकार गर्दैन। जसलाई बोलाइयो, प्रेम गरियो र जसबाट उत्तर आयो, जीवन गएपछि त्यो उपस्थित हुँदैन। पदले आत्मालाई नश्वर ढाँचामै सीमित नगर्न भन्छ।","contemplation":"शरीर देखिन्छ र निरन्तर बदलिन्छ; अहिले यसलाई जीवित ‘व्यक्ति’ के बनाउँछ, र के ज्ञातालाई शरीरमै सीमित गर्न सकिन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_7": {
+      "asItIsMeaning": "In childhood one is attached to play; in youth, attached to the young beloved; in old age, attached to worry. Hardly anyone is attached to the Supreme Brahman.",
+      "vedanticExplanation": "The objects change with age, while the habit of outward absorption continues. The verse does not condemn play, relationship, or prudent concern; it exposes the pattern by which each life stage supplies a new reason to postpone inquiry into what does not age.",
+      "contemplationQuestion": "What age-appropriate preoccupation am I currently using as a respectable reason to postpone sustained contemplation?",
+      "translations": {
+        "hi": {"meaning":"बाल्यकाल में मन खेल में आसक्त है; युवावस्था में युवक-युवती के आकर्षण में; वृद्धावस्था में चिन्ता में आसक्त है। परम ब्रह्म में कोई विरला ही आसक्त होता है।","commentary":"आयु के साथ विषय बदलते हैं, बाहर डूबे रहने की आदत बनी रहती है। पद खेल, सम्बन्ध या उचित चिन्ता की निन्दा नहीं करता; वह दिखाता है कि हर अवस्था उस तत्त्व की खोज टालने का नया कारण देती है जो कभी बूढ़ा नहीं होता।","contemplation":"अपनी आयु के किस सामान्य व्यस्तता को मैं निरन्तर आत्मचिन्तन टालने का सम्मानजनक कारण बना रहा हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"बाल्यकालमा मन खेलमा आसक्त हुन्छ; युवावस्थामा युवक-युवतीको आकर्षणमा; वृद्धावस्थामा चिन्तामा आसक्त हुन्छ। परम ब्रह्ममा विरलै कोही आसक्त हुन्छ।","commentary":"उमेरसँग विषय बदलिन्छन्, बाहिर डुबिरहने बानी रहन्छ। पदले खेल, सम्बन्ध वा उचित चिन्ताको निन्दा गर्दैन; हरेक अवस्थाले कहिल्यै बूढो नहुने तत्त्वको खोज टार्ने नयाँ कारण दिन्छ भन्ने देखाउँछ।","contemplation":"आफ्नो उमेरको कुन सामान्य व्यस्ततालाई म निरन्तर आत्मचिन्तन टार्ने सम्मानजनक कारण बनाउँदै छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_8": {
+      "asItIsMeaning": "Who is your beloved? Who is your child? This samsara is exceedingly strange. Whose are you? Who are you, and from where have you come? Brother, contemplate that truth here.",
+      "vedanticExplanation": "The questions loosen assumed identities without denying relational duties. Spouse, parent, and child are real roles within experience, but none exhausts the one who knows the role. Inquiry asks for the basis that precedes every acquired relation.",
+      "contemplationQuestion": "Before naming my relationships, profession, history, or body, what is immediately present as 'I am'?",
+      "translations": {
+        "hi": {"meaning":"तुम्हारी प्रिय कौन है? तुम्हारा पुत्र कौन है? यह संसार अत्यन्त विचित्र है। तुम किसके हो? तुम कौन हो और कहाँ से आए हो? हे भाई, यहीं उस तत्त्व का विचार करो।","commentary":"ये प्रश्न सम्बन्धों के कर्तव्य नकारे बिना मानी हुई पहचान ढीली करते हैं। पति-पत्नी, माता-पिता और सन्तान अनुभव में वास्तविक भूमिकाएँ हैं, पर भूमिका को जानने वाले का पूरा स्वरूप नहीं। आत्मविचार प्रत्येक अर्जित सम्बन्ध से पहले के आधार को खोजता है।","contemplation":"सम्बन्ध, व्यवसाय, इतिहास या शरीर का नाम लेने से पहले ‘मैं हूँ’ के रूप में तत्काल क्या उपस्थित है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"तिम्री प्रिय को हुन्? तिम्रो छोरा को हो? यो संसार अत्यन्त विचित्र छ। तिमी कसका हौ? तिमी को हौ र कहाँबाट आएका हौ? हे भाइ, यहीँ त्यस तत्त्वको विचार गर।","commentary":"यी प्रश्नले सम्बन्धका कर्तव्य ननकारिकन मानिएका पहिचान खुकुलो पार्छन्। पति-पत्नी, आमाबुबा र सन्तान अनुभवमा वास्तविक भूमिका हुन्, तर भूमिका जान्नेको पूरा स्वरूप होइनन्। आत्मविचारले हरेक प्राप्त सम्बन्धभन्दा पहिलेको आधार खोज्छ।","contemplation":"सम्बन्ध, पेशा, इतिहास वा शरीरको नाम लिनुअघि ‘म छु’ का रूपमा तत्काल के उपस्थित छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_9": {
+      "asItIsMeaning": "Through association with the wise comes non-attachment; through non-attachment, freedom from delusion; through freedom from delusion, steadiness in Reality; through steadiness in Reality, liberation while living.",
+      "vedanticExplanation": "The sequence describes causally supportive maturation, not an automatic formula. Satsanga includes company, teaching, and texts that orient the mind to truth. Clear value loosens compulsive attachment; reduced projection permits steady knowledge to reshape life.",
+      "contemplationQuestion": "Which company, teaching, or repeated influence is presently strengthening attachment, and which is strengthening clarity?",
+      "translations": {
+        "hi": {"meaning":"सत्संग से निस्संगता आती है; निस्संगता से मोह का क्षय; मोह के क्षय से तत्त्व में निश्चलता; और तत्त्व में निश्चलता से जीवन्मुक्ति।","commentary":"यह क्रम सहायक परिपक्वता बताता है, कोई यांत्रिक सूत्र नहीं। सत्संग में सत्य की ओर मोड़ने वाला संग, गुरु-उपदेश और शास्त्र आते हैं। मूल्य स्पष्ट होने पर बाध्यकारी आसक्ति ढीली पड़ती है; प्रक्षेप घटने पर स्थिर ज्ञान जीवन को रूपान्तरित करता है।","contemplation":"कौन-सा संग, उपदेश या बार-बार मिलने वाला प्रभाव अभी मेरी आसक्ति बढ़ा रहा है, और कौन मेरी स्पष्टता?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"सत्सङ्गबाट निस्सङ्गता आउँछ; निस्सङ्गताबाट मोह हट्छ; मोह हटेपछि तत्त्वमा निश्चलता; तत्त्वमा निश्चलताबाट जीवन्मुक्ति।","commentary":"यो क्रमले सहयोगी परिपक्वता बताउँछ, यान्त्रिक सूत्र होइन। सत्सङ्गमा सत्यतर्फ मोड्ने सङ्ग, गुरु-उपदेश र शास्त्र पर्छन्। मूल्य स्पष्ट हुँदा बाध्यकारी आसक्ति खुकुलो हुन्छ; प्रक्षेप घटेपछि स्थिर ज्ञानले जीवन रूपान्तरित गर्छ।","contemplation":"कुन सङ्ग, उपदेश वा बारम्बारको प्रभावले अहिले मेरो आसक्ति बढाउँदै छ, र कुनले स्पष्टता?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_10": {
+      "asItIsMeaning": "When age has passed, where is the disturbance of desire? When water has dried, where is the lake? When wealth is exhausted, where is the entourage? When Reality is known, where is samsara?",
+      "vedanticExplanation": "Each effect depends on sustaining conditions. The verse uses that logic to point toward samsara's dependence on ignorance: when the Self is clearly known, the binding interpretation of experience loses its basis, though ordinary appearances may continue.",
+      "contemplationQuestion": "Which current bondage depends on a belief I have never examined, as a lake depends on water?",
+      "translations": {
+        "hi": {"meaning":"आयु ढल जाने पर काम-विकार कहाँ? जल सूख जाने पर सरोवर कहाँ? धन क्षीण होने पर साथ रहने वाला परिवार कहाँ? तत्त्व ज्ञात हो जाने पर संसार कहाँ?","commentary":"प्रत्येक परिणाम अपने पोषक कारणों पर निर्भर है। यही तर्क संसार के अज्ञान पर निर्भर होने की ओर संकेत करता है: आत्मा स्पष्ट ज्ञात होने पर अनुभव की बाँधने वाली व्याख्या का आधार मिटता है, यद्यपि सामान्य दृश्य चलते रह सकते हैं।","contemplation":"मेरी कौन-सी वर्तमान बन्धन-भावना ऐसी अनजाँची मान्यता पर निर्भर है जैसे सरोवर जल पर?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"उमेर ढलेपछि काम-विकार कहाँ? पानी सुकेपछि ताल कहाँ? धन सकिएपछि साथ रहने परिवार कहाँ? तत्त्व जानिएपछि संसार कहाँ?","commentary":"हरेक परिणाम आफ्नो पोषक कारणमा निर्भर छ। यही तर्कले संसार अज्ञानमा निर्भर रहेको देखाउँछ: आत्मा स्पष्ट जानिएपछि अनुभवको बाँध्ने व्याख्याको आधार हराउँछ, यद्यपि सामान्य दृश्य चलिरहन सक्छन्।","contemplation":"मेरो कुन वर्तमान बन्धन-भावना ताल पानीमा निर्भर भएझैँ कुनै नजाँचिएको विश्वासमा निर्भर छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_11": {
+      "asItIsMeaning": "Do not be proud of wealth, people, or youth; time takes everything away in a moment. Having understood that all this is woven of Maya, abandon clinging and enter the state of Brahman.",
+      "vedanticExplanation": "Pride treats temporary advantages as self-made identity. Time exposes their dependence. Maya does not mean that experience is nonexistent; it means its names and forms are changing and cannot bear the weight of absolute selfhood.",
+      "contemplationQuestion": "Which temporary advantage has quietly become part of who I think I am, and what remains if time removes it?",
+      "translations": {
+        "hi": {"meaning":"धन, जन-सम्बन्ध और यौवन का गर्व मत करो; काल एक क्षण में सब हर लेता है। यह सम्पूर्ण जगत् मायामय है—ऐसा जानकर आसक्ति छोड़ो और ब्रह्मपद में प्रवेश करो।","commentary":"गर्व अस्थायी सुविधाओं को स्वयं बनाई हुई पहचान मानता है; काल उनकी निर्भरता प्रकट करता है। माया का अर्थ अनुभव का अभाव नहीं, बल्कि नाम-रूपों की परिवर्तनशीलता है—वे परम आत्म-स्वरूप का भार नहीं उठा सकते।","contemplation":"कौन-सी अस्थायी सुविधा चुपचाप मेरी पहचान बन गई है, और काल उसे हटा दे तो क्या शेष रहेगा?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"धन, जन-सम्बन्ध र यौवनको गर्व नगर; कालले एक क्षणमै सबै लैजान्छ। यो सम्पूर्ण जगत् मायामय छ भनी जानेर आसक्ति छोड र ब्रह्मपदमा प्रवेश गर।","commentary":"गर्वले अस्थायी सुविधालाई आफैँले बनाएको पहिचान ठान्छ; कालले तिनको निर्भरता देखाउँछ। मायाको अर्थ अनुभव नै छैन भन्ने होइन, नाम-रूप बदलिने हुन् र परम आत्मस्वरूपको भार बोक्न सक्दैनन् भन्ने हो।","contemplation":"कुन अस्थायी सुविधा चुपचाप मेरो पहिचान बनेको छ, र कालले त्यसलाई हटाए के बाँकी रहन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_12": {
+      "asItIsMeaning": "Day and night, evening and morning, winter and spring return again. Time plays and life passes away; even then the wind of desire does not leave.",
+      "vedanticExplanation": "Nature's cycles can conceal the nonrenewable movement of one lifespan. Repetition gives an illusion of endless opportunity while craving continually projects fulfillment into a future that is itself being consumed.",
+      "contemplationQuestion": "Which recurring routine makes me feel there will always be more time, and what essential practice is being displaced by that assumption?",
+      "translations": {
+        "hi": {"meaning":"दिन-रात, सन्ध्या-प्रभात और शिशिर-वसन्त फिर आते हैं। काल खेलता है और आयु बीतती जाती है; फिर भी आशा-तृष्णा की वायु मनुष्य को नहीं छोड़ती।","commentary":"प्रकृति के चक्र एक जीवन की न लौटने वाली गति छिपा सकते हैं। पुनरावृत्ति अनन्त अवसर का भ्रम देती है, जबकि तृष्णा पूर्णता को ऐसे भविष्य में रखती रहती है जो स्वयं समाप्त हो रहा है।","contemplation":"कौन-सी दोहराती दिनचर्या मुझे यह भ्रम देती है कि समय सदा रहेगा, और उस मान्यता से कौन-सी आवश्यक साधना टल रही है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"दिन-रात, साँझ-बिहान र शिशिर-वसन्त फेरि आउँछन्। काल खेल्छ र आयु बित्दै जान्छ; तैपनि आशा-तृष्णाको वायुले मानिसलाई छोड्दैन।","commentary":"प्रकृतिका चक्रले एउटै जीवनको नफर्किने गति लुकाउन सक्छन्। पुनरावृत्तिले अनन्त अवसरको भ्रम दिन्छ, जबकि तृष्णाले पूर्णतालाई स्वयं सकिँदै गएको भविष्यमा राखिरहन्छ।","contemplation":"कुन दोहोरिने दिनचर्याले समय सधैँ रहने भ्रम दिन्छ, र त्यस धारणाले कुन आवश्यक साधना पछाडि सार्दै छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_13": {
+      "asItIsMeaning": "Why this anxiety about beloved and wealth, O restless one? Have you no guide or governor? In the three worlds, association with the good is the one boat for crossing the ocean of becoming.",
+      "vedanticExplanation": "The verse redirects anxiety from compulsive control toward trust, discernment, and satsanga. The company of the good is a boat because it reshapes value, interpretation, and conduct; it does not exempt the seeker from responsible care for family or livelihood.",
+      "contemplationQuestion": "When concern becomes repetitive anxiety, can I act responsibly and then return the mind to guidance, trust, and wise company?",
+      "translations": {
+        "hi": {"meaning":"हे चंचल मनुष्य, प्रिय और धन की यह चिन्ता क्यों? क्या तुम्हारा कोई नियन्ता नहीं? तीनों लोकों में सज्जनों का संग ही भवसागर पार करने की एक नाव है।","commentary":"पद बाध्यकारी नियन्त्रण से ध्यान हटाकर विश्वास, विवेक और सत्संग की ओर ले जाता है। सज्जनों का संग मूल्य, दृष्टि और आचरण बदलता है, इसलिए नाव है; वह परिवार या आजीविका की उत्तरदायी देखभाल से मुक्त नहीं करता।","contemplation":"जब उचित चिन्ता बार-बार की व्याकुलता बन जाए, क्या मैं जिम्मेदार कर्म करके मन को मार्गदर्शन, विश्वास और सत्संग में लौटा सकता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"हे चञ्चल मानिस, प्रिय र धनको यो चिन्ता किन? के तिम्रो कुनै नियन्ता छैन? तीनै लोकमा सज्जनको सङ्ग नै भवसागर पार गर्ने एउटा डुङ्गा हो।","commentary":"पदले बाध्यकारी नियन्त्रणबाट ध्यान हटाई विश्वास, विवेक र सत्सङ्गतर्फ लैजान्छ। सज्जनको सङ्गले मूल्य, दृष्टि र आचरण बदल्छ, त्यसैले डुङ्गा हो; यसले परिवार वा आजीविकाको जिम्मेवार हेरचाहबाट छुट दिँदैन।","contemplation":"उचित चिन्ता बारम्बारको व्याकुलता बन्दा के म जिम्मेवार कर्म गरी मनलाई मार्गदर्शन, विश्वास र सत्सङ्गमा फर्काउन सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_14": {
+      "asItIsMeaning": "One wears matted hair, another a shaven head, another plucked hair; one assumes many ochre-clad appearances. Though seeing, the deluded one does not see: many appearances are adopted for the sake of the belly.",
+      "vedanticExplanation": "The criticism is directed at hypocrisy, not at authentic monastic forms. Dress and bodily discipline can support a vocation, but when used to secure livelihood without inner truthfulness they become concealment rather than renunciation.",
+      "contemplationQuestion": "Which spiritual appearance or vocabulary do I maintain for approval while avoiding the inner discipline it is meant to express?",
+      "translations": {
+        "hi": {"meaning":"कोई जटाधारी, कोई मुण्डित, कोई केश उखाड़े हुए और कोई अनेक काषाय-वेष धारण करता है। देखते हुए भी मूढ़ नहीं देखता; पेट के लिए अनेक वेष बनाए जाते हैं।","commentary":"आलोचना प्रामाणिक संन्यास-चिह्नों की नहीं, कपट की है। वस्त्र और देह-अनुशासन साधना में सहायक हो सकते हैं; पर भीतरी सत्यनिष्ठा बिना आजीविका पाने के लिए उपयोग हों तो वे त्याग नहीं, आवरण बनते हैं।","contemplation":"कौन-सा आध्यात्मिक रूप या शब्दावली मैं स्वीकृति पाने के लिए रखता हूँ, जबकि उसके अनुरूप भीतरी अनुशासन से बचता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"कोही जटाधारी, कोही मुण्डित, कोही केश उखेलेको र कोही अनेक गेरुवा वेष लगाउँछ। देखेर पनि मूढले देख्दैन; पेटका लागि अनेक वेष बनाइन्छन्।","commentary":"आलोचना प्रामाणिक संन्यास-चिह्नको होइन, कपटको हो। वस्त्र र देह-अनुशासन साधनामा सहयोगी हुन सक्छन्; तर भित्री सत्यनिष्ठाबिना जीविका पाउन प्रयोग भए त्याग होइन, आवरण बन्छन्।","contemplation":"कुन आध्यात्मिक रूप वा शब्दावली म स्वीकृतिका लागि राख्छु, जबकि त्यसअनुकूल भित्री अनुशासनबाट बच्दै छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_1_15": {
+      "asItIsMeaning": "The limbs have weakened, the head has turned grey, the mouth has become toothless. The old person walks holding a staff; even then the bundle of desire does not leave.",
+      "vedanticExplanation": "Physical aging does not automatically mature desire. A capacity may fade while its mental demand remains. Vairagya therefore requires understanding and deliberate practice, not merely waiting for the senses to weaken.",
+      "contemplationQuestion": "Which desire am I assuming time will solve for me, although I continue rehearsing it mentally today?",
+      "translations": {
+        "hi": {"meaning":"अंग शिथिल हो गए, सिर सफेद हो गया, मुख दाँतों से रहित हो गया। वृद्ध लाठी लेकर चलता है; फिर भी आशा-तृष्णा का पिण्ड नहीं छूटता।","commentary":"शरीर की वृद्धावस्था इच्छा को स्वतः परिपक्व नहीं करती। क्षमता क्षीण हो सकती है, पर उसकी मानसिक माँग बनी रहती है। इसलिए वैराग्य समझ और अभ्यास चाहता है, केवल इन्द्रियों के कमजोर होने की प्रतीक्षा नहीं।","contemplation":"कौन-सी इच्छा के विषय में मैं मानता हूँ कि समय उसे हल कर देगा, जबकि आज भी मन में उसका अभ्यास करता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"अङ्ग कमजोर भए, टाउको सेतो भयो, मुख दाँतविहीन भयो। वृद्ध लट्ठी समातेर हिँड्छ; तैपनि आशा-तृष्णाको गाँठो छोड्दैन।","commentary":"शरीर बूढो हुँदैमा इच्छा आफैँ परिपक्व हुँदैन। क्षमता घट्न सक्छ, तर त्यसको मानसिक माग रहन्छ। त्यसैले वैराग्यलाई बुझाइ र अभ्यास चाहिन्छ, इन्द्रिय कमजोर हुने प्रतीक्षा मात्र होइन।","contemplation":"कुन इच्छालाई समयले समाधान गर्छ भनी म मान्छु, जबकि आज पनि मनमा त्यसैको अभ्यास गर्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_1": {
+      "asItIsMeaning": "Fire is before him and the sun behind; at night he sits with knees drawn to the chin. He receives alms in his palms and lives beneath a tree; even then the noose of desire does not leave him.",
+      "vedanticExplanation": "Severe external simplicity does not guarantee inner freedom. Possession can be abandoned while imagined futures and self-concern remain. Renunciation becomes liberating when it is joined to understanding of desire and the Self.",
+      "contemplationQuestion": "What have I simplified outwardly while continuing to carry its craving, status, or fantasy inwardly?",
+      "translations": {
+        "hi": {"meaning":"आगे अग्नि, पीछे सूर्य; रात में ठुड्डी घुटनों पर रखकर बैठता है। हथेली में भिक्षा लेता और वृक्ष के नीचे रहता है; फिर भी आशा का फन्दा नहीं छूटता।","commentary":"कठोर बाहरी सादगी भीतरी मुक्ति की गारंटी नहीं। वस्तु छोड़ी जा सकती है, जबकि कल्पित भविष्य और स्वार्थ-चिन्ता बनी रहें। त्याग तब मुक्तिदायक है जब इच्छा और आत्मा की समझ से जुड़ा हो।","contemplation":"मैंने बाहर क्या सरल कर दिया है, पर उसकी लालसा, प्रतिष्ठा या कल्पना अभी भीतर ढो रहा हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"अगाडि आगो, पछाडि घाम; राति चिउँडो घुँडामा राखेर बस्छ। हत्केलामा भिक्षा लिन्छ र रूखमुनि बस्छ; तैपनि आशाको पासो छुट्दैन।","commentary":"कठोर बाहिरी सादगी भित्री मुक्तिको ग्यारेन्टी होइन। वस्तु छोड्न सकिन्छ, तर कल्पित भविष्य र स्वार्थ-चिन्ता रहन सक्छ। त्याग तब मुक्तिदायक हुन्छ जब इच्छा र आत्माको बुझाइसँग जोडिन्छ।","contemplation":"मैले बाहिर के सरल बनाएको छु, तर त्यसको लालसा, प्रतिष्ठा वा कल्पना अझै भित्र बोकेको छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_2": {
+      "asItIsMeaning": "One may journey to the meeting of Ganga and ocean, observe vows, or give in charity. Without knowledge, according to every teaching, one does not attain liberation even in a hundred births.",
+      "vedanticExplanation": "Pilgrimage, vows, and generosity have ethical and purifying value, but action cannot directly remove ignorance about the Self. The verse insists on knowledge as the immediate means while leaving preparatory disciplines in their proper place.",
+      "contemplationQuestion": "Which valuable practice am I using as a substitute for examining the mistaken identity that actually binds me?",
+      "translations": {
+        "hi": {"meaning":"कोई गंगासागर की यात्रा करे, व्रत निभाए या दान दे; ज्ञान से रहित व्यक्ति सभी मतों के अनुसार सौ जन्मों में भी मुक्ति नहीं पाता।","commentary":"तीर्थ, व्रत और दान का नैतिक और शुद्धिकारक मूल्य है, पर कर्म आत्मा-विषयक अज्ञान को सीधे नहीं मिटा सकता। पद ज्ञान को तत्काल साधन मानता है और तैयारी के अनुशासनों को उनका उचित स्थान देता है।","contemplation":"किस मूल्यवान साधना को मैं उस मिथ्या पहचान की जाँच के स्थान पर रख रहा हूँ जो वास्तव में मुझे बाँधती है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"कसैले गङ्गासागर यात्रा गरोस्, व्रत पालोस् वा दान देओस्; ज्ञानविहीन मानिस सबै मतअनुसार सय जन्ममा पनि मुक्त हुँदैन।","commentary":"तीर्थ, व्रत र दानको नैतिक तथा शुद्धिकारी मूल्य छ, तर कर्मले आत्मासम्बन्धी अज्ञान सीधै हटाउन सक्दैन। पदले ज्ञानलाई तत्काल साधन मानेर तयारीका अनुशासनलाई उचित स्थान दिन्छ।","contemplation":"कुन मूल्यवान साधनालाई म वास्तवमा बाँध्ने मिथ्या पहिचान जाँच्नुको सट्टा प्रयोग गर्दै छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_3": {
+      "asItIsMeaning": "Dwelling at the foot of a temple tree, sleeping on the ground, wearing a deerskin, abandoning every possession and enjoyment—to whom does dispassion not bring happiness?",
+      "vedanticExplanation": "The verse praises the lightness of reduced dependence, not deprivation for its own sake. Vairagya is happiness when it frees attention from guarding, comparing, and continually feeding possession; it must be joined with wisdom rather than romanticized poverty.",
+      "contemplationQuestion": "Which possession or comfort costs more attention to protect and desire than the real value it gives?",
+      "translations": {
+        "hi": {"meaning":"देवालय या वृक्ष के नीचे निवास, पृथ्वी पर शय्या, मृगचर्म वस्त्र, सभी संग्रह और भोग का त्याग—वैराग्य किसे सुख नहीं देता?","commentary":"पद निर्भरता घटने की हल्कापन की प्रशंसा करता है, अभाव की नहीं। वैराग्य तब सुख है जब वह संग्रह की रक्षा, तुलना और पोषण में फँसा ध्यान मुक्त करे; उसे ज्ञान से जोड़ना चाहिए, गरीबी का रोमानीकरण नहीं।","contemplation":"कौन-सी वस्तु या सुविधा जितना वास्तविक मूल्य देती है, उससे अधिक ध्यान उसकी रक्षा और चाह में लेती है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"मन्दिर वा रूखमुनि निवास, जमिनमा शय्या, मृगचर्म वस्त्र, सबै सङ्ग्रह र भोगको त्याग—वैराग्यले कसलाई सुख दिँदैन?","commentary":"पदले निर्भरता घट्दा आउने हल्कापनको प्रशंसा गर्छ, अभावको होइन। वैराग्य तब सुख हो जब सङ्ग्रह जोगाउने, तुलना गर्ने र थपिरहने ध्यान मुक्त हुन्छ; यसलाई ज्ञानसँग जोड्नुपर्छ, गरिबीको रोमान्तीकरण होइन।","contemplation":"कुन वस्तु वा सुविधाले दिने मूल्यभन्दा बढी ध्यान त्यसलाई जोगाउन र चाहनमा खर्च गराउँछ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_4": {
+      "asItIsMeaning": "Whether delighting in yoga or in enjoyment, whether attached to company or free from company—one whose mind delights in Brahman rejoices, rejoices, rejoices indeed.",
+      "vedanticExplanation": "External circumstance alone does not establish freedom. The repeated rejoicing belongs to a mind whose fundamental value is settled in Brahman; this is not permission for unexamined indulgence, because delight in Brahman itself transforms attachment.",
+      "contemplationQuestion": "Across solitude, company, discipline, and enjoyment, what does my mind repeatedly return to as its actual source of value?",
+      "translations": {
+        "hi": {"meaning":"चाहे योग में रत हो या भोग में, संग में रत हो या संग से रहित—जिसका चित्त ब्रह्म में रमण करता है, वह आनन्दित होता है, आनन्दित होता है, निश्चय ही आनन्दित होता है।","commentary":"बाहरी परिस्थिति अकेली मुक्ति सिद्ध नहीं करती। बार-बार कहा आनन्द उस मन का है जिसका मूल मूल्य ब्रह्म में स्थिर है। यह अविवेकी भोग की अनुमति नहीं, क्योंकि ब्रह्म में रमण स्वयं आसक्ति को रूपान्तरित करता है।","contemplation":"एकान्त, संग, अनुशासन और भोग—इन सबके बीच मेरा मन वास्तविक मूल्य के स्रोत के रूप में बार-बार कहाँ लौटता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"योगमा रमाओस् वा भोगमा, सङ्गमा रमाओस् वा सङ्गरहित होस्—जसको चित्त ब्रह्ममा रमाउँछ, ऊ आनन्दित हुन्छ, आनन्दित हुन्छ, निश्चय नै आनन्दित हुन्छ।","commentary":"बाहिरी परिस्थिति मात्रले मुक्ति सिद्ध गर्दैन। दोहोरिएको आनन्द त्यो मनको हो जसको मूल मूल्य ब्रह्ममा स्थिर छ। यो अविवेकी भोगको अनुमति होइन, किनकि ब्रह्ममा रमणले स्वयं आसक्ति रूपान्तरित गर्छ।","contemplation":"एकान्त, सङ्ग, अनुशासन र भोगबीच मेरो मन वास्तविक मूल्यको स्रोतका रूपमा बारम्बार कहाँ फर्कन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_5": {
+      "asItIsMeaning": "If one has studied even a little of the Bhagavad Gita, drunk even a drop of Ganga water, or worshipped Murari even once, there is no debate with Yama for that person.",
+      "vedanticExplanation": "The verse praises sincere contact with teaching, sacred remembrance, and devotion. 'No debate with Yama' expresses freedom from the ordinary terror and claim of death; it should not be reduced to a mechanical guarantee produced by an isolated gesture without understanding.",
+      "contemplationQuestion": "Can one line of teaching, one sacred remembrance, or one act of worship become wholehearted enough to redirect the pattern of my life?",
+      "translations": {
+        "hi": {"meaning":"जिसने भगवद्गीता का थोड़ा भी अध्ययन किया, गंगाजल की एक बूँद भी पी और मुरारि की एक बार भी पूजा की—उसका यम से विवाद नहीं होता।","commentary":"पद शिक्षा, पवित्र स्मरण और भक्ति के सच्चे स्पर्श की महिमा करता है। ‘यम से विवाद नहीं’ मृत्यु के सामान्य भय और दावे से मुक्ति बताता है; इसे समझ से रहित एक अलग क्रिया की यांत्रिक गारंटी नहीं बनाना चाहिए।","contemplation":"क्या शिक्षा की एक पंक्ति, एक पवित्र स्मरण या एक पूजा इतनी सम्पूर्ण हो सकती है कि मेरे जीवन की दिशा बदल दे?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जसले भगवद्गीताको थोरै पनि अध्ययन गर्‍यो, गङ्गाजलको एक थोपा पनि पियो वा मुरारिको एकपटक पनि पूजा गर्‍यो—उसको यमसँग विवाद हुँदैन।","commentary":"पदले शिक्षा, पवित्र स्मरण र भक्तिको साँचो स्पर्शको महिमा गर्छ। ‘यमसँग विवाद हुँदैन’ ले मृत्युको सामान्य भय र दाबीबाट मुक्ति जनाउँछ; यसलाई बुझाइबिनाको एक्लो क्रियाको यान्त्रिक ग्यारेन्टी बनाउनु हुँदैन।","contemplation":"के शिक्षाको एउटा पङ्क्ति, एउटा पवित्र स्मरण वा एउटा पूजा यति सम्पूर्ण हुन सक्छ कि मेरो जीवनको दिशा बदलियोस्?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_6": {
+      "asItIsMeaning": "Birth again, death again, and again lying in a mother's womb—in this samsara, so very difficult to cross, protect me through Your boundless grace, O Murari.",
+      "vedanticExplanation": "The repeated 'again' makes the weariness of samsara immediate. The prayer does not deny disciplined effort; it recognizes that liberation is not another achievement of the isolated ego and opens the seeker to grace, teaching, and surrender.",
+      "contemplationQuestion": "Which recurring pattern shows me most clearly that repetition cannot provide the freedom I seek, and where can I sincerely ask for grace?",
+      "translations": {
+        "hi": {"meaning":"फिर जन्म, फिर मृत्यु और फिर माता के गर्भ में शयन—पार करने में अत्यन्त कठिन इस संसार में, हे मुरारि, अपनी अपार कृपा से मेरी रक्षा कीजिए।","commentary":"‘फिर’ की पुनरावृत्ति संसार की थकान को प्रत्यक्ष करती है। यह प्रार्थना अनुशासित पुरुषार्थ का निषेध नहीं करती; वह मानती है कि मुक्ति अलग-थलग अहंकार की एक और उपलब्धि नहीं है और साधक को कृपा, शिक्षा तथा समर्पण के लिए खोलती है।","contemplation":"कौन-सा दोहराता हुआ ढाँचा मुझे सबसे स्पष्ट दिखाता है कि पुनरावृत्ति वह स्वतंत्रता नहीं दे सकती जिसे मैं खोज रहा हूँ, और मैं कहाँ सच्चे मन से कृपा माँग सकता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"फेरि जन्म, फेरि मृत्यु र फेरि आमाको गर्भमा शयन—पार गर्न अत्यन्त कठिन यस संसारमा, हे मुरारि, आफ्नो अपार कृपाले मेरो रक्षा गर्नुहोस्।","commentary":"‘फेरि’ को पुनरावृत्तिले संसारको थकान प्रत्यक्ष बनाउँछ। यो प्रार्थनाले अनुशासित पुरुषार्थलाई नकार्दैन; मुक्तिलाई अलग अहङ्कारको अर्को उपलब्धि मान्न नसकिने स्वीकार गर्दै यसले साधकलाई कृपा, शिक्षा र समर्पणतर्फ खोल्छ।","contemplation":"कुन दोहोरिने ढाँचाले मलाई सबैभन्दा स्पष्ट देखाउँछ कि पुनरावृत्तिले मैले खोजेको स्वतन्त्रता दिन सक्दैन, र म कहाँ साँचो मनले कृपा माग्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_7": {
+      "asItIsMeaning": "Wearing a patched cloak made from rags found on the road, travelling a path beyond merit and demerit, the yogi whose mind is established in yoga delights just like a child or one seemingly mad.",
+      "vedanticExplanation": "The outward picture expresses inward freedom from social display and anxious calculation of reward. 'Beyond merit and demerit' describes knowledge no longer identified with the agent who accumulates results; it does not excuse unethical conduct before such knowledge is firm.",
+      "contemplationQuestion": "How much of my conduct is governed by appearance and the wish to be credited, and what remains when those calculations fall quiet?",
+      "translations": {
+        "hi": {"meaning":"मार्ग में मिले चिथड़ों से बनी गुदड़ी पहने, पुण्य और पाप से रहित पथ पर चलता, योग में स्थापित चित्त वाला योगी बालक या उन्मत्त के समान आनन्दित होता है।","commentary":"बाहरी चित्र सामाजिक प्रदर्शन और फल की चिन्तित गणना से आन्तरिक स्वतंत्रता बताता है। ‘पुण्य और पाप से रहित’ उस ज्ञान की दशा है जिसमें फल जमा करने वाले कर्ता से तादात्म्य नहीं रहता; स्थिर ज्ञान से पहले यह अनैतिक आचरण की छूट नहीं है।","contemplation":"मेरे आचरण का कितना भाग दिखावे और श्रेय पाने की इच्छा से चलता है, और इन गणनाओं के शान्त होने पर क्या बचता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"बाटोमा भेटिएका चिथ्राबाट बनेको गुदडी लगाई, पुण्य र पापबाट रहित मार्गमा हिँड्ने, योगमा स्थापित चित्त भएको योगी बालक वा उन्मत्तझैँ आनन्दित हुन्छ।","commentary":"बाहिरी चित्रले सामाजिक प्रदर्शन र फलको चिन्तित हिसाबबाट भित्री स्वतन्त्रता जनाउँछ। ‘पुण्य र पापबाट रहित’ भनेको फल सङ्कलन गर्ने कर्तासँग तादात्म्य नरहेको ज्ञानको अवस्था हो; ज्ञान दृढ हुनुअघि यो अनैतिक आचरणको छुट होइन।","contemplation":"मेरो आचरणको कति भाग देखावा र श्रेय पाउने इच्छाले चल्छ, र यी हिसाबहरू शान्त हुँदा के बाँकी रहन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_8": {
+      "asItIsMeaning": "Who are you? Who am I? From where have I come? Who is my mother, and who is my father? Reflect in this way that all is without lasting substance, relinquishing the notion of the world as one would a dream.",
+      "vedanticExplanation": "These questions loosen unquestioned identity with biography and relationship. Calling the world dreamlike concerns its changing, dependent status, not contempt for persons or neglect of duty; inquiry asks for the aware reality in whose presence every role appears.",
+      "contemplationQuestion": "Before I name my history, family, role, or body, what is the undeniable awareness to which all those descriptions appear?",
+      "translations": {
+        "hi": {"meaning":"तुम कौन हो? मैं कौन हूँ? कहाँ से आया हूँ? मेरी माता कौन है और पिता कौन? इस प्रकार विचार करो कि सब स्थायी सार से रहित है और जगत् की धारणा को स्वप्नवत् छोड़ दो।","commentary":"ये प्रश्न जीवनी और सम्बन्धों के साथ अविचारित तादात्म्य को ढीला करते हैं। जगत् को स्वप्नवत् कहना उसकी परिवर्तनशील और परतन्त्र स्थिति बताता है, व्यक्तियों का तिरस्कार या कर्तव्य की उपेक्षा नहीं; विचार उस जागरूक सत्य को खोजता है जिसकी उपस्थिति में प्रत्येक भूमिका प्रकट होती है।","contemplation":"अपने इतिहास, परिवार, भूमिका या शरीर का नाम लेने से पहले वह निर्विवाद जागरूकता क्या है जिसमें ये सभी वर्णन प्रकट होते हैं?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"तिमी को हौ? म को हुँ? म कहाँबाट आएको हुँ? मेरी आमा को हुन् र बुबा को? यसरी विचार गर कि सबै स्थायी साररहित छ र जगत्को धारणालाई सपनाझैँ छोडिदेऊ।","commentary":"यी प्रश्नले जीवनी र सम्बन्धसँगको अविचारित तादात्म्य खुकुलो पार्छन्। जगत्लाई सपनाजस्तो भन्नु यसको परिवर्तनशील र परनिर्भर स्थिति जनाउनु हो, व्यक्तिको तिरस्कार वा कर्तव्यको उपेक्षा होइन; विचारले त्यो सचेत सत्य खोज्छ जसको उपस्थितिमा हरेक भूमिका प्रकट हुन्छ।","contemplation":"आफ्नो इतिहास, परिवार, भूमिका वा शरीरको नाम लिनुअघि ती सबै वर्णन जसमा प्रकट हुन्छन्, त्यो निर्विवाद जागरूकता के हो?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_9": {
+      "asItIsMeaning": "In you, in me, and elsewhere too, there is one Vishnu. You become angry with me in vain, being impatient. If you desire to attain Vishnuhood soon, be even-minded everywhere.",
+      "vedanticExplanation": "Vishnu here is the one all-pervading reality, not a private possession of one person or group. Equal-mindedness follows from seeing that reality through differing bodies and temperaments; it requires clear discernment and need not erase practical boundaries.",
+      "contemplationQuestion": "In a person who provokes me, can I distinguish conduct that may need a boundary from the one reality that is not an enemy?",
+      "translations": {
+        "hi": {"meaning":"तुममें, मुझमें और अन्यत्र भी एक ही विष्णु हैं। असहिष्णु होकर तुम मुझ पर व्यर्थ क्रोध करते हो। यदि शीघ्र विष्णुत्व चाहते हो, तो सर्वत्र समचित्त बनो।","commentary":"यहाँ विष्णु एक सर्वव्यापी सत्य हैं, किसी व्यक्ति या समूह की निजी सम्पत्ति नहीं। भिन्न शरीरों और स्वभावों में उसी सत्य को देखने से समचित्तता आती है; इसके लिए स्पष्ट विवेक चाहिए और व्यावहारिक सीमाएँ मिटाना आवश्यक नहीं।","contemplation":"जो व्यक्ति मुझे उद्वेलित करता है, उसमें क्या मैं उस आचरण को—जिस पर सीमा आवश्यक हो सकती है—उस एक सत्य से अलग देख सकता हूँ जो शत्रु नहीं है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"तिमीमा, ममा र अन्यत्र पनि एउटै विष्णु छन्। असहिष्णु भएर तिमी ममाथि व्यर्थ क्रोध गर्छौ। यदि छिट्टै विष्णुत्व चाहन्छौ भने सर्वत्र समचित्त बन।","commentary":"यहाँ विष्णु एउटै सर्वव्यापी सत्य हुन्, कुनै व्यक्ति वा समूहको निजी सम्पत्ति होइनन्। फरक शरीर र स्वभावमा त्यही सत्य देख्दा समचित्तता आउँछ; यसका लागि स्पष्ट विवेक चाहिन्छ र व्यवहारिक सीमाहरू मेटाउन आवश्यक छैन।","contemplation":"मलाई उद्वेलित गर्ने व्यक्तिमा, सीमा चाहिन सक्ने आचरणलाई शत्रु नभएको एउटै सत्यबाट अलग देख्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_10": {
+      "asItIsMeaning": "Toward enemy, friend, son, or relative, do not strive for conflict or alliance. See the Self in everyone and everywhere give up the ignorance of difference.",
+      "vedanticExplanation": "The verse asks us to stop building identity from camps of 'mine' and 'against me.' Seeing the Self in all removes absolute separation while ordinary relationships and responsibilities continue at the transactional level.",
+      "contemplationQuestion": "Where am I defending a camp of 'mine' so strongly that I no longer see the same consciousness in the person across from me?",
+      "translations": {
+        "hi": {"meaning":"शत्रु, मित्र, पुत्र या बन्धु के प्रति विग्रह या सन्धि का यत्न मत करो। सबमें आत्मा को देखो और सर्वत्र भेदरूपी अज्ञान छोड़ दो।","commentary":"पद ‘मेरा’ और ‘मेरे विरुद्ध’ के पक्ष बनाकर पहचान गढ़ना रोकने को कहता है। सबमें आत्मा देखने से परम भेद मिटता है, जबकि व्यवहार के स्तर पर सम्बन्ध और उत्तरदायित्व चलते रहते हैं।","contemplation":"मैं ‘अपने’ पक्ष की रक्षा कहाँ इतनी तीव्रता से करता हूँ कि सामने वाले में वही चेतना देखना बन्द कर देता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"शत्रु, मित्र, पुत्र वा बन्धुप्रति विग्रह वा सन्धिको यत्न नगर। सबैमा आत्मा देख र सर्वत्र भेदरूपी अज्ञान त्याग।","commentary":"पदले ‘मेरो’ र ‘मेरो विरुद्ध’ का पक्ष बनाएर पहिचान रचना रोक्न भन्छ। सबैमा आत्मा देख्दा परम भेद हट्छ, जबकि व्यवहारको तहमा सम्बन्ध र उत्तरदायित्व चलिरहन्छन्।","contemplation":"मैले ‘आफ्नो’ पक्ष कहाँ यति तीव्र रूपमा जोगाइरहेको छु कि सामुन्नेको व्यक्तिमा उही चेतना देख्न छोड्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_11": {
+      "asItIsMeaning": "Abandon desire, anger, greed, and delusion; contemplate the Self: 'Who am I?' Those foolish people who lack Self-knowledge remain hidden in hell and are tormented there.",
+      "vedanticExplanation": "Desire, anger, greed, and delusion keep attention outward and reinforce the assumed ego. Their relinquishment prepares honest self-inquiry. The stark image of hell names the suffering inherent in ignorance, not a warrant to condemn other people.",
+      "contemplationQuestion": "When desire or anger is present, can I notice it as an object in awareness and inquire into the 'I' that claims it?",
+      "translations": {
+        "hi": {"meaning":"काम, क्रोध, लोभ और मोह छोड़कर आत्मा का विचार करो—‘मैं कौन हूँ?’ आत्मज्ञान से रहित मूढ़ नरक में छिपे हुए पीड़ा भोगते हैं।","commentary":"काम, क्रोध, लोभ और मोह ध्यान को बाहर बाँधते और माने हुए अहंकार को पुष्ट करते हैं। उनका त्याग ईमानदार आत्मविचार की तैयारी है। नरक का कठोर चित्र अज्ञान में निहित दुःख बताता है, दूसरों की निन्दा का अधिकार नहीं।","contemplation":"कामना या क्रोध उपस्थित हो तो क्या मैं उसे जागरूकता में दिखाई देने वाली वस्तु के रूप में देखकर उस ‘मैं’ की जाँच कर सकता हूँ जो उसे अपना कहता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"काम, क्रोध, लोभ र मोह त्यागेर आत्माको विचार गर—‘म को हुँ?’ आत्मज्ञानरहित मूर्खहरू नरकमा लुकेर त्यहाँ पीडा भोग्छन्।","commentary":"काम, क्रोध, लोभ र मोहले ध्यान बाहिर बाँधेर मानिएको अहङ्कारलाई बलियो बनाउँछन्। तिनको त्याग इमानदार आत्मविचारको तयारी हो। नरकको कठोर चित्रले अज्ञानभित्रको दुःख जनाउँछ, अरूलाई निन्दा गर्ने अधिकार होइन।","contemplation":"कामना वा क्रोध उपस्थित हुँदा, के म त्यसलाई जागरूकतामा देखिने वस्तुका रूपमा हेरेर त्यसलाई ‘मेरो’ भन्ने ‘म’ को जाँच गर्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_12": {
+      "asItIsMeaning": "The Gita and the thousand names are to be recited; the form of Shripati is to be contemplated continually; the mind is to be led into the company of good people; and wealth is to be given to the needy.",
+      "vedanticExplanation": "The verse joins study, devotion, noble company, and generosity into one discipline. Practice matures when sacred words shape attention, remembrance steadies the heart, company supports discernment, and giving loosens possessiveness.",
+      "contemplationQuestion": "Which of these four—study, remembrance, good company, or giving—is weakest in my life, and what specific practice will strengthen it today?",
+      "translations": {
+        "hi": {"meaning":"गीता और सहस्रनाम का गान करना चाहिए, श्रीपति के रूप का निरन्तर ध्यान करना चाहिए, चित्त को सज्जनों के संग में ले जाना चाहिए और धन दीनजन को देना चाहिए।","commentary":"पद अध्ययन, भक्ति, सत्संग और दान को एक साधना में जोड़ता है। पवित्र वचन ध्यान को दिशा दें, स्मरण हृदय को स्थिर करे, संग विवेक को सहारा दे और दान ममता ढीली करे—तब अभ्यास परिपक्व होता है।","contemplation":"इन चार में—अध्ययन, स्मरण, सत्संग या दान—मेरे जीवन में कौन सबसे दुर्बल है, और आज कौन-सा निश्चित अभ्यास उसे मजबूत करेगा?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"गीता र सहस्रनाम गाउनुपर्छ, श्रीपतिको रूपको निरन्तर ध्यान गर्नुपर्छ, चित्तलाई सज्जनको सङ्गमा लैजानुपर्छ र धन दीनजनलाई दिनुपर्छ।","commentary":"पदले अध्ययन, भक्ति, सत्सङ्ग र दानलाई एउटै साधनामा जोड्छ। पवित्र वचनले ध्यानलाई दिशा दिऊन्, स्मरणले हृदय स्थिर गरोस्, सङ्गले विवेकलाई सहारा देओस् र दानले ममता खुकुलो पारोस्—तब अभ्यास परिपक्व हुन्छ।","contemplation":"यी चारमध्ये—अध्ययन, स्मरण, सत्सङ्ग वा दान—मेरो जीवनमा कुन सबैभन्दा कमजोर छ, र आज कुन निश्चित अभ्यासले त्यसलाई बलियो बनाउँछ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_13": {
+      "asItIsMeaning": "Pleasure from sexual enjoyment is pursued readily; afterward, alas, there is disease in the body. Although death is the inevitable refuge in the world, even then one does not abandon harmful conduct.",
+      "vedanticExplanation": "The verse contrasts immediate pleasure with consequences that desire prefers not to see. Its point is not hostility toward the body or sexuality, but sober recognition that compulsive pleasure cannot defeat mortality and that harmful action persists when discernment is weak.",
+      "contemplationQuestion": "Which immediate pleasure tempts me to hide its later cost, and what would an honest, non-condemning view of the whole sequence change?",
+      "translations": {
+        "hi": {"meaning":"रमण का सुख सहज किया जाता है; बाद में, हाय, शरीर में रोग होता है। यद्यपि संसार में मृत्यु अनिवार्य आश्रय है, फिर भी मनुष्य पापमय आचरण नहीं छोड़ता।","commentary":"पद तात्कालिक सुख की तुलना उन परिणामों से करता है जिन्हें इच्छा देखना नहीं चाहती। इसका आशय शरीर या कामभाव से द्वेष नहीं, बल्कि यह सजग पहचान है कि बाध्यकारी भोग मृत्यु को नहीं जीत सकता और विवेक दुर्बल होने पर हानिकारक आचरण बना रहता है।","contemplation":"कौन-सा तात्कालिक सुख मुझे उसकी बाद की कीमत छिपाने को प्रेरित करता है, और पूरे क्रम को ईमानदारी तथा बिना आत्मनिन्दा के देखने से क्या बदलेगा?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"रमणको सुख सहजै गरिन्छ; पछि, हाय, शरीरमा रोग हुन्छ। संसारमा मृत्यु अनिवार्य आश्रय भए पनि मानिसले पापमय आचरण छोड्दैन।","commentary":"पदले तत्कालको सुखलाई इच्छाले हेर्न नचाहेका परिणामसँग तुलना गर्छ। यसको आशय शरीर वा कामभावप्रति द्वेष होइन; बाध्यकारी भोगले मृत्युलाई जित्न सक्दैन र विवेक कमजोर हुँदा हानिकारक आचरण जारी रहन्छ भन्ने सजग पहिचान हो।","contemplation":"कुन तत्कालको सुखले मलाई त्यसको पछिल्लो मूल्य लुकाउन प्रेरित गर्छ, र सम्पूर्ण क्रमलाई इमानदारी तथा आत्मनिन्दाबिना हेर्दा के बदलिन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_14": {
+      "asItIsMeaning": "Contemplate constantly that wealth can become misfortune; truly, not even a trace of happiness comes from it. Those who possess wealth fear even their sons—such is the established way everywhere.",
+      "vedanticExplanation": "The wordplay artha–anartha warns against treating wealth as intrinsic security. Wealth is a useful means, but possessiveness breeds anxiety, mistrust, and fear of loss. The remedy is right relationship to resources, not irresponsible rejection of them.",
+      "contemplationQuestion": "Where has a resource that should serve life become something I fear losing, and how can I restore it to the role of a means?",
+      "translations": {
+        "hi": {"meaning":"सदा विचार करो कि धन अनर्थ बन सकता है; सत्य है कि उससे सुख का लेश भी नहीं मिलता। धनवान को पुत्र से भी भय होता है—सर्वत्र यही स्थापित रीति है।","commentary":"अर्थ–अनर्थ का शब्दखेल धन को अपने-आप सुरक्षा मानने से सावधान करता है। धन उपयोगी साधन है, पर अधिकारबुद्धि चिन्ता, अविश्वास और हानि का भय जगाती है। उपाय संसाधनों से उचित सम्बन्ध है, उनका गैर-जिम्मेदार त्याग नहीं।","contemplation":"कौन-सा संसाधन, जिसे जीवन की सेवा करनी थी, ऐसी वस्तु बन गया है जिसे खोने से मैं डरता हूँ, और उसे फिर साधन की भूमिका में कैसे रखूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"धन अनर्थ बन्न सक्छ भनी सधैँ विचार गर; सत्य हो, त्यसबाट सुखको लेश पनि मिल्दैन। धनवानलाई आफ्नै पुत्रबाट पनि भय हुन्छ—सर्वत्र यही स्थापित रीति छ।","commentary":"अर्थ–अनर्थको शब्दखेलले धनलाई आफैँमा सुरक्षा मान्नबाट सावधान गर्छ। धन उपयोगी साधन हो, तर स्वामित्वको आसक्तिले चिन्ता, अविश्वास र गुमाउने भय जन्माउँछ। उपाय स्रोतसँग उचित सम्बन्ध हो, तिनको गैरजिम्मेवार त्याग होइन।","contemplation":"जीवनको सेवा गर्नुपर्ने कुन स्रोत गुमाउने भयको वस्तु बनेको छ, र त्यसलाई फेरि साधनको भूमिकामा कसरी राख्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_15": {
+      "asItIsMeaning": "Breath regulation, withdrawal of the senses, inquiry that discriminates the eternal from the non-eternal, and the discipline of absorption together with japa—practise these with great, careful attention.",
+      "vedanticExplanation": "The verse presents an integrated discipline of body, senses, inquiry, repetition, and meditation. These are not mechanical badges of attainment; careful attention keeps each practice oriented toward clarity and Self-knowledge.",
+      "contemplationQuestion": "Am I practising with alert understanding, or merely repeating a technique; what single adjustment would bring discernment back into the practice?",
+      "translations": {
+        "hi": {"meaning":"प्राणायाम, प्रत्याहार, नित्य और अनित्य के विवेक का विचार, तथा जप सहित समाधि की साधना—इनका महान सावधानी से अभ्यास करो।","commentary":"पद शरीर, इन्द्रिय, विचार, जप और ध्यान की समन्वित साधना प्रस्तुत करता है। ये उपलब्धि के यांत्रिक चिह्न नहीं हैं; सावधान जागरूकता प्रत्येक अभ्यास को स्पष्टता और आत्मज्ञान की दिशा में रखती है।","contemplation":"क्या मैं सजग समझ के साथ अभ्यास करता हूँ या केवल तकनीक दोहराता हूँ; कौन-सा एक परिवर्तन अभ्यास में विवेक वापस लाएगा?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"प्राणायाम, प्रत्याहार, नित्य र अनित्य छुट्याउने विवेक-विचार, तथा जपसहित समाधिको साधना—यी सबै अत्यन्त सावधानीपूर्वक अभ्यास गर।","commentary":"पदले शरीर, इन्द्रिय, विचार, जप र ध्यानको समन्वित साधना प्रस्तुत गर्छ। यी उपलब्धिका यान्त्रिक चिह्न होइनन्; सावधान जागरूकताले हरेक अभ्यासलाई स्पष्टता र आत्मज्ञानतर्फ उन्मुख राख्छ।","contemplation":"के म सजग बुझाइका साथ अभ्यास गर्दै छु वा केवल प्रविधि दोहोर्‍याउँदै छु; कुन एउटा परिवर्तनले अभ्यासमा विवेक फर्काउँछ?","reviewStatus":"reviewed"}
+      }
+    },
+    "bhaja_govindam_2_16": {
+      "asItIsMeaning": "Being wholly devoted to the lotus feet of the guru, become free from samsara without delay. By thus governing the senses and mind, you will see the divine dwelling in your own heart.",
+      "vedanticExplanation": "Devotion to the guru means trust in the liberating teaching and willingness to live it, not surrender of discernment to a personality. A disciplined mind becomes transparent enough to recognize the ever-present reality in the heart rather than manufacture a new experience.",
+      "contemplationQuestion": "What instruction from a trustworthy teacher do I admire but have not yet embodied in the governance of my senses and mind?",
+      "translations": {
+        "hi": {"meaning":"गुरु के चरणकमलों में पूर्ण भक्त होकर संसार से शीघ्र मुक्त हो जाओ। इस प्रकार इन्द्रियों और मन को संयमित करने से अपने हृदय में स्थित देव को देखोगे।","commentary":"गुरु-भक्ति का अर्थ मुक्तिदायक शिक्षा पर विश्वास और उसे जीने की तत्परता है, किसी व्यक्तित्व के आगे विवेक छोड़ देना नहीं। अनुशासित मन इतना स्वच्छ होता है कि हृदय में सदा उपस्थित सत्य को पहचान सके, कोई नया अनुभव गढ़े नहीं।","contemplation":"विश्वसनीय शिक्षक की कौन-सी शिक्षा की मैं प्रशंसा तो करता हूँ, पर इन्द्रिय और मन के संयम में अभी तक उतार नहीं पाया?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"गुरुका चरणकमलमा पूर्ण भक्त भएर संसारबाट छिट्टै मुक्त होऊ। यसरी इन्द्रिय र मन संयमित गर्दा आफ्नै हृदयमा स्थित देवलाई देख्नेछौ।","commentary":"गुरु-भक्तिको अर्थ मुक्तिदायक शिक्षामाथि विश्वास र त्यसलाई जिउने तत्परता हो, कुनै व्यक्तित्वसामु विवेक छोड्नु होइन। अनुशासित मन यति स्वच्छ हुन्छ कि हृदयमा सधैँ उपस्थित सत्य चिन्न सकोस्, नयाँ अनुभव निर्माण नगरोस्।","contemplation":"विश्वसनीय शिक्षकको कुन शिक्षाको म प्रशंसा गर्छु तर इन्द्रिय र मनको संयममा अझै उतार्न सकेको छैन?","reviewStatus":"reviewed"}
+      }
+    }
+  }
+}

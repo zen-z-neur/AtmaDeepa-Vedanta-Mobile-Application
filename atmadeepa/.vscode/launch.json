@@ -1,0 +1,32 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "AtmaDeepa (Debug)",
+            "program": "lib/main.dart",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "AtmaDeepa (Phone)",
+            "program": "lib/main.dart",
+            "deviceId": "10AE9M1LH1000HF",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "AtmaDeepa (Profile Mode)",
+            "program": "lib/main.dart",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "AtmaDeepa (Release Mode)",
+            "program": "lib/main.dart",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        }
+    ]
+}

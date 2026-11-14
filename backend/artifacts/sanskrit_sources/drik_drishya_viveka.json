@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "drik_drishya_viveka",
+  "fetchedAt": "2026-11-02T15:05:00.186Z",
+  "source": {
+    "title": "दृग्दृश्यविवेकः",
+    "url": "https://sa.wikisource.org/wiki/दृग्दृश्यविवेकः",
+    "revisionId": 329171,
+    "revisionUrl": "https://sa.wikisource.org/wiki/दृग्दृश्यविवेकः?oldid=329171",
+    "license": "CC BY-SA 4.0",
+    "recension": "46-verse received text",
+    "unit": "shloka"
+  },
+  "expectedUnits": 46,
+  "extractedUnits": 46,
+  "validationErrors": [],
+  "units": [
+    {
+      "id": "drik_drishya_viveka_1_1",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 1,
+      "sanskritVerse": "रूपं दृश्यं लोचनं दृक् तद्दृश्यं दृक्तु मानसम् ।\nदृश्या धीवृत्तयः साक्षी दृगेव न तु दृश्यते ॥ १॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_2",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 2,
+      "sanskritVerse": "नीलपीतस्थूलसूक्ष्मह्रस्वदीर्घादिभेदतः ।\nनानाविधानि रूपाणि पश्येल्लोचनमेकधा ॥ २॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_3",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 3,
+      "sanskritVerse": "आन्ध्यमान्द्यपटुत्वेषु नेत्रधर्मेषु चैकधा ।\nसंकल्पयेन्मनः श्रोत्रत्वगादौ योज्यतामिदम् ॥ ३॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_4",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 4,
+      "sanskritVerse": "कामः संकल्पसन्देहौ श्रद्धाऽश्रद्धे धृतीतरे ।\nह्रीर्धीर्भीरित्येवमादीन् भासयत्येकधा चितिः ॥ ४॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_5",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 5,
+      "sanskritVerse": "नोदेति नास्तमेत्येषा न वृद्धिं याति न क्षयम् ।\nस्वयं विभात्यथानन्यानि भासयेत् साधनं विना ॥ ५॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_6",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 6,
+      "sanskritVerse": "चिच्च्हायाऽऽवेशतो बुदौ भानं धीस्तु द्विधा स्थिता ।\nएकाहंकृतिरन्या स्यादन्तःकरणरूपिणी ॥ ६॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_7",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 7,
+      "sanskritVerse": "च्हायाऽहंकारयोरैक्यं तप्तायःपिण्डवन्मतम् ।\nतदहंकारतादात्म्यद्देहश्चेतनतामगात् ॥ ७॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_8",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 8,
+      "sanskritVerse": "अहंकारस्य तादात्म्यं चिच्च्हायादेहसाक्षिभिः ।\nसहजं कर्मजं भ्रान्तिजन्यं च त्रिविधं क्रमात् ॥ ८॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_9",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 9,
+      "sanskritVerse": "संबन्धिनोः सतोर्नास्ति निवृत्तिः सहजस्य तु ।\nकर्मक्षयात् प्रबोधाच्च निवर्तेते क्रमादुभे ॥ ९॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_10",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 10,
+      "sanskritVerse": "अहंकारलये सुप्तौ भवेद्देहोऽप्यचेतनः ।\nअहंकारविकासार्धः स्वप्नः सर्वस्तु जागरः ॥ १०॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_11",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 11,
+      "sanskritVerse": "अन्तःकरणवृत्तिश्च चितिच्चच्हायैक्यमागता ।\nवासनाः कल्पयेत् स्वप्ने बोधेऽक्षैर्विषयान् बहिः ॥ ११॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_12",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 12,
+      "sanskritVerse": "मनोऽहंकृत्युपादानं लिङ्गमेकं जडात्मकम् ।\nअवस्थात्रयमन्वेति जायते म्रियते तथा ॥ १२॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_13",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 13,
+      "sanskritVerse": "शक्तिद्वयं हि मायाया विक्षेपावृत्तिरूपकम् ।\nविक्षेपशक्तिर्लिङ्गादिब्रह्माण्डान्तं जगत् सृजेत् ॥ १३॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_14",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 14,
+      "sanskritVerse": "सृष्टिर्नाम ब्रह्मरूपे सच्चिदानन्दवस्तुनि ।\nअब्धौ फेनादिवत् सर्वनामरूपप्रसारणा ॥ १४॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_15",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 15,
+      "sanskritVerse": "अन्तर्दृग्दृश्ययोर्भेदं बहिश्च ब्रह्मसत्गयोः ।\nआवृणोत्यपरा शक्तिः सा संसारस्य कारणम् ॥ १५॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_16",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 16,
+      "sanskritVerse": "साक्षिणः पुरतो भाति लिङ्गं देहेन संयुतम् ।\nचितिच्च्हायासमावेशाज्जीवः स्याद्व्यावहारिकः ॥ १६॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_17",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 17,
+      "sanskritVerse": "अस्य जीवत्वमारोपात् साक्षिण्यप्यवभासते ।\nआवृतौ तु विनष्टायां भेदे भातेऽपयाति तत् ॥ १७॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_18",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 18,
+      "sanskritVerse": "तथा सर्गब्रह्मणोश्च भेदमावृत्य तिष्ठति ।\nया शक्तिस्तद्वशाद्ब्रह्म विकृतत्वेन भासते ॥ १८॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_19",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 19,
+      "sanskritVerse": "अत्राप्यावृतिनाशेन विभाति ब्रह्मसर्गयोः ।\nभेदस्तयोर्विकारः स्यात् सर्गे न ब्रह्मणि क्वचित् ॥ १९॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_20",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 20,
+      "sanskritVerse": "अस्ति भाति प्रियं रूपं नाम चेत्यंशपञ्चकम् ।\nआद्यत्रयं ब्रह्मरूपं जगद्रूपं ततो द्वयम् ॥ २०॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_21",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 21,
+      "sanskritVerse": "खवाय्वग्निजलोर्वीषु देवतिर्यङ्नरादिषु ।\nअभिन्नाः सच्चिदानन्दाः भिद्यते रूपनामनि ॥ २१॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_22",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 22,
+      "sanskritVerse": "उपेक्ष्य नामरूपे द्वे सच्चिदानन्दतत्परः ।\nसमाधिं सर्वदा कुर्याद्धृतये वाऽथवा बहिः ॥ २२॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_23",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 23,
+      "sanskritVerse": "सविकल्पो निर्विकल्पः समाधिर्द्विविधो हृदि ।\nदृश्यशब्दानुवेधेन सविकल्पः पुनर्द्विधा ॥ २३॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_24",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 24,
+      "sanskritVerse": "कामाद्याश्चित्तगा दृश्यास्तत्साक्षित्वेन चेतनम् ।\nध्यायेद्दृश्यानुविद्धोऽयं समाधिः सविकल्पकः ॥ २४॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_25",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 25,
+      "sanskritVerse": "असंगः सच्चिदानन्दः स्वप्रभो द्वैतवर्जितः ।\nअस्मीति शब्दविद्धोऽयं समाधिः सविकल्पकः ॥ २५॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_26",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 26,
+      "sanskritVerse": "स्वानुभूतिरसावेशाद्दृश्यशब्दावुपेक्ष्य तु ।\nनिर्विकल्पः समाधिः स्यान्निवातस्थितदीपवत् ॥ २६॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_27",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 27,
+      "sanskritVerse": "हृदीव बाह्यदेशेऽपि यस्मिन् कस्मिंश्च वस्तुनि ।\nसमाधिराद्यः सन्मात्रान्नामरूपपृथक्कृतिः ॥ २७॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_28",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 28,
+      "sanskritVerse": "अखण्डैकरसं वस्तु सच्चिदानन्दलक्षणम् ।\nइत्यविच्च्हिन्नचिन्तेयं समाधिर्मध्यमो भवेत् ॥ २८॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_29",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 29,
+      "sanskritVerse": "स्तब्धीभावोरसास्वादात्तृतीयः पूर्ववन्मतः ।\nएतैः समाधिभिः षड्भिर्नयेत् कालं निरन्तरम् ॥ २९॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_30",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 30,
+      "sanskritVerse": "देहाभिमाने गलिते विज्ञाते परमात्मनि ।\nयत्र यत्र मनो याति तत्र तत्र समाधयः ॥ ३०॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_31",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 31,
+      "sanskritVerse": "भिद्यते हृदयग्रन्थिश्च्हिद्यन्ते सर्वसंशयाः ।\nक्षीयन्ते चास्य कर्माणि तस्मिन् दृष्टे परावरे ॥ ३१॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_32",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 32,
+      "sanskritVerse": "अवच्च्हिन्नश्चिदाभासस्तृतीयः स्वप्नकल्पितः ।\nविज्ञेयस्त्रिविधो जीवस्तत्राद्यः पारमार्थिकः ॥ ३२॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_33",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 33,
+      "sanskritVerse": "अवच्च्हेदः कल्पितः स्यादवच्च्हेद्यं तु वास्तवम् ।\nतस्मिन् जीवत्वमारोपाद्ब्रह्मत्वं तु स्वभावतः ॥ ३३॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_34",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 34,
+      "sanskritVerse": "अवच्च्हिन्नस्य जीवस्य पूर्णेन ब्रह्मणैकताम् ।\nतत्त्वमस्यादिवाक्यानि जगुर्नेतरजीवयोः ॥ ३४॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_35",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 35,
+      "sanskritVerse": "ब्रह्मण्यवस्थिता माया विक्षेपावृतिरूपिणी ।\nआवृत्यखण्डतां तस्मिन् जगज्जीवौ प्रकल्पयेत् ॥ ३५॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_36",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 36,
+      "sanskritVerse": "जीवो धीस्थचिदाभासो भवेद्भोक्ता हि कर्मकृत् ।\nभोग्यरूपमिदं सर्वं जगत् स्याद्भूतभौतिकम् ॥ ३६॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_37",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 37,
+      "sanskritVerse": "अनादिकालमारभ्य मोक्षात् पूर्वमिदं द्वयम् ।\nव्यवहारे स्थितं तस्मादुभयं व्यावहारिकम् ॥ ३७॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_38",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 38,
+      "sanskritVerse": "चिदाभासस्थिता निद्रा विक्षेपावृतिरूपिणी ।\nआवृत्य जीवजगती पूर्वे नूत्ने तु कल्पयेत् ॥ ३८॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_39",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 39,
+      "sanskritVerse": "प्रतीतिकाल एवैते स्थितत्वात् प्रातिभासिके ।\nन हि स्वप्नप्रबुद्धस्य पुनः स्वप्ने स्थितिस्तयोः ॥ ३९॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_40",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 40,
+      "sanskritVerse": "प्रातिभासिकजीवो यस्तज्जगत् प्रातिभासिकम् ।\nवास्तवं मन्यतेऽन्यस्तु मिथ्येति व्यावहारिकः ॥ ४०॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_41",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 41,
+      "sanskritVerse": "व्यावहारिकजीवो यस्तज्जगद्व्यावहारिकम् ।\nसत्यं प्रत्येति मिथ्येति मन्यते पारमार्थिकः ॥ ४१॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_42",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 42,
+      "sanskritVerse": "पारमार्थिकजीवस्तु ब्रह्मैक्यं पारमार्थिकम् ।\nप्रत्येति वीक्षते नान्यद्वीक्षते त्वनृतात्मना ॥ ४२॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_43",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 43,
+      "sanskritVerse": "माधुर्यद्रवशैत्यानि नीरधर्मास्तरङ्गके ।\nअनुगम्याथ तन्निष्टे फेनेऽप्यनुगता यथा ॥ ४३॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_44",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 44,
+      "sanskritVerse": "साक्षिस्थाः सच्चिदानन्दाः संबन्धाद्व्यावहारिके ।\nतद्द्वारेणानुगच्च्हन्ति तथैव प्रातिभासिके ॥ ४४॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_45",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 45,
+      "sanskritVerse": "लये फेनस्य तद्धर्मा द्रवाद्याः स्युस्तरङ्गके ।\nतस्यापि विलये नीरे निष्ठन्त्येते यथा पुरा ॥ ४५॥"
+    },
+    {
+      "id": "drik_drishya_viveka_1_46",
+      "scriptureId": "drik_drishya_viveka",
+      "chapterNumber": 1,
+      "verseNumber": 46,
+      "sanskritVerse": "प्रातिभासिकजीवस्य लये स्युर्व्यावहारिके ।\nतल्लये सच्चिदानन्दाः पर्यवस्यन्ति साक्षिणि ॥ ४६॥"
+    }
+  ]
+}

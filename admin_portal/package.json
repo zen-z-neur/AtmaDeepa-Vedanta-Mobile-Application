@@ -1,0 +1,24 @@
+{
+  "name": "atmadeepa-admin-portal",
+  "version": "1.0.0",
+  "description": "Server-side admin portal for AtmaDeepa Vedanta scripture database management",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "dev": "node --env-file=.env --watch server.js",
+    "script": "node scripts/cli_runner.js",
+    "test": "node --test ../backend/test/unit.test.js",
+    "test:ui": "node --test --test-force-exit test/ui.test.js test/library.test.js",
+    "preview:fixture": "node test/fixture-server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "firebase-admin": "^14.5.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.64.1"
+  }
+}

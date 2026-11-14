@@ -1,0 +1,17 @@
+{
+  "project": "atmadipa-1b2a1",
+  "phase": "after",
+  "sourceMatches": true,
+  "users": 8,
+  "canonicalSnapshots": 7,
+  "legacyWallets": 4,
+  "canonicalWallets": 3,
+  "accountsWithCloudNotes": 0,
+  "accountsWithCloudChats": 0,
+  "guestChecks": {
+    "users/verification-only": 403,
+    "users/verification-only/userData/sync": 403,
+    "users/verification-only/chatHistory/verification-only": 403,
+    "sanghaMembers/verification-only": 403
+  }
+}

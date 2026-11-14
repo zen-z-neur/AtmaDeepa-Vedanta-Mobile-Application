@@ -1,0 +1,22 @@
+{
+  "name": "atmadeepa-cloud-functions",
+  "version": "1.0.0",
+  "description": "AtmaDeepa backend AI key pool manager with automated failover and quota balancing",
+  "main": "index.js",
+  "scripts": {
+    "serve": "firebase emulators:start --only functions",
+    "shell": "firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@google/genai": "^2.31.0",
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  },
+  "private": true
+}
+

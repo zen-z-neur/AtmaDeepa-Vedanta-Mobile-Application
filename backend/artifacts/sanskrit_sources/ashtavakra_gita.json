@@ -1,0 +1,2105 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "ashtavakra_gita",
+  "fetchedAt": "2026-11-02T15:05:05.209Z",
+  "source": {
+    "title": "अष्टावक्रगीता",
+    "url": "https://sa.wikisource.org/wiki/अष्टावक्रगीता",
+    "revisionId": 302658,
+    "revisionUrl": "https://sa.wikisource.org/wiki/अष्टावक्रगीता?oldid=302658",
+    "license": "CC BY-SA 4.0",
+    "recension": "twenty chapters",
+    "unit": "shloka"
+  },
+  "expectedUnits": 298,
+  "extractedUnits": 298,
+  "validationErrors": [],
+  "units": [
+    {
+      "id": "ashtavakra_gita_1_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 1,
+      "sanskritVerse": "जनक उवाच॥\nकथं ज्ञानमवाप्नोति कथं मुक्तिर्भविष्यति।\nवैराग्यं च कथं प्राप्तं एतद् ब्रूहि मम प्रभो॥१- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 2,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nमुक्तिं इच्छसि चेत्तात विषयान् विषवत्त्यज।\nक्षमार्जवदयातोषसत्यं पीयूषवद् भज॥१- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 3,
+      "sanskritVerse": "न पृथ्वी न जलं नाग्निर्न वायुर्द्यौर्न वा भवान्।\nएषां साक्षिणमात्मानं चिद्रूपं विद्धि मुक्तये॥१- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 4,
+      "sanskritVerse": "यदि देहं पृथक् कृत्य चिति विश्राम्य तिष्ठसि।\nअधुनैव सुखी शान्तो बन्धमुक्तो भविष्यसि॥१- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 5,
+      "sanskritVerse": "न त्वं विप्रादिको वर्णो नाश्रमी नाक्षगोचरः।\nअसङ्गोऽसि निराकारो विश्वसाक्षी सुखी भव॥१- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 6,
+      "sanskritVerse": "धर्माधर्मौ सुखं दुःखं मानसानि न ते विभो।\nन कर्तासि न भोक्तासि मुक्त एवासि सर्वदा॥१- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 7,
+      "sanskritVerse": "एको द्रष्टासि सर्वस्य मुक्तप्रायोऽसि सर्वदा।\nअयमेव हि ते बन्धो द्रष्टारं पश्यसीतरम्॥१- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 8,
+      "sanskritVerse": "अहं कर्तेत्यहंमानमहाकृष्णाहिदंशितः।\nनाहं कर्तेति विश्वासामृतं पीत्वा सुखी भव॥१- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_9",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 9,
+      "sanskritVerse": "एको विशुद्धबोधोऽहं इति निश्चयवह्निना।\nप्रज्वाल्याज्ञानगहनं वीतशोकः सुखी भव॥१- ९॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_10",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 10,
+      "sanskritVerse": "यत्र विश्वमिदं भाति कल्पितं रज्जुसर्पवत्।\nआनन्दपरमानन्दः स बोधस्त्वं सुखं भव॥१- १०॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_11",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 11,
+      "sanskritVerse": "मुक्ताभिमानी मुक्तो हि बद्धो बद्धाभिमान्यपि।\nकिंवदन्तीह सत्येयं या मतिः सा गतिर्भवेत्॥१- ११॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_12",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 12,
+      "sanskritVerse": "आत्मा साक्षी विभुः पूर्ण एको मुक्तश्चिदक्रियः।\nअसंगो निःस्पृहः शान्तो भ्रमात्संसारवानिव॥१- १२॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_13",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 13,
+      "sanskritVerse": "कूटस्थं बोधमद्वैतमात्मानं परिभावय।\nआभासोऽहं भ्रमं मुक्त्वा भावं बाह्यमथान्तरम्॥१- १३॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_14",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 14,
+      "sanskritVerse": "देहाभिमानपाशेन चिरं बद्धोऽसि पुत्रक।\nबोधोऽहं ज्ञानखड्गेन तःनिकृत्य सुखी भव॥१- १४॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_15",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 15,
+      "sanskritVerse": "निःसंगो निष्क्रियोऽसि त्वं स्वप्रकाशो निरंजनः।\nअयमेव हि ते बन्धः समाधिमनुतिष्ठति॥१- १५॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_16",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 16,
+      "sanskritVerse": "त्वया व्याप्तमिदं विश्वं त्वयि प्रोतं यथार्थतः।\nशुद्धबुद्धस्वरूपस्त्वं मा गमः क्षुद्रचित्तताम्॥१- १६॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_17",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 17,
+      "sanskritVerse": "निरपेक्षो निर्विकारो निर्भरः शीतलाशयः।\nअगाधबुद्धिरक्षुब्धो भव चिन्मात्रवासनः॥१- १७॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_18",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 18,
+      "sanskritVerse": "साकारमनृतं विद्धि निराकारं तु निश्चलं।\nएतत्तत्त्वोपदेशेन न पुनर्भवसंभवः॥१- १८॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_19",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 19,
+      "sanskritVerse": "यथैवादर्शमध्यस्थे रूपेऽन्तः परितस्तु सः।\nतथैवाऽस्मिन् शरीरेऽन्तः परितः परमेश्वरः॥१- १९॥"
+    },
+    {
+      "id": "ashtavakra_gita_1_20",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 1,
+      "verseNumber": 20,
+      "sanskritVerse": "एकं सर्वगतं व्योम बहिरन्तर्यथा घटे।\nनित्यं निरन्तरं ब्रह्म सर्वभूतगणे तथा॥१- २०॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 1,
+      "sanskritVerse": "जनक उवाच॥\nअहो निरंजनः शान्तो बोधोऽहं प्रकृतेः परः।\nएतावन्तमहं कालं मोहेनैव विडंबितः॥२- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 2,
+      "sanskritVerse": "यथा प्रकाशयाम्येको देहमेनं तथा जगत्।\nअतो मम जगत्सर्वमथवा न च किंचन॥२- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 3,
+      "sanskritVerse": "स शरीरमहो विश्वं परित्यज्य मयाधुना।\nकुतश्चित् कौशलाद् एव परमात्मा विलोक्यते॥२- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 4,
+      "sanskritVerse": "यथा न तोयतो भिन्नास्तरंगाः फेनबुद्बुदाः।\nआत्मनो न तथा भिन्नं विश्वमात्मविनिर्गतम्॥२- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 5,
+      "sanskritVerse": "तन्तुमात्रो भवेद् एव पटो यद्वद् विचारितः।\nआत्मतन्मात्रमेवेदं तद्वद् विश्वं विचारितम्॥२- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 6,
+      "sanskritVerse": "यथैवेक्षुरसे क्लृप्ता तेन व्याप्तैव शर्करा।\nतथा विश्वं मयि क्लृप्तं मया व्याप्तं निरन्तरम्॥२- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 7,
+      "sanskritVerse": "आत्मज्ञानाज्जगद् भाति आत्मज्ञानान्न भासते।\nरज्ज्वज्ञानादहिर्भाति तज्ज्ञानाद् भासते न हि॥२- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 8,
+      "sanskritVerse": "प्रकाशो मे निजं रूपं नातिरिक्तोऽस्म्यहं ततः।\nयदा प्रकाशते विश्वं तदाहं भास एव हि॥२- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_9",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 9,
+      "sanskritVerse": "अहो विकल्पितं विश्वमज्ञानान्मयि भासते।\nरूप्यं शुक्तौ फणी रज्जौ वारि सूर्यकरे यथा॥२- ९॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_10",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 10,
+      "sanskritVerse": "मत्तो विनिर्गतं विश्वं मय्येव लयमेष्यति।\nमृदि कुंभो जले वीचिः  कनके कटकं यथा॥२- १०॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_11",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 11,
+      "sanskritVerse": "अहो अहं नमो मह्यं विनाशो यस्य नास्ति मे।\nब्रह्मादिस्तंबपर्यन्तं जगन्नाशोऽपि तिष्ठतः॥२- ११॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_12",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 12,
+      "sanskritVerse": "अहो अहं नमो मह्यं एकोऽहं देहवानपि।\nक्वचिन्न गन्ता नागन्ता व्याप्य विश्वमवस्थितः॥२- १२॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_13",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 13,
+      "sanskritVerse": "अहो अहं नमो मह्यं दक्षो नास्तीह मत्समः।\nअसंस्पृश्य शरीरेण येन विश्वं चिरं धृतम्॥२- १३॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_14",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 14,
+      "sanskritVerse": "अहो अहं नमो मह्यं यस्य मे नास्ति किंचन।\nअथवा यस्य मे सर्वं यद् वाङ्मनसगोचरम्॥२- १४॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_15",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 15,
+      "sanskritVerse": "ज्ञानं ज्ञेयं तथा ज्ञाता त्रितयं नास्ति वास्तवं।\nअज्ञानाद् भाति यत्रेदं सोऽहमस्मि निरंजनः॥२- १५॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_16",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 16,
+      "sanskritVerse": "द्वैतमूलमहो दुःखं नान्यत्तस्याऽस्ति भेषजं।\nदृश्यमेतन् मृषा सर्वं एकोऽहं चिद्रसोमलः॥२- १६॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_17",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 17,
+      "sanskritVerse": "बोधमात्रोऽहमज्ञानाद् उपाधिः कल्पितो मया।\nएवं विमृशतो नित्यं निर्विकल्पे स्थितिर्मम॥२- १७॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_18",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 18,
+      "sanskritVerse": "न मे बन्धोऽस्ति मोक्षो वा भ्रान्तिः शान्तो निराश्रया।\nअहो मयि स्थितं विश्वं वस्तुतो न मयि स्थितम्॥२- १८॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_19",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 19,
+      "sanskritVerse": "सशरीरमिदं विश्वं न किंचिदिति निश्चितं।\nशुद्धचिन्मात्र आत्मा च तत्कस्मिन् कल्पनाधुना॥२- १९॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_20",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 20,
+      "sanskritVerse": "शरीरं स्वर्गनरकौ बन्धमोक्षौ भयं तथा।\nकल्पनामात्रमेवैतत् किं मे कार्यं चिदात्मनः॥२- २०॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_21",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 21,
+      "sanskritVerse": "अहो जनसमूहेऽपि न द्वैतं पश्यतो मम।\nअरण्यमिव संवृत्तं क्व रतिं करवाण्यहम्॥२- २१॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_22",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 22,
+      "sanskritVerse": "नाहं देहो न मे देहो जीवो नाहमहं हि चित्।\nअयमेव हि मे बन्ध आसीद्या जीविते स्पृहा॥२- २२॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_23",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 23,
+      "sanskritVerse": "अहो भुवनकल्लोलैर्विचित्रैर्द्राक् समुत्थितं।\nमय्यनंतमहांभोधौ चित्तवाते समुद्यते॥२- २३॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_24",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 24,
+      "sanskritVerse": "मय्यनंतमहांभोधौ चित्तवाते प्रशाम्यति।\nअभाग्याज्जीववणिजो जगत्पोतो विनश्वरः॥२- २४॥"
+    },
+    {
+      "id": "ashtavakra_gita_2_25",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 2,
+      "verseNumber": 25,
+      "sanskritVerse": "मय्यनन्तमहांभोधावाश्चर्यं जीववीचयः।\nउद्यन्ति घ्नन्ति खेलन्ति प्रविशन्ति स्वभावतः॥२- २५॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nअविनाशिनमात्मानं एकं विज्ञाय तत्त्वतः।\nतवात्मज्ञानस्य धीरस्य कथमर्थार्जने रतिः॥३- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 2,
+      "sanskritVerse": "आत्माज्ञानादहो प्रीतिर्विषयभ्रमगोचरे।\nशुक्तेरज्ञानतो लोभो यथा रजतविभ्रमे॥३- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 3,
+      "sanskritVerse": "विश्वं स्फुरति यत्रेदं तरङ्गा इव सागरे।\nसोऽहमस्मीति विज्ञाय किं दीन इव धावसि॥३- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 4,
+      "sanskritVerse": "श्रुत्वापि शुद्धचैतन्य आत्मानमतिसुन्दरं।\nउपस्थेऽत्यन्तसंसक्तो मालिन्यमधिगच्छति॥३- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 5,
+      "sanskritVerse": "सर्वभूतेषु चात्मानं सर्वभूतानि चात्मनि।\nमुनेर्जानत आश्चर्यं ममत्वमनुवर्तते॥३- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 6,
+      "sanskritVerse": "आस्थितः परमाद्वैतं मोक्षार्थेऽपि व्यवस्थितः।\nआश्चर्यं कामवशगो विकलः केलिशिक्षया॥३- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 7,
+      "sanskritVerse": "उद्भूतं ज्ञानदुर्मित्रमवधार्यातिदुर्बलः।\nआश्चर्यं काममाकाङ्क्षेत् कालमन्तमनुश्रितः॥३- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 8,
+      "sanskritVerse": "इहामुत्र विरक्तस्य नित्यानित्यविवेकिनः।\nआश्चर्यं मोक्षकामस्य मोक्षाद् एव विभीषिका॥३- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_9",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 9,
+      "sanskritVerse": "धीरस्तु भोज्यमानोऽपि पीड्यमानोऽपि सर्वदा।\nआत्मानं केवलं पश्यन् न तुष्यति न कुप्यति॥३- ९॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_10",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 10,
+      "sanskritVerse": "चेष्टमानं शरीरं स्वं पश्यत्यन्यशरीरवत्।\nसंस्तवे चापि निन्दायां कथं क्षुभ्येत् महाशयः॥३- १०॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_11",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 11,
+      "sanskritVerse": "मायामात्रमिदं विश्वं पश्यन् विगतकौतुकः।\nअपि सन्निहिते मृत्यौ कथं त्रस्यति धीरधीः॥३- ११॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_12",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 12,
+      "sanskritVerse": "निःस्पृहं मानसं यस्य नैराश्येऽपि महात्मनः।\nतस्यात्मज्ञानतृप्तस्य तुलना केन जायते॥३- १२॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_13",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 13,
+      "sanskritVerse": "स्वभावाद् एव जानानो दृश्यमेतन्न किंचन।\nइदं ग्राह्यमिदं त्याज्यं स किं पश्यति धीरधीः॥३- १३॥"
+    },
+    {
+      "id": "ashtavakra_gita_3_14",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 3,
+      "verseNumber": 14,
+      "sanskritVerse": "अंतस्त्यक्तकषायस्य निर्द्वन्द्वस्य निराशिषः।\nयदृच्छयागतो भोगो न दुःखाय न तुष्टये॥३- १४॥"
+    },
+    {
+      "id": "ashtavakra_gita_4_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 4,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nहन्तात्मज्ञानस्य धीरस्य खेलतो भोगलीलया।\nन हि संसारवाहीकैर्मूढैः सह समानता॥४- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_4_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 4,
+      "verseNumber": 2,
+      "sanskritVerse": "यत् पदं प्रेप्सवो दीनाः शक्राद्याः सर्वदेवताः।\nअहो तत्र स्थितो योगी न हर्षमुपगच्छति॥४- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_4_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 4,
+      "verseNumber": 3,
+      "sanskritVerse": "तज्ज्ञस्य पुण्यपापाभ्यां स्पर्शो ह्यन्तर्न जायते।\nन ह्याकाशस्य धूमेन दृश्यमानापि सङ्गतिः॥४- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_4_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 4,
+      "verseNumber": 4,
+      "sanskritVerse": "आत्मैवेदं जगत्सर्वं ज्ञातं येन महात्मना।\nयदृच्छया वर्तमानं तं निषेद्धुं क्षमेत कः॥४- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_4_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 4,
+      "verseNumber": 5,
+      "sanskritVerse": "आब्रह्मस्तंबपर्यन्ते भूतग्रामे चतुर्विधे।\nविज्ञस्यैव हि सामर्थ्यमिच्छानिच्छाविवर्जने॥४- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_4_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 4,
+      "verseNumber": 6,
+      "sanskritVerse": "आत्मानमद्वयं कश्चिज्जानाति जगदीश्वरं।\nयद् वेत्ति तत्स कुरुते न भयं तस्य कुत्रचित्॥४- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_5_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 5,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nन ते संगोऽस्ति केनापि किं शुद्धस्त्यक्तुमिच्छसि।\nसंघातविलयं कुर्वन्नेवमेव लयं व्रज॥५- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_5_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 5,
+      "verseNumber": 2,
+      "sanskritVerse": "उदेति भवतो विश्वं वारिधेरिव बुद्बुदः।\nइति ज्ञात्वैकमात्मानं एवमेव लयं व्रज॥५- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_5_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 5,
+      "verseNumber": 3,
+      "sanskritVerse": "प्रत्यक्षमप्यवस्तुत्वाद् विश्वं नास्त्यमले त्वयि।\nरज्जुसर्प इव व्यक्तं एवमेव लयं व्रज॥५- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_5_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 5,
+      "verseNumber": 4,
+      "sanskritVerse": "समदुःखसुखः पूर्ण आशानैराश्ययोः समः।\nसमजीवितमृत्युः सन्नेवमेव लयं व्रज॥५- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_6_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 6,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nआकाशवदनन्तोऽहं घटवत् प्राकृतं जगत्।\nइति ज्ञानं तथैतस्य न त्यागो न ग्रहो लयः॥६- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_6_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 6,
+      "verseNumber": 2,
+      "sanskritVerse": "महोदधिरिवाहं स प्रपंचो वीचिसऽन्निभः।\nइति ज्ञानं तथैतस्य न त्यागो न ग्रहो लयः॥६- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_6_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 6,
+      "verseNumber": 3,
+      "sanskritVerse": "अहं स शुक्तिसङ्काशो रूप्यवद् विश्वकल्पना।\nइति ज्ञानं तथैतस्य न त्यागो न ग्रहो लयः॥६- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_6_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 6,
+      "verseNumber": 4,
+      "sanskritVerse": "अहं वा सर्वभूतेषु सर्वभूतान्यथो मयि।\nइति ज्ञानं तथैतस्य न त्यागो न ग्रहो लयः॥६- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_7_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 7,
+      "verseNumber": 1,
+      "sanskritVerse": "जनक उवाच॥\nमय्यनंतमहांभोधौ विश्वपोत इतस्ततः।\nभ्रमति स्वांतवातेन न ममास्त्यसहिष्णुता॥७- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_7_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 7,
+      "verseNumber": 2,
+      "sanskritVerse": "मय्यनंतमहांभोधौ जगद्वीचिः स्वभावतः।\nउदेतु वास्तमायातु न मे वृद्धिर्न च क्षतिः॥७- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_7_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 7,
+      "verseNumber": 3,
+      "sanskritVerse": "मय्यनंतमहांभोधौ विश्वं नाम विकल्पना।\nअतिशांतो निराकार एतदेवाहमास्थितः॥७- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_7_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 7,
+      "verseNumber": 4,
+      "sanskritVerse": "नात्मा भावेषु नो भावस्तत्रानन्ते निरंजने।\nइत्यसक्तोऽस्पृहः शान्त एतदेवाहमास्तितः॥७- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_7_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 7,
+      "verseNumber": 5,
+      "sanskritVerse": "अहो चिन्मात्रमेवाहं इन्द्रजालोपमं जगत्।\nइति मम कथं कुत्र हेयोपादेयकल्पना॥७- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_8_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 8,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nतदा बन्धो यदा चित्तं किन्चिद् वांछति शोचति।\nकिंचिन् मुंचति गृण्हाति किंचिद् दृष्यति कुप्यति॥८- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_8_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 8,
+      "verseNumber": 2,
+      "sanskritVerse": "तदा मुक्तिर्यदा चित्तं न वांछति न शोचति।\nन मुंचति न गृण्हाति न हृष्यति न कुप्यति॥८- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_8_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 8,
+      "verseNumber": 3,
+      "sanskritVerse": "तदा बन्धो यदा चित्तं सक्तं काश्वपि दृष्टिषु।\nतदा मोक्षो यदा चित्तमसक्तं सर्वदृष्टिषु॥८- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_8_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 8,
+      "verseNumber": 4,
+      "sanskritVerse": "यदा नाहं तदा मोक्षो यदाहं बन्धनं तदा।\nमत्वेति हेलया किंचिन्मा गृहाण विमुंच मा॥८- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_9_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 9,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nकृताकृते च द्वन्द्वानि कदा शान्तानि कस्य वा।\nएवं ज्ञात्वेह निर्वेदाद् भव त्यागपरोऽव्रती॥९- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_9_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 9,
+      "verseNumber": 2,
+      "sanskritVerse": "कस्यापि तात धन्यस्य लोकचेष्टावलोकनात्।\nजीवितेच्छा बुभुक्षा च बुभुत्सोपशमः गताः॥९- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_9_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 9,
+      "verseNumber": 3,
+      "sanskritVerse": "अनित्यं सर्वमेवेदं तापत्रयदूषितं।\nअसरं निन्दितं हेयमिति निश्चित्य शाम्यति॥९- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_9_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 9,
+      "verseNumber": 4,
+      "sanskritVerse": "कोऽसौ कालो वयः किं वा यत्र द्वन्द्वानि नो नृणां।\nतान्युपेक्ष्य यथाप्राप्तवर्ती सिद्धिमवाप्नुयात्॥९- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_9_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 9,
+      "verseNumber": 5,
+      "sanskritVerse": "ना मतं महर्षीणां साधूनां योगिनां तथा।\nदृष्ट्वा निर्वेदमापन्नः को न शाम्यति मानवः॥९- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_9_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 9,
+      "verseNumber": 6,
+      "sanskritVerse": "कृत्वा मूर्तिपरिज्ञानं चैतन्यस्य न किं गुरुः।\nनिर्वेदसमतायुक्त्या यस्तारयति संसृतेः॥९- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_9_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 9,
+      "verseNumber": 7,
+      "sanskritVerse": "पश्य भूतविकारांस्त्वं भूतमात्रान् यथार्थतः।\nतत्क्षणाद् बन्धनिर्मुक्तः स्वरूपस्थो भविष्यसि॥९- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_9_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 9,
+      "verseNumber": 8,
+      "sanskritVerse": "वासना एव संसार इति सर्वा विमुंच ताः।\nतत्त्यागो वासनात्यागात्स्थितिरद्य यथा तथा॥९- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_10_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 10,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nविहाय वैरिणं काममर्थं चानर्थसंकुलं।\nधर्ममप्येतयोर्हेतुं सर्वत्रादरं कुरु॥१०- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_10_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 10,
+      "verseNumber": 2,
+      "sanskritVerse": "स्वप्नेन्द्रजालवत् पश्य दिनानि त्रीणि पंच वा।\nमित्रक्षेत्रधनागारदारदायादिसंपदः॥१०- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_10_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 10,
+      "verseNumber": 3,
+      "sanskritVerse": "यत्र यत्र भवेत्तृष्णा संसारं विद्धि तत्र वै।\nप्रौढवैराग्यमाश्रित्य वीततृष्णः सुखी भव॥१०- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_10_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 10,
+      "verseNumber": 4,
+      "sanskritVerse": "तृष्णामात्रात्मको बन्धस्तन्नाशो मोक्ष उच्यते।\nभवासंसक्तिमात्रेण प्राप्तितुष्टिर्मुहुर्मुहुः॥१०- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_10_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 10,
+      "verseNumber": 5,
+      "sanskritVerse": "त्वमेकश्चेतनः शुद्धो जडं विश्वमसत्तथा।\nअविद्यापि न किंचित्सा का बुभुत्सा तथापि ते॥१०- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_10_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 10,
+      "verseNumber": 6,
+      "sanskritVerse": "राज्यं सुताः कलत्राणि शरीराणि सुखानि च।\nसंसक्तस्यापि नष्टानि तव जन्मनि जन्मनि॥१०- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_10_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 10,
+      "verseNumber": 7,
+      "sanskritVerse": "अलमर्थेन कामेन सुकृतेनापि कर्मणा।\nएभ्यः संसारकान्तारे न विश्रान्तमभून् मनः॥१०- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_10_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 10,
+      "verseNumber": 8,
+      "sanskritVerse": "कृतं न कति जन्मानि कायेन मनसा गिरा।\nदुःखमायासदं कर्म तदद्याप्युपरम्यताम्॥१०- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_11_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 11,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nभावाभावविकारश्च स्वभावादिति निश्चयी।\nनिर्विकारो गतक्लेशः सुखेनैवोपशाम्यति॥११- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_11_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 11,
+      "verseNumber": 2,
+      "sanskritVerse": "ईश्वरः सर्वनिर्माता नेहान्य इति निश्चयी।\nअन्तर्गलितसर्वाशः शान्तः क्वापि न सज्जते॥११- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_11_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 11,
+      "verseNumber": 3,
+      "sanskritVerse": "आपदः संपदः काले दैवादेवेति निश्चयी।\nतृप्तः स्वस्थेन्द्रियो नित्यं न वान्छति न शोचति॥११- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_11_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 11,
+      "verseNumber": 4,
+      "sanskritVerse": "सुखदुःखे जन्ममृत्यू दैवादेवेति निश्चयी।\nसाध्यादर्शी निरायासः कुर्वन्नपि न लिप्यते॥११- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_11_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 11,
+      "verseNumber": 5,
+      "sanskritVerse": "चिन्तया जायते दुःखं नान्यथेहेति निश्चयी।\nतया हीनः सुखी शान्तः सर्वत्र गलितस्पृहः॥११- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_11_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 11,
+      "verseNumber": 6,
+      "sanskritVerse": "नाहं देहो न मे देहो बोधोऽहमिति निश्चयी।\nकैवल्यं इव संप्राप्तो न स्मरत्यकृतं कृतम्॥११- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_11_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 11,
+      "verseNumber": 7,
+      "sanskritVerse": "आब्रह्मस्तंबपर्यन्तं अहमेवेति निश्चयी।\nनिर्विकल्पः शुचिः शान्तः प्राप्ताप्राप्तविनिर्वृतः॥११- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_11_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 11,
+      "verseNumber": 8,
+      "sanskritVerse": "नाश्चर्यमिदं विश्वं न किंचिदिति निश्चयी।\nनिर्वासनः स्फूर्तिमात्रो न किंचिदिव शाम्यति॥११- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_12_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 12,
+      "verseNumber": 1,
+      "sanskritVerse": "जनक उवाच॥\nकायकृत्यासहः पूर्वं ततो वाग्विस्तरासहः।\nअथ चिन्तासहस्तस्माद् एवमेवाहमास्थितः॥१२- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_12_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 12,
+      "verseNumber": 2,
+      "sanskritVerse": "प्रीत्यभावेन शब्दादेरदृश्यत्वेन चात्मनः।\nविक्षेपैकाग्रहृदय एवमेवाहमास्थितः॥१२- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_12_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 12,
+      "verseNumber": 3,
+      "sanskritVerse": "समाध्यासादिविक्षिप्तौ व्यवहारः समाधये।\nएवं विलोक्य नियमं एवमेवाहमास्थितः॥१२- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_12_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 12,
+      "verseNumber": 4,
+      "sanskritVerse": "हेयोपादेयविरहाद् एवं हर्षविषादयोः।\nअभावादद्य हे ब्रह्मन्न् एवमेवाहमास्थितः॥१२- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_12_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 12,
+      "verseNumber": 5,
+      "sanskritVerse": "आश्रमानाश्रमं ध्यानं चित्तस्वीकृतवर्जनं।\nविकल्पं मम वीक्ष्यैतैरेवमेवाहमास्थितः॥१२- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_12_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 12,
+      "verseNumber": 6,
+      "sanskritVerse": "कर्मानुष्ठानमज्ञानाद् यथैवोपरमस्तथा।\nबुध्वा सम्यगिदं तत्त्वं एवमेवाहमास्थितः॥१२- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_12_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 12,
+      "verseNumber": 7,
+      "sanskritVerse": "अचिंत्यं चिंत्यमानोऽपि चिन्तारूपं भजत्यसौ।\nत्यक्त्वा तद्भावनं तस्माद् एवमेवाहमास्थितः॥१२- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_12_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 12,
+      "verseNumber": 8,
+      "sanskritVerse": "एवमेव कृतं येन स कृतार्थो भवेदसौ।\nएवमेव स्वभावो यः स कृतार्थो भवेदसौ॥१२- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_13_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 13,
+      "verseNumber": 1,
+      "sanskritVerse": "जनक उवाच॥\nअकिंचनभवं स्वास्थं कौपीनत्वेऽपि दुर्लभं।\nत्यागादाने विहायास्मादहमासे यथासुखम्॥१३- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_13_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 13,
+      "verseNumber": 2,
+      "sanskritVerse": "कुत्रापि खेदः कायस्य जिह्वा कुत्रापि खेद्यते।\nमनः कुत्रापि तत्त्यक्त्वा पुरुषार्थे स्थितः सुखम्॥१३- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_13_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 13,
+      "verseNumber": 3,
+      "sanskritVerse": "कृतं किमपि नैव स्याद् इति संचिन्त्य तत्त्वतः।\nयदा यत्कर्तुमायाति तत् कृत्वासे यथासुखम्॥१३- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_13_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 13,
+      "verseNumber": 4,
+      "sanskritVerse": "कर्मनैष्कर्म्यनिर्बन्धभावा देहस्थयोगिनः।\nसंयोगायोगविरहादहमासे यथासुखम्॥१३- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_13_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 13,
+      "verseNumber": 5,
+      "sanskritVerse": "अर्थानर्थौ न मे स्थित्या गत्या न शयनेन वा।\nतिष्ठन् गच्छन् स्वपन् तस्मादहमासे यथासुखम्॥१३- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_13_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 13,
+      "verseNumber": 6,
+      "sanskritVerse": "स्वपतो नास्ति मे हानिः सिद्धिर्यत्नवतो न वा।\nनाशोल्लासौ विहायास्मदहमासे यथासुखम्॥१३- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_13_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 13,
+      "verseNumber": 7,
+      "sanskritVerse": "सुखादिरूपा नियमं भावेष्वालोक्य भूरिशः।\nशुभाशुभे विहायास्मादहमासे यथासुखम्॥१३- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_14_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 14,
+      "verseNumber": 1,
+      "sanskritVerse": "जनक उवाच॥\nप्रकृत्या शून्यचित्तो यः प्रमादाद् भावभावनः।\nनिद्रितो बोधित इव क्षीणसंस्मरणो हि सः॥१४- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_14_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 14,
+      "verseNumber": 2,
+      "sanskritVerse": "क्व धनानि क्व मित्राणि क्व मे विषयदस्यवः।\nक्व शास्त्रं क्व च विज्ञानं यदा मे गलिता स्पृहा॥१४- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_14_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 14,
+      "verseNumber": 3,
+      "sanskritVerse": "विज्ञाते साक्षिपुरुषे परमात्मनि चेश्वरे।\nनैराश्ये बंधमोक्षे च न चिंता मुक्तये मम॥१४- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_14_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 14,
+      "verseNumber": 4,
+      "sanskritVerse": "अंतर्विकल्पशून्यस्य बहिः स्वच्छन्दचारिणः।\nभ्रान्तस्येव दशास्तास्तास्तादृशा एव जानते॥१४- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nयथातथोपदेशेन कृतार्थः सत्त्वबुद्धिमान्।\nआजीवमपि जिज्ञासुः परस्तत्र विमुह्यति॥१५- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 2,
+      "sanskritVerse": "मोक्षो विषयवैरस्यं बन्धो वैषयिको रसः।\nएतावदेव विज्ञानं यथेच्छसि तथा कुरु॥१५- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 3,
+      "sanskritVerse": "वाग्मिप्राज्ञानमहोद्योगं जनं मूकजडालसं।\nकरोति तत्त्वबोधोऽयमतस्त्यक्तो बुभुक्षभिः॥१५- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 4,
+      "sanskritVerse": "न त्वं देहो न ते देहो भोक्ता कर्ता न वा भवान्।\nचिद्रूपोऽसि सदा साक्षी निरपेक्षः सुखं चर॥१५- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 5,
+      "sanskritVerse": "रागद्वेषौ मनोधर्मौ न मनस्ते कदाचन।\nनिर्विकल्पोऽसि बोधात्मा निर्विकारः सुखं चर॥१५- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 6,
+      "sanskritVerse": "सर्वभूतेषु चात्मानं सर्वभूतानि चात्मनि।\nविज्ञाय निरहंकारो निर्ममस्त्वं सुखी भव॥१५- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 7,
+      "sanskritVerse": "विश्वं स्फुरति यत्रेदं तरंगा इव सागरे।\nतत्त्वमेव न सन्देहश्चिन्मूर्ते विज्वरो भव॥१५- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 8,
+      "sanskritVerse": "श्रद्धस्व तात श्रद्धस्व नात्र मोऽहं कुरुष्व भोः।\nज्ञानस्वरूपो भगवानात्मा त्वं प्रकृतेः परः॥१५- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_9",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 9,
+      "sanskritVerse": "गुणैः संवेष्टितो देहस्तिष्ठत्यायाति याति च।\nआत्मा न गंता नागंता किमेनमनुशोचसि॥१५- ९॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_10",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 10,
+      "sanskritVerse": "देहस्तिष्ठतु कल्पान्तं गच्छत्वद्यैव वा पुनः।\nक्व वृद्धिः क्व च वा हानिस्तव चिन्मात्ररूपिणः॥१५- १०॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_11",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 11,
+      "sanskritVerse": "त्वय्यनंतमहांभोधौ विश्ववीचिः स्वभावतः।\nउदेतु वास्तमायातु न ते वृद्धिर्न वा क्षतिः॥१५- ११॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_12",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 12,
+      "sanskritVerse": "तात चिन्मात्ररूपोऽसि न ते भिन्नमिदं जगत्।\nअतः कस्य कथं कुत्र हेयोपादेयकल्पना॥१५- १२॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_13",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 13,
+      "sanskritVerse": "एकस्मिन्नव्यये शान्ते चिदाकाशेऽमले त्वयि।\nकुतो जन्म कुतो कर्म कुतोऽहंकार एव च॥१५- १३॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_14",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 14,
+      "sanskritVerse": "यत्त्वं पश्यसि तत्रैकस्त्वमेव प्रतिभाससे।\nकिं पृथक् भासते स्वर्णात् कटकांगदनूपुरम्॥१५- १४॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_15",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 15,
+      "sanskritVerse": "अयं सोऽहमयं नाहं विभागमिति संत्यज।\nसर्वमात्मेति निश्चित्य निःसङ्कल्पः सुखी भव॥१५- १५॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_16",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 16,
+      "sanskritVerse": "तवैवाज्ञानतो विश्वं त्वमेकः परमार्थतः।\nत्वत्तोऽन्यो नास्ति संसारी नासंसारी च कश्चन॥१५- १६॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_17",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 17,
+      "sanskritVerse": "भ्रान्तिमात्रमिदं विश्वं न किंचिदिति निश्चयी।\nनिर्वासनः स्फूर्तिमात्रो न किंचिदिव शाम्यति॥१५- १७॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_18",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 18,
+      "sanskritVerse": "एक एव भवांभोधावासीदस्ति भविष्यति।\nन ते बन्धोऽस्ति मोक्षो वा कृत्यकृत्यः सुखं चर॥१५- १८॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_19",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 19,
+      "sanskritVerse": "मा सङ्कल्पविकल्पाभ्यां चित्तं क्षोभय चिन्मय।\nउपशाम्य सुखं तिष्ठ स्वात्मन्यानन्दविग्रहे॥१५- १९॥"
+    },
+    {
+      "id": "ashtavakra_gita_15_20",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 15,
+      "verseNumber": 20,
+      "sanskritVerse": "त्यजैव ध्यानं सर्वत्र मा किंचिद् हृदि धारय।\nआत्मा त्वं मुक्त एवासि किं विमृश्य करिष्यसि॥१५- २०॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nआचक्ष्व शृणु वा तात नानाशास्त्राण्यनेकशः।\nतथापि न तव स्वास्थ्यं सर्वविस्मरणाद् ऋते॥१६- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 2,
+      "sanskritVerse": "भोगं कर्म समाधिं वा कुरु विज्ञ तथापि ते।\nचित्तं निरस्तसर्वाशमत्यर्थं रोचयिष्यति॥१६- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 3,
+      "sanskritVerse": "आयासात्सकलो दुःखी नैनं जानाति कश्चन।\nअनेनैवोपदेशेन धन्यः प्राप्नोति निर्वृतिम्॥१६- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 4,
+      "sanskritVerse": "व्यापारे खिद्यते यस्तु निमेषोन्मेषयोरपि।\nतस्यालस्य धुरीणस्य सुखं नन्यस्य कस्यचित्॥१६- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 5,
+      "sanskritVerse": "इदं कृतमिदं नेति द्वंद्वैर्मुक्तं यदा मनः।\nधर्मार्थकाममोक्षेषु निरपेक्षं तदा भवेत्॥१६- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 6,
+      "sanskritVerse": "विरक्तो विषयद्वेष्टा रागी विषयलोलुपः।\nग्रहमोक्षविहीनस्तु न विरक्तो न रागवान्॥१६- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 7,
+      "sanskritVerse": "हेयोपादेयता तावत्संसारविटपांकुरः।\nस्पृहा जीवति यावद् वै निर्विचारदशास्पदम्॥१६- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 8,
+      "sanskritVerse": "प्रवृत्तौ जायते रागो निर्वृत्तौ द्वेष एव हि।\nनिर्द्वन्द्वो बालवद् धीमान् एवमेव व्यवस्थितः॥१६- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_9",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 9,
+      "sanskritVerse": "हातुमिच्छति संसारं रागी दुःखजिहासया।\nवीतरागो हि निर्दुःखस्तस्मिन्नपि न खिद्यति॥१६- ९॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_10",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 10,
+      "sanskritVerse": "यस्याभिमानो मोक्षेऽपि देहेऽपि ममता तथा।\nन च ज्ञानी न वा योगी केवलं दुःखभागसौ॥१६- १०॥"
+    },
+    {
+      "id": "ashtavakra_gita_16_11",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 16,
+      "verseNumber": 11,
+      "sanskritVerse": "हरो यद्युपदेष्टा ते हरिः कमलजोऽपि वा।\nतथापि न तव स्वाथ्यं सर्वविस्मरणादृते॥१६- ११॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nतेन ज्ञानफलं प्राप्तं योगाभ्यासफलं तथा।\nतृप्तः स्वच्छेन्द्रियो नित्यं एकाकी रमते तु यः॥१७- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 2,
+      "sanskritVerse": "न कदाचिज्जगत्यस्मिन् तत्त्वज्ञा हन्त खिद्यति।\nयत एकेन तेनेदं पूर्णं ब्रह्माण्डमण्डलम्॥१७- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 3,
+      "sanskritVerse": "न जातु विषयाः केऽपि स्वारामं हर्षयन्त्यमी।\nसल्लकीपल्लवप्रीतमिवेभं निंबपल्लवाः॥१७- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 4,
+      "sanskritVerse": "यस्तु भोगेषु भुक्तेषु न भवत्यधिवासिता।\nअभुक्तेषु निराकांक्षी तदृशो भवदुर्लभः॥१७- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 5,
+      "sanskritVerse": "बुभुक्षुरिह संसारे मुमुक्षुरपि दृश्यते।\nभोगमोक्षनिराकांक्षी विरलो हि महाशयः॥१७- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 6,
+      "sanskritVerse": "धर्मार्थकाममोक्षेषु जीविते मरणे तथा।\nकस्याप्युदारचित्तस्य हेयोपादेयता न हि॥१७- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 7,
+      "sanskritVerse": "वांछा न विश्वविलये न द्वेषस्तस्य च स्थितौ।\nयथा जीविकया तस्माद् धन्य आस्ते यथा सुखम्॥१७- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 8,
+      "sanskritVerse": "कृतार्थोऽनेन ज्ञानेनेत्येवं गलितधीः कृती।\nपश्यन् शृण्वन् स्पृशन् जिघ्रन्न् अश्नन्नस्ते यथा सुखम्॥१७- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_9",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 9,
+      "sanskritVerse": "शून्या दृष्टिर्वृथा चेष्टा विकलानीन्द्रियाणि च।\nन स्पृहा न विरक्तिर्वा क्षीणसंसारसागरे॥१७- ९॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_10",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 10,
+      "sanskritVerse": "न जगर्ति न निद्राति नोन्मीलति न मीलति।\nअहो परदशा क्वापि वर्तते मुक्तचेतसः॥१७- १०॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_11",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 11,
+      "sanskritVerse": "सर्वत्र दृश्यते स्वस्थः सर्वत्र विमलाशयः।\nसमस्तवासना मुक्तो मुक्तः सर्वत्र राजते॥१७- ११॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_12",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 12,
+      "sanskritVerse": "पश्यन् शृण्वन् स्पृशन् जिघ्रन्न् अश्नन् गृण्हन् वदन् व्रजन्।\nईहितानीहितैर्मुक्तो मुक्त एव महाशयः॥१७- १२॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_13",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 13,
+      "sanskritVerse": "न निन्दति न च स्तौति न हृष्यति न कुप्यति।\nन ददाति न गृण्हाति मुक्तः सर्वत्र नीरसः॥१७- १३॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_14",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 14,
+      "sanskritVerse": "सानुरागां स्त्रियं दृष्ट्वा मृत्युं वा समुपस्थितं।\nअविह्वलमनाः स्वस्थो मुक्त एव महाशयः॥१७- १४॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_15",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 15,
+      "sanskritVerse": "सुखे दुःखे नरे नार्यां संपत्सु विपत्सु च।\nविशेषो नैव धीरस्य सर्वत्र समदर्शिनः॥१७- १५॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_16",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 16,
+      "sanskritVerse": "न हिंसा नैव कारुण्यं नौद्धत्यं न च दीनता।\nनाश्चर्यं नैव च क्षोभः क्षीणसंसरणे नरे॥१७- १६॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_17",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 17,
+      "sanskritVerse": "न मुक्तो विषयद्वेष्टा न वा विषयलोलुपः।\nअसंसक्तमना नित्यं प्राप्ताप्राप्तमुपाश्नुते॥१७- १७॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_18",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 18,
+      "sanskritVerse": "समाधानसमाधानहिताहितविकल्पनाः।\nशून्यचित्तो न जानाति कैवल्यमिव संस्थितः॥१७- १८॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_19",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 19,
+      "sanskritVerse": "निर्ममो निरहंकारो न किंचिदिति निश्चितः।\nअन्तर्गलितसर्वाशः कुर्वन्नपि करोति न॥१७- १९॥"
+    },
+    {
+      "id": "ashtavakra_gita_17_20",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 17,
+      "verseNumber": 20,
+      "sanskritVerse": "मनःप्रकाशसंमोहस्वप्नजाड्यविवर्जितः।\nदशां कामपि संप्राप्तो भवेद् गलितमानसः॥१७- २०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 1,
+      "sanskritVerse": "अष्टावक्र उवाच॥\nयस्य बोधोदये तावत्स्वप्नवद् भवति भ्रमः।\nतस्मै सुखैकरूपाय नमः शान्ताय तेजसे॥१८- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 2,
+      "sanskritVerse": "अर्जयित्वाखिलान् अर्थान् भोगानाप्नोति पुष्कलान्।\nन हि सर्वपरित्याजमन्तरेण सुखी भवेत्॥१८- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 3,
+      "sanskritVerse": "कर्तव्यदुःखमार्तण्डज्वालादग्धान्तरात्मनः।\nकुतः प्रशमपीयूषधारासारमृते सुखम्॥१८- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 4,
+      "sanskritVerse": "भवोऽयं भावनामात्रो न किंचित् परमर्थतः।\nनास्त्यभावः स्वभावनां भावाभावविभाविनाम्॥१८- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 5,
+      "sanskritVerse": "न दूरं न च संकोचाल्लब्धमेवात्मनः पदं।\nनिर्विकल्पं निरायासं निर्विकारं निरंजनम्॥१८- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 6,
+      "sanskritVerse": "व्यामोहमात्रविरतौ स्वरूपादानमात्रतः।\nवीतशोका विराजन्ते निरावरणदृष्टयः॥१८- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 7,
+      "sanskritVerse": "समस्तं कल्पनामात्रमात्मा मुक्तः सनातनः।\nइति विज्ञाय धीरो हि किमभ्यस्यति बालवत्॥१८- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 8,
+      "sanskritVerse": "आत्मा ब्रह्मेति निश्चित्य भावाभावौ च कल्पितौ।\nनिष्कामः किं विजानाति किं ब्रूते च करोति किम्॥१८- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_9",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 9,
+      "sanskritVerse": "अयं सोऽहमयं नाहं इति क्षीणा विकल्पना।\nसर्वमात्मेति निश्चित्य तूष्णींभूतस्य  योगिनः॥१८- ९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_10",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 10,
+      "sanskritVerse": "न विक्षेपो न चैकाग्र्यं नातिबोधो न मूढता।\nन सुखं न च वा दुःखं उपशान्तस्य योगिनः॥१८- १०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_11",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 11,
+      "sanskritVerse": "स्वाराज्ये भैक्षवृत्तौ च लाभालाभे जने वने।\nनिर्विकल्पस्वभावस्य न विशेषोऽस्ति योगिनः॥१८- ११॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_12",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 12,
+      "sanskritVerse": "क्व धर्मः क्व च वा कामः क्व चार्थः क्व विवेकिता।\nइदं कृतमिदं नेति द्वन्द्वैर्मुक्तस्य योगिनः॥१८- १२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_13",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 13,
+      "sanskritVerse": "कृत्यं किमपि नैवास्ति न कापि हृदि रंजना।\nयथा जीवनमेवेह जीवन्मुक्तस्य योगिनः॥१८- १३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_14",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 14,
+      "sanskritVerse": "क्व मोहः क्व च वा विश्वं क्व तद् ध्यानं क्व मुक्तता।\nसर्वसंकल्पसीमायां विश्रान्तस्य महात्मनः॥१८- १४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_15",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 15,
+      "sanskritVerse": "येन विश्वमिदं दृष्टं स नास्तीति करोतु वै।\nनिर्वासनः किं कुरुते पश्यन्नपि न पश्यति॥१८- १५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_16",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 16,
+      "sanskritVerse": "येन दृष्टं परं ब्रह्म सोऽहं ब्रह्मेति चिन्तयेत्।\nकिं चिन्तयति निश्चिन्तो द्वितीयं यो न पश्यति॥१८- १६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_17",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 17,
+      "sanskritVerse": "दृष्टो येनात्मविक्षेपो निरोधं कुरुते त्वसौ।\nउदारस्तु न विक्षिप्तः साध्याभावात्करोति किम्॥१८- १७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_18",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 18,
+      "sanskritVerse": "धीरो लोकविपर्यस्तो वर्तमानोऽपि लोकवत्।\nनो समाधिं न विक्षेपं न लोपं स्वस्य पश्यति॥१८- १८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_19",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 19,
+      "sanskritVerse": "भावाभावविहीनो यस्तृप्तो निर्वासनो बुधः।\nनैव किंचित्कृतं तेन लोकदृष्ट्या विकुर्वता॥१८- १९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_20",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 20,
+      "sanskritVerse": "प्रवृत्तौ वा निवृत्तौ वा नैव धीरस्य दुर्ग्रहः।\nयदा यत्कर्तुमायाति तत्कृत्वा तिष्ठते सुखम्॥१८- २०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_21",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 21,
+      "sanskritVerse": "निर्वासनो निरालंबः स्वच्छन्दो मुक्तबन्धनः।\nक्षिप्तः संस्कारवातेन चेष्टते शुष्कपर्णवत्॥१८- २१॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_22",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 22,
+      "sanskritVerse": "असंसारस्य तु क्वापि न हर्षो न विषादिता।\nस शीतलहमना नित्यं विदेह इव राजये॥१८- २२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_23",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 23,
+      "sanskritVerse": "कुत्रापि न जिहासास्ति नाशो वापि न कुत्रचित्।\nआत्मारामस्य धीरस्य शीतलाच्छतरात्मनः॥१८- २३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_24",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 24,
+      "sanskritVerse": "प्रकृत्या शून्यचित्तस्य कुर्वतोऽस्य यदृच्छया।\nप्राकृतस्येव धीरस्य न मानो नावमानता॥१८- २४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_25",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 25,
+      "sanskritVerse": "कृतं देहेन कर्मेदं न मया शुद्धरूपिणा।\nइति चिन्तानुरोधी यः कुर्वन्नपि करोति न॥१८- २५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_26",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 26,
+      "sanskritVerse": "अतद्वादीव कुरुते न भवेदपि बालिशः।\nजीवन्मुक्तः सुखी श्रीमान् संसरन्नपि शोभते॥१८- २६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_27",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 27,
+      "sanskritVerse": "नाविचारसुश्रान्तो धीरो विश्रान्तिमागतः।\nन कल्पते न जाति न शृणोति न पश्यति॥१८- २७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_28",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 28,
+      "sanskritVerse": "असमाधेरविक्षेपान् न मुमुक्षुर्न चेतरः।\nनिश्चित्य कल्पितं पश्यन् ब्रह्मैवास्ते महाशयः॥१८- २८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_29",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 29,
+      "sanskritVerse": "यस्यान्तः स्यादहंकारो न करोति करोति सः।\nनिरहंकारधीरेण न किंचिदकृतं कृतम्॥१८- २९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_30",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 30,
+      "sanskritVerse": "नोद्विग्नं न च सन्तुष्टमकर्तृ स्पन्दवर्जितं।\nनिराशं गतसन्देहं चित्तं मुक्तस्य राजते॥१८- ३०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_31",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 31,
+      "sanskritVerse": "निर्ध्यातुं चेष्टितुं वापि यच्चित्तं न प्रवर्तते।\nनिर्निमित्तमिदं किंतु निर्ध्यायेति विचेष्टते॥१८- ३१॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_32",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 32,
+      "sanskritVerse": "तत्त्वं यथार्थमाकर्ण्य मन्दः प्राप्नोति मूढतां।\nअथवा याति संकोचममूढः कोऽपि मूढवत्॥१८- ३२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_33",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 33,
+      "sanskritVerse": "एकाग्रता निरोधो वा मूढैरभ्यस्यते भृशं।\nधीराः कृत्यं न पश्यन्ति सुप्तवत्स्वपदे स्थिताः॥१८- ३३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_34",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 34,
+      "sanskritVerse": "अप्रयत्नात् प्रयत्नाद् वा मूढो नाप्नोति निर्वृतिं।\nतत्त्वनिश्चयमात्रेण प्राज्ञो भवति निर्वृतः॥१८- ३४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_35",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 35,
+      "sanskritVerse": "शुद्धं बुद्धं प्रियं पूर्णं निष्प्रपंचं निरामयं।\nआत्मानं तं न जानन्ति तत्राभ्यासपरा जनाः॥१८- ३५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_36",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 36,
+      "sanskritVerse": "नाप्नोति कर्मणा मोक्षं विमूढोऽभ्यासरूपिणा।\nधन्यो विज्ञानमात्रेण मुक्तस्तिष्ठत्यविक्रियः॥१८- ३६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_37",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 37,
+      "sanskritVerse": "मूढो नाप्नोति तद् ब्रह्म यतो भवितुमिच्छति।\nअनिच्छन्नपि धीरो हि परब्रह्मस्वरूपभाक्॥१८- ३७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_38",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 38,
+      "sanskritVerse": "निराधारा ग्रहव्यग्रा मूढाः संसारपोषकाः।\nएतस्यानर्थमूलस्य मूलच्छेदः कृतो बुधैः॥१८- ३८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_39",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 39,
+      "sanskritVerse": "न शान्तिं लभते मूढो यतः शमितुमिच्छति।\nधीरस्तत्त्वं विनिश्चित्य सर्वदा शान्तमानसः॥१८- ३९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_40",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 40,
+      "sanskritVerse": "क्वात्मनो दर्शनं तस्य यद् दृष्टमवलंबते।\nधीरास्तं तं न पश्यन्ति पश्यन्त्यात्मानमव्ययम्॥१८- ४०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_41",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 41,
+      "sanskritVerse": "क्व निरोधो विमूढस्य यो निर्बन्धं करोति वै।\nस्वारामस्यैव धीरस्य सर्वदासावकृत्रिमः॥१८- ४१॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_42",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 42,
+      "sanskritVerse": "भावस्य भावकः कश्चिन् न किंचिद् भावकोपरः।\nउभयाभावकः कश्चिद् एवमेव निराकुलः॥१८- ४२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_43",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 43,
+      "sanskritVerse": "शुद्धमद्वयमात्मानं भावयन्ति कुबुद्धयः।\nन तु जानन्ति संमोहाद्यावज्जीवमनिर्वृताः॥१८- ४३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_44",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 44,
+      "sanskritVerse": "मुमुक्षोर्बुद्धिरालंबमन्तरेण न विद्यते।\nनिरालंबैव निष्कामा बुद्धिर्मुक्तस्य सर्वदा॥१८- ४४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_45",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 45,
+      "sanskritVerse": "विषयद्वीपिनो वीक्ष्य चकिताः शरणार्थिनः।\nविशन्ति झटिति क्रोडं निरोधैकाग्रसिद्धये॥१८- ४५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_46",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 46,
+      "sanskritVerse": "निर्वासनं हरिं दृष्ट्वा तूष्णीं विषयदन्तिनः।\nपलायन्ते न शक्तास्ते सेवन्ते कृतचाटवः॥१८- ४६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_47",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 47,
+      "sanskritVerse": "न मुक्तिकारिकां धत्ते निःशङ्को युक्तमानसः।\nपश्यन् शृण्वन् स्पृशन् जिघ्रन्नश्नन्नास्ते यथासुखम्॥१८- ४७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_48",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 48,
+      "sanskritVerse": "वस्तुश्रवणमात्रेण शुद्धबुद्धिर्निराकुलः।\nनैवाचारमनाचारमौदास्यं वा प्रपश्यति॥१८- ४८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_49",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 49,
+      "sanskritVerse": "यदा यत्कर्तुमायाति तदा तत्कुरुते ऋजुः।\nशुभं वाप्यशुभं वापि तस्य चेष्टा हि बालवत्॥१८- ४९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_50",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 50,
+      "sanskritVerse": "स्वातंत्र्यात्सुखमाप्नोति स्वातंत्र्याल्लभते परं।\nस्वातंत्र्यान्निर्वृतिं गच्छेत्स्वातंत्र्यात् परमं पदम्॥१८- ५०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_51",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 51,
+      "sanskritVerse": "अकर्तृत्वमभोक्तृत्वं स्वात्मनो मन्यते यदा।\nतदा क्षीणा भवन्त्येव समस्ताश्चित्तवृत्तयः॥१८- ५१॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_52",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 52,
+      "sanskritVerse": "उच्छृंखलाप्यकृतिका स्थितिर्धीरस्य राजते।\nन तु सस्पृहचित्तस्य शान्तिर्मूढस्य कृत्रिमा॥१८- ५२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_53",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 53,
+      "sanskritVerse": "विलसन्ति महाभोगैर्विशन्ति गिरिगह्वरान्।\nनिरस्तकल्पना धीरा अबद्धा मुक्तबुद्धयः॥१८- ५३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_54",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 54,
+      "sanskritVerse": "श्रोत्रियं देवतां तीर्थमङ्गनां भूपतिं प्रियं।\nदृष्ट्वा संपूज्य धीरस्य न कापि हृदि वासना॥१८- ५४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_55",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 55,
+      "sanskritVerse": "भृत्यैः पुत्रैः कलत्रैश्च दौहित्रैश्चापि गोत्रजैः।\nविहस्य धिक्कृतो योगी न याति विकृतिं मनाक्॥१८- ५५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_56",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 56,
+      "sanskritVerse": "सन्तुष्टोऽपि न सन्तुष्टः खिन्नोऽपि न च खिद्यते।\nतस्याश्चर्यदशां तां तां तादृशा एव जानते॥१८- ५६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_57",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 57,
+      "sanskritVerse": "कर्तव्यतैव संसारो न तां पश्यन्ति सूरयः।\nशून्याकारा निराकारा निर्विकारा निरामयाः॥१८- ५७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_58",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 58,
+      "sanskritVerse": "अकुर्वन्नपि संक्षोभाद् व्यग्रः सर्वत्र मूढधीः।\nकुर्वन्नपि तु कृत्यानि कुशलो हि निराकुलः॥१८- ५८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_59",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 59,
+      "sanskritVerse": "सुखमास्ते सुखं शेते सुखमायाति याति च।\nसुखं वक्ति सुखं भुंक्ते व्यवहारेऽपि शान्तधीः॥१८- ५९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_60",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 60,
+      "sanskritVerse": "स्वभावाद्यस्य नैवार्तिर्लोकवद् व्यवहारिणः।\nमहाहृद इवाक्षोभ्यो गतक्लेशः स शोभते॥१८- ६०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_61",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 61,
+      "sanskritVerse": "निवृत्तिरपि मूढस्य प्रवृत्ति रुपजायते।\nप्रवृत्तिरपि धीरस्य निवृत्तिफलभागिनी॥१८- ६१॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_62",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 62,
+      "sanskritVerse": "परिग्रहेषु वैराग्यं प्रायो मूढस्य दृश्यते।\nदेहे विगलिताशस्य क्व रागः क्व विरागता॥१८- ६२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_63",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 63,
+      "sanskritVerse": "भावनाभावनासक्ता दृष्टिर्मूढस्य सर्वदा।\nभाव्यभावनया सा तु स्वस्थस्यादृष्टिरूपिणी॥१८- ६३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_64",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 64,
+      "sanskritVerse": "सर्वारंभेषु निष्कामो यश्चरेद् बालवन् मुनिः।\nन लेपस्तस्य शुद्धस्य क्रियमाणोऽपि कर्मणि॥१८- ६४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_65",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 65,
+      "sanskritVerse": "स एव धन्य आत्मज्ञः सर्वभावेषु यः समः।\nपश्यन् शृण्वन् स्पृशन् जिघ्रन्न् अश्नन्निस्तर्षमानसः॥१८- ६५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_66",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 66,
+      "sanskritVerse": "क्व संसारः क्व चाभासः क्व साध्यं क्व च साधनं।\nआकाशस्येव धीरस्य निर्विकल्पस्य सर्वदा॥१८- ६६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_67",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 67,
+      "sanskritVerse": "स जयत्यर्थसंन्यासी पूर्णस्वरसविग्रहः।\nअकृत्रिमोऽनवच्छिन्ने समाधिर्यस्य वर्तते॥१८- ६७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_68",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 68,
+      "sanskritVerse": "बहुनात्र किमुक्तेन ज्ञाततत्त्वो महाशयः।\nभोगमोक्षनिराकांक्षी सदा सर्वत्र नीरसः॥१८- ६८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_69",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 69,
+      "sanskritVerse": "महदादि जगद्द्वैतं नाममात्रविजृंभितं।\nविहाय शुद्धबोधस्य किं कृत्यमवशिष्यते॥१८- ६९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_70",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 70,
+      "sanskritVerse": "भ्रमभृतमिदं सर्वं किंचिन्नास्तीति निश्चयी।\nअलक्ष्यस्फुरणः शुद्धः स्वभावेनैव शाम्यति॥१८- ७०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_71",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 71,
+      "sanskritVerse": "शुद्धस्फुरणरूपस्य दृश्यभावमपश्यतः।\nक्व विधिः क्व वैराग्यं क्व त्यागः क्व शमोऽपि वा॥१८- ७१॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_72",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 72,
+      "sanskritVerse": "स्फुरतोऽनन्तरूपेण प्रकृतिं च न पश्यतः।\nक्व बन्धः क्व च वा मोक्षः क्व हर्षः क्व विषादिता॥१८- ७२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_73",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 73,
+      "sanskritVerse": "बुद्धिपर्यन्तसंसारे मायामात्रं विवर्तते।\nनिर्ममो निरहंकारो निष्कामः शोभते बुधः॥१८- ७३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_74",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 74,
+      "sanskritVerse": "अक्षयं गतसन्तापमात्मानं पश्यतो मुनेः।\nक्व विद्या च क्व वा विश्वं क्व देहोऽहं ममेति वा॥१८- ७४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_75",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 75,
+      "sanskritVerse": "निरोधादीनि कर्माणि जहाति जडधीर्यदि।\nमनोरथान् प्रलापांश्च कर्तुमाप्नोत्यतत्क्षणात्॥१८- ७५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_76",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 76,
+      "sanskritVerse": "मन्दः श्रुत्वापि तद्वस्तु न जहाति विमूढतां।\nनिर्विकल्पो बहिर्यत्नादन्तर्विषयलालसः॥१८- ७६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_77",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 77,
+      "sanskritVerse": "ज्ञानाद् गलितकर्मा यो लोकदृष्ट्यापि कर्मकृत्।\nनाप्नोत्यवसरं कर्मं वक्तुमेव न किंचन॥१८- ७७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_78",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 78,
+      "sanskritVerse": "क्व तमः क्व प्रकाशो वा हानं क्व च न किंचन।\nनिर्विकारस्य धीरस्य निरातंकस्य सर्वदा॥१८- ७८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_79",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 79,
+      "sanskritVerse": "क्व धैर्यं क्व विवेकित्वं क्व निरातंकतापि वा।\nअनिर्वाच्यस्वभावस्य निःस्वभावस्य योगिनः॥१८- ७९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_80",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 80,
+      "sanskritVerse": "न स्वर्गो नैव नरको जीवन्मुक्तिर्न चैव हि।\nबहुनात्र किमुक्तेन योगदृष्ट्या न किंचन॥१८- ८०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_81",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 81,
+      "sanskritVerse": "नैव प्रार्थयते लाभं नालाभेनानुशोचति।\nधीरस्य शीतलं चित्तममृतेनैव पूरितम्॥१८- ८१॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_82",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 82,
+      "sanskritVerse": "न शान्तं स्तौति निष्कामो न दुष्टमपि निन्दति।\nसमदुःखसुखस्तृप्तः किंचित् कृत्यं न पश्यति॥१८- ८२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_83",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 83,
+      "sanskritVerse": "धीरो न द्वेष्टि संसारमात्मानं न दिदृक्षति।\nहर्षामर्षविनिर्मुक्तो न मृतो न च जीवति॥१८- ८३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_84",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 84,
+      "sanskritVerse": "निःस्नेहः पुत्रदारादौ निष्कामो विषयेषु च।\nनिश्चिन्तः स्वशरीरेऽपि निराशः शोभते बुधः॥१८- ८४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_85",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 85,
+      "sanskritVerse": "तुष्टिः सर्वत्र धीरस्य यथापतितवर्तिनः।\nस्वच्छन्दं चरतो देशान् यत्रस्तमितशायिनः॥१८- ८५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_86",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 86,
+      "sanskritVerse": "पततूदेतु वा देहो नास्य चिन्ता महात्मनः।\nस्वभावभूमिविश्रान्तिविस्मृताशेषसंसृतेः॥१८- ८६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_87",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 87,
+      "sanskritVerse": "अकिंचनः कामचारो निर्द्वन्द्वश्छिन्नसंशयः।\nअसक्तः सर्वभावेषु केवलो रमते बुधः॥१८- ८७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_88",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 88,
+      "sanskritVerse": "निर्ममः शोभते धीरः समलोष्टाश्मकांचनः।\nसुभिन्नहृदयग्रन्थिर्विनिर्धूतरजस्तमः॥१८- ८८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_89",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 89,
+      "sanskritVerse": "सर्वत्रानवधानस्य न किंचिद् वासना हृदि।\nमुक्तात्मनो वितृप्तस्य तुलना केन जायते॥१८- ८९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_90",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 90,
+      "sanskritVerse": "जानन्नपि न जानाति पश्यन्नपि न पश्यति।\nब्रुवन्न् अपि न च ब्रूते कोऽन्यो निर्वासनादृते॥१८- ९०॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_91",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 91,
+      "sanskritVerse": "भिक्षुर्वा भूपतिर्वापि यो निष्कामः स शोभते।\nभावेषु गलिता यस्य शोभनाशोभना मतिः॥१८- ९१॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_92",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 92,
+      "sanskritVerse": "क्व स्वाच्छन्द्यं क्व संकोचः क्व वा तत्त्वविनिश्चयः।\nनिर्व्याजार्जवभूतस्य चरितार्थस्य योगिनः॥१८- ९२॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_93",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 93,
+      "sanskritVerse": "आत्मविश्रान्तितृप्तेन निराशेन गतार्तिना।\nअन्तर्यदनुभूयेत तत् कथं कस्य कथ्यते॥१८- ९३॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_94",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 94,
+      "sanskritVerse": "सुप्तोऽपि न सुषुप्तौ च स्वप्नेऽपि शयितो न च।\nजागरेऽपि न जागर्ति धीरस्तृप्तः पदे पदे॥१८- ९४॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_95",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 95,
+      "sanskritVerse": "ज्ञः सचिन्तोऽपि निश्चिन्तः सेन्द्रियोऽपि निरिन्द्रियः।\nसुबुद्धिरपि निर्बुद्धिः साहंकारोऽनहङ्कृतिः॥१८- ९५॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_96",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 96,
+      "sanskritVerse": "न सुखी न च वा दुःखी न विरक्तो न संगवान्।\nन मुमुक्षुर्न वा मुक्ता न किंचिन्न्न च किंचन॥१८- ९६॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_97",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 97,
+      "sanskritVerse": "विक्षेपेऽपि न विक्षिप्तः समाधौ न समाधिमान्।\nजाड्येऽपि न जडो धन्यः पाण्डित्येऽपि न पण्डितः॥१८- ९७॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_98",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 98,
+      "sanskritVerse": "मुक्तो यथास्थितिस्वस्थः कृतकर्तव्यनिर्वृतः।\nसमः सर्वत्र वैतृष्ण्यान्न स्मरत्यकृतं कृतम्॥१८- ९८॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_99",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 99,
+      "sanskritVerse": "न प्रीयते वन्द्यमानो निन्द्यमानो न कुप्यति।\nनैवोद्विजति मरणे जीवने नाभिनन्दति॥१८- ९९॥"
+    },
+    {
+      "id": "ashtavakra_gita_18_100",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 18,
+      "verseNumber": 100,
+      "sanskritVerse": "न धावति जनाकीर्णं नारण्यं उपशान्तधीः।\nयथातथा यत्रतत्र सम एवावतिष्ठते॥१८- १००॥"
+    },
+    {
+      "id": "ashtavakra_gita_19_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 19,
+      "verseNumber": 1,
+      "sanskritVerse": "जनक उवाच॥\nतत्त्वविज्ञानसन्दंशमादाय हृदयोदरात्।\nनाविधपरामर्शशल्योद्धारः कृतो मया॥१९- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_19_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 19,
+      "verseNumber": 2,
+      "sanskritVerse": "क्व धर्मः क्व च वा कामः क्व चार्थः क्व विवेकिता।\nक्व द्वैतं क्व च वाऽद्वैतं स्वमहिम्नि स्थितस्य मे॥१९- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_19_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 19,
+      "verseNumber": 3,
+      "sanskritVerse": "क्व भूतं क्व भविष्यद् वा वर्तमानमपि क्व वा।\nक्व देशः क्व च वा नित्यं स्वमहिम्नि स्थितस्य मे॥१९- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_19_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 19,
+      "verseNumber": 4,
+      "sanskritVerse": "क्व चात्मा क्व च वानात्मा क्व शुभं क्वाशुभं यथा।\nक्व चिन्ता क्व च वाचिन्ता स्वमहिम्नि स्थितस्य मे॥१९- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_19_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 19,
+      "verseNumber": 5,
+      "sanskritVerse": "क्व स्वप्नः क्व सुषुप्तिर्वा क्व च जागरणं तथा।\nक्व तुरियं भयं वापि स्वमहिम्नि स्थितस्य मे॥१९- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_19_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 19,
+      "verseNumber": 6,
+      "sanskritVerse": "क्व दूरं क्व समीपं वा बाह्यं क्वाभ्यन्तरं क्व वा।\nक्व स्थूलं क्व च वा सूक्ष्मं स्वमहिम्नि स्थितस्य मे॥१९- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_19_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 19,
+      "verseNumber": 7,
+      "sanskritVerse": "क्व मृत्युर्जीवितं वा क्व लोकाः क्वास्य क्व लौकिकं।\nक्व लयः क्व समाधिर्वा स्वमहिम्नि स्थितस्य मे॥१९- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_19_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 19,
+      "verseNumber": 8,
+      "sanskritVerse": "अलं त्रिवर्गकथया योगस्य कथयाप्यलं।\nअलं विज्ञानकथया विश्रान्तस्य ममात्मनि॥१९- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_1",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 1,
+      "sanskritVerse": "जनक उवाच॥\nक्व भूतानि क्व देहो वा क्वेन्द्रियाणि क्व वा मनः।\nक्व शून्यं क्व च नैराश्यं मत्स्वरूपे निरंजने॥२०- १॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_2",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 2,
+      "sanskritVerse": "क्व शास्त्रं क्वात्मविज्ञानं क्व वा निर्विषयं मनः।\nक्व तृप्तिः क्व वितृष्णात्वं गतद्वन्द्वस्य मे सदा॥२०- २॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_3",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 3,
+      "sanskritVerse": "क्व विद्या क्व च वाविद्या क्वाहं क्वेदं मम क्व वा।\nक्व बन्ध क्व च वा मोक्षः स्वरूपस्य क्व रूपिता॥२०- ३॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_4",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 4,
+      "sanskritVerse": "क्व प्रारब्धानि कर्माणि जीवन्मुक्तिरपि क्व वा।\nक्व तद् विदेहकैवल्यं निर्विशेषस्य सर्वदा॥२०- ४॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_5",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 5,
+      "sanskritVerse": "क्व कर्ता क्व च वा भोक्ता निष्क्रियं स्फुरणं क्व वा।\nक्वापरोक्षं फलं वा क्व निःस्वभावस्य मे सदा॥२०- ५॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_6",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 6,
+      "sanskritVerse": "क्व लोकं क्व मुमुक्षुर्वा क्व योगी ज्ञानवान् क्व वा।\nक्व बद्धः क्व च वा मुक्तः स्वस्वरूपेऽहमद्वये॥२०- ६॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_7",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 7,
+      "sanskritVerse": "क्व सृष्टिः क्व च संहारः क्व साध्यं क्व च साधनं।\nक्व साधकः क्व सिद्धिर्वा स्वस्वरूपेऽहमद्वये॥२०- ७॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_8",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 8,
+      "sanskritVerse": "क्व प्रमाता प्रमाणं वा क्व प्रमेयं क्व च प्रमा।\nक्व किंचित् क्व न किंचिद् वा सर्वदा विमलस्य मे॥२०- ८॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_9",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 9,
+      "sanskritVerse": "क्व विक्षेपः क्व चैकाग्र्यं क्व निर्बोधः क्व मूढता।\nक्व हर्षः क्व विषादो वा सर्वदा निष्क्रियस्य मे॥२०- ९॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_10",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 10,
+      "sanskritVerse": "क्व चैष व्यवहारो वा क्व च सा परमार्थता।\nक्व सुखं क्व च वा दुखं निर्विमर्शस्य मे सदा॥२०- १०॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_11",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 11,
+      "sanskritVerse": "क्व माया क्व च संसारः क्व प्रीतिर्विरतिः क्व वा।\nक्व जीवः क्व च तद्ब्रह्म सर्वदा विमलस्य मे॥२०- ११॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_12",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 12,
+      "sanskritVerse": "क्व प्रवृत्तिर्निर्वृत्तिर्वा क्व मुक्तिः क्व च बन्धनं।\nकूटस्थनिर्विभागस्य स्वस्थस्य मम सर्वदा॥२०- १२॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_13",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 13,
+      "sanskritVerse": "क्वोपदेशः क्व वा शास्त्रं क्व शिष्यः क्व च वा गुरुः।\nक्व चास्ति पुरुषार्थो वा निरुपाधेः शिवस्य मे॥२०- १३॥"
+    },
+    {
+      "id": "ashtavakra_gita_20_14",
+      "scriptureId": "ashtavakra_gita",
+      "chapterNumber": 20,
+      "verseNumber": 14,
+      "sanskritVerse": "क्व चास्ति क्व च वा नास्ति क्वास्ति चैकं क्व च द्वयं।\nबहुनात्र किमुक्तेन किंचिन्नोत्तिष्ठते मम॥२०- १४॥"
+    }
+  ]
+}

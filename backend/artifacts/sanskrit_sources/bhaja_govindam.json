@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "bhaja_govindam",
+  "fetchedAt": "2026-11-02T15:56:47.791Z",
+  "source": {
+    "title": "भजगोविन्दम्",
+    "url": "https://sa.wikisource.org/wiki/भजगोविन्दम्",
+    "revisionId": 368051,
+    "revisionUrl": "https://sa.wikisource.org/wiki/भजगोविन्दम्?oldid=368051",
+    "license": "CC BY-SA 4.0",
+    "recension": "31-verse popular edition; core and disciple verses identified in notes",
+    "unit": "shloka",
+    "notes": [
+      "The cited page appends a biographical postscript and repeated refrain as items 32 and 33; the selected popular 31-verse edition ends with गुरुचरणाम्बुज निर्भर भक्तः, so those two page additions are excluded.",
+      "The page's opening Hare Krishna invocation and its द्वादशमञ्जरिका colophon before verse 13 are paratext and are removed from the staged verses.",
+      "Two evident transcription slips in the cited revision are normalized: विहिआ to विहिता in verse 29 and भकतः to भक्तः in verse 31."
+    ]
+  },
+  "expectedUnits": 31,
+  "extractedUnits": 31,
+  "validationErrors": [],
+  "units": [
+    {
+      "id": "bhaja_govindam_1_1",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 1,
+      "sanskritVerse": "भजगोविन्दं भजगोविन्दं\nगोविन्दं भजमूढमते ।\nसंप्राप्ते सन्निहिते काले\nनहि नहि रक्षति डुकृञ्करणे ॥ १॥"
+    },
+    {
+      "id": "bhaja_govindam_1_2",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 2,
+      "sanskritVerse": "मूढ जहीहि धनागमतृष्णां\nकुरु सद्बुद्धिं मनसि वितृष्णाम्।\nयल्लभसे निजकर्मोपात्तं\nवित्तं तेन विनोदय चित्तम् ॥ २॥"
+    },
+    {
+      "id": "bhaja_govindam_1_3",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 3,
+      "sanskritVerse": "नारीस्तनभर नाभीदेशं\nदृष्ट्वा मागामोहावेशम् ।\nएतन्मांसावसादि विकारं\nमनसि विचिन्तय वारं वारम् ॥ ३॥"
+    },
+    {
+      "id": "bhaja_govindam_1_4",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 4,
+      "sanskritVerse": "नलिनीदलगत जलमतितरलं\nतद्वज्जीवितमतिशयचपलम् ।\nविद्धि व्याध्यभिमानग्रस्तं\nलोकं शोकहतं च समस्तम् ॥ ४॥"
+    },
+    {
+      "id": "bhaja_govindam_1_5",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 5,
+      "sanskritVerse": "यावद्वित्तोपार्जन सक्तः\nस्तावन्निज परिवारो रक्तः ।\nपश्चाज्जीवति जर्जर देहे\nवार्तां कोऽपि न पृच्छति गेहे ॥ ५॥"
+    },
+    {
+      "id": "bhaja_govindam_1_6",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 6,
+      "sanskritVerse": "यावत्पवनो निवसति देहे\nतावत्पृच्छति कुशलं गेहे ।\nगतवति वायौ देहापाये\nभार्या बिभ्यति तस्मिन्काये ॥ ६॥"
+    },
+    {
+      "id": "bhaja_govindam_1_7",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 7,
+      "sanskritVerse": "बालस्तावत्क्रीडासक्तः\nतरुणस्तावत्तरुणीसक्तः ।\nवृद्धस्तावच्चिन्तासक्तः\nपरे ब्रह्मणि कोऽपि न सक्तः ॥ ७॥"
+    },
+    {
+      "id": "bhaja_govindam_1_8",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 8,
+      "sanskritVerse": "काते कान्ता कस्ते पुत्रः\nसंसारोऽयमतीव विचित्रः ।\nकस्य त्वं कः कुत आयातः\nतत्त्वं चिन्तय तदिह भ्रातः ॥ ८॥"
+    },
+    {
+      "id": "bhaja_govindam_1_9",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 9,
+      "sanskritVerse": "सत्सङ्गत्वे निस्स्ङ्गत्वं\nनिस्सङ्गत्वे निर्मोहत्वम् ।\nनिर्मोहत्वे निश्चलतत्त्वं\nनिश्चलतत्त्वे जीवन्मुक्तिः ॥ ९॥"
+    },
+    {
+      "id": "bhaja_govindam_1_10",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 10,
+      "sanskritVerse": "वयसिगते कः कामविकारः\nशुष्के नीरे कः कासारः ।\nक्षीणेवित्ते कः परिवारः\nज्ञाते तत्त्वे कः संसारः ॥ १०॥"
+    },
+    {
+      "id": "bhaja_govindam_1_11",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 11,
+      "sanskritVerse": "मा कुरु धन जन यौवन गर्वं\nहरति निमेषात्कालः सर्वम् ।\nमायामयमिदमखिलं हित्वा\nब्रह्मपदं त्वं प्रविश विदित्वा ॥ ११॥"
+    },
+    {
+      "id": "bhaja_govindam_1_12",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 12,
+      "sanskritVerse": "दिनयामिन्यौ सायं प्रातः\nशिशिरवसन्तौ पुनरायातः ।\nकालः क्रीडति गच्छत्यायुः\nतदपि न मुञ्चत्याशावायुः ॥ १२॥"
+    },
+    {
+      "id": "bhaja_govindam_1_13",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 13,
+      "sanskritVerse": "काते कान्ता धन गतचिन्ता\nवातुल किं तव नास्ति नियन्ता ।\nत्रिजगति सज्जनसं गतिरैका\nभवति भवार्णवतरणे नौका ॥ १३॥"
+    },
+    {
+      "id": "bhaja_govindam_1_14",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 14,
+      "sanskritVerse": "जटिलो मुण्डी लुञ्छितकेशः\nकाषायाम्बरबहुकृतवेषः ।\nपश्यन्नपि चन पश्यति मूढः\nउदरनिमित्तं बहुकृतवेषः ॥ १४॥"
+    },
+    {
+      "id": "bhaja_govindam_1_15",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 15,
+      "sanskritVerse": "अङ्गं गलितं पलितं मुण्डं\nदशनविहीनं जतं तुण्डम् ।\nवृद्धो याति गृहीत्वा दण्डं\nतदपि न मुञ्चत्याशापिण्डम् ॥ १५॥"
+    },
+    {
+      "id": "bhaja_govindam_1_16",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 16,
+      "sanskritVerse": "अग्रे वह्निः पृष्ठेभानुः\nरात्रौ चुबुकसमर्पितजानुः ।\nकरतलभिक्षस्तरुतलवासः\nतदपि न मुञ्चत्याशापाशः ॥ १६॥"
+    },
+    {
+      "id": "bhaja_govindam_1_17",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 17,
+      "sanskritVerse": "कुरुते गङ्गासागरगमनं\nव्रतपरिपालनमथवा दानम् ।\nज्ञानविहिनः सर्वमतेन\nमुक्तिं न भजति जन्मशतेन ॥ १७॥"
+    },
+    {
+      "id": "bhaja_govindam_1_18",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 18,
+      "sanskritVerse": "सुर मंदिर तरु मूल निवासः\nशय्या भूतल मजिनं वासः ।\nसर्व परिग्रह भोग त्यागः\nकस्य सुखं न करोति विरागः ॥ १८॥"
+    },
+    {
+      "id": "bhaja_govindam_1_19",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 19,
+      "sanskritVerse": "योगरतो वाभोगरतोवा\nसङ्गरतो वा सङ्गवीहिनः ।\nयस्य ब्रह्मणि रमते चित्तं\nनन्दति नन्दति नन्दत्येव ॥ १९॥"
+    },
+    {
+      "id": "bhaja_govindam_1_20",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 20,
+      "sanskritVerse": "भगवद् गीता किञ्चिदधीता\nगङ्गा जललव कणिकापीता ।\nसकृदपि येन मुरारि समर्चा\nक्रियते तस्य यमेन न चर्चा ॥ २०॥"
+    },
+    {
+      "id": "bhaja_govindam_1_21",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 21,
+      "sanskritVerse": "पुनरपि जननं पुनरपि मरणं\nपुनरपि जननी जठरे शयनम् ।\nइह संसारे बहुदुस्तारे\nकृपयाऽपारे पाहि मुरारे ॥ २१॥"
+    },
+    {
+      "id": "bhaja_govindam_1_22",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 22,
+      "sanskritVerse": "रथ्या चर्पट विरचित कन्थः\nपुण्यापुण्य विवर्जित पन्थः ।\nयोगी योगनियोजित चित्तो\nरमते बालोन्मत्तवदेव ॥ २२॥"
+    },
+    {
+      "id": "bhaja_govindam_1_23",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 23,
+      "sanskritVerse": "कस्त्वं कोऽहं कुत आयातः\nका मे जननी को मे तातः ।\nइति परिभावय सर्वमसारम्\nविश्वं त्यक्त्वा स्वप्न विचारम् ॥ २३॥"
+    },
+    {
+      "id": "bhaja_govindam_1_24",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 24,
+      "sanskritVerse": "त्वयि मयि चान्यत्रैको विष्णुः\nव्यर्थं कुप्यसि मय्यसहिष्णुः ।\nभव समचित्तः सर्वत्र त्वं\nवाञ्छस्यचिराद्यदि विष्णुत्वम् ॥ २४॥"
+    },
+    {
+      "id": "bhaja_govindam_1_25",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 25,
+      "sanskritVerse": "शत्रौ मित्रे पुत्रे बन्धौ\nमा कुरु यत्नं विग्रहसन्धौ ।\nसर्वस्मिन्नपि पश्यात्मानं\nसर्वत्रोत्सृज भेदाज्ञानम् ॥ २५॥"
+    },
+    {
+      "id": "bhaja_govindam_1_26",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 26,
+      "sanskritVerse": "कामं क्रोधं लोभं मोहं\nत्यक्त्वाऽत्मानं भावय कोऽहम् ।\nआत्मज्ञान विहीना मूढाः\nते पच्यन्ते नरकनिगूढाः ॥ २६॥"
+    },
+    {
+      "id": "bhaja_govindam_1_27",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 27,
+      "sanskritVerse": "गेयं गीता नाम सहस्रं\nध्येयं श्रीपति रूपमजस्रम् ।\nनेयं सज्जन सङ्गे चित्तं\nदेयं दीनजनाय च वित्तम् ॥ २७॥"
+    },
+    {
+      "id": "bhaja_govindam_1_28",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 28,
+      "sanskritVerse": "सुखतः क्रियते रामाभोगः\nपश्चाद्धन्त शरीरे रोगः ।\nयद्यपि लोके मरणं शरणं\nतदपि न मुञ्चति पापाचरणम् ॥ २८॥"
+    },
+    {
+      "id": "bhaja_govindam_1_29",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 29,
+      "sanskritVerse": "अर्थमनर्थं भावय नित्यं\nनास्तिततः सुखलेशः सत्यम् ।\nपुत्रादपि धन भाजां भीतिः\nसर्वत्रैषा विहिता रीतिः ॥ २९॥"
+    },
+    {
+      "id": "bhaja_govindam_1_30",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 30,
+      "sanskritVerse": "प्राणायामं प्रत्याहारं\nनित्यानित्य विवेकविचारम् ।\nजाप्यसमेत समाधिविधानं\nकुर्ववधानं महदवधानम् ॥ ३०॥"
+    },
+    {
+      "id": "bhaja_govindam_1_31",
+      "scriptureId": "bhaja_govindam",
+      "chapterNumber": 1,
+      "verseNumber": 31,
+      "sanskritVerse": "गुरुचरणाम्बुज निर्भर भक्तः\nसंसारादचिराद्भव मुक्तः ।\nसेन्द्रियमानस नियमादेवं\nद्रक्ष्यसि निज हृदयस्थं देवम् ॥ ३१॥"
+    }
+  ]
+}

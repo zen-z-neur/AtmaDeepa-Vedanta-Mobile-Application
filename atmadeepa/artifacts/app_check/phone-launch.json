@@ -1,0 +1,2547 @@
+[
+  {
+    "window-title": "",
+    "type": "SYSTEM",
+    "active": true,
+    "focused": true,
+    "layer": 0,
+    "bounds": "[0,0][1080,2400]",
+    "content": [
+      {
+        "class": "android.widget.FrameLayout",
+        "resource-id": "com.android.systemui:id/legacy_window_root",
+        "bounds": "[0,0][1080,2400]",
+        "center": "[540,1200]",
+        "children": [
+          {
+            "class": "android.view.View",
+            "resource-id": "com.android.systemui:id/light_reveal_scrim",
+            "bounds": "[0,0][1080,2400]",
+            "center": "[540,1200]"
+          },
+          {
+            "class": "android.view.ViewGroup",
+            "resource-id": "com.android.systemui:id/shared_notification_container",
+            "bounds": "[0,0][1080,2400]",
+            "center": "[540,1200]"
+          },
+          {
+            "class": "android.widget.FrameLayout",
+            "resource-id": "com.android.systemui:id/panel_holder",
+            "bounds": "[0,0][1080,2400]",
+            "center": "[540,1200]",
+            "children": [
+              {
+                "class": "android.widget.FrameLayout",
+                "resource-id": "com.android.systemui:id/container",
+                "bounds": "[0,0][1080,2400]",
+                "center": "[540,1200]",
+                "children": [
+                  {
+                    "class": "android.view.TextureView",
+                    "resource-id": "com.android.systemui:id/vivo_render_view",
+                    "bounds": "[0,0][1080,2400]",
+                    "center": "[540,1200]"
+                  },
+                  {
+                    "class": "android.view.View",
+                    "resource-id": "com.android.systemui:id/vivo_static_cover",
+                    "bounds": "[0,0][1080,2400]",
+                    "center": "[540,1200]"
+                  }
+                ]
+              },
+              {
+                "class": "android.widget.FrameLayout",
+                "resource-id": "com.android.systemui:id/notification_panel",
+                "bounds": "[0,0][1080,2400]",
+                "center": "[540,1200]",
+                "children": [
+                  {
+                    "class": "android.view.ViewGroup",
+                    "resource-id": "com.android.systemui:id/notification_container_parent",
+                    "bounds": "[0,0][1080,2400]",
+                    "center": "[540,1200]",
+                    "children": [
+                      {
+                        "class": "android.widget.FrameLayout",
+                        "resource-id": "com.android.systemui:id/qs_frame",
+                        "bounds": "[0,0][1080,2400]",
+                        "center": "[540,1200]",
+                        "children": [
+                          {
+                            "class": "android.widget.FrameLayout",
+                            "resource-id": "com.vivo.systemuiplugin:id/quick_settings_container",
+                            "bounds": "[0,1][1080,2400]",
+                            "center": "[540,1200]",
+                            "children": [
+                              {
+                                "class": "android.widget.RelativeLayout",
+                                "resource-id": "com.vivo.systemuiplugin:id/header",
+                                "bounds": "[45,1][1035,970]",
+                                "center": "[540,485]",
+                                "children": [
+                                  {
+                                    "class": "android.widget.FrameLayout",
+                                    "resource-id": "com.vivo.systemuiplugin:id/vivo_quick_qs_status_icons",
+                                    "interactions": [
+                                      "FOCUSABLE"
+                                    ],
+                                    "off-screen": true,
+                                    "hidden": true
+                                  },
+                                  {
+                                    "class": "android.view.ViewGroup",
+                                    "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_header",
+                                    "bounds": "[45,247][1035,391]",
+                                    "center": "[540,319]",
+                                    "children": [
+                                      {
+                                        "class": "android.widget.TextView",
+                                        "resource-id": "com.vivo.systemuiplugin:id/header_clock",
+                                        "text": "10:51?",
+                                        "content-desc": "10:51?PM",
+                                        "interactions": [
+                                          "CLICKABLE",
+                                          "FOCUSABLE"
+                                        ],
+                                        "bounds": "[45,247][390,391]",
+                                        "center": "[217,319]"
+                                      },
+                                      {
+                                        "class": "android.widget.TextView",
+                                        "resource-id": "com.vivo.systemuiplugin:id/right_date",
+                                        "text": "Nov 3\nTue",
+                                        "interactions": [
+                                          "CLICKABLE"
+                                        ],
+                                        "bounds": "[414,273][516,365]",
+                                        "center": "[465,319]"
+                                      },
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.vivo.systemuiplugin:id/icon_container",
+                                        "bounds": "[711,277][1035,361]",
+                                        "center": "[873,319]",
+                                        "children": [
+                                          {
+                                            "class": "android.widget.ImageView",
+                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_edit",
+                                            "content-desc": "Edit Control center",
+                                            "interactions": [
+                                              "CLICKABLE",
+                                              "FOCUSABLE"
+                                            ],
+                                            "bounds": "[711,277][795,361]",
+                                            "center": "[753,319]"
+                                          },
+                                          {
+                                            "class": "android.widget.ImageView",
+                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_setting",
+                                            "content-desc": "Settings",
+                                            "interactions": [
+                                              "CLICKABLE",
+                                              "FOCUSABLE"
+                                            ],
+                                            "bounds": "[831,277][915,361]",
+                                            "center": "[873,319]"
+                                          },
+                                          {
+                                            "class": "android.widget.ImageView",
+                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_menu",
+                                            "content-desc": "More",
+                                            "interactions": [
+                                              "CLICKABLE",
+                                              "FOCUSABLE"
+                                            ],
+                                            "bounds": "[951,277][1035,361]",
+                                            "center": "[993,319]"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "class": "android.widget.ScrollView",
+                                "resource-id": "com.vivo.systemuiplugin:id/quick_settings_scroll_view",
+                                "interactions": [
+                                  "FOCUSABLE"
+                                ],
+                                "bounds": "[45,376][1035,1925]",
+                                "center": "[540,1150]",
+                                "children": [
+                                  {
+                                    "class": "android.widget.LinearLayout",
+                                    "bounds": "[45,376][1035,1925]",
+                                    "center": "[540,1150]",
+                                    "children": [
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.vivo.systemuiplugin:id/qqs_panel_tiles",
+                                        "bounds": "[45,428][1035,626]",
+                                        "center": "[540,527]",
+                                        "children": [
+                                          {
+                                            "class": "android.widget.Switch",
+                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_container",
+                                            "text": "Disable",
+                                            "content-desc": "Wi-Fi-ConnectedNTFiber-hEW7-Signal strength: 4 bars of 4 bars",
+                                            "interactions": [
+                                              "CHECKABLE",
+                                              "CLICKABLE",
+                                              "LONG_CLICKABLE",
+                                              "FOCUSABLE"
+                                            ],
+                                            "bounds": "[45,428][510,626]",
+                                            "center": "[277,527]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.FrameLayout",
+                                                "bounds": "[45,428][510,626]",
+                                                "center": "[277,527]",
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.ImageView",
+                                                    "bounds": "[45,428][510,626]",
+                                                    "center": "[277,527]"
+                                                  },
+                                                  {
+                                                    "class": "android.widget.LinearLayout",
+                                                    "bounds": "[45,428][510,626]",
+                                                    "center": "[277,527]",
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.FrameLayout",
+                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_tile_icon_container",
+                                                        "interactions": [
+                                                          "CLICKABLE",
+                                                          "LONG_CLICKABLE",
+                                                          "FOCUSABLE"
+                                                        ],
+                                                        "bounds": "[75,458][213,596]",
+                                                        "center": "[144,527]",
+                                                        "children": [
+                                                          {
+                                                            "class": "android.view.ViewGroup",
+                                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_tile_icon",
+                                                            "bounds": "[75,458][213,596]",
+                                                            "center": "[144,527]",
+                                                            "children": [
+                                                              {
+                                                                "class": "android.widget.ImageView",
+                                                                "resource-id": "android:id/icon",
+                                                                "bounds": "[75,458][213,596]",
+                                                                "center": "[144,527]"
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "class": "android.widget.TextView",
+                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_tile_label",
+                                                        "text": "NTFiber-hEW7",
+                                                        "bounds": "[249,481][427,572]",
+                                                        "center": "[338,526]"
+                                                      },
+                                                      {
+                                                        "class": "android.widget.ImageView",
+                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_tile_side_icon",
+                                                        "bounds": "[427,500][480,553]",
+                                                        "center": "[453,526]"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "class": "android.widget.Switch",
+                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_container",
+                                            "text": "Disable",
+                                            "content-desc": "Flashlight",
+                                            "interactions": [
+                                              "CHECKABLE",
+                                              "CLICKABLE",
+                                              "FOCUSABLE"
+                                            ],
+                                            "bounds": "[570,428][1035,626]",
+                                            "center": "[802,527]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.FrameLayout",
+                                                "bounds": "[570,428][1035,626]",
+                                                "center": "[802,527]",
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.ImageView",
+                                                    "bounds": "[570,428][1035,626]",
+                                                    "center": "[802,527]"
+                                                  },
+                                                  {
+                                                    "class": "android.widget.LinearLayout",
+                                                    "bounds": "[570,428][1035,626]",
+                                                    "center": "[802,527]",
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.FrameLayout",
+                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_tile_icon_container",
+                                                        "bounds": "[600,458][738,596]",
+                                                        "center": "[669,527]",
+                                                        "children": [
+                                                          {
+                                                            "class": "android.view.ViewGroup",
+                                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_tile_icon",
+                                                            "bounds": "[600,458][738,596]",
+                                                            "center": "[669,527]",
+                                                            "children": [
+                                                              {
+                                                                "class": "android.widget.ImageView",
+                                                                "resource-id": "android:id/icon",
+                                                                "bounds": "[600,458][738,596]",
+                                                                "center": "[669,527]"
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "class": "android.widget.TextView",
+                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_panel_tile_label",
+                                                        "text": "Flashlight",
+                                                        "bounds": "[774,502][1005,551]",
+                                                        "center": "[889,526]"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "android.widget.FrameLayout",
+                                        "resource-id": "com.vivo.systemuiplugin:id/quick_settings_scroll_content",
+                                        "bounds": "[45,674][1035,1877]",
+                                        "center": "[540,1275]",
+                                        "children": [
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "resource-id": "com.vivo.systemuiplugin:id/qs_panel_root_view",
+                                            "bounds": "[45,674][1035,1517]",
+                                            "center": "[540,1095]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.FrameLayout",
+                                                "resource-id": "com.vivo.systemuiplugin:id/qs_panel_effect_layout",
+                                                "bounds": "[45,674][1035,1517]",
+                                                "center": "[540,1095]",
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.LinearLayout",
+                                                    "resource-id": "com.vivo.systemuiplugin:id/quick_settings_panel",
+                                                    "interactions": [
+                                                      "FOCUSABLE"
+                                                    ],
+                                                    "bounds": "[45,716][1035,1439]",
+                                                    "center": "[540,1077]",
+                                                    "children": [
+                                                      {
+                                                        "class": "com.vivo.widget.viewpager.VivoViewPager",
+                                                        "resource-id": "com.vivo.systemuiplugin:id/qs_pager",
+                                                        "interactions": [
+                                                          "SCROLLABLE",
+                                                          "FOCUSABLE"
+                                                        ],
+                                                        "bounds": "[45,716][1035,1439]",
+                                                        "center": "[540,1077]",
+                                                        "children": [
+                                                          {
+                                                            "class": "android.view.ViewGroup",
+                                                            "resource-id": "com.vivo.systemuiplugin:id/tile_page",
+                                                            "interactions": [
+                                                              "FOCUSABLE"
+                                                            ],
+                                                            "state": [
+                                                              "SELECTED"
+                                                            ],
+                                                            "bounds": "[45,716][1035,1439]",
+                                                            "center": "[540,1077]",
+                                                            "children": [
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Disable",
+                                                                "content-desc": "Data network-Used 680.6 MB of mobile data",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[48,716][289,953]",
+                                                                "center": "[168,834]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "interactions": [
+                                                                      "CLICKABLE",
+                                                                      "LONG_CLICKABLE",
+                                                                      "FOCUSABLE"
+                                                                    ],
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[95,716][242,863]",
+                                                                    "center": "[168,789]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[95,716][242,863]",
+                                                                        "center": "[168,789]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[95,716][242,863]",
+                                                                        "center": "[168,789]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[95,716][242,863]",
+                                                                            "center": "[168,789]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "interactions": [
+                                                                      "CLICKABLE",
+                                                                      "LONG_CLICKABLE",
+                                                                      "FOCUSABLE"
+                                                                    ],
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[48,863][289,951]",
+                                                                    "center": "[168,907]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Data network",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[71,875][236,951]",
+                                                                        "center": "[153,913]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[242,875][266,951]",
+                                                                        "center": "[254,913]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Disable",
+                                                                "content-desc": "Bluetooth",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[295,716][536,953]",
+                                                                "center": "[415,834]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "interactions": [
+                                                                      "CLICKABLE",
+                                                                      "LONG_CLICKABLE",
+                                                                      "FOCUSABLE"
+                                                                    ],
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[342,716][489,863]",
+                                                                    "center": "[415,789]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[342,716][489,863]",
+                                                                        "center": "[415,789]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[342,716][489,863]",
+                                                                        "center": "[415,789]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[342,716][489,863]",
+                                                                            "center": "[415,789]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "interactions": [
+                                                                      "CLICKABLE",
+                                                                      "LONG_CLICKABLE",
+                                                                      "FOCUSABLE"
+                                                                    ],
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[295,863][536,916]",
+                                                                    "center": "[415,889]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Bluetooth",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[333,875][467,916]",
+                                                                        "center": "[400,895]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[473,875][497,916]",
+                                                                        "center": "[485,895]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Disable",
+                                                                "content-desc": "Airplane mode",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[542,716][783,953]",
+                                                                "center": "[662,834]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[589,716][736,863]",
+                                                                    "center": "[662,789]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[589,716][736,863]",
+                                                                        "center": "[662,789]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[589,716][736,863]",
+                                                                        "center": "[662,789]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[589,716][736,863]",
+                                                                            "center": "[662,789]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[542,863][783,951]",
+                                                                    "center": "[662,907]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Airplane mode",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[565,875][760,951]",
+                                                                        "center": "[662,913]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Enable",
+                                                                "content-desc": "Location",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "state": [
+                                                                  "CHECKED"
+                                                                ],
+                                                                "bounds": "[789,716][1030,953]",
+                                                                "center": "[909,834]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[836,716][983,863]",
+                                                                    "center": "[909,789]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[836,716][983,863]",
+                                                                        "center": "[909,789]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[836,716][983,863]",
+                                                                        "center": "[909,789]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[836,716][983,863]",
+                                                                            "center": "[909,789]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[789,863][1030,916]",
+                                                                    "center": "[909,889]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Location",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[849,875][969,916]",
+                                                                        "center": "[909,895]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Disable",
+                                                                "content-desc": "Bedtime mode",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[48,959][289,1196]",
+                                                                "center": "[168,1077]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[95,959][242,1106]",
+                                                                    "center": "[168,1032]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[95,959][242,1106]",
+                                                                        "center": "[168,1032]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[95,959][242,1106]",
+                                                                        "center": "[168,1032]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[95,959][242,1106]",
+                                                                            "center": "[168,1032]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[48,1106][289,1194]",
+                                                                    "center": "[168,1150]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Bedtime mode",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[71,1118][266,1194]",
+                                                                        "center": "[168,1156]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Enable",
+                                                                "content-desc": "Eye Protection",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "state": [
+                                                                  "CHECKED"
+                                                                ],
+                                                                "bounds": "[295,959][536,1196]",
+                                                                "center": "[415,1077]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[342,959][489,1106]",
+                                                                    "center": "[415,1032]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[342,959][489,1106]",
+                                                                        "center": "[415,1032]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[342,959][489,1106]",
+                                                                        "center": "[415,1032]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[342,959][489,1106]",
+                                                                            "center": "[415,1032]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[295,1106][536,1194]",
+                                                                    "center": "[415,1150]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Eye Protection",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[318,1118][513,1194]",
+                                                                        "center": "[415,1156]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Disable",
+                                                                "content-desc": "Do Not Disturb.",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[542,959][783,1196]",
+                                                                "center": "[662,1077]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[589,959][736,1106]",
+                                                                    "center": "[662,1032]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[589,959][736,1106]",
+                                                                        "center": "[662,1032]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[589,959][736,1106]",
+                                                                        "center": "[662,1032]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[589,959][736,1106]",
+                                                                            "center": "[662,1032]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[542,1106][783,1194]",
+                                                                    "center": "[662,1150]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Do Not Disturb",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[565,1118][760,1194]",
+                                                                        "center": "[662,1156]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Disable",
+                                                                "content-desc": "Auto-rotate",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[789,959][1030,1196]",
+                                                                "center": "[909,1077]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[836,959][983,1106]",
+                                                                    "center": "[909,1032]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[836,959][983,1106]",
+                                                                        "center": "[909,1032]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[836,959][983,1106]",
+                                                                        "center": "[909,1032]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[836,959][983,1106]",
+                                                                            "center": "[909,1032]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[789,1106][1030,1159]",
+                                                                    "center": "[909,1132]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Auto-rotate",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[831,1118][988,1159]",
+                                                                        "center": "[909,1138]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.LinearLayout",
+                                                                "content-desc": "Scan code",
+                                                                "interactions": [
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[48,1202][289,1439]",
+                                                                "center": "[168,1320]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[95,1202][242,1349]",
+                                                                    "center": "[168,1275]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[95,1202][242,1349]",
+                                                                        "center": "[168,1275]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[95,1202][242,1349]",
+                                                                        "center": "[168,1275]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[95,1202][242,1349]",
+                                                                            "center": "[168,1275]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[48,1349][289,1402]",
+                                                                    "center": "[168,1375]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Scan code",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[97,1361][240,1402]",
+                                                                        "center": "[168,1381]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.LinearLayout",
+                                                                "content-desc": "Battery Saver",
+                                                                "interactions": [
+                                                                  "LONG_CLICKABLE"
+                                                                ],
+                                                                "bounds": "[295,1202][536,1439]",
+                                                                "center": "[415,1320]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[342,1202][489,1349]",
+                                                                    "center": "[415,1275]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[342,1202][489,1349]",
+                                                                        "center": "[415,1275]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[342,1202][489,1349]",
+                                                                        "center": "[415,1275]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[342,1202][489,1349]",
+                                                                            "center": "[415,1275]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[295,1349][536,1402]",
+                                                                    "center": "[415,1375]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Battery Saver",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[323,1361][507,1402]",
+                                                                        "center": "[415,1381]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Enable",
+                                                                "content-desc": "Personal hotspot",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "state": [
+                                                                  "CHECKED"
+                                                                ],
+                                                                "bounds": "[542,1202][783,1439]",
+                                                                "center": "[662,1320]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[589,1202][736,1349]",
+                                                                    "center": "[662,1275]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[589,1202][736,1349]",
+                                                                        "center": "[662,1275]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[589,1202][736,1349]",
+                                                                        "center": "[662,1275]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[589,1202][736,1349]",
+                                                                            "center": "[662,1275]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[542,1349][783,1437]",
+                                                                    "center": "[662,1393]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Personal hotspot",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[565,1361][760,1437]",
+                                                                        "center": "[662,1399]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Button",
+                                                                "content-desc": "Speed up",
+                                                                "interactions": [
+                                                                  "CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[789,1202][1030,1439]",
+                                                                "center": "[909,1320]",
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[836,1202][983,1349]",
+                                                                    "center": "[909,1275]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[836,1202][983,1349]",
+                                                                        "center": "[909,1275]"
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[836,1202][983,1349]",
+                                                                        "center": "[909,1275]",
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "state": [
+                                                                              "SELECTED"
+                                                                            ],
+                                                                            "bounds": "[836,1202][983,1349]",
+                                                                            "center": "[909,1275]"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "state": [
+                                                                      "SELECTED"
+                                                                    ],
+                                                                    "bounds": "[789,1349][1030,1402]",
+                                                                    "center": "[909,1375]",
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Speed up",
+                                                                        "state": [
+                                                                          "SELECTED"
+                                                                        ],
+                                                                        "bounds": "[845,1361][973,1402]",
+                                                                        "center": "[909,1381]"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "class": "android.view.ViewGroup",
+                                                            "resource-id": "com.vivo.systemuiplugin:id/tile_page",
+                                                            "interactions": [
+                                                              "FOCUSABLE"
+                                                            ],
+                                                            "off-screen": true,
+                                                            "hidden": true,
+                                                            "children": [
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Disable",
+                                                                "content-desc": "Quick Share",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "hidden": true,
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "hidden": true,
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "hidden": true
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "hidden": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "hidden": true
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "hidden": true,
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Quick Share",
+                                                                        "hidden": true
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Button",
+                                                                "content-desc": "Screenshot",
+                                                                "interactions": [
+                                                                  "CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "hidden": true,
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "hidden": true,
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "hidden": true
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "hidden": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "hidden": true
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "hidden": true,
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Screenshot",
+                                                                        "hidden": true
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.Switch",
+                                                                "text": "Enable",
+                                                                "content-desc": "Dark mode",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "state": [
+                                                                  "CHECKED"
+                                                                ],
+                                                                "hidden": true,
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "hidden": true,
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "hidden": true
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "hidden": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "hidden": true
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "hidden": true,
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Dark mode",
+                                                                        "hidden": true
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "class": "android.widget.LinearLayout",
+                                                                "interactions": [
+                                                                  "CLICKABLE",
+                                                                  "LONG_CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "hidden": true,
+                                                                "children": [
+                                                                  {
+                                                                    "class": "android.widget.FrameLayout",
+                                                                    "hidden": true,
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.ImageView",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_customizer_tile_bg",
+                                                                        "hidden": true
+                                                                      },
+                                                                      {
+                                                                        "class": "android.view.ViewGroup",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_icon_view",
+                                                                        "hidden": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "class": "android.widget.ImageView",
+                                                                            "resource-id": "android:id/icon",
+                                                                            "hidden": true
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "class": "android.widget.RelativeLayout",
+                                                                    "hidden": true,
+                                                                    "children": [
+                                                                      {
+                                                                        "class": "android.widget.Button",
+                                                                        "resource-id": "com.vivo.systemuiplugin:id/tile_label",
+                                                                        "text": "Font size",
+                                                                        "hidden": true
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "class": "android.view.ViewGroup",
+                                                    "resource-id": "com.vivo.systemuiplugin:id/page_indicator",
+                                                    "content-desc": "Page 2 of 2",
+                                                    "interactions": [
+                                                      "FOCUSABLE"
+                                                    ],
+                                                    "bounds": "[516,1457][564,1481]",
+                                                    "center": "[540,1469]",
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.ImageView",
+                                                        "bounds": "[516,1457][564,1481]",
+                                                        "center": "[540,1469]"
+                                                      },
+                                                      {
+                                                        "class": "android.widget.ImageView",
+                                                        "bounds": "[545,1457][564,1481]",
+                                                        "center": "[554,1469]"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "class": "android.widget.LinearLayout",
+                                            "resource-id": "com.vivo.systemuiplugin:id/footer_layout",
+                                            "bounds": "[45,1565][1035,1877]",
+                                            "center": "[540,1721]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.FrameLayout",
+                                                "resource-id": "com.vivo.systemuiplugin:id/vivo_qs_footer",
+                                                "bounds": "[45,1565][1035,1877]",
+                                                "center": "[540,1721]",
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.FrameLayout",
+                                                    "resource-id": "com.vivo.systemuiplugin:id/fl_container",
+                                                    "bounds": "[45,1565][1035,1877]",
+                                                    "center": "[540,1721]",
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.FrameLayout",
+                                                        "resource-id": "com.vivo.systemuiplugin:id/vivo_volume_tile_slider",
+                                                        "content-desc": "Volume",
+                                                        "bounds": "[87,1739][993,1835]",
+                                                        "center": "[540,1787]",
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.SeekBar",
+                                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_volume_slider_summary",
+                                                            "text": "Volume",
+                                                            "interactions": [
+                                                              "LONG_CLICKABLE"
+                                                            ],
+                                                            "bounds": "[87,1739][861,1835]",
+                                                            "center": "[474,1787]",
+                                                            "children": [
+                                                              {
+                                                                "class": "android.view.View",
+                                                                "bounds": "[87,1739][861,1835]",
+                                                                "center": "[474,1787]"
+                                                              },
+                                                              {
+                                                                "class": "android.view.View",
+                                                                "bounds": "[87,1739][861,1835]",
+                                                                "center": "[474,1787]"
+                                                              },
+                                                              {
+                                                                "class": "android.view.View",
+                                                                "bounds": "[87,1739][551,1835]",
+                                                                "center": "[319,1787]"
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "class": "android.view.View",
+                                                            "resource-id": "com.vivo.systemuiplugin:id/vivo_volume_slider_icon",
+                                                            "bounds": "[105,1742][195,1832]",
+                                                            "center": "[150,1787]"
+                                                          },
+                                                          {
+                                                            "class": "android.widget.FrameLayout",
+                                                            "resource-id": "com.vivo.systemuiplugin:id/fl_volume_btn_container",
+                                                            "content-desc": "Ring mode",
+                                                            "interactions": [
+                                                              "CLICKABLE",
+                                                              "FOCUSABLE"
+                                                            ],
+                                                            "state": [
+                                                              "SELECTED"
+                                                            ],
+                                                            "bounds": "[897,1739][993,1835]",
+                                                            "center": "[945,1787]",
+                                                            "children": [
+                                                              {
+                                                                "class": "android.widget.ImageView",
+                                                                "resource-id": "com.vivo.systemuiplugin:id/iv_volume_btn",
+                                                                "state": [
+                                                                  "SELECTED"
+                                                                ],
+                                                                "bounds": "[918,1760][972,1814]",
+                                                                "center": "[945,1787]"
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "class": "android.widget.FrameLayout",
+                                                    "resource-id": "com.vivo.systemuiplugin:id/brightness_container",
+                                                    "bounds": "[87,1601][1035,1709]",
+                                                    "center": "[561,1655]",
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.FrameLayout",
+                                                        "resource-id": "com.android.systemui:id/brightness_slider",
+                                                        "content-desc": "Display brightness",
+                                                        "bounds": "[87,1601][1035,1709]",
+                                                        "center": "[561,1655]",
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.FrameLayout",
+                                                            "resource-id": "com.android.systemui:id/slider_container",
+                                                            "bounds": "[87,1601][933,1709]",
+                                                            "center": "[510,1655]",
+                                                            "children": [
+                                                              {
+                                                                "class": "android.widget.SeekBar",
+                                                                "resource-id": "com.android.systemui:id/slider",
+                                                                "text": "Display brightness",
+                                                                "interactions": [
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[87,1607][861,1703]",
+                                                                "center": "[474,1655]"
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "class": "android.widget.ImageView",
+                                                            "resource-id": "com.android.systemui:id/iv_brightness_icon",
+                                                            "bounds": "[105,1619][177,1691]",
+                                                            "center": "[141,1655]"
+                                                          },
+                                                          {
+                                                            "class": "android.widget.FrameLayout",
+                                                            "resource-id": "com.android.systemui:id/toggle_container",
+                                                            "bounds": "[885,1601][993,1709]",
+                                                            "center": "[939,1655]",
+                                                            "children": [
+                                                              {
+                                                                "class": "android.widget.CheckBox",
+                                                                "resource-id": "com.android.systemui:id/toggle",
+                                                                "content-desc": "Auto-brightness",
+                                                                "interactions": [
+                                                                  "CHECKABLE",
+                                                                  "CLICKABLE",
+                                                                  "FOCUSABLE"
+                                                                ],
+                                                                "bounds": "[897,1607][993,1703]",
+                                                                "center": "[945,1655]"
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "android.widget.FrameLayout",
+                        "resource-id": "com.android.systemui:id/vivo_qs_status_icons",
+                        "bounds": "[0,0][1080,2400]",
+                        "center": "[540,1200]",
+                        "children": [
+                          {
+                            "class": "android.view.ViewGroup",
+                            "resource-id": "com.android.systemui:id/vivo_qs_status_icons_container",
+                            "bounds": "[45,114][1035,246]",
+                            "center": "[540,180]",
+                            "children": [
+                              {
+                                "class": "android.widget.LinearLayout",
+                                "resource-id": "com.android.systemui:id/first_line_qs_status_icon",
+                                "bounds": "[45,114][1035,168]",
+                                "center": "[540,141]",
+                                "children": [
+                                  {
+                                    "class": "android.widget.LinearLayout",
+                                    "resource-id": "com.android.systemui:id/first_line_network",
+                                    "bounds": "[45,114][585,168]",
+                                    "center": "[315,141]",
+                                    "children": [
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.android.systemui:id/mobile_group_1",
+                                        "bounds": "[45,120][249,162]",
+                                        "center": "[147,141]",
+                                        "children": [
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "resource-id": "com.android.systemui:id/mobile_combo",
+                                            "content-desc": "Namaste, 4G, Signal strength: 4 bars of 4 bars.",
+                                            "bounds": "[45,123][89,159]",
+                                            "center": "[67,141]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.LinearLayout",
+                                                "resource-id": "com.android.systemui:id/mobile_group",
+                                                "bounds": "[45,123][89,159]",
+                                                "center": "[67,141]",
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.FrameLayout",
+                                                    "interactions": [
+                                                      "FOCUSABLE"
+                                                    ],
+                                                    "bounds": "[45,123][89,159]",
+                                                    "center": "[67,141]",
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.LinearLayout",
+                                                        "bounds": "[45,123][89,159]",
+                                                        "center": "[67,141]",
+                                                        "children": [
+                                                          {
+                                                            "resource-id": "com.android.systemui:id/mobile_signal",
+                                                            "bounds": "[45,123][89,159]",
+                                                            "center": "[67,141]"
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "class": "android.widget.ImageView",
+                                                        "resource-id": "com.android.systemui:id/mobile_type",
+                                                        "bounds": "[45,123][69,137]",
+                                                        "center": "[57,130]"
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "class": "android.widget.FrameLayout",
+                                                    "off-screen": true,
+                                                    "hidden": true
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "class": "android.widget.TextView",
+                                            "resource-id": "com.android.systemui:id/carrier_1",
+                                            "text": "Namaste",
+                                            "bounds": "[95,120][240,162]",
+                                            "center": "[167,141]"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.android.systemui:id/vivo_qs_status_icons_left",
+                                        "bounds": "[249,114][585,168]",
+                                        "center": "[417,141]",
+                                        "children": [
+                                          {
+                                            "bounds": "[408,114][433,168]",
+                                            "center": "[420,141]"
+                                          },
+                                          {
+                                            "content-desc": "Hotspot",
+                                            "bounds": "[303,114][333,168]",
+                                            "center": "[318,141]"
+                                          },
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "bounds": "[342,122][399,160]",
+                                            "center": "[370,141]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.FrameLayout",
+                                                "resource-id": "com.android.systemui:id/speed_container",
+                                                "bounds": "[342,122][399,160]",
+                                                "center": "[370,141]",
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.LinearLayout",
+                                                    "resource-id": "com.android.systemui:id/networkspeed_vertical",
+                                                    "content-desc": "138KB/s",
+                                                    "bounds": "[342,122][399,160]",
+                                                    "center": "[370,141]",
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.TextView",
+                                                        "resource-id": "com.android.systemui:id/networkspeed_num",
+                                                        "text": "138",
+                                                        "bounds": "[342,122][399,141]",
+                                                        "center": "[370,131]"
+                                                      },
+                                                      {
+                                                        "class": "android.widget.TextView",
+                                                        "resource-id": "com.android.systemui:id/networkspeed_unit",
+                                                        "text": "KB/s",
+                                                        "bounds": "[342,142][399,160]",
+                                                        "center": "[370,151]"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "resource-id": "com.android.systemui:id/wifi_combo",
+                                            "bounds": "[249,114][294,168]",
+                                            "center": "[271,141]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.LinearLayout",
+                                                "resource-id": "com.android.systemui:id/wifi_group",
+                                                "bounds": "[249,114][294,168]",
+                                                "center": "[271,141]",
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.FrameLayout",
+                                                    "resource-id": "com.android.systemui:id/wifi_combo",
+                                                    "bounds": "[249,123][294,159]",
+                                                    "center": "[271,141]",
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.FrameLayout",
+                                                        "resource-id": "com.android.systemui:id/inout_container",
+                                                        "bounds": "[249,123][294,159]",
+                                                        "center": "[271,141]",
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.ImageView",
+                                                            "resource-id": "com.android.systemui:id/wifi_in",
+                                                            "bounds": "[249,123][294,159]",
+                                                            "center": "[271,141]"
+                                                          },
+                                                          {
+                                                            "class": "android.widget.ImageView",
+                                                            "resource-id": "com.android.systemui:id/wifi_out",
+                                                            "bounds": "[249,123][294,159]",
+                                                            "center": "[271,141]"
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "resource-id": "com.android.systemui:id/wifi_signal",
+                                                        "content-desc": "Signal strength: 4 bars of 4 bars",
+                                                        "bounds": "[249,123][294,159]",
+                                                        "center": "[271,141]"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "android.widget.LinearLayout",
+                                    "resource-id": "com.android.systemui:id/system_icon_area",
+                                    "bounds": "[585,114][1035,168]",
+                                    "center": "[810,141]",
+                                    "children": [
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.android.systemui:id/vivo_qs_realbar_battery",
+                                        "content-desc": "Battery charging, 57 percent.",
+                                        "bounds": "[934,114][1035,168]",
+                                        "center": "[984,141]",
+                                        "children": [
+                                          {
+                                            "bounds": "[934,123][957,159]",
+                                            "center": "[945,141]"
+                                          },
+                                          {
+                                            "class": "android.widget.TextView",
+                                            "resource-id": "com.android.systemui:id/battery_percentage_view",
+                                            "text": "57%",
+                                            "bounds": "[957,114][1035,168]",
+                                            "center": "[996,141]"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.android.systemui:id/system_icon_area_exclude_battery",
+                                        "bounds": "[585,114][934,168]",
+                                        "center": "[759,141]",
+                                        "children": [
+                                          {
+                                            "class": "android.widget.LinearLayout",
+                                            "resource-id": "com.android.systemui:id/vivo_qs_status_icons_right",
+                                            "bounds": "[585,114][934,168]",
+                                            "center": "[759,141]",
+                                            "children": [
+                                              {
+                                                "content-desc": "Alarm",
+                                                "bounds": "[894,114][925,168]",
+                                                "center": "[909,141]"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "class": "android.widget.ImageView",
+                                "resource-id": "com.android.systemui:id/vivo_split_qs_airplane",
+                                "hidden": true
+                              },
+                              {
+                                "class": "android.widget.LinearLayout",
+                                "resource-id": "com.android.systemui:id/second_line_qs_status_icon",
+                                "bounds": "[45,168][1035,228]",
+                                "center": "[540,198]",
+                                "children": [
+                                  {
+                                    "class": "android.widget.LinearLayout",
+                                    "resource-id": "com.android.systemui:id/second_line_network",
+                                    "off-screen": true,
+                                    "hidden": true,
+                                    "children": [
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.android.systemui:id/mobile_group_2",
+                                        "off-screen": true,
+                                        "hidden": true
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "android.widget.LinearLayout",
+                                    "resource-id": "com.android.systemui:id/extra_system_icon_area",
+                                    "bounds": "[54,168][1035,228]",
+                                    "center": "[544,198]",
+                                    "children": [
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.android.systemui:id/qs_extra_icons",
+                                        "bounds": "[830,168][870,228]",
+                                        "center": "[850,198]"
+                                      },
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "com.android.systemui:id/privacy_chip",
+                                        "interactions": [
+                                          "CLICKABLE",
+                                          "FOCUSABLE"
+                                        ],
+                                        "bounds": "[885,168][1035,228]",
+                                        "center": "[960,198]",
+                                        "children": [
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "resource-id": "com.android.systemui:id/split_front_service",
+                                            "bounds": "[963,168][1017,228]",
+                                            "center": "[990,198]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.LinearLayout",
+                                                "resource-id": "com.android.systemui:id/front_service_content",
+                                                "bounds": "[963,168][1017,228]",
+                                                "center": "[990,198]",
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.TextView",
+                                                    "resource-id": "com.android.systemui:id/front_service_text",
+                                                    "text": "1",
+                                                    "interactions": [
+                                                      "CLICKABLE"
+                                                    ],
+                                                    "bounds": "[963,168][992,228]",
+                                                    "center": "[977,198]"
+                                                  },
+                                                  {
+                                                    "class": "android.widget.ImageView",
+                                                    "resource-id": "com.android.systemui:id/front_service_arrow",
+                                                    "bounds": "[998,168][1017,228]",
+                                                    "center": "[1007,198]"
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "class": "android.widget.ImageView",
+                                            "off-screen": true,
+                                            "hidden": true
+                                          },
+                                          {
+                                            "class": "android.widget.ImageView",
+                                            "off-screen": true,
+                                            "hidden": true
+                                          },
+                                          {
+                                            "class": "android.widget.ImageView",
+                                            "off-screen": true,
+                                            "hidden": true
+                                          },
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "resource-id": "com.android.systemui:id/split_front_service_image",
+                                            "bounds": "[903,180][939,216]",
+                                            "center": "[921,198]",
+                                            "children": [
+                                              {
+                                                "class": "android.widget.ImageView",
+                                                "resource-id": "com.android.systemui:id/front_service_image",
+                                                "bounds": "[903,180][939,216]",
+                                                "center": "[921,198]"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "hidden": true,
+                                            "children": [
+                                              {
+                                                "class": "android.widget.ImageView",
+                                                "resource-id": "com.android.systemui:id/privacy_front_service_line_image",
+                                                "hidden": true
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "android.widget.RelativeLayout",
+                        "resource-id": "com.android.systemui:id/finger_indicator_layout",
+                        "bounds": "[0,0][1080,2400]",
+                        "center": "[540,1200]",
+                        "children": [
+                          {
+                            "class": "android.widget.TextView",
+                            "hidden": true
+                          }
+                        ]
+                      },
+                      {
+                        "class": "android.widget.ScrollView",
+                        "resource-id": "com.android.systemui:id/notification_stack_scroller",
+                        "bounds": "[0,0][1080,2299]",
+                        "center": "[540,1149]",
+                        "children": [
+                          {
+                            "class": "android.widget.FrameLayout",
+                            "interactions": [
+                              "FOCUSABLE"
+                            ],
+                            "hidden": true,
+                            "children": [
+                              {
+                                "class": "android.widget.LinearLayout",
+                                "resource-id": "com.android.systemui:id/content",
+                                "hidden": true,
+                                "children": [
+                                  {
+                                    "class": "android.widget.FrameLayout",
+                                    "hidden": true,
+                                    "children": [
+                                      {
+                                        "class": "android.widget.TextView",
+                                        "resource-id": "com.android.systemui:id/header_label",
+                                        "text": "Notifications",
+                                        "hidden": true
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "class": "android.widget.FrameLayout",
+                            "resource-id": "com.android.systemui:id/expandableNotificationRow",
+                            "text": "Android System",
+                            "interactions": [
+                              "CLICKABLE",
+                              "LONG_CLICKABLE",
+                              "FOCUSABLE"
+                            ],
+                            "hidden": true,
+                            "children": [
+                              {
+                                "class": "android.widget.Button",
+                                "resource-id": "com.android.systemui:id/veto",
+                                "interactions": [
+                                  "CLICKABLE",
+                                  "FOCUSABLE"
+                                ],
+                                "hidden": true
+                              },
+                              {
+                                "class": "android.view.ViewGroup",
+                                "resource-id": "com.android.systemui:id/notification_children_container",
+                                "interactions": [
+                                  "CLICKABLE",
+                                  "FOCUSABLE"
+                                ],
+                                "hidden": true,
+                                "children": [
+                                  {
+                                    "class": "android.widget.FrameLayout",
+                                    "resource-id": "com.android.systemui:id/expandableNotificationRow",
+                                    "text": "Android System",
+                                    "interactions": [
+                                      "CLICKABLE",
+                                      "LONG_CLICKABLE",
+                                      "FOCUSABLE"
+                                    ],
+                                    "hidden": true,
+                                    "children": [
+                                      {
+                                        "class": "android.widget.Button",
+                                        "resource-id": "com.android.systemui:id/veto",
+                                        "interactions": [
+                                          "CLICKABLE",
+                                          "FOCUSABLE"
+                                        ],
+                                        "hidden": true
+                                      },
+                                      {
+                                        "class": "android.view.View",
+                                        "resource-id": "com.android.systemui:id/backgroundNormal",
+                                        "hidden": true
+                                      },
+                                      {
+                                        "class": "android.view.View",
+                                        "resource-id": "com.android.systemui:id/vivo_dimmed_view",
+                                        "hidden": true
+                                      },
+                                      {
+                                        "class": "android.widget.FrameLayout",
+                                        "resource-id": "com.android.systemui:id/expanded",
+                                        "hidden": true,
+                                        "children": [
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "resource-id": "android:id/status_bar_latest_event_content",
+                                            "hidden": true,
+                                            "children": [
+                                              {
+                                                "class": "android.widget.RelativeLayout",
+                                                "hidden": true,
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.ImageView",
+                                                    "resource-id": "android:id/icon",
+                                                    "hidden": true
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "class": "android.widget.LinearLayout",
+                                                "resource-id": "android:id/notification_headerless_view_row",
+                                                "hidden": true,
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.RelativeLayout",
+                                                    "resource-id": "android:id/notification_headerless_view_column",
+                                                    "hidden": true,
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.FrameLayout",
+                                                        "resource-id": "android:id/notification_top_line",
+                                                        "hidden": true,
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.TextView",
+                                                            "resource-id": "android:id/title",
+                                                            "text": "USB debugging on",
+                                                            "hidden": true
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "class": "android.widget.LinearLayout",
+                                                        "resource-id": "android:id/notification_main_column",
+                                                        "hidden": true,
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.TextView",
+                                                            "resource-id": "android:id/text",
+                                                            "text": "Tap to turn off USB debugging",
+                                                            "hidden": true
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "android.widget.FrameLayout",
+                                    "resource-id": "com.android.systemui:id/expandableNotificationRow",
+                                    "text": "Android System",
+                                    "interactions": [
+                                      "CLICKABLE",
+                                      "LONG_CLICKABLE",
+                                      "FOCUSABLE"
+                                    ],
+                                    "hidden": true,
+                                    "children": [
+                                      {
+                                        "class": "android.widget.Button",
+                                        "resource-id": "com.android.systemui:id/veto",
+                                        "interactions": [
+                                          "CLICKABLE",
+                                          "FOCUSABLE"
+                                        ],
+                                        "hidden": true
+                                      },
+                                      {
+                                        "class": "android.view.View",
+                                        "resource-id": "com.android.systemui:id/backgroundNormal",
+                                        "hidden": true
+                                      },
+                                      {
+                                        "class": "android.view.View",
+                                        "resource-id": "com.android.systemui:id/vivo_dimmed_view",
+                                        "hidden": true
+                                      },
+                                      {
+                                        "class": "android.widget.FrameLayout",
+                                        "resource-id": "com.android.systemui:id/expanded",
+                                        "hidden": true,
+                                        "children": [
+                                          {
+                                            "class": "android.widget.FrameLayout",
+                                            "resource-id": "android:id/status_bar_latest_event_content",
+                                            "hidden": true,
+                                            "children": [
+                                              {
+                                                "class": "android.widget.RelativeLayout",
+                                                "hidden": true,
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.ImageView",
+                                                    "resource-id": "android:id/icon",
+                                                    "hidden": true
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "class": "android.widget.LinearLayout",
+                                                "resource-id": "android:id/notification_headerless_view_row",
+                                                "hidden": true,
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.RelativeLayout",
+                                                    "resource-id": "android:id/notification_headerless_view_column",
+                                                    "hidden": true,
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.FrameLayout",
+                                                        "resource-id": "android:id/notification_top_line",
+                                                        "hidden": true,
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.TextView",
+                                                            "resource-id": "android:id/title",
+                                                            "text": "Charging this device via USB",
+                                                            "hidden": true
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "class": "android.widget.LinearLayout",
+                                                        "resource-id": "android:id/notification_main_column",
+                                                        "hidden": true,
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.TextView",
+                                                            "resource-id": "android:id/text",
+                                                            "text": "Tap to view more options",
+                                                            "hidden": true
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "class": "android.widget.FrameLayout",
+                            "resource-id": "com.android.systemui:id/expandableNotificationRow",
+                            "text": "Moj",
+                            "interactions": [
+                              "CLICKABLE",
+                              "LONG_CLICKABLE",
+                              "FOCUSABLE"
+                            ],
+                            "hidden": true,
+                            "children": [
+                              {
+                                "class": "android.widget.Button",
+                                "resource-id": "com.android.systemui:id/veto",
+                                "interactions": [
+                                  "CLICKABLE",
+                                  "FOCUSABLE"
+                                ],
+                                "hidden": true
+                              },
+                              {
+                                "class": "android.view.View",
+                                "resource-id": "com.android.systemui:id/backgroundNormal",
+                                "hidden": true
+                              },
+                              {
+                                "class": "android.view.View",
+                                "resource-id": "com.android.systemui:id/vivo_dimmed_view",
+                                "hidden": true
+                              },
+                              {
+                                "class": "android.widget.FrameLayout",
+                                "resource-id": "com.android.systemui:id/expanded",
+                                "hidden": true,
+                                "children": [
+                                  {
+                                    "class": "android.widget.FrameLayout",
+                                    "resource-id": "android:id/status_bar_latest_event_content",
+                                    "hidden": true,
+                                    "children": [
+                                      {
+                                        "class": "android.widget.RelativeLayout",
+                                        "hidden": true,
+                                        "children": [
+                                          {
+                                            "class": "android.widget.ImageView",
+                                            "resource-id": "android:id/icon",
+                                            "hidden": true
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "android.widget.LinearLayout",
+                                        "resource-id": "android:id/notification_headerless_view_row",
+                                        "hidden": true,
+                                        "children": [
+                                          {
+                                            "class": "android.widget.RelativeLayout",
+                                            "resource-id": "android:id/notification_headerless_view_column",
+                                            "hidden": true,
+                                            "children": [
+                                              {
+                                                "class": "android.widget.FrameLayout",
+                                                "resource-id": "android:id/notification_top_line",
+                                                "hidden": true,
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.TextView",
+                                                    "resource-id": "android:id/app_name_text",
+                                                    "text": "Moj",
+                                                    "hidden": true
+                                                  },
+                                                  {
+                                                    "class": "android.widget.TextView",
+                                                    "resource-id": "android:id/time",
+                                                    "text": "2 minutes ago",
+                                                    "hidden": true
+                                                  },
+                                                  {
+                                                    "class": "android.widget.Button",
+                                                    "resource-id": "android:id/expand_button",
+                                                    "content-desc": "Expand",
+                                                    "interactions": [
+                                                      "CLICKABLE",
+                                                      "FOCUSABLE"
+                                                    ],
+                                                    "hidden": true,
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.LinearLayout",
+                                                        "hidden": true,
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.LinearLayout",
+                                                            "resource-id": "android:id/expand_button_pill",
+                                                            "off-screen": true,
+                                                            "hidden": true
+                                                          },
+                                                          {
+                                                            "class": "android.widget.ImageView",
+                                                            "resource-id": "android:id/expand_button_icon",
+                                                            "hidden": true
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "class": "android.widget.LinearLayout",
+                                                "resource-id": "android:id/notification_main_column",
+                                                "hidden": true,
+                                                "children": [
+                                                  {
+                                                    "class": "android.widget.RelativeLayout",
+                                                    "resource-id": "in.mohalla.video:id/container",
+                                                    "interactions": [
+                                                      "CLICKABLE",
+                                                      "FOCUSABLE"
+                                                    ],
+                                                    "hidden": true,
+                                                    "children": [
+                                                      {
+                                                        "class": "android.widget.ImageView",
+                                                        "resource-id": "in.mohalla.video:id/img_thumb",
+                                                        "hidden": true
+                                                      },
+                                                      {
+                                                        "class": "android.widget.LinearLayout",
+                                                        "hidden": true,
+                                                        "children": [
+                                                          {
+                                                            "class": "android.widget.TextView",
+                                                            "resource-id": "in.mohalla.video:id/txt_title",
+                                                            "text": "ladki achanak se gaadi k samne - Rukna mushkil ?",
+                                                            "hidden": true
+                                                          },
+                                                          {
+                                                            "class": "android.widget.TextView",
+                                                            "resource-id": "in.mohalla.video:id/txt_subtitle",
+                                                            "text": "? Har scene ek badi baat — miss mat karo!",
+                                                            "hidden": true
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "class": "android.widget.ImageView",
+                                                        "resource-id": "in.mohalla.video:id/img_close",
+                                                        "interactions": [
+                                                          "CLICKABLE",
+                                                          "FOCUSABLE"
+                                                        ],
+                                                        "hidden": true
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "android.widget.FrameLayout",
+                                        "resource-id": "android:id/alternate_expand_target",
+                                        "interactions": [
+                                          "CLICKABLE",
+                                          "FOCUSABLE"
+                                        ],
+                                        "hidden": true
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "android.widget.FrameLayout",
+                    "resource-id": "com.android.systemui:id/vivo_keyguard_overlay",
+                    "bounds": "[0,0][1080,2400]",
+                    "center": "[540,1200]"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "android.view.View",
+            "bounds": "[0,124][1080,2400]",
+            "center": "[540,1262]"
+          }
+        ]
+      }
+    ]
+  }
+]

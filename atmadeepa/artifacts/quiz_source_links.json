@@ -1,0 +1,157 @@
+[
+  {
+    "id": "gita",
+    "url": "https://heritage.iitk.ac.in/SBG",
+    "httpStatus": 200,
+    "title": [
+      "Srimad Bhagavad Gita — Śrīmad Bhagavad Gītā — श्रीमद्भगवद्गीता | Heritage IITKanpur"
+    ]
+  },
+  {
+    "id": "isha",
+    "url": "https://www.shankaracharya.org/isa_upanishad.html",
+    "httpStatus": 200,
+    "title": [
+      "Isha Upanishad English Translation - Upanishad Bhashyas by Adi Shankaracharya"
+    ]
+  },
+  {
+    "id": "kena",
+    "url": "https://www.shankaracharya.org/kena_upanishad.html",
+    "httpStatus": 200,
+    "title": [
+      "Kenopanishad English Translation - Upanishad Bhashyas by Adi Shankaracharya"
+    ]
+  },
+  {
+    "id": "katha",
+    "url": "https://www.shankaracharya.org/katha_upanishad.html",
+    "httpStatus": 200,
+    "title": [
+      "Kathopanishad English Translation - Katha Upanishad Bhashya by Adi Shankaracharya"
+    ]
+  },
+  {
+    "id": "mundaka",
+    "url": "https://www.shankaracharya.org/mundaka_upanishad.html",
+    "httpStatus": 200,
+    "title": [
+      "Mundaka Upanishad English Translation - Mundaka Upanishad Bhashya by Adi Shankaracharya"
+    ]
+  },
+  {
+    "id": "mandukya",
+    "url": "https://www.shankaracharya.org/mandukya_upanishad.html",
+    "httpStatus": 200,
+    "title": [
+      "Mandukya Upanishad English Translation - Mandukya Upanishad Bhashya by Adi Shankaracharya"
+    ]
+  },
+  {
+    "id": "chandogya",
+    "url": "https://sanskritdocuments.org/doc_upanishhat/chhaandogya.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "brihadaranyaka",
+    "url": "https://sanskritdocuments.org/doc_upanishhat/bribasic.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "taittiriya",
+    "url": "https://sanskritdocuments.org/doc_upanishhat/tait.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "aitareya",
+    "url": "https://www.shankaracharya.org/aitareya_upanishad.html",
+    "httpStatus": 200,
+    "title": [
+      "Aitareya Upanishad English Translation - Upanishad Bhashyas by Adi Shankaracharya"
+    ]
+  },
+  {
+    "id": "prashna",
+    "url": "https://www.shankaracharya.org/prasna_upanishad.html",
+    "httpStatus": 200,
+    "title": [
+      "Prashna Upanishad English Translation - Prashna Upanishad Bhashya by Adi Shankaracharya"
+    ]
+  },
+  {
+    "id": "shvetashvatara",
+    "url": "https://www.shankaracharya.org/svetasvatara_upanishad.html",
+    "httpStatus": 200,
+    "title": [
+      "Shvetashvatara Upanishad English Translation - Shvetashvatara Upanishad Bhashya by Adi Shankaracharya"
+    ]
+  },
+  {
+    "id": "kaivalya",
+    "url": "https://sanskritdocuments.org/doc_upanishhat/kaivalya.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "brahma_sutras",
+    "url": "https://www.swami-krishnananda.org/bs_0.html",
+    "httpStatus": 200,
+    "title": [
+      "Brahma Sutras by Swami Sivananda"
+    ],
+    "verseLinks": {
+      "https://www.swami-krishnananda.org/bs_1/bs_1-1-01.html": 200,
+      "https://www.swami-krishnananda.org/bs_1/bs_1-1-02.html": 200,
+      "https://www.swami-krishnananda.org/bs_1/bs_1-1-03.html": 200,
+      "https://www.swami-krishnananda.org/bs_1/bs_1-1-04.html": 200,
+      "https://www.swami-krishnananda.org/bs_1/bs_1-1-05.html": 200,
+      "https://www.swami-krishnananda.org/bs_1/bs_1-1-06.html": 200,
+      "https://www.swami-krishnananda.org/bs_2/bs_2-1-06.html": 200,
+      "https://www.swami-krishnananda.org/bs_4/bs_4-1-01.html": 200
+    }
+  },
+  {
+    "id": "vivekachudamani",
+    "url": "https://sanskritdocuments.org/doc_z_misc_shankara/viveknew.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "tattvabodha",
+    "url": "https://sanskritdocuments.org/doc_z_misc_major_works/tattvabodha.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "atmabodha",
+    "url": "https://sanskritdocuments.org/doc_z_misc_shankara/aatmabodha.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "aparokshanubhuti",
+    "url": "https://sanskritdocuments.org/doc_z_misc_shankara/aparokshaanubhuuti.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "drik_drishya_viveka",
+    "url": "https://sanskritdocuments.org/doc_z_misc_major_works/drigdrishyaviveka.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "nirvana_shatkam",
+    "url": "https://sanskritdocuments.org/doc_z_misc_shankara/aatmasha.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "bhaja_govindam",
+    "url": "https://sanskritdocuments.org/doc_vishhnu/bhajagovindam.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "ashtavakra_gita",
+    "url": "https://sanskritdocuments.org/doc_giitaa/ashtgita.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "id": "avadhuta_gita",
+    "url": "https://sanskritdocuments.org/doc_giitaa/avadhutagiitaa.html",
+    "transportNote": "HTTP Error 406: Not Acceptable"
+  }
+]

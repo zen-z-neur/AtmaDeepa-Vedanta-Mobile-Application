@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "157617432813",
+    "project_id": "atmadipa-1b2a1",
+    "storage_bucket": "atmadipa-1b2a1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:157617432813:android:e0590e9cfc2ccce0bf44e4",
+        "android_client_info": {
+          "package_name": "com.atmadeep.atmadeep"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "157617432813-jo24th1i9vqbco7trsel2ftqh81e324r.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.atmadeep.atmadeep",
+            "certificate_hash": "ebb3592a1db26de7ae8fa6fbef8ebf28c9a853e7"
+          }
+        },
+        {
+          "client_id": "157617432813-h925ke0dgp6vvpkdq17jl567aijm52lt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDlC1u8zxMizxQ9A0tzDHxY7LkD7lrvzVk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "157617432813-h925ke0dgp6vvpkdq17jl567aijm52lt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

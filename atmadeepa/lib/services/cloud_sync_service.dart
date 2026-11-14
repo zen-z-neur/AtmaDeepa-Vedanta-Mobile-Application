@@ -1,0 +1,449 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'auth_service.dart';
+
+enum SyncStatus { idle, syncing, synced, offline, error }
+
+class SyncResult {
+  const SyncResult({
+    required this.success,
+    required this.status,
+    this.message,
+    this.syncedAt,
+    this.itemsSynced = 0,
+  });
+  final bool success;
+  final SyncStatus status;
+  final String? message;
+  final DateTime? syncedAt;
+  final int itemsSynced;
+  factory SyncResult.success({required int count, required DateTime at}) =>
+      SyncResult(
+        success: true,
+        status: SyncStatus.synced,
+        message: 'Cloud confirmed $count synchronized items.',
+        syncedAt: at,
+        itemsSynced: count,
+      );
+  factory SyncResult.guest() => const SyncResult(
+    success: true,
+    status: SyncStatus.offline,
+    message: 'Guest mode: data stays on this device.',
+  );
+  factory SyncResult.error(String message) =>
+      SyncResult(success: false, status: SyncStatus.error, message: message);
+}
+
+/// Applies local changes relative to the last acknowledged state. A stale device
+/// cannot resurrect a bookmark that another device deleted unless it re-adds it.
+Set<String> mergeBookmarks(
+  Set<String> remote,
+  Set<String> baseline,
+  Set<String> local,
+) =>
+    {...remote, ...local.difference(baseline)}
+      ..removeAll(baseline.difference(local));
+
+/// Merge note edits individually, including deletions, across devices.
+Map<String, dynamic> mergePrivateSettings(
+  Map<String, dynamic> remote,
+  Map<String, dynamic> changes,
+  bool firstSync,
+) {
+  final result = <String, dynamic>{...remote};
+  for (final entry in changes.entries) {
+    if (entry.key == '_walletBaseline') continue;
+    if (entry.key == 'verseNotes') {
+      final notes = Map<String, dynamic>.from(
+        remote['verseNotes'] as Map? ?? {},
+      );
+      for (final edit in (entry.value as Map).entries) {
+        if (edit.value == null) {
+          notes.remove(edit.key);
+        } else {
+          notes[edit.key as String] = edit.value;
+        }
+      }
+      if (notes.length > 500) {
+        throw StateError('Note storage limit reached.');
+      }
+      result['verseNotes'] = notes;
+    } else if (entry.key == 'chatHistory') {
+      final items = <String, dynamic>{};
+      for (final record in [
+        ...(remote['chatHistory'] as List? ?? []),
+        ...(entry.value as List),
+      ]) {
+        if (record is Map && record['id'] is String) {
+          items[record['id'] as String] = record;
+        }
+      }
+      final records = items.values.toList()
+        ..sort(
+          (a, b) => (b['timestamp']?.toString() ?? '').compareTo(
+            a['timestamp']?.toString() ?? '',
+          ),
+        );
+      result['chatHistory'] = records.take(100).toList();
+    } else if (!firstSync || !remote.containsKey(entry.key)) {
+      if (entry.key == 'dipa' &&
+          remote.containsKey('dipa') &&
+          changes['_walletBaseline'] == null) {
+        continue;
+      }
+      if (entry.key == 'dipa' &&
+          remote.containsKey('dipa') &&
+          jsonEncode(remote['dipa']) !=
+              jsonEncode(changes['_walletBaseline'])) {
+        throw StateError(
+          'Wallet changed on another device. Sync conflict; local data retained.',
+        );
+      }
+      result[entry.key] = entry.value;
+    }
+  }
+  return result;
+}
+
+abstract interface class PrivateDataStore {
+  Future<Map<String, dynamic>> merge(
+    String uid,
+    Set<String> baseline,
+    Set<String> local,
+    Map<String, String> positions,
+    Map<String, dynamic> settings, {
+    bool firstSync = false,
+  });
+}
+
+class FirestorePrivateDataStore implements PrivateDataStore {
+  @override
+  Future<Map<String, dynamic>> merge(
+    String uid,
+    Set<String> baseline,
+    Set<String> local,
+    Map<String, String> positions,
+    Map<String, dynamic> settings, {
+    bool firstSync = false,
+  }) async {
+    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+      throw StateError('Authentication changed. Sign in again.');
+    }
+    final ref = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('userData')
+        .doc('sync');
+    return FirebaseFirestore.instance.runTransaction((tx) async {
+      final snapshot = await tx.get(ref);
+      final remote = snapshot.data() ?? <String, dynamic>{};
+      if ((remote['settings'] as Map? ?? {})['dipa'] == null) {
+        final legacy = await tx.get(
+          FirebaseFirestore.instance.collection('users').doc(uid),
+        );
+        final data = legacy.data();
+        final wallet = data?['dipaData'];
+        if (wallet is Map) {
+          remote['settings'] = {
+            ...Map<String, dynamic>.from(remote['settings'] as Map? ?? {}),
+            'dipa': Map<String, dynamic>.from(wallet),
+          };
+        } else if (data?['dipaBalance'] is int) {
+          remote['settings'] = {
+            ...Map<String, dynamic>.from(remote['settings'] as Map? ?? {}),
+            'dipa': {'balance': data!['dipaBalance']},
+          };
+        }
+      }
+      final bookmarks = mergeBookmarks(
+        Set<String>.from(remote['bookmarks'] as List? ?? []),
+        baseline,
+        local,
+      );
+      if (bookmarks.length > 5000 || positions.length > 500) {
+        throw StateError('Private data exceeds the sync limits.');
+      }
+      final payload = <String, dynamic>{
+        'schemaVersion': 1,
+        'userId': uid,
+        'bookmarks': bookmarks.toList()..sort(),
+        'positions': {
+          ...Map<String, dynamic>.from(remote['positions'] as Map? ?? {}),
+          ...positions,
+        },
+        'settings': mergePrivateSettings(
+          Map<String, dynamic>.from(remote['settings'] as Map? ?? {}),
+          settings,
+          firstSync,
+        ),
+        'revision': (remote['revision'] as int? ?? 0) + 1,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      final wallet = (payload['settings'] as Map)['dipa'];
+      if (wallet is Map) {
+        final previous =
+            ((snapshot.data()?['settings'] as Map?)?['dipa']
+                    as Map?)?['history']
+                as List? ??
+            [];
+        final known = previous
+            .whereType<Map>()
+            .map((item) => item['id'])
+            .toSet();
+        for (final entry
+            in (wallet['history'] as List? ?? []).whereType<Map>()) {
+          final id = entry['id'];
+          if (id is String &&
+              RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id) &&
+              !known.contains(id)) {
+            tx.set(
+              FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(uid)
+                  .collection('dipaTransactions')
+                  .doc(id),
+              Map<String, dynamic>.from(entry),
+            );
+          }
+        }
+      }
+      tx.set(ref, payload);
+      return payload;
+    });
+  }
+}
+
+class CloudSyncService extends ChangeNotifier {
+  CloudSyncService({this.prefs, this.store});
+  final SharedPreferencesAsync? prefs;
+  final PrivateDataStore? store;
+  final Map<String, Set<String>> _baselines = {};
+  final Map<String, Map<String, String>> _positionBaselines = {};
+  final Map<String, Map<String, dynamic>> _settingBaselines = {};
+  final Set<String> _confirmedOwners = {};
+  final Map<String, String> _memory = {};
+  Future<void> _queue = Future.value();
+  int _generation = 0;
+  SyncStatus _status = SyncStatus.idle;
+  DateTime? _lastSyncedAt;
+  String? _lastMessage;
+  SyncStatus get status => _status;
+  DateTime? get lastSyncedAt => _lastSyncedAt;
+  String? get lastMessage => _lastMessage;
+  bool get isSyncing => _status == SyncStatus.syncing;
+  Future<void> init() async {}
+  Future<SyncResult> syncUserData({
+    required AuthService auth,
+    required Set<String> savedIds,
+    required Map<String, String> positions,
+    required Map<String, dynamic> settingsSnapshot,
+    void Function(Set<String>)? onMergeCloudBookmarks,
+    void Function(Map<String, String>)? onMergeCloudPositions,
+    void Function(Map<String, dynamic>)? onMergeCloudSettings,
+  }) {
+    final completer = Completer<SyncResult>();
+    final requestedUid = auth.currentUser?.id;
+    final requestedGeneration = _generation;
+    _queue = _queue
+        .then((_) async {
+          if (requestedGeneration != _generation ||
+              requestedUid != auth.currentUser?.id) {
+            completer.complete(
+              SyncResult.error('Account changed before synchronization.'),
+            );
+            return;
+          }
+          completer.complete(
+            await _sync(
+              auth,
+              savedIds,
+              positions,
+              settingsSnapshot,
+              onMergeCloudBookmarks,
+              onMergeCloudPositions,
+              onMergeCloudSettings,
+            ),
+          );
+        })
+        .catchError((Object error) {
+          if (!completer.isCompleted) {
+            completer.complete(
+              SyncResult.error('Sync failed. Please try again.'),
+            );
+          }
+        });
+    return completer.future;
+  }
+
+  Future<SyncResult> _sync(
+    AuthService auth,
+    Set<String> savedIds,
+    Map<String, String> positions,
+    Map<String, dynamic> settings,
+    void Function(Set<String>)? merge,
+    void Function(Map<String, String>)? mergePositions,
+    void Function(Map<String, dynamic>)? mergeSettings,
+  ) async {
+    if (!auth.isAuthenticated) {
+      _status = SyncStatus.offline;
+      _lastMessage = 'Guest mode: stored locally.';
+      notifyListeners();
+      return SyncResult.guest();
+    }
+    final uid = auth.currentUser!.id, generation = _generation;
+    final local = Set<String>.from(savedIds);
+    final key = 'atmadipa_sync_baseline_v2_$uid';
+    _status = SyncStatus.syncing;
+    _lastMessage = 'Synchronizing…';
+    notifyListeners();
+    try {
+      final activeStore =
+          store ??
+          (Firebase.apps.isNotEmpty ? FirestorePrivateDataStore() : null);
+      if (activeStore == null) {
+        throw StateError('Cloud synchronization is unavailable.');
+      }
+      if (!_baselines.containsKey(uid)) {
+        final raw = prefs != null ? await prefs!.getString(key) : _memory[key];
+        final decoded = raw == null ? <String, dynamic>{} : jsonDecode(raw);
+        final state = decoded is List ? {'bookmarks': decoded} : decoded as Map;
+        _baselines[uid] = Set<String>.from(state['bookmarks'] as List? ?? []);
+        _positionBaselines[uid] = Map<String, String>.from(
+          state['positions'] as Map? ?? {},
+        );
+        _settingBaselines[uid] = Map<String, dynamic>.from(
+          state['settings'] as Map? ?? {},
+        );
+        if (raw != null) _confirmedOwners.add(uid);
+      }
+      final dirtyPositions = Map<String, String>.fromEntries(
+        positions.entries.where(
+          (entry) => _positionBaselines[uid]![entry.key] != entry.value,
+        ),
+      );
+      final dirtySettings = Map<String, dynamic>.fromEntries(
+        settings.entries.where(
+          (entry) =>
+              jsonEncode(_settingBaselines[uid]![entry.key]) !=
+              jsonEncode(entry.value),
+        ),
+      );
+      final localNotes = Map<String, dynamic>.from(
+        settings['verseNotes'] as Map? ?? {},
+      );
+      final baselineNotes = Map<String, dynamic>.from(
+        _settingBaselines[uid]!['verseNotes'] as Map? ?? {},
+      );
+      if (settings.containsKey('verseNotes') ||
+          _settingBaselines[uid]!.containsKey('verseNotes')) {
+        dirtySettings['verseNotes'] = {
+          for (final id in {...localNotes.keys, ...baselineNotes.keys})
+            if (localNotes[id] != baselineNotes[id]) id: localNotes[id],
+        };
+      }
+      if (dirtySettings.containsKey('dipa')) {
+        dirtySettings['_walletBaseline'] = _settingBaselines[uid]!['dipa'];
+      }
+      final payload = await activeStore.merge(
+        uid,
+        _baselines[uid]!,
+        local,
+        dirtyPositions,
+        dirtySettings,
+        firstSync: !_confirmedOwners.contains(uid),
+      );
+      if (generation != _generation || auth.currentUser?.id != uid) {
+        return SyncResult.error('Account changed during synchronization.');
+      }
+      final merged = Set<String>.from(payload['bookmarks'] as List);
+      // Save the acknowledged baseline, including deletions, only after server
+      // confirmation. Failed network/auth writes never count as cloud success.
+      _baselines[uid] = merged;
+      _positionBaselines[uid] = Map<String, String>.from(
+        payload['positions'] as Map,
+      );
+      _settingBaselines[uid] = Map<String, dynamic>.from(
+        payload['settings'] as Map,
+      );
+      _confirmedOwners.add(uid);
+      final raw = jsonEncode({
+        'bookmarks': merged.toList(),
+        'positions': _positionBaselines[uid],
+        'settings': _settingBaselines[uid],
+      });
+      if (prefs != null) {
+        await prefs!.setString(key, raw);
+      } else {
+        _memory[key] = raw;
+      }
+      if (generation != _generation || auth.currentUser?.id != uid) {
+        return SyncResult.error('Account changed during synchronization.');
+      }
+      merge?.call(merged);
+      mergePositions?.call(
+        Map<String, String>.from(payload['positions'] as Map),
+      );
+      mergeSettings?.call(
+        Map<String, dynamic>.from(payload['settings'] as Map),
+      );
+      _lastSyncedAt = DateTime.now();
+      _status = SyncStatus.synced;
+      final count = merged.length + (payload['positions'] as Map).length;
+      _lastMessage = 'Cloud confirmed $count synchronized items.';
+      notifyListeners();
+      return SyncResult.success(count: count, at: _lastSyncedAt!);
+    } catch (e) {
+      if (generation == _generation) {
+        final isOffline =
+            e is SocketException ||
+            e is TimeoutException ||
+            e.toString().contains('network-request-failed') ||
+            (e is FirebaseException && e.code == 'unavailable');
+        _status = isOffline ? SyncStatus.offline : SyncStatus.error;
+        _lastMessage = isOffline
+            ? 'Offline: your data is safely preserved on this device.'
+            : 'Cloud sync failed. Your local data is retained; try again when connected.';
+        notifyListeners();
+      }
+      return SyncResult.error(
+        'Cloud sync failed. Your local data is retained; try again when connected.',
+      );
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> loadDipaTransactions(String uid) async {
+    if (Firebase.apps.isEmpty) {
+      return [];
+    }
+    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+      throw StateError('Sign in required.');
+    }
+    final page = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('dipaTransactions')
+        .orderBy('timestamp', descending: true)
+        .limit(200)
+        .get(const GetOptions(source: Source.server));
+    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+      throw StateError('Account changed.');
+    }
+    return page.docs.map((doc) => doc.data()).toList();
+  }
+
+  void reset() {
+    _generation++;
+    _status = SyncStatus.idle;
+    _lastSyncedAt = null;
+    _lastMessage = null;
+    notifyListeners();
+  }
+}

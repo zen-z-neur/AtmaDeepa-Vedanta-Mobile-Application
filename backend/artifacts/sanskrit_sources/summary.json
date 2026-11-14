@@ -1,0 +1,166 @@
+{
+  "generatedAt": "2026-11-02T16:17:47.044Z",
+  "scriptures": [
+    {
+      "id": "aitareya",
+      "expected": 33,
+      "extracted": 33,
+      "revisionId": 230282,
+      "errors": []
+    },
+    {
+      "id": "aparokshanubhuti",
+      "expected": 144,
+      "extracted": 144,
+      "revisionId": 201298,
+      "errors": []
+    },
+    {
+      "id": "ashtavakra_gita",
+      "expected": 298,
+      "extracted": 298,
+      "revisionId": 302658,
+      "errors": []
+    },
+    {
+      "id": "atmabodha",
+      "expected": 68,
+      "extracted": 68,
+      "revisionId": 410844,
+      "errors": []
+    },
+    {
+      "id": "avadhuta_gita",
+      "expected": 271,
+      "extracted": 271,
+      "revisionId": 410170,
+      "errors": []
+    },
+    {
+      "id": "bhaja_govindam",
+      "expected": 31,
+      "extracted": 31,
+      "revisionId": 368051,
+      "errors": []
+    },
+    {
+      "id": "brahma_sutras",
+      "expected": 555,
+      "extracted": 555,
+      "revisionId": 91815,
+      "errors": []
+    },
+    {
+      "id": "brihadaranyaka",
+      "expected": 435,
+      "extracted": 435,
+      "revisionId": 315568,
+      "errors": []
+    },
+    {
+      "id": "chandogya",
+      "expected": 631,
+      "extracted": 631,
+      "revisionId": 226101,
+      "errors": []
+    },
+    {
+      "id": "drik_drishya_viveka",
+      "expected": 46,
+      "extracted": 46,
+      "revisionId": 329171,
+      "errors": []
+    },
+    {
+      "id": "gita",
+      "expected": 700,
+      "extracted": 700,
+      "revisionId": 407843,
+      "errors": []
+    },
+    {
+      "id": "isha",
+      "expected": 18,
+      "extracted": 18,
+      "revisionId": 303687,
+      "errors": []
+    },
+    {
+      "id": "kaivalya",
+      "expected": 26,
+      "extracted": 26,
+      "revisionId": 407195,
+      "errors": []
+    },
+    {
+      "id": "katha",
+      "expected": 119,
+      "extracted": 119,
+      "revisionId": 41373,
+      "errors": []
+    },
+    {
+      "id": "kena",
+      "expected": 35,
+      "extracted": 35,
+      "revisionId": 407400,
+      "errors": []
+    },
+    {
+      "id": "mandukya",
+      "expected": 12,
+      "extracted": 12,
+      "revisionId": 414993,
+      "errors": []
+    },
+    {
+      "id": "mundaka",
+      "expected": 64,
+      "extracted": 64,
+      "revisionId": 415828,
+      "errors": []
+    },
+    {
+      "id": "nirvana_shatkam",
+      "expected": 6,
+      "extracted": 6,
+      "revisionId": 411221,
+      "errors": []
+    },
+    {
+      "id": "prashna",
+      "expected": 67,
+      "extracted": 67,
+      "revisionId": 41445,
+      "errors": []
+    },
+    {
+      "id": "shvetashvatara",
+      "expected": 113,
+      "extracted": 113,
+      "revisionId": 404671,
+      "errors": []
+    },
+    {
+      "id": "taittiriya",
+      "expected": 31,
+      "extracted": 31,
+      "revisionId": 41423,
+      "errors": []
+    },
+    {
+      "id": "tattvabodha",
+      "expected": 38,
+      "extracted": 38,
+      "revisionId": 212537,
+      "errors": []
+    },
+    {
+      "id": "vivekachudamani",
+      "expected": 580,
+      "extracted": 580,
+      "revisionId": 416838,
+      "errors": []
+    }
+  ]
+}

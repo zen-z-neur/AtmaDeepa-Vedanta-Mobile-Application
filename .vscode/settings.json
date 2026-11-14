@@ -1,0 +1,12 @@
+{
+    "dart.flutterDefaultDeviceId": "10AE9M1LH1000HF",
+    "dart.projectSearchPaths": [
+        "atmadeepa"
+    ],
+    "dart.analysisExcludedFolders": [
+        "node_modules"
+    ],
+    "java.compile.nullAnalysis.mode": "automatic",
+    "cmake.sourceDirectory": "D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/windows",
+    "java.configuration.updateBuildConfiguration": "automatic"
+}

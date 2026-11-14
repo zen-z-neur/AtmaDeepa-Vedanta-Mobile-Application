@@ -1,0 +1,41 @@
+{
+  "project": "atmadipa-1b2a1",
+  "ruleset": "projects/atmadipa-1b2a1/rulesets/2f9dcd8b-505c-42de-be8d-2841e361e240",
+  "sourceMatches": true,
+  "sha256": "337862f601ae716372818ed2896ff71b35884252116a6e639f240142d0c9dd95",
+  "indexes": [
+    {
+      "collection": "sanghaReports",
+      "state": "READY"
+    },
+    {
+      "collection": "sanghaPosts",
+      "state": "READY"
+    },
+    {
+      "collection": "sanghaPosts",
+      "state": "READY"
+    }
+  ],
+  "legacyExpirationUnchanged": "2026-11-18",
+  "anonymousCommunityReads": "denied",
+  "androidApkInstalled": true,
+  "androidNativeVerification": {
+    "device": "Vivo V2424",
+    "date": "2026-11-01",
+    "systemTextScale": 1.15,
+    "uiJourney": "passed",
+    "nativeScreenshots": 19,
+    "renderedScreenshots": 20,
+    "firebaseClientJourney": "passed",
+    "firebaseClientTarget": "isolated demo-atmadeepa Auth/Firestore emulators",
+    "firebaseClientLog": "backend/sangha-native-backend-results.log",
+    "uiJourneyLog": "atmadeepa/artifacts/sangha-device-results.log",
+    "normalAppRestoredAndVisuallyChecked": true,
+    "normalAppScreenshot": "atmadeepa/artifacts/ui_review/sangha_normal_installed.png",
+    "normalApkSha256": "969d6122993a2573425e39f6fe4e8d4a93ec6389184d1d9af4e8a6e79bd6acc5",
+    "temporaryAwakeSettingRestored": true,
+    "ownedAdbReverseMappingsRemoved": true
+  },
+  "ready": true
+}

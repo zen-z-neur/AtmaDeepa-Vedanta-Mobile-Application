@@ -1,0 +1,26 @@
+{
+  "name": "atmadeepa-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "start": "node server.js",
+    "preview": "node scripts/preview.js",
+    "test": "node --test test/*.test.js",
+    "db": "node scripts/database.js",
+    "db:import": "node scripts/import_fixture.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "firebase": "^13.0.0",
+    "firebase-admin": "^14.5.0",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": { "vite": "^7.2.2" },
+  "overrides": { "@grpc/grpc-js": "^1.14.6", "glob": "^14.0.2", "minimatch": "^11.0.1" }
+}

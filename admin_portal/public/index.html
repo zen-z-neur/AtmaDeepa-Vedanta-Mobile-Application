@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AtmaDeepa — Vedanta Database Control Portal</title>
+  <meta name="theme-color" content="#F5ECE6">
+  <link id="themeFavicon" rel="icon" type="image/png" href="images/logo-square-light.png">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="library.css">
+  
+  
+  
+</head>
+<body>
+  <div id="app">
+    <a class="skip-link" href="#workspaceContent">Skip to content</a>
+    <button class="sidebar-scrim" aria-label="Close navigation" onclick="toggleSidebar(false)"></button>
+    <aside class="sidebar" id="workspaceNav" aria-label="Main navigation">
+      <a class="brand" href="#dashboard" onclick="switchTab('dashboard');return false">
+        <div class="logo-mark"><img class="theme-logo-light" src="images/logo-round-light.png" width="1024" height="1024" alt="AtmaDeepa logo" decoding="async"><img class="theme-logo-dark" src="images/logo-round-dark.png" width="1024" height="1024" alt="AtmaDeepa logo" decoding="async"></div><div class="brand-text"><h1>AtmaDeepa<span>•</span></h1><p>THE CONTENT WORKSPACE</p></div>
+      </a>
+      <div class="workspace-label"><span class="workspace-avatar">A</span><div>Vedanta Library<small>Editorial workspace</small></div><span data-icon="chevrons"></span></div>
+      <nav class="nav-links" aria-label="Workspace sections">
+        <span class="nav-group-label">WORKSPACE</span>
+        <button class="nav-item active" data-tab="dashboard" aria-current="page"><span class="icon" data-icon="overview"></span><span class="nav-text">Overview</span></button>
+        <button class="nav-item" data-tab="library"><span class="icon" data-icon="book"></span><span class="nav-text">Scripture library</span></button>
+        <button class="nav-item" data-tab="database"><span class="icon" data-icon="database"></span><span class="nav-text">Reference data</span></button>
+        <span class="nav-group-label">CONTENT LIBRARY</span>
+        <button class="nav-item" data-tab="dictionary"><span class="icon" data-icon="dictionary"></span><span class="nav-text">Sanskrit lexicon</span></button>
+        <button class="nav-item" data-tab="faqs"><span class="icon" data-icon="chat"></span><span class="nav-text">Questions & answers</span></button>
+        <span class="nav-group-label">DATABASE & RELEASES</span>
+        <button class="nav-item" data-tab="query"><span class="icon" data-icon="terminal"></span><span class="nav-text">Query Builder</span></button>
+        <button class="nav-item" data-tab="scripts"><span class="icon" data-icon="shield"></span><span class="nav-text">Content health</span><span class="nav-small-dot"></span></button>
+        <button class="nav-item" data-tab="publisher"><span class="icon" data-icon="upload"></span><span class="nav-text">Publish a release</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-note"><span data-icon="leaf"></span><p>Preserving wisdom.<br><strong>One verse at a time.</strong></p></div>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" id="sidebarThemeBtn"><span class="theme-icon" id="themeIcon"></span><span class="theme-label" id="themeLabel">Dark mode</span></button>
+        <div class="operator-row"><span class="operator-avatar" data-icon="user"></span><div><strong id="operatorRole">Editorial account</strong><small>AtmaDeepa Admin</small></div><button class="icon-button" onclick="signOut()" aria-label="Sign out" title="Sign out"><span data-icon="logout"></span></button></div>
+      </div>
+    </aside>
+    <main class="main-content" id="workspaceContent" tabindex="-1">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" aria-label="Open navigation" aria-controls="workspaceNav" aria-expanded="false" onclick="toggleSidebar()"><span data-icon="menu"></span></button>
+        <div class="topbar-title"><div class="breadcrumb"><span class="breadcrumb-root">Workspace</span><span class="breadcrumb-separator">/</span><strong id="pageTitle">Overview</strong></div><span id="pageSubtitle">Your Vedanta content, thoughtfully managed.</span></div>
+        <div class="topbar-actions">
+          <div class="staging-mode-box">
+            <label class="staging-toggle-label" title="When enabled, modifications are kept in staging until explicitly committed to Cloud Firestore.">
+              <input type="checkbox" id="stagingModeToggle" onchange="StagingManager.setMode(this.checked ? 'staged' : 'direct')">
+              <span class="staging-mode-text" id="stagingModeLabel">Staged Mode (Safe)</span>
+            </label>
+          </div>
+          <div class="connection-chip" id="connectionStatus"><span class="status-dot"></span><span id="connectionLabel">Connecting</span></div>
+          <button class="icon-button" onclick="refreshCurrentTab()" aria-label="Refresh current view" title="Refresh current view"><span data-icon="refresh"></span></button>
+          <span class="topbar-divider"></span>
+          <span class="topbar-avatar">A</span>
+          <button type="button" class="theme-switch" data-theme-switch role="switch" aria-checked="false" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="theme-switch-icon theme-switch-sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"></path></svg></span><span class="theme-switch-thumb" aria-hidden="true"></span><span class="theme-switch-icon theme-switch-moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.2 15.4A8.2 8.2 0 0 1 8.6 3.8 8.4 8.4 0 1 0 20.2 15.4Z"></path></svg></span></button>
+        </div>
+      </header>
+
+      <!-- Floating Staged Commit Bar -->
+      <aside id="stagedCommitBar" class="staged-commit-bar hidden" aria-label="Uncommitted changes">
+        <div class="staged-info">
+          <span class="staged-pulse-dot"></span>
+          <span id="stagedBarCount">0 pending changes</span>
+        </div>
+        <div class="staged-actions">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="StagingManager.openModal()"><span data-icon="check"></span> Review & Commit</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="StagingManager.discardAll()"><span data-icon="undo"></span> Discard all</button>
+        </div>
+      </aside>
+
+      <!-- Staged Review Modal -->
+      <div id="stagedReviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stagedModalTitle">
+        <div class="modal-dialog">
+          <div class="modal-header">
+            <div>
+              <p class="eyebrow">DATABASE TRANSACTION STAGING</p>
+              <h3 id="stagedModalTitle">Review Pending Changes</h3>
+            </div>
+            <button type="button" class="icon-button" onclick="StagingManager.closeModal()" aria-label="Close modal">×</button>
+          </div>
+          <div class="modal-body" id="stagedReviewList"></div>
+          <div id="stagedCommitStatus" class="staged-commit-status hidden" role="status" aria-live="polite"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="StagingManager.closeModal()">Close</button>
+            <button type="button" class="btn btn-primary" id="commitAllBtn" onclick="StagingManager.commitAll()">Commit to Database</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="notificationBanner" class="notification hidden" role="status" aria-live="polite"></div>
+      <!-- ============================================================= -->
+      <!-- TAB 1: DASHBOARD -->
+      <!-- ============================================================= -->
+      <section id="tab-dashboard" class="tab-pane active" aria-label="Overview">
+        <div class="page-heading"><div><p class="eyebrow">A SPACE FOR TIMELESS WISDOM</p><h2>Your library, at a glance.</h2><p>Care for the content. Keep the wisdom flowing.</p></div><button class="btn btn-primary" onclick="openLibrary(true)"><span data-icon="book"></span>Browse scripture library<span data-icon="arrow"></span></button></div>
+        <div class="overview-hero">
+          <div class="hero-copy">
+            <span class="hero-kicker"><span class="tiny-line"></span> ATMADEEPA EDITORIAL</span>
+            <h3>Timeless knowledge.<br>A living collection.</h3>
+            <p>A considered workspace to curate scriptures, refine translations,<br class="desktop-break"> and bring Vedanta to every seeker.</p>
+            <button class="btn hero-btn" onclick="openLibrary(true)">Open scripture library <span data-icon="arrow"></span></button>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="divine-aura"></div>
+            <svg class="hero-mandala-svg" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <!-- Upper Semicircle Arc: ॐ असतो मा सद्गमय । तमसो मा ज्योतिर्गमय । -->
+                <path id="mantraArcTop" d="M 24,150 A 126,126 0 0,1 276,150" fill="none" />
+                <!-- Lower Semicircle Arc: मृत्योर्माऽमृतं गमय । ॐ शान्तिः शान्तिः शान्तिः ॥ -->
+                <path id="mantraArcBottom" d="M 276,150 A 126,126 0 0,1 24,150" fill="none" />
+              </defs>
+              <!-- Outer Radiant Orbit Rings -->
+              <circle cx="150" cy="150" r="146" class="mandala-ring ring-outer" />
+              <circle cx="150" cy="150" r="140" class="mandala-ring ring-dashed" />
+              <circle cx="150" cy="150" r="112" class="mandala-ring ring-inner" />
+              <circle cx="150" cy="150" r="92" class="mandala-ring ring-core" />
+              
+              <!-- Sacred Vedic Mantra in Classical Devanagari Typography -->
+              <text class="divine-mantra-text">
+                <textPath href="#mantraArcTop" startOffset="50%" text-anchor="middle">
+                  ॐ असतो मा सद्गमय । तमसो मा ज्योतिर्गमय ।
+                </textPath>
+              </text>
+              <text class="divine-mantra-text">
+                <textPath href="#mantraArcBottom" startOffset="50%" text-anchor="middle">
+                  मृत्योर्माऽमृतं गमय । ॐ शान्तिः शान्तिः शान्तिः ॥
+                </textPath>
+              </text>
+            </svg>
+            <div class="logo-mark hero-logo">
+              <img class="theme-logo-light" src="images/logo-round-light.png" width="1024" height="1024" alt="AtmaDeepa Divine Emblem" decoding="async">
+              <img class="theme-logo-dark" src="images/logo-round-dark.png" width="1024" height="1024" alt="AtmaDeepa Divine Emblem" decoding="async">
+            </div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <button class="stat-card" onclick="switchTab('scriptures')"><div class="stat-top"><span class="stat-label">Scriptures</span><span class="stat-icon" data-icon="book"></span></div><span class="stat-value" id="statScriptures">—</span><span class="stat-bottom">Canonical texts <span data-icon="arrow"></span></span></button>
+          <button class="stat-card" onclick="switchTab('chapters')"><div class="stat-top"><span class="stat-label">Chapters</span><span class="stat-icon" data-icon="chapters"></span></div><span class="stat-value" id="statChapters">—</span><span class="stat-bottom">Organized for exploration <span data-icon="arrow"></span></span></button>
+          <button class="stat-card" onclick="switchTab('verses')"><div class="stat-top"><span class="stat-label">Verses & mantras</span><span class="stat-icon" data-icon="verse"></span></div><span class="stat-value" id="statVerses">—</span><span class="stat-bottom">The heart of the library <span data-icon="arrow"></span></span></button>
+          <button class="stat-card" onclick="switchTab('dictionary')"><div class="stat-top"><span class="stat-label">Sanskrit terms</span><span class="stat-icon" data-icon="dictionary"></span></div><span class="stat-value" id="statDictionary">—</span><span class="stat-bottom">Meaning in every word <span data-icon="arrow"></span></span></button>
+        </div>
+        <div class="overview-columns"><div class="panel collections-panel"><div class="panel-header"><div><p class="eyebrow">YOUR CONTENT</p><h3>Library collections</h3></div><button class="text-button" onclick="switchTab('database')">View all <span data-icon="arrow"></span></button></div><div class="table-container"><table class="data-table collection-table"><thead><tr><th>Collection</th><th>Records</th><th>Manage</th></tr></thead><tbody id="overviewCollections"><tr><td colspan="3" class="loading-td">Connecting to your library…</td></tr></tbody></table></div><div class="panel-foot"><span data-icon="languages"></span>Sanskrit source · English · नेपाली · हिन्दी</div></div>
+        <div class="overview-side"><div class="panel release-panel"><div class="panel-header"><span class="section-icon" data-icon="upload"></span><span class="eyebrow">APP CONTENT RELEASE</span></div><h3>Ready when you are.</h3><p>Review your content, then deliver a new release to your readers.</p><div class="release-version"><span>Active release</span><strong id="overviewVersion">—</strong></div><p class="release-date" id="overviewPublished">Loading release information…</p><button class="btn btn-secondary" onclick="switchTab('publisher')">Manage release<span data-icon="arrow"></span></button></div><button class="health-shortcut query-shortcut" onclick="switchTab('query')"><span class="health-icon" data-icon="terminal"></span><div><strong>Query Builder</strong><p>Inspect or update database records with queries and scripts.</p></div><span data-icon="arrow"></span></button><button class="health-shortcut" onclick="switchTab('scripts')"><span class="health-icon" data-icon="shield"></span><div><strong>A little care goes a long way.</strong><p>Check content health before publishing.</p></div><span data-icon="arrow"></span></button></div></div>
+        <footer class="workspace-footer"><span>AtmaDeepa · The light within</span><span id="lastChecked">Waiting for database connection</span></footer>
+      </section>
+      <section id="tab-library" class="tab-pane" aria-label="Scripture library">
+        <div class="page-heading"><div><p class="eyebrow">FROM THE WHOLE TO THE VERSE</p><h2>Scripture library</h2><p>Choose a category, open a scripture, then work through its chapters and shlokas.</p></div></div>
+        <nav id="libraryBreadcrumbs" class="library-breadcrumbs" aria-label="Library path"></nav>
+        <ol class="library-steps" aria-label="Editing order"><li>1 · Category</li><li>2 · Scripture</li><li>3 · Chapter</li><li>4 · Shloka</li></ol>
+        <div id="libraryBody" aria-live="polite"></div>
+      </section>
+      <section id="tab-database" class="tab-pane" aria-label="Reference data">
+        <div class="page-heading"><div><p class="eyebrow">SUPPORTING THE SCRIPTURES</p><h2>Reference data</h2><p>Manage the scriptures database, lexicon, concepts, questions, and the canon in tabular form with layered exploration.</p></div></div>
+        <div class="explorer-layout"><aside class="collection-picker" id="collectionPicker" aria-label="Collections"></aside><div class="panel explorer-panel"><div class="panel-header"><div><p class="eyebrow" id="explorerPath">CONTENT / SCRIPTURES</p><h3 id="explorerTitle">Scriptures</h3></div><button class="btn btn-primary" onclick="openDatabaseRecord()"><span data-icon="plus"></span>Add record</button></div><div class="explorer-toolbar"><div class="search-box"><span class="search-icon" data-icon="search"></span><input id="databaseSearch" class="search-input" type="search" aria-label="Search current collection" placeholder="Search titles, text, or record IDs…" oninput="filterDatabase()"></div><button class="btn btn-secondary" id="exportRecords" onclick="exportDatabaseRecords()"><span data-icon="download"></span>Export JSON</button></div><div class="table-container"><table class="data-table"><thead><tr><th>Record</th><th>Record ID</th><th>Revision</th><th>Action</th></tr></thead><tbody id="databaseRows"></tbody></table></div><div class="table-pagination"><span id="databaseCount" role="status"></span><div><button class="btn btn-secondary" id="databasePrevious" onclick="changeDatabasePage(-1)">Previous</button><span id="databasePage"></span><button class="btn btn-secondary" id="databaseNext" onclick="changeDatabasePage(1)">Next</button></div></div></div></div>
+      </section>
+      <section id="tab-record-editor" class="tab-pane fullpage-editor-pane" aria-label="Record editor"><div class="editor-page-topbar"><div class="editor-header-left"><button class="btn btn-secondary" onclick="switchTab('database')">← Database</button><div><h2 id="recordEditorTitle">Edit record</h2><span class="form-hint">Changes are saved to the draft library.</span></div></div><button class="btn btn-primary" onclick="document.getElementById('recordForm').requestSubmit()">Save record</button></div><div class="editor-page-container"><form id="recordForm" onsubmit="saveDatabaseRecord(event)"><div class="editor-card"><div class="editor-card-header"><h3>Record details</h3></div><div class="editor-card-body" id="recordFields"></div></div><div class="editor-page-bottombar"><button type="button" class="btn btn-secondary" onclick="switchTab('database')">Cancel</button><button type="submit" class="btn btn-primary">Save record</button></div></form></div></section>
+      <!-- ============================================================= -->
+      <!-- TAB 2: SCRIPTURES -->
+      <!-- ============================================================= -->
+      <section id="tab-scriptures" class="tab-pane">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <span class="search-icon"></span>
+              <input type="text" id="scriptureSearch" class="search-input" placeholder="Search scriptures by name, category, or origin..." oninput="filterScriptures()">
+            </div>
+            <div class="filter-pills" id="scriptureCategoryPills">
+              <button class="pill active" onclick="setScriptureCategoryFilter('ALL')">All scriptures</button>
+              <button class="pill" onclick="setScriptureCategoryFilter('UPANISHADS')">Upanishads</button>
+              <button class="pill" onclick="setScriptureCategoryFilter('BHAGAVAD_GITA')">Bhagavad Gita</button>
+              <button class="pill" onclick="setScriptureCategoryFilter('BRAHMA_SUTRAS')">Brahma Sutras</button>
+              <button class="pill" onclick="setScriptureCategoryFilter('PRAKARANA_GRANTHAS')">Prakarana Granthas</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <div class="view-toggle">
+              <button class="btn btn-icon active" id="btnScriptureCardsView" onclick="setScriptureViewMode('grid')" title="Card Grid View"> Cards</button>
+              <button class="btn btn-icon" id="btnScriptureTableView" onclick="setScriptureViewMode('table')" title="Table View"> Table</button>
+            </div>
+            <button class="btn btn-primary" onclick="openFullPageScriptureEditor()">+ Add Scripture</button>
+          </div>
+        </div>
+
+        <div id="scripturesGridContainer" class="scriptures-grid">
+          <div class="loading-state">Loading scriptures from Cloud Firestore...</div>
+        </div>
+
+        <div id="scripturesTableContainer" class="table-container hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Sanskrit Title</th>
+                <th>English Title</th>
+                <th>Category</th>
+                <th>Vedic Origin</th>
+                <th>Chapters</th>
+                <th>Verses</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="scripturesTableBody">
+              <tr><td colspan="8" class="loading-td">Loading scriptures...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- TAB 3: CHAPTERS -->
+      <!-- ============================================================= -->
+      <section id="tab-chapters" class="tab-pane">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <div class="form-select-wrapper">
+              <label class="select-label">Select Scripture:</label>
+              <select id="chapterScriptureSelect" class="select-input" onchange="loadChaptersForSelectedScripture()">
+                <option value="">Loading scriptures...</option>
+              </select>
+            </div>
+            <div class="search-box">
+              <span class="search-icon"></span>
+              <input type="text" id="chapterSearch" class="search-input" placeholder="Search chapters..." oninput="filterChapters()">
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-primary" onclick="openFullPageChapterEditor()">+ Add Chapter</button>
+          </div>
+        </div>
+
+        <div id="chaptersGridContainer" class="chapters-grid">
+          <div class="loading-state">Please select a scripture above to view chapters.</div>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- TAB 4: VERSES & MANTRAS (RICH BROWSER) -->
+      <!-- ============================================================= -->
+      <section id="tab-verses" class="tab-pane">
+        <div class="section-toolbar sticky-toolbar">
+          <div class="toolbar-left">
+            <div class="form-select-wrapper">
+              <label class="select-label">Scripture:</label>
+              <select id="verseScriptureSelect" class="select-input" onchange="onVerseScriptureChanged()">
+                <option value="">Select Scripture...</option>
+              </select>
+            </div>
+
+            <div class="form-select-wrapper">
+              <label class="select-label">Chapter:</label>
+              <select id="verseChapterSelect" class="select-input" onchange="loadVersesList()">
+                <option value="">All Chapters</option>
+              </select>
+            </div>
+
+            <div class="search-box">
+              <span class="search-icon"></span>
+              <input type="text" id="verseSearch" class="search-input" placeholder="Search shloka, transliteration, or meaning..." oninput="debounceVerseSearch()">
+            </div>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="view-toggle">
+              <button class="btn btn-icon active" id="btnVerseCardsView" onclick="setVerseViewMode('cards')" title="Card View (Rich Multi-Language)"> Cards</button>
+              <button class="btn btn-icon" id="btnVerseTableView" onclick="setVerseViewMode('table')" title="Table View"> Table</button>
+            </div>
+            <button class="btn btn-primary" onclick="openFullPageVerseEditor()">+ Add Verse</button>
+          </div>
+        </div>
+
+        <!-- Verses Summary Bar -->
+        <div class="verses-summary-bar">
+          <span id="versesCountSummary">Loading verses...</span>
+          <div class="quick-lang-hint"> Click any language tab on a verse card to preview translations in English, Nepali, or Hindi</div>
+        </div>
+
+        <!-- Verses Card Feed -->
+        <div id="versesCardsContainer" class="verses-cards-feed">
+          <div class="loading-state">Select a scripture above to load verses.</div>
+        </div>
+
+        <!-- Verses Table (Alternative Compact View) -->
+        <div id="versesTableContainer" class="table-container hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Sanskrit Shloka</th>
+                <th>English Meaning</th>
+                <th>Translations</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="versesTableBody">
+              <tr><td colspan="5" class="loading-td">Select a scripture above to load verses.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- FULL-PAGE EDITOR: VERSE / SHLOKA EDITOR (NO POPUPS!) -->
+      <!-- ============================================================= -->
+      <section id="tab-verse-editor" class="tab-pane fullpage-editor-pane">
+        <!-- Editor Sticky Header -->
+        <div class="editor-page-topbar">
+          <div class="editor-header-left">
+            <button class="btn btn-secondary back-btn" onclick="closeFullPageVerseEditor()">
+              ← Back to Verses
+            </button>
+            <div class="editor-title-group">
+              <h2 id="fpvTitle">Edit Verse</h2>
+              <span class="editor-breadcrumb" id="fpvBreadcrumb">Verses / ...</span>
+            </div>
+          </div>
+          <div class="editor-header-right">
+            <button type="button" class="btn btn-secondary" onclick="closeFullPageVerseEditor()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitFullPageVerseForm()"> Save verse</button>
+          </div>
+        </div>
+
+        <!-- Editor Scrollable Body -->
+        <div class="editor-page-container">
+          <form id="fullPageVerseForm" onsubmit="handleFullPageVerseSave(event)">
+            <div class="publish-checklist" id="verseReviewTools" hidden></div>
+            <!-- Card 1: Identification & Structure -->
+            <div class="editor-card">
+              <div class="editor-card-header">
+                <h3> Identification & Classification</h3>
+              </div>
+              <div class="editor-card-body">
+                <div class="form-row">
+                  <div class="form-group col-4">
+                    <label>Scripture ID</label>
+                    <select id="fpvScriptureId" class="form-control" required aria-label="Parent scripture"></select>
+                  </div>
+                  <div class="form-group col-4">
+                    <label>Chapter Number</label>
+                    <input type="number" id="fpvChapterNumber" class="form-control" required min="1">
+                  </div>
+                  <div class="form-group col-4">
+                    <label>Verse Number</label>
+                    <input type="number" id="fpvVerseNumber" class="form-control" required min="1">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label>Unique Document ID in Firestore</label>
+                    <input type="text" id="fpvId" class="form-control" required placeholder="e.g. gita_1_1, aitareya_1_1">
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Reference Display Title</label>
+                    <input type="text" id="fpvReference" class="form-control" required placeholder="e.g. Bhagavad Gita 1.1 or मन्त्र १.१.१">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label class="checkbox-label" style="margin-top:8px">
+                      <input type="checkbox" id="fpvIsMahavakya">
+                      <span> Is this a Mahāvākya? (Supreme Upanishadic Proclamation)</span>
+                    </label>
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Mahāvākya Text (if applicable)</label>
+                    <input type="text" id="fpvMahavakyaText" class="form-control devanagari-input" placeholder="e.g. तत्त्वमसि, प्रज्ञानं ब्रह्म, अहम् ब्रह्मास्मि">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Sanskrit Shloka Source -->
+            <div class="editor-card">
+              <div class="editor-card-header">
+                <h3> Original Sanskrit Shloka & Source</h3>
+              </div>
+              <div class="editor-card-body">
+                <div class="form-group">
+                  <label>Original Sanskrit Verse (Devanagari)</label>
+                  <textarea id="fpvSanskrit" class="form-control devanagari-input" rows="4" required placeholder="ॐ ईशा वास्यमिदँ सर्वं यत्किञ्च जगत्यां जगत्..."></textarea>
+                  <small class="form-hint">Enter the traditional shloka text in Devanagari with proper line breaks</small>
+                </div>
+
+                <div class="form-group">
+                  <label>IAST Roman Transliteration</label>
+                  <textarea id="fpvTranslit" class="form-control" rows="3" placeholder="oṁ īśā vāsyam idaṁ sarvaṁ..."></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label>Anvaya (Sanskrit Prose Word Order)</label>
+                  <textarea id="fpvAnvaya" class="form-control devanagari-input" rows="2" placeholder="जगत्यां यत् किञ्च जगत्, इदं सर्वम् ईशा वास्यम्..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3: Multi-Language Translations (English, Nepali, Hindi) -->
+            <div class="editor-card">
+              <div class="editor-card-header">
+                <h3> Multi-Language Translations & Commentary</h3>
+              </div>
+              <div class="editor-card-body">
+                <div class="editor-lang-tabs">
+                  <button type="button" class="lang-tab-btn active" onclick="switchFullPageEditorLang('en')">
+                     English Translation & Analysis
+                  </button>
+                  <button type="button" class="lang-tab-btn" onclick="switchFullPageEditorLang('ne')">
+                     नेपाली अनुवाद, भाष्य र मनन (Nepali)
+                  </button>
+                  <button type="button" class="lang-tab-btn" onclick="switchFullPageEditorLang('hi')">
+                     हिन्दी अनुवाद, भाष्य एवं साधना (Hindi)
+                  </button>
+                </div>
+
+                <!-- ENGLISH SECTION -->
+                <div id="fpe-lang-en" class="fpe-lang-panel active">
+                  <div class="form-group">
+                    <label>As-It-Is Translation / Direct Meaning (English)</label>
+                    <textarea id="fpvMeaningEn" class="form-control" rows="4" placeholder="Direct verse translation..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label>Vedantic Commentary / Bhashya Explanation (English)</label>
+                    <textarea id="fpvCommentaryEn" class="form-control" rows="6" placeholder="Detailed philosophical commentary and Vedantic imports..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label>Nididhyasana / Contemplation Inquiry Question (English)</label>
+                    <textarea id="fpvContemplationEn" class="form-control" rows="3" placeholder="Introspective inquiry question for the seeker..."></textarea>
+                  </div>
+                </div>
+
+                <!-- NEPALI SECTION -->
+                <div id="fpe-lang-ne" class="fpe-lang-panel">
+                  <div class="form-group">
+                    <label>शब्दार्थ र सरल भावार्थ (नेपाली)</label>
+                    <textarea id="fpvMeaningNe" class="form-control devanagari-input" rows="4" placeholder="मन्त्रको प्रत्यक्ष भावार्थ र सरल नेपाली अनुवाद..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label>वेदान्तिक व्याख्या / भाष्य (नेपाली)</label>
+                    <textarea id="fpvCommentaryNe" class="form-control devanagari-input" rows="6" placeholder="शांकरभाष्य र अद्वैत वेदान्त अनुसार गहन व्याख्या..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label>निदिध्यासन मनन प्रश्न (नेपाली)</label>
+                    <textarea id="fpvContemplationNe" class="form-control devanagari-input" rows="3" placeholder="दैनिक जीवन र आत्म-अनुसन्धानको लागि मनन प्रश्न..."></textarea>
+                  </div>
+                </div>
+
+                <!-- HINDI SECTION -->
+                <div id="fpe-lang-hi" class="fpe-lang-panel">
+                  <div class="form-group">
+                    <label>यथार्थ भावार्थ (हिन्दी)</label>
+                    <textarea id="fpvMeaningHi" class="form-control devanagari-input" rows="4" placeholder="श्लोक का सरल और यथार्थ हिन्दी अनुवाद..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label>वेदान्तिक भाष्य एवं व्याख्या (हिन्दी)</label>
+                    <textarea id="fpvCommentaryHi" class="form-control devanagari-input" rows="6" placeholder="दार्शनिक व्याख्या और तत्त्वबोध..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label>निदिध्यासन साधना प्रश्न (हिन्दी)</label>
+                    <textarea id="fpvContemplationHi" class="form-control devanagari-input" rows="3" placeholder="साधक के आत्म-चिन्तन हेतु प्रश्न..."></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 4: Word-by-Word Breakdown (पदच्छेद / अन्वय) -->
+            <div class="editor-card">
+              <div class="editor-card-header" style="display:flex;justify-content:space-between;align-items:center">
+                <h3> पदच्छेद (Word-by-Word Breakdown)</h3>
+                <button type="button" class="btn btn-secondary" onclick="addWordBreakdownRow()">+ Add Word</button>
+              </div>
+              <div class="editor-card-body">
+                <table class="word-edit-table" id="wordBreakdownEditTable">
+                  <thead>
+                    <tr>
+                      <th style="width:25%">पदम् (Sanskrit Word)</th>
+                      <th style="width:25%">IAST Transliteration</th>
+                      <th style="width:20%">व्याकरणम् (Grammar Role)</th>
+                      <th style="width:25%">Direct Meaning</th>
+                      <th style="width:5%"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wordBreakdownTableBody">
+                    <!-- Dynamic rows inserted here -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Bottom Sticky Action Bar -->
+            <div class="editor-page-bottombar">
+              <button type="button" class="btn btn-secondary btn-large-sub" onclick="closeFullPageVerseEditor()">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-large-sub"> Save verse</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- FULL-PAGE EDITOR: SCRIPTURE EDITOR -->
+      <!-- ============================================================= -->
+      <section id="tab-scripture-editor" class="tab-pane fullpage-editor-pane">
+        <div class="editor-page-topbar">
+          <div class="editor-header-left">
+            <button class="btn btn-secondary back-btn" onclick="closeFullPageScriptureEditor()">← Back to Scriptures</button>
+            <div class="editor-title-group">
+              <h2 id="fpsTitle">Edit Scripture</h2>
+            </div>
+          </div>
+          <div class="editor-header-right">
+            <button type="button" class="btn btn-secondary" onclick="closeFullPageScriptureEditor()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitFullPageScriptureForm()"> Save Scripture</button>
+          </div>
+        </div>
+
+        <div class="editor-page-container">
+          <form id="fullPageScriptureForm" onsubmit="handleFullPageScriptureSave(event)">
+            <div class="editor-card">
+              <div class="editor-card-header"><h3>Scripture Details</h3></div>
+              <div class="editor-card-body">
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label>Unique ID (e.g. gita, isha, mandukya)</label>
+                    <input type="text" id="fpsId" class="form-control" required>
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Category</label>
+                    <select id="fpsCategory" class="form-control" required>
+                      <option value="UPANISHADS">UPANISHADS</option>
+                      <option value="BHAGAVAD_GITA">Bhagavad Gita</option>
+                      <option value="BRAHMA_SUTRAS">Brahma Sutras</option>
+                      <option value="PRAKARANA_GRANTHAS">PRAKARANA_GRANTHAS</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label>English Title</label>
+                    <input type="text" id="fpsTitleEn" class="form-control" required placeholder="e.g. Isha Upanishad">
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Sanskrit Title (Devanagari)</label>
+                    <input type="text" id="fpsTitleSa" class="form-control devanagari-input" required placeholder="e.g. ईशावास्योपनिषद्">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-4">
+                    <label>Badge Symbol</label>
+                    <input type="text" id="fpsBadge" class="form-control" placeholder="e.g. ईश or ॐ">
+                  </div>
+                  <div class="form-group col-4">
+                    <label>Total Chapters</label>
+                    <input type="number" id="fpsTotalChapters" class="form-control" min="1" value="1">
+                  </div>
+                  <div class="form-group col-4">
+                    <label>Total Verses</label>
+                    <input type="number" id="fpsTotalVerses" class="form-control" min="0" value="0">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="fpsVeda">Vedic Origin</label>
+                  <select id="fpsVeda" class="form-control">
+                    <option value="">Select an origin</option>
+                    <optgroup label="Rig Veda">
+                      <option value="Rig Veda">Rig Veda</option>
+                    </optgroup>
+                    <optgroup label="Sama Veda">
+                      <option value="Sama Veda">Sama Veda</option>
+                      <option value="Sama Veda (Talavakara Brahmana)">Sama Veda — Talavakara Brahmana</option>
+                    </optgroup>
+                    <optgroup label="Shukla Yajur Veda">
+                      <option value="Shukla Yajur Veda">Shukla Yajur Veda</option>
+                      <option value="Shukla Yajur Veda (Kanva / Madhyandina recension)">Shukla Yajur Veda — Kanva / Madhyandina recension</option>
+                    </optgroup>
+                    <optgroup label="Krishna Yajur Veda">
+                      <option value="Krishna Yajur Veda">Krishna Yajur Veda</option>
+                      <option value="Krishna Yajur Veda (Katha shakha)">Krishna Yajur Veda — Katha Shakha</option>
+                      <option value="Krishna Yajur Veda (Taittiriya Shakha)">Krishna Yajur Veda — Taittiriya Shakha</option>
+                    </optgroup>
+                    <optgroup label="Atharva Veda">
+                      <option value="Atharva Veda">Atharva Veda</option>
+                      <option value="Atharva Veda (Pippalada Shakha)">Atharva Veda — Pippalada Shakha</option>
+                    </optgroup>
+                    <optgroup label="Other canonical origins">
+                      <option value="Mahabharata (Smriti Prasthana)">Mahabharata — Smriti Prasthana</option>
+                      <option value="Badarayana Vyasa (Nyaya Prasthana)">Badarayana Vyasa — Nyaya Prasthana</option>
+                      <option value="Adi Shankaracharya">Adi Shankaracharya</option>
+                      <option value="Adi Shankaracharya / Vidyaranya">Adi Shankaracharya / Vidyaranya</option>
+                      <option value="Adi Shankaracharya &amp; 14 Disciples">Adi Shankaracharya &amp; 14 Disciples</option>
+                      <option value="Sage Ashtavakra">Sage Ashtavakra</option>
+                      <option value="Lord Dattatreya">Lord Dattatreya</option>
+                    </optgroup>
+                  </select>
+                  <small class="field-help">Choose the textual lineage or traditional source.</small>
+                </div>
+                <div class="form-group">
+                  <label>Central Theme</label>
+                  <input type="text" id="fpsTheme" class="form-control" placeholder="e.g. Synthesis of knowledge (Vidya) and work (Avidya)">
+                </div>
+                <div class="form-group">
+                  <label>Comprehensive Summary</label>
+                  <textarea id="fpsSummary" class="form-control" rows="4" placeholder="Overview of the scripture..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-page-bottombar">
+              <button type="button" class="btn btn-secondary btn-large-sub" onclick="closeFullPageScriptureEditor()">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-large-sub"> Save Scripture</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- FULL-PAGE EDITOR: CHAPTER EDITOR -->
+      <!-- ============================================================= -->
+      <section id="tab-chapter-editor" class="tab-pane fullpage-editor-pane">
+        <div class="editor-page-topbar">
+          <div class="editor-header-left">
+            <button class="btn btn-secondary back-btn" onclick="closeFullPageChapterEditor()">← Back to Chapters</button>
+            <div class="editor-title-group">
+              <h2 id="fpcTitle">Edit Chapter</h2>
+            </div>
+          </div>
+          <div class="editor-header-right">
+            <button type="button" class="btn btn-secondary" onclick="closeFullPageChapterEditor()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitFullPageChapterForm()"> Save Chapter</button>
+          </div>
+        </div>
+
+        <div class="editor-page-container">
+          <form id="fullPageChapterForm" onsubmit="handleFullPageChapterSave(event)">
+            <div class="editor-card">
+              <div class="editor-card-header"><h3>Chapter Details</h3></div>
+              <div class="editor-card-body">
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label>Scripture ID</label>
+                    <select id="fpcScriptureId" class="form-control" required aria-label="Parent scripture"></select>
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Chapter Number</label>
+                    <input type="number" id="fpcNumber" class="form-control" required min="1">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Unique Chapter ID in Firestore (e.g. gita_ch_1)</label>
+                  <input type="text" id="fpcId" class="form-control" required>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label>English Title</label>
+                    <input type="text" id="fpcTitleEn" class="form-control" required placeholder="Chapter 1: Arjuna Vishada Yoga">
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Sanskrit Title (Devanagari)</label>
+                    <input type="text" id="fpcTitleSa" class="form-control devanagari-input" required placeholder="प्रथमोऽध्यायः (अर्जुनविषादयोगः)">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Verse Count</label>
+                  <input type="number" id="fpcVerseCount" class="form-control" min="0" value="0">
+                </div>
+
+                <div class="form-group">
+                  <label>Chapter Summary & Progression</label>
+                  <textarea id="fpcSummary" class="form-control" rows="4" placeholder="Overview and thematic progression of this chapter..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-page-bottombar">
+              <button type="button" class="btn btn-secondary btn-large-sub" onclick="closeFullPageChapterEditor()">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-large-sub"> Save Chapter</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- FULL-PAGE EDITOR: DICTIONARY EDITOR -->
+      <!-- ============================================================= -->
+      <section id="tab-dict-editor" class="tab-pane fullpage-editor-pane">
+        <div class="editor-page-topbar">
+          <div class="editor-header-left">
+            <button class="btn btn-secondary back-btn" onclick="closeFullPageDictEditor()">← Back to Lexicon</button>
+            <div class="editor-title-group">
+              <h2 id="fpdTitle">Edit Sanskrit Lexicon Term</h2>
+            </div>
+          </div>
+          <div class="editor-header-right">
+            <button type="button" class="btn btn-secondary" onclick="closeFullPageDictEditor()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitFullPageDictForm()"> Save Term</button>
+          </div>
+        </div>
+
+        <div class="editor-page-container">
+          <form id="fullPageDictForm" onsubmit="handleFullPageDictSave(event)">
+            <div class="editor-card">
+              <div class="editor-card-header"><h3>Lexicon Term Details</h3></div>
+              <div class="editor-card-body">
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label>Unique Term ID</label>
+                    <input type="text" id="fpdId" class="form-control" required placeholder="e.g. adhyasa">
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Category</label>
+                    <input type="text" id="fpdCategory" class="form-control" placeholder="e.g. Epistemology or Tattva">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label>Sanskrit Word (Devanagari)</label>
+                    <input type="text" id="fpdWord" class="form-control devanagari-input" required placeholder="अध्यासः">
+                  </div>
+                  <div class="form-group col-6">
+                    <label>IAST Roman Transliteration</label>
+                    <input type="text" id="fpdTranslit" class="form-control" required placeholder="Adhyāsa">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Grammatical Category</label>
+                  <input type="text" id="fpdGrammar" class="form-control" placeholder="पुंल्लिङ्गम् (Masculine Noun)">
+                </div>
+
+                <div class="form-group">
+                  <label>Literal Meaning</label>
+                  <input type="text" id="fpdLiteral" class="form-control" placeholder="Superimposition or false attribution">
+                </div>
+
+                <div class="form-group">
+                  <label>Vedantic Meaning</label>
+                  <textarea id="fpdVedantic" class="form-control" rows="4" placeholder="The apparent presentation of an attribute of one thing upon another..."></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label>Classical Analogy</label>
+                  <input type="text" id="fpdAnalogy" class="form-control" placeholder="Rope and Snake (रज्जु-सर्प न्याय)">
+                </div>
+
+                <div class="form-group">
+                  <label>Root & Etymological Breakdown</label>
+                  <input type="text" id="fpdRoot" class="form-control" placeholder="अधि (adhi, upon) + आस् (ās, to sit/place)">
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-page-bottombar">
+              <button type="button" class="btn btn-secondary btn-large-sub" onclick="closeFullPageDictEditor()">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-large-sub"> Save Term</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- FULL-PAGE EDITOR: FAQ EDITOR -->
+      <!-- ============================================================= -->
+      <section id="tab-faq-editor" class="tab-pane fullpage-editor-pane">
+        <div class="editor-page-topbar">
+          <div class="editor-header-left">
+            <button class="btn btn-secondary back-btn" onclick="closeFullPageFaqEditor()">← Back to FAQs</button>
+            <div class="editor-title-group">
+              <h2 id="fpfTitle">Edit Acharya FAQ</h2>
+            </div>
+          </div>
+          <div class="editor-header-right">
+            <button type="button" class="btn btn-secondary" onclick="closeFullPageFaqEditor()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitFullPageFaqForm()"> Save FAQ</button>
+          </div>
+        </div>
+
+        <div class="editor-page-container">
+          <form id="fullPageFaqForm" onsubmit="handleFullPageFaqSave(event)">
+            <div class="editor-card">
+              <div class="editor-card-header"><h3>FAQ Dialogues</h3></div>
+              <div class="editor-card-body">
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label>Unique FAQ ID</label>
+                    <input type="text" id="fpfId" class="form-control" required placeholder="e.g. faq_who_am_i">
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Category</label>
+                    <input type="text" id="fpfCategory" class="form-control" placeholder="e.g. SELF_INQUIRY or ACHARYAS_AND_GURUS">
+                  </div>
+                </div>
+
+                <!-- English Q&A -->
+                <div class="form-group">
+                  <label> English Question</label>
+                  <input type="text" id="fpfQuestionEn" class="form-control" required placeholder="Who am I according to Advaita Vedanta?">
+                </div>
+                <div class="form-group">
+                  <label> English Quick Answer</label>
+                  <textarea id="fpfAnswerEn" class="form-control" required rows="3" placeholder="You are not the body, mind, or intellect..."></textarea>
+                </div>
+
+                <!-- Nepali Q&A -->
+                <div class="form-group">
+                  <label> Nepali Question</label>
+                  <input type="text" id="fpfQuestionNe" class="form-control devanagari-input" placeholder="अद्वैत वेदान्त अनुसार म को हुँ?">
+                </div>
+                <div class="form-group">
+                  <label> Nepali Quick Answer</label>
+                  <textarea id="fpfAnswerNe" class="form-control devanagari-input" rows="3" placeholder="तपाईं शरीर, मन वा बुद्धि हुनुहुन्न..."></textarea>
+                </div>
+
+                <!-- Hindi Q&A -->
+                <div class="form-group">
+                  <label> Hindi Question</label>
+                  <input type="text" id="fpfQuestionHi" class="form-control devanagari-input" placeholder="अद्वैत वेदान्त के अनुसार मैं कौन हूँ?">
+                </div>
+                <div class="form-group">
+                  <label> Hindi Quick Answer</label>
+                  <textarea id="fpfAnswerHi" class="form-control devanagari-input" rows="3" placeholder="आप शरीर, मन या बुद्धि नहीं हैं..."></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label>Primary Referenced Verse</label>
+                  <input type="text" id="fpfVerseRef" class="form-control" placeholder="e.g. katha_1_2_18 or ashtavakra_1_1">
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-page-bottombar">
+              <button type="button" class="btn btn-secondary btn-large-sub" onclick="closeFullPageFaqEditor()">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-large-sub"> Save FAQ</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- TAB 5: DICTIONARY -->
+      <!-- ============================================================= -->
+      <section id="tab-dictionary" class="tab-pane">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <span class="search-icon"></span>
+              <input type="text" id="dictSearch" class="search-input" placeholder="Search Sanskrit terms, English, or analogies..." oninput="filterDictionary()">
+            </div>
+            <div class="filter-pills" id="dictCategoryPills">
+              <button class="pill active" onclick="setDictCategoryFilter('ALL')">All</button>
+              <button class="pill" onclick="setDictCategoryFilter('Tattva')">Tattva</button>
+              <button class="pill" onclick="setDictCategoryFilter('Epistemology')">Epistemology</button>
+              <button class="pill" onclick="setDictCategoryFilter('Prakriya')">Prakriya</button>
+              <button class="pill" onclick="setDictCategoryFilter('Sadhana')">Sadhana</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-primary" onclick="openFullPageDictEditor()">+ Add Word</button>
+          </div>
+        </div>
+
+        <div id="dictCardsContainer" class="dict-grid">
+          <div class="loading-state">Loading Sanskrit lexicon...</div>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- TAB 6: FAQS -->
+      <!-- ============================================================= -->
+      <section id="tab-faqs" class="tab-pane">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <span class="search-icon"></span>
+              <input type="text" id="faqSearch" class="search-input" placeholder="Search spiritual questions or tags..." oninput="filterFaqs()">
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-primary" onclick="openFullPageFaqEditor()">+ Add Q&A</button>
+          </div>
+        </div>
+
+        <div id="faqsContainer" class="faqs-list">
+          <div class="loading-state">Loading FAQs...</div>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- TAB 7: PUBLISHER -->
+      <!-- ============================================================= -->
+      <section id="tab-publisher" class="tab-pane">
+        <div class="publisher-card">
+          <div class="publisher-header">
+            <div class="pub-icon"></div>
+            <div>
+              <h3>Share the next chapter.</h3>
+              <p>When you update scriptures, verses, or translations, publish a new release tag here. The app verifies a complete immutable snapshot and caches it for the next launch.</p>
+            </div>
+          </div>
+
+          <div class="release-status-box">
+            <div class="status-stat">
+              <span class="label">Current Active Version</span>
+              <span class="val highlight" id="pubCurrentVersion">—</span>
+            </div>
+            <div class="status-stat">
+              <span class="label">Total Scriptures</span>
+              <span class="val" id="pubTotalScriptures">—</span>
+            </div>
+            <div class="status-stat">
+              <span class="label">Total Verses</span>
+              <span class="val" id="pubTotalVerses">—</span>
+            </div>
+          </div>
+
+          <form id="publishForm" onsubmit="handlePublishRelease(event)">
+            <div class="form-group">
+              <label>Next Release Version Tag</label>
+              <input type="text" id="nextReleaseVersion" class="form-control" required placeholder="e.g. 1.0.1">
+              <small class="form-hint">The next release increments the patch version (e.g. 1.0.0 → 1.0.1)</small>
+            </div>
+
+            <div class="form-group">
+              <label>Release Notes & Change Summary</label>
+              <textarea id="releaseNotes" class="form-control" rows="4" placeholder="e.g., Added complete Nepali commentary for Mandukya Upanishad and Bhagavad Gita Chapter 2; updated Sanskrit dictionary terms."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-large" disabled> Publish content release</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============================================================= -->
+      <!-- TAB 8: CONTENT HEALTH AUDIT -->
+      <!-- ============================================================= -->
+      <section id="tab-scripts" class="tab-pane"><div class="page-heading"><div><p class="eyebrow">A HEALTHIER CONTENT LIBRARY</p><h2>Care before you share.</h2><p>Check record structure, references, and content completeness before a release.</p></div><button class="btn btn-primary" id="runAuditButton" onclick="runCorpusAudit()"><span data-icon="shield"></span>Run content audit</button></div><div class="audit-summary" id="auditSummary"><div class="panel audit-intro"><span class="large-icon" data-icon="shield"></span><h3>Give your library a checkup.</h3><p>Run an audit to find missing references, invalid records, and incomplete content across all seven collections.</p></div></div><div id="auditResults"></div><details class="panel audit-raw" id="auditRaw" hidden><summary>View full audit report</summary><pre id="auditOutput"></pre></details></section>
+
+      <!-- ============================================================= -->
+      <!-- TAB 9: DATABASE QUERY & AI SCRIPT CONSOLE -->
+      <!-- ============================================================= -->
+      <!-- ============================================================= -->
+      <!-- TAB 9: DATABASE QUERY BUILDER -->
+      <!-- ============================================================= -->
+      <section id="tab-query" class="tab-pane" aria-label="Database Query Builder">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">DATABASE OPERATIONS &amp; QUERY BUILDER</p>
+            <h2>Database Query Builder</h2>
+            <p>Filter, inspect, and update database records using the visual builder or structured JSON scripts.</p>
+          </div>
+          <div class="heading-actions">
+            <button class="btn btn-secondary" onclick="QueryConsole.exportResult()">
+              <span data-icon="download"></span> Export JSON
+            </button>
+          </div>
+        </div>
+
+        <div class="query-layout">
+          <!-- Left Column: Visual Builder & Script Editor -->
+          <div class="query-editor-column">
+
+            <!-- Card 1.5: Visual Query & Mutation Builder -->
+            <div class="panel query-builder-panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">NO-CODE / VISUAL PIPELINE</span>
+                  <h3>Visual Query &amp; Update Builder</h3>
+                </div>
+                <div class="qb-header-actions">
+                  <button type="button" class="btn btn-ghost-sm" onclick="QueryConsole.generateScriptFromBuilder()">
+                    Sync to Script ↓
+                  </button>
+                </div>
+              </div>
+              <div class="query-builder-body">
+                <div class="qb-row">
+                  <div class="form-group col-6">
+                    <label>Operation Type</label>
+                    <select id="qbOperation" class="form-control" onchange="QueryConsole.onOperationChange(this.value)">
+                      <option value="query">🔍 Query / Select Records</option>
+                      <option value="update">✏️ Update / Patch Document</option>
+                      <option value="insert">➕ Insert / Add Document</option>
+                      <option value="batchUpdate">⚡ Batch Update Records</option>
+                      <option value="delete">🗑️ Soft-Delete Record</option>
+                    </select>
+                  </div>
+                  <div class="form-group col-6">
+                    <label>Collection</label>
+                    <select id="qbCollection" class="form-control" onchange="QueryConsole.generateScriptFromBuilder()">
+                      <option value="verses">verses (Shlokas &amp; Translations)</option>
+                      <option value="scriptures">scriptures (Upanishads, Gita, etc.)</option>
+                      <option value="chapters">chapters</option>
+                      <option value="dictionary">dictionary (Sanskrit Lexicon)</option>
+                      <option value="concepts">concepts (Vedantic Concepts)</option>
+                      <option value="faqs">faqs (Acharya Dialogues)</option>
+                      <option value="canon">canon (Vedic Canon Index)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Document ID (for single doc update/insert/delete) -->
+                <div id="qbIdGroup" class="form-group hidden">
+                  <label>Document ID (Firestore Key)</label>
+                  <input type="text" id="qbDocId" class="form-control" placeholder="e.g. kapil_1_1, gita_2_47, or kapil" oninput="QueryConsole.generateScriptFromBuilder()">
+                  <small class="form-hint">Unique identifier for the document to update, insert, or delete.</small>
+                </div>
+
+                <!-- Filter / Where Clauses (for Query & Batch Update) -->
+                <div id="qbFiltersGroup" class="qb-filters-group">
+                  <div class="qb-filters-header">
+                    <label>Filter Conditions (where)</label>
+                    <button type="button" class="btn btn-ghost-sm" onclick="QueryConsole.addFilterRow()">+ Add Condition</button>
+                  </div>
+                  <div id="qbFiltersContainer" class="qb-filters-container">
+                    <div class="qb-filter-row" data-idx="0">
+                      <input type="text" class="form-control qb-filter-field" placeholder="Field (e.g. scriptureId)" value="scriptureId" oninput="QueryConsole.updateFilterRow(0, 'field', this.value)">
+                      <select class="form-control qb-filter-op" onchange="QueryConsole.updateFilterRow(0, 'op', this.value)">
+                        <option value="==">== (Equals)</option>
+                        <option value="!=">!= (Not equal)</option>
+                        <option value="<">&lt; (Less than)</option>
+                        <option value="<=">&le; (Less or equal)</option>
+                        <option value=">">&gt; (Greater than)</option>
+                        <option value=">=">&ge; (Greater or equal)</option>
+                        <option value="array-contains">array-contains</option>
+                        <option value="in">in (List match)</option>
+                      </select>
+                      <input type="text" class="form-control qb-filter-val" placeholder="Value (e.g. gita or 2)" value="gita" oninput="QueryConsole.updateFilterRow(0, 'value', this.value)">
+                      <button type="button" class="btn btn-icon btn-del-row" onclick="QueryConsole.removeFilterRow(0)" title="Remove">✕</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Search & Limit (for Query) -->
+                <div id="qbSearchGroup" class="qb-row">
+                  <div class="form-group col-8">
+                    <label>Keyword Search (Optional)</label>
+                    <input type="text" id="qbSearch" class="form-control" placeholder="e.g. आत्मा, Brahman, or karma" oninput="QueryConsole.generateScriptFromBuilder()">
+                  </div>
+                  <div class="form-group col-4">
+                    <label>Limit</label>
+                    <input type="number" id="qbLimit" class="form-control" value="50" min="1" max="200" oninput="QueryConsole.generateScriptFromBuilder()">
+                  </div>
+                </div>
+
+                <!-- Payload / Fields Builder (for Update, Insert, Batch Update) -->
+                <div id="qbPayloadGroup" class="qb-payload-group hidden">
+                  <div class="qb-payload-header">
+                    <label>Data Payload (Fields to Update or Insert)</label>
+                    <div class="qb-preset-wrap">
+                      <select class="select-input qb-preset-select" onchange="QueryConsole.applyPayloadPreset(this.value); this.value=''">
+                        <option value="">Choose field template…</option>
+                        <option value="update_ne">Update Nepali Translation (meaning, commentary, contemplation)</option>
+                        <option value="update_hi">Update Hindi Translation (meaning, commentary, contemplation)</option>
+                        <option value="update_en">Update English Translation (meaning, commentary, contemplation)</option>
+                        <option value="word_breakdown">Add Word-by-Word Breakdown</option>
+                        <option value="scripture_meta">Scripture Metadata Fields</option>
+                        <option value="dict_term">Sanskrit Lexicon Entry Fields</option>
+                        <option value="faq_item">Acharya FAQ Fields (Trilingual)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <textarea id="qbPayloadJson" class="form-control code-editor-input" rows="6" spellcheck="false" placeholder='{ "translations": { "ne": { "meaning": "..." } } }' oninput="QueryConsole.generateScriptFromBuilder()"></textarea>
+                  <small class="form-hint">JSON object of fields to save. Automatically merged with existing document on update.</small>
+                </div>
+
+                <div class="qb-actions-bar">
+                  <button type="button" class="btn btn-primary" onclick="QueryConsole.generateScriptFromBuilder(); QueryConsole.runScript(false)">
+                    <span data-icon="terminal"></span> Execute Operation
+                  </button>
+                  <button type="button" class="btn btn-secondary" onclick="QueryConsole.generateScriptFromBuilder(); QueryConsole.runScript(true)">
+                    🧪 Test Dry-Run
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Query Script Runner -->
+            <div class="panel query-console-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">SCRIPT EXECUTION</p>
+                  <h3>Query Script</h3>
+                </div>
+                <div class="query-template-select-wrap">
+                  <select id="queryTemplateSelect" class="select-input" onchange="QueryConsole.loadTemplate(this.value)">
+                    <option value="">Choose a query template…</option>
+                    <optgroup label="Read Queries">
+                      <option value="verses_by_chapter">Verses by Chapter (Gita 2)</option>
+                      <option value="mahavakyas">All Upanishadic Mahavakyas</option>
+                      <option value="search_verses">Search Verses by Sanskrit Word</option>
+                      <option value="lexicon_category">Tattva Lexicon Terms</option>
+                    </optgroup>
+                    <optgroup label="Database Updates &amp; Mutations">
+                      <option value="update_verse_ne_hi">Update Verse Translations (Nepali &amp; Hindi)</option>
+                      <option value="insert_scripture">Insert Scripture (e.g. Kapil Upanishads)</option>
+                      <option value="insert_chapter">Insert Chapter (e.g. Kapil Ch 1)</option>
+                      <option value="insert_verse">Insert Verse (e.g. Kapil 1.1)</option>
+                      <option value="batch_update_commentary">Batch Update Verses</option>
+                      <option value="insert_dict_term">Insert Sanskrit Lexicon Term</option>
+                      <option value="insert_faq">Insert Acharya FAQ (Trilingual)</option>
+                    </optgroup>
+                    <optgroup label="Advanced JavaScript Scripts">
+                      <option value="missing_commentaries">Audit Missing Commentaries</option>
+                      <option value="count_summary">Corpus Counts Across Collections</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+              <div class="query-console-body">
+                <div class="query-mode-bar">
+                  <div class="query-radios">
+                    <label class="radio-label">
+                      <input type="radio" name="queryMode" value="query" checked>
+                      <span>Read Query (Safe)</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="queryMode" value="mutation">
+                      <span>Execute Mutation (Write / Delete)</span>
+                    </label>
+                  </div>
+                  <span id="scriptModeBadge" class="script-mode-badge badge-query">🔍 READ QUERY (SAFE)</span>
+                </div>
+                <textarea id="queryScriptInput" class="form-control code-editor-input" rows="12" spellcheck="false" oninput="QueryConsole.onScriptInput()" placeholder="// Enter JSON query or JS script here...">// Find all verses in Bhagavad Gita Chapter 2
+{
+  "collection": "verses",
+  "where": [
+    ["scriptureId", "==", "gita"],
+    ["chapterNumber", "==", 2]
+  ],
+  "limit": 50
+}</textarea>
+                <div class="query-console-actions">
+                  <button type="button" class="btn btn-primary" id="btnRunQuery" onclick="QueryConsole.runScript(false)">
+                    <span data-icon="terminal"></span> Run Query
+                  </button>
+                  <button type="button" class="btn btn-secondary" onclick="QueryConsole.runScript(true)">
+                    🧪 Dry Run Preview
+                  </button>
+                  <button type="button" class="btn btn-ghost" onclick="document.getElementById('queryScriptInput').value = ''; QueryConsole.onScriptInput();">
+                    Clear
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Results & Inspector -->
+          <div class="query-results-column">
+            <div class="panel query-results-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow" id="queryStatusText">OUTPUT & RECORD INSPECTOR</p>
+                  <h3>Results</h3>
+                </div>
+                <div class="view-toggle">
+                  <button type="button" class="btn btn-icon active" id="btnViewJson" onclick="QueryConsole.setViewMode('json')">JSON</button>
+                  <button type="button" class="btn btn-icon" id="btnViewTable" onclick="QueryConsole.setViewMode('table')">Table</button>
+                </div>
+              </div>
+              <div class="query-results-body" id="queryResultsOutput">
+                <div class="empty-state-muted">Run a query to view results here.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scripts -->
+  <script src="api.js"></script>
+  <script src="staging.js"></script>
+  <script src="router.js"></script>
+  <script src="query.js"></script>
+  <script src="operations.js"></script>
+  <script src="app.js"></script>
+  <script src="workspace.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>

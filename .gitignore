@@ -1,0 +1,11 @@
+# Credentials must be supplied outside source control.
+**/serviceAccountKey*.json
+**/*service-account*.json
+**/node_modules/
+**/.firebase/
+**/firestore-debug.log
+**/firebase-debug.log
+backend/local-exports/
+backend/artifacts/corpus_draft.json
+backend/artifacts/corpus_draft_audit.json
+**/.kotlin/

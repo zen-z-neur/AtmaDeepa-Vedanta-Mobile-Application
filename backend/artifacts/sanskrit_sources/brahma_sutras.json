@@ -1,0 +1,5105 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "brahma_sutras",
+  "fetchedAt": "2026-11-02T16:07:11.140Z",
+  "source": {
+    "title": "ब्रह्मसूत्रम्",
+    "url": "https://sa.wikisource.org/wiki/ब्रह्मसूत्रम्",
+    "revisionId": 91815,
+    "revisionUrl": "https://sa.wikisource.org/wiki/ब्रह्मसूत्रम्?oldid=91815",
+    "pages": [
+      {
+        "title": "ब्रह्मसूत्रम्/प्रथमः अध्यायः/प्रथमः पादः",
+        "revisionId": 93186,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A5%E0%A4%AE%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A5%E0%A4%AE%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93186"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/प्रथमः अध्यायः/द्वितीयः पादः",
+        "revisionId": 93072,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A5%E0%A4%AE%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%A6%E0%A5%8D%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93072"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/प्रथमः अध्यायः/तृतीयः पादः",
+        "revisionId": 93075,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A5%E0%A4%AE%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%A4%E0%A5%83%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93075"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/प्रथमः अध्यायः/चतुर्थः पादः",
+        "revisionId": 93076,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A5%E0%A4%AE%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%9A%E0%A4%A4%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%A5%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93076"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/द्वितीयः अध्यायः/प्रथमः पादः",
+        "revisionId": 93079,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%A6%E0%A5%8D%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A5%E0%A4%AE%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93079"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/द्वितीयः अध्यायः/द्वितीयः पादः",
+        "revisionId": 93160,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%A6%E0%A5%8D%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%A6%E0%A5%8D%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93160"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/द्वितीयः अध्यायः/तृतीयः पादः",
+        "revisionId": 93181,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%A6%E0%A5%8D%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%A4%E0%A5%83%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93181"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/द्वितीयः अध्यायः/चतुर्थः पादः",
+        "revisionId": 93057,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%A6%E0%A5%8D%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%9A%E0%A4%A4%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%A5%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93057"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/तृतीयः अध्यायः/प्रथमः पादः",
+        "revisionId": 93058,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%A4%E0%A5%83%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A5%E0%A4%AE%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93058"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/तृतीयः अध्यायः/द्वितीयः पादः",
+        "revisionId": 93182,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%A4%E0%A5%83%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%A6%E0%A5%8D%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93182"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/तृतीयः अध्यायः/तृतीयः पादः",
+        "revisionId": 93060,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%A4%E0%A5%83%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%A4%E0%A5%83%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93060"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/तृतीयः अध्यायः/चतुर्थः पादः",
+        "revisionId": 93183,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%A4%E0%A5%83%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%9A%E0%A4%A4%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%A5%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93183"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/चतुर्थः अध्यायः/प्रथमः पादः",
+        "revisionId": 93185,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%9A%E0%A4%A4%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%A5%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A5%E0%A4%AE%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93185"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/चतुर्थः अध्यायः/द्वितीयः पादः",
+        "revisionId": 93064,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%9A%E0%A4%A4%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%A5%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%A6%E0%A5%8D%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93064"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/चतुर्थः अध्यायः/तृतीयः पादः",
+        "revisionId": 93065,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%9A%E0%A4%A4%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%A5%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%A4%E0%A5%83%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93065"
+      },
+      {
+        "title": "ब्रह्मसूत्रम्/चतुर्थः अध्यायः/चतुर्थः पादः",
+        "revisionId": 93184,
+        "revisionUrl": "https://sa.wikisource.org/w/index.php?title=%E0%A4%AC%E0%A5%8D%E0%A4%B0%E0%A4%B9%E0%A5%8D%E0%A4%AE%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D%2F%E0%A4%9A%E0%A4%A4%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%A5%E0%A4%83%20%E0%A4%85%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%83%2F%E0%A4%9A%E0%A4%A4%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%A5%E0%A4%83%20%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A4%83&oldid=93184"
+      }
+    ],
+    "license": "CC BY-SA 4.0",
+    "recension": "Shankara/Advaita 555-sutra enumeration",
+    "unit": "sutra",
+    "notes": [
+      "The licensed Wikisource comparison witness combines ten aphorisms and therefore numbers 545 sutras. The staged corpus follows the required 555-sutra Shankara/Advaita enumeration exposed by the public-domain Sanskrit Sutrapatha comparison witness.",
+      "Only the ancient Sanskrit aphorisms and their canonical addresses are read from the comparison witness; Swami Sivananda's modern translation and commentary are not copied."
+    ],
+    "comparisonWitness": {
+      "title": "Brahma Sutras — Sanskrit Slokas (555-sutra Advaita enumeration)",
+      "url": "https://www.swami-krishnananda.org/bs_0/Brahma.Sutra.Slokas.html",
+      "publicDomainText": true
+    }
+  },
+  "expectedUnits": 555,
+  "extractedUnits": 555,
+  "validationErrors": [],
+  "units": [
+    {
+      "id": "brahma_sutra_1_1_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 1,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "अथातो ब्रह्मजिज्ञासा ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 2,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "जन्माद्यस्य यतः ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 3,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "शास्त्रयोनित्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 4,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "तत्तु समन्वयात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 5,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "ईक्षतेर्नाशब्दम् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 6,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "गौणश्चेन्नात्मशब्दात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 7,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "तन्निष्ठस्य मोक्षोपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 8,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "हेयत्वावचनाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 9,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "स्वाप्ययात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 10,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "गतिसामान्यात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 11,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "श्रुतत्वाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 12,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "आनन्दमयोऽभ्यासात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 13,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "विकारशब्दान्नेतिचेन्न प्राचुर्यात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 14,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "तद्धेतुव्यपदेशाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 15,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "मान्त्रवर्णिकमेव च गीयते ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 16,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "नेतरोऽनुपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 17,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "भेदव्यपदेशाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 18,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "कामाच्च नानुमानापेक्षा ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 19,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "अस्मिन्नस्य च तद्योगं शास्ति ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 20,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "अन्तस्तद्धर्मोपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 21,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "भेदव्यपदेशाच्चान्यः ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 22,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "आकाशस्तल्लिङ्गात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 23,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "अत एव प्राणः ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 24,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "ज्योतिश्चरणाभिधानात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 25,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "छन्दोऽभिधानान्नेति चेन्न तथा चेतोऽर्पणनिगदात्तथा हि दर्शनम् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 26,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "भूतादिपादव्यपदेशोपपत्तेश्चैवम् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 27,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "उपदेशभेदान्नेति चेन्नोभयस्मिन्नप्यविरोधात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 28,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "प्राणस्तथानुगमात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 29,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "न वक्तुरात्मोपदेशादिति चेदध्यात्मसंबन्धभूमा ह्यस्मिन् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 30,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "शास्त्रदृष्ट्या तूपदेशो वामदेववत् ।"
+    },
+    {
+      "id": "brahma_sutra_1_1_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 1,
+      "verseNumber": 31,
+      "adhyayaNumber": 1,
+      "padaNumber": 1,
+      "sanskritVerse": "जीवमुख्यप्राणलिङ्गान्नेति चेन्नोपासत्रैविद्यादाश्रितत्वादिह तद्योगात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 1,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "सर्वत्र प्रसिद्धोपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 2,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "विवक्षितगुणोपपत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 3,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अनुपपत्तेस्तु न शारीरः ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 4,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "कर्मकर्तृव्यपदेशाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 5,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "शब्दविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 6,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "स्मृतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 7,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अर्भकौस्त्वात्तद्व्यपदेशाच्च नेति चेन्न निचाय्यत्वादेवं व्योमवच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 8,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "संभोगप्राप्तिरिति चेन्न वैशेष्यात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 9,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अत्ता चराचरग्रहणात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 10,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रकरणाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 11,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "गुहां प्रविष्टावात्मानौ हि तद्दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 12,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "विशेषणाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 13,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अन्तर उपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 14,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "स्थानादिव्यपदेशाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 15,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "सुखविशिष्टाभिधानादेव च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 16,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "श्रुतोपनिषत्कगत्यभिधानाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 17,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अनवस्थितेरसंभवाच्च नेतरः ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 18,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अन्तर्याम्यधिदैवादिषु तद्धर्मव्यपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 19,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "न च स्मार्तं अतद्धर्माभिपालात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 20,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "शरीरश्चोभयेऽपि हि भेदेनैनमधीयते ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 21,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अदृश्यत्वादिगुणको धर्मोक्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 22,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "विशेषणभेदव्यपदेशाभ्यां च नेतरौ ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 23,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "रूपोपन्यासाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 24,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "वैश्वानरः साधारणशब्दविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 25,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "स्मर्यमाणमनुमानं स्यादिति ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 26,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "शब्दादिभ्योऽन्तःप्रतिष्ठानाच्च नेतिचेन्न तथा दृष्ट्युपदेशादसम्भवात्पुरुषमपि चैनमधीयते ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 27,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अत एव न देवता भूतं च ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 28,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "साक्षादप्यविरोधं जैमिनिः ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 29,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अभिव्यक्तेरित्याश्मरथ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 30,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "अनुस्मृतेर्बादरिः ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 31,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "सम्पत्तेरिति जैमिनिस्तथा हि दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_1_2_32",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 2,
+      "verseNumber": 32,
+      "adhyayaNumber": 1,
+      "padaNumber": 2,
+      "sanskritVerse": "आमनन्ति चैनमस्मिन् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 1,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "द्युभ्वाद्यायतनं स्वशब्दात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 2,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "मुक्तोपसृप्यव्यपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 3,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "नानुमानमतच्छब्दात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 4,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "प्राणभृच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 5,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "भेदव्यपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 6,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "प्रकरणात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 7,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "स्थित्यदनाभ्यां च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 8,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "भूमासम्प्रसादादध्युपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 9,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "धर्मोपपत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 10,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "अक्षरमम्बरान्तधृतेः ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 11,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "सा च प्रशासनात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 12,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "अन्यभावव्यावृत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 13,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "ईक्षतिकर्मव्यपदेशात् सः ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 14,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "दहर उत्तरेभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 15,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "गतिशब्दाभ्यां तथा हि दृष्टं लिङ्गं च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 16,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "धृतेश्च महिम्नोऽस्यास्मिन्नुपलब्धेः ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 17,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "प्रसिद्धेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 18,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "इतरपरामर्शात्स इति चेन्नासंभवात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 19,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "उत्तराच्चेदाविर्भूतस्वरूपस्तु ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 20,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "अन्यार्थश्च परामर्शः ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 21,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "अल्पश्रुतेरिति चेत्तदुक्तम् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 22,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "अनुकृतेस्तस्य च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 23,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "अपि च स्मर्यते ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 24,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "शब्दादेव प्रमितः ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 25,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "हृद्यपेक्षया तु मनुष्याधिकारत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 26,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "तदुपर्यपि बादरायणः संभवात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 27,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "विरोधः कर्मणीति चेदनेकप्रतिपत्तेर्दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 28,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "शब्द इति चेन्नातः प्रभवात्प्रत्यक्षानुमानाभ्याम् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 29,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "अत एव च नित्यत्वम् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 30,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "समाननामरूपत्वाच्चावृत्तावप्यविरोधो दर्शनात्स्मृतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 31,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "मध्वादिष्वसंभवादनधिकारं जैमिनिः ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_32",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 32,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "ज्योतिषि भावाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_33",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 33,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "भावं तु बादरायणोऽस्ति हि ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_34",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 34,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "शुगस्य तदनादरश्रवणात्तदाद्रवणात्सूच्यते हि ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_35",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 35,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "क्षत्रियत्वागतेश्चोत्तरत्र चैत्ररथेन लिङ्गात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_36",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 36,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "संस्कारपरामर्शात्तदभावाभिलापाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_37",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 37,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "तदभावनिर्धारणे च प्रवृत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_38",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 38,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "श्रवणाध्ययनार्थप्रतिषेधात् स्मृतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_39",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 39,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "कम्पनात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_40",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 40,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "ज्योतिर्दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_41",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 41,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "आकाशोऽर्थान्तरत्वादिव्यपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_42",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 42,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "सुषुप्त्युत्क्रान्त्योर्भेदेन ।"
+    },
+    {
+      "id": "brahma_sutra_1_3_43",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 3,
+      "verseNumber": 43,
+      "adhyayaNumber": 1,
+      "padaNumber": 3,
+      "sanskritVerse": "पत्यादिशब्देभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 1,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "आनुमानिकमप्येकेषामिति चेन्न शरीररूपकविन्यस्तगृहीतेर्दर्शयति च ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 2,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "सूक्ष्मं तु तदर्हत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 3,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "तदधीनत्वादर्थवत् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 4,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "ज्ञेयत्वावचनाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 5,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "वदतीति चेन्न प्राज्ञो हि प्रकरणात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 6,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "त्रयाणामेव चैवमुपन्यासः प्रश्नश्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 7,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "महद्वच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 8,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "चमसवदविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 9,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "ज्योतिरुपक्रमा तु तथा ह्यधीयत एके ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 10,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "कल्पनोपदेशाच्च मध्वादिवदविरोधः ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 11,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "न सङ्ख्योपसङ्ग्रहादपि नानाभावादतिरेकाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 12,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "प्राणादयो वाक्यशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 13,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "ज्योतिषैकेषामसत्यन्ने ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 14,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "कारणत्वेन चाकाशादिषु यथाव्यपदिष्टोक्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 15,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "समाकर्षात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 16,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "जगद्वाचित्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 17,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "जीवमुख्यप्राणलिङ्गान्नेति चेत् तद्व्याख्यातम् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 18,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "अन्यार्थं तु जैमिनिः प्रश्नव्याख्यानाभ्यामपि चैवमेके ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 19,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "वाक्यान्वयात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 20,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "प्रतिज्ञासिद्धेर्लिङ्गमाश्मरथ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 21,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "उत्क्रमिष्यत एवं भावादित्यौडुलोमिः ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 22,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "अवस्थितेरिति काशकृत्स्नः ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 23,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "प्रकृतिश्च प्रतिज्ञादृष्टान्तानुपरोधात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 24,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "अभिध्योपदेशाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 25,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "साक्षाच्चोभयाम्नानात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 26,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "आत्मकृतेः परिणामात् ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 27,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "योनिश्च हि गीयते ।"
+    },
+    {
+      "id": "brahma_sutra_1_4_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 4,
+      "verseNumber": 28,
+      "adhyayaNumber": 1,
+      "padaNumber": 4,
+      "sanskritVerse": "एतेन सर्वेव्याख्याताव्याख्याताः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 1,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "स्मृत्यनवकाशदोषप्रसङ्ग इति चेन्नान्यस्मृत्यनवकाशदोषप्रसङ्गात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 2,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "इतरेषां चानुपलब्धेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 3,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "एतेन योगः प्रत्युक्तः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 4,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "न विलक्षणत्वादस्य तथात्वं च शब्दात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 5,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "अभिमानिव्यपदेशस्तु विशेषानुगतिभ्याम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 6,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "दृश्यते तु ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 7,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "असदिति चेन्न प्रतिषेधमात्रत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 8,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "अपीतौ तद्वत्प्रसङ्गादसमञ्जसम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 9,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "न तु दृष्टान्तभावात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 10,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "स्वपक्षदोषाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 11,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "तर्काप्रतिष्ठानादपि अन्यथानुमेयमिति चेदेवमप्यनिर्मोक्षप्रसङ्गः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 12,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "एतेन शिष्टापरिग्रहाऽपि व्याख्याताः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 13,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "भोक्त्रापत्तेरविभागश्चेत्स्याल्लोकवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 14,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "तदनन्यत्वमारम्भणशब्दादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 15,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "भावे चोपलब्धेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 16,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "सत्त्वाच्चावरस्य ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 17,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "असद्व्यपदेशान्नेति चेन्न धर्मान्तरेण वाक्यशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 18,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "युक्तेः शब्दान्तराच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 19,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "पटवच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 20,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "यथा च प्राणादिः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 21,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "इतरव्यपदेशाद्धिताकरणादिदोषप्रसक्तिः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 22,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "अधिकं तु भेदनिर्देशात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 23,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "अश्मादिवच्च तदनुपपत्तिः ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 24,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "उपसंहारदर्शनान्नेति चेन्न क्षीरवद्धि ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 25,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "देवादिवदपि लोके ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 26,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "कृत्स्नप्रसक्तिर्निरवयवत्वशब्दकोपो वा ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 27,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "श्रुतेस्तु शब्दमूलत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 28,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "आत्मनि चैवं विचित्राश्व हि ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 29,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "स्वपक्षदोषाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 30,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "सर्वोपेता च तदरर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 31,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "विकरणत्वान्नेति चेत् तदुक्तम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_32",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 32,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "न प्रयोजनत्त्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_33",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 33,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "लोकवत्तु लीलाकैवल्यम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_34",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 34,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "वैष्यम्यनैर्घृण्ये न सापेक्षत्वात्तथा हि दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_35",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 35,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "न कर्माविभागादिति चेन्नानादित्वादुपपद्यते चाप्युपलभ्यते च ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_36",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 36,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "उपपद्यते चाप्युपलभ्यते च ।"
+    },
+    {
+      "id": "brahma_sutra_2_1_37",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 5,
+      "verseNumber": 37,
+      "adhyayaNumber": 2,
+      "padaNumber": 1,
+      "sanskritVerse": "सर्वधर्मोपपत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 1,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "रचनानुपपत्तेश्च नानुमानम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 2,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रवृत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 3,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "पयोऽम्बुवच्चेत् तत्रापि ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 4,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "व्यतिरेकानवस्थितेश्चानपेक्षत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 5,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अन्यत्राभावाच्च न तृणादिवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 6,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अभ्युपगमेऽप्यर्थाभावात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 7,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "पुरुषाश्मवदिति चेत्तथापि ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 8,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अङ्गित्वानुपपत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 9,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अन्यथानुमितौ च ज्ञशक्तिवियोगात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 10,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "विप्रतिषेधाच्चासमञ्जसम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 11,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "महद्दीर्घवद्धा ह्रस्वपरिमण्डलाभ्याम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 12,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "उभयथापि न कर्मातस्तदभावः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 13,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "समवायाभ्युपगमाच्च साम्यादनवस्थितेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 14,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "नित्यमेव च भावात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 15,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "रूपादिमत्त्वाच्च विपर्ययो दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 16,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "उभयथा च दोषात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 17,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अपरिग्रहाच्चात्यन्तमनपेक्षा ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 18,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "समुदाय उभयहेतुकेऽपि तदप्राप्तिः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 19,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "इतरेतरप्रत्ययत्वादिति चेन्नौत्पत्तिमात्रनिमित्तत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 20,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "उत्तरोत्पादे च पूर्वनिरोधात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 21,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "असति प्रतिज्ञोपरोधो यौगपद्यमन्यथा ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 22,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रतिसङ्ख्याप्रतिसङ्ख्यानिरोधाप्राप्तिः अविच्छेदात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 23,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "उभयथा च दोषात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 24,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "आकाशे चाविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 25,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अनुस्मृतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 26,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "नासतोऽदृष्टत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 27,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "उदासीनानामपि चैवं सिद्धिः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 28,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "नाभाव उपलब्धेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 29,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "वैधर्म्याच्च न स्वप्नादिवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 30,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "न भावोऽनुपलब्धेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 31,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "क्षणिकत्वाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_32",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 32,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "सर्वथानुपपत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_33",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 33,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "नैकस्मिन्नसम्भवात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_34",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 34,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "एवं चात्माकार्त्स्न्यम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_35",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 35,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "न च पर्यायादप्यविरोधः विकारादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_36",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 36,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अन्त्यावस्थितेश्चोभयनित्यत्वादविशेषः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_37",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 37,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "पत्युरसामञ्जस्यात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_38",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 38,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "संबन्धानुपपत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_39",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 39,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अधिष्ठानानुपपत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_40",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 40,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "करणवच्चेन्न भोगादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_41",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 41,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "अन्तवत्त्वमसर्वज्ञता वा ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_42",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 42,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "उत्पत्त्यसम्भवात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_43",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 43,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "न च कर्तुः करणम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_44",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 44,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "विज्ञानादिभावे वा तदप्रतिषेधः ।"
+    },
+    {
+      "id": "brahma_sutra_2_2_45",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 6,
+      "verseNumber": 45,
+      "adhyayaNumber": 2,
+      "padaNumber": 2,
+      "sanskritVerse": "विप्रतिषेधाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 1,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "न वियदश्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 2,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अस्ति तु ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 3,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "गौण्यसम्भवात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 4,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "शब्दाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 5,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "स्याच्चैकस्य ब्रह्मशब्दवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 6,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "प्रतिज्ञाहानिरव्यतिरेकाच्छब्देभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 7,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "यावद्विकारं तु विभागो लोकवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 8,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "एतेन मातरिश्वा व्याख्यातः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 9,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "असम्भवस्तु सतोऽनुपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 10,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "तेजोऽतस्तथा ह्याह ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 11,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "आपः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 12,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "पृथिवी अधिकाररूपशब्दान्तरेभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 13,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "तदभिध्यानादेव तु तल्लिङ्गात् सः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 14,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "विपर्ययेण तु क्रमोऽत उपपद्यते च ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 15,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अन्तरा विज्ञानमनसी क्रमेण तल्लिङ्गादिति चेन्न अविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 16,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "चराचरव्यपाश्रयस्तु स्यात् तद्व्यपदेशो भाक्तः तद्भावभावित्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 17,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "नात्मा अश्रुतेर्नित्यत्वाच्च ताभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 18,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "ज्ञोऽत एव ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 19,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "उत्क्रान्तिगत्यागतीनाम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 20,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "स्वात्मना चोत्तरयोः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 21,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "नाणुरतच्छ्रुतेरिति चेन्नेतराधिकारात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 22,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "स्वशब्दोन्मानाभ्यां च ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 23,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अविरोधश्चन्दनवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 24,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अवस्थितिवैशेष्यादिति चेन्नाभ्युपगमाद्धृद्धि हि ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 25,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "गुणाद्वाऽऽलोकवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 26,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "व्यतिरेको गन्धवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 27,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "तथा च दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 28,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "पृथगुपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 29,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "तद्गुणसारत्वात्‌ तु तद्व्यपदेश: प्राज्ञवत्‌ ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 30,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "यावदात्मभावित्वाच्च न दोषस्तद्दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 31,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "पुंस्त्वादिवत्‌ त्वस्य सतोऽभिव्यक्तियोग ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_32",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 32,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "नित्योपलब्ध्यनुपलब्धिप्रसङ्गोऽन्यतरनियमो वाऽन्यथा ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_33",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 33,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "कर्ता शास्त्रार्थवत्त्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_34",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 34,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "विहारोपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_35",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 35,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "उपादानात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_36",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 36,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "व्यपदेशाच्च क्रियायां न चेन्निर्देशविपर्ययः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_37",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 37,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "उपलब्धिवदनियमः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_38",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 38,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "शक्तिविपर्ययात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_39",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 39,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "समाध्यभावाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_40",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 40,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "यथा च तक्षोभयथा ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_41",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 41,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "परात्तु तच्छ्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_42",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 42,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "कृतप्रयत्नोपेक्षस्तु विहितप्रतिषिद्धावैयर्थ्यादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_43",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 43,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अंशो नानाव्यपदेशादन्यथा चापि दाशकितवादित्वमधीयत एके ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_44",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 44,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "मन्त्रवर्णात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_45",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 45,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अपि च स्मर्यते ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_46",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 46,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "प्रकाशादिवन्नैवं परः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_47",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 47,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "स्मरन्ति च ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_48",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 48,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अनुज्ञापरिहारौ देहसम्बन्धाज्ज्योतिरादिवत् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_49",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 49,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "असन्ततेश्चाव्यतिकरः ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_50",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 50,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "आभास एव च ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_51",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 51,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अदृष्टानियमात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_52",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 52,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "अभिसन्ध्यादिष्वपि चैवम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_3_53",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 7,
+      "verseNumber": 53,
+      "adhyayaNumber": 2,
+      "padaNumber": 3,
+      "sanskritVerse": "प्रदेशादिति चेन्नान्तर्भावात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 1,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "तथा प्राणाः ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 2,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "गौण्यसम्भवात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 3,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "तत्प्राक्श्रुतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 4,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "तत्पूर्वकत्वाद्वाचः ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 5,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "सप्त गतेर्विशेषितत्वाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 6,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "हस्तादयस्तु स्थितेऽतो नैवम् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 7,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "अणवश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 8,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "श्रेष्ठश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 9,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "न वायुक्रिये पृथगुपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 10,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "चक्षुरादिवत्तु तत्सहशिष्ट्यादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 11,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "अकरणत्वाच्च न दोषस्तथा हि दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 12,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "पश्चवृत्तिमनोवद्‌ व्यपदिश्यते ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 13,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "अणुश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 14,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "ज्योतिराद्यधिष्ठानं तु तदामननात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 15,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "प्राणवता शब्दात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 16,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "तस्य च नित्यत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 17,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "त इन्द्रियाणि तद्व्यपदेशादन्यत्र श्रेष्ठात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 18,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "भेदश्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 19,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "वैलक्षण्याच्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 20,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "संज्ञामूर्तिक्लृप्तिस्तु त्रिवृत्कुर्वत उपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 21,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "मांसादि भौमं यथाशब्दमितरयोश्च ।"
+    },
+    {
+      "id": "brahma_sutra_2_4_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 8,
+      "verseNumber": 22,
+      "adhyayaNumber": 2,
+      "padaNumber": 4,
+      "sanskritVerse": "वैशेष्यात्तु तद्वादस्तद्वादः ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 1,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "तदन्तरप्रतिपत्तौ रंहति सम्परिष्वक्तः प्रश्ननिरूपणाभ्याम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 2,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "त्र्यात्मकत्वात्तु भूयस्त्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 3,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "प्राणगतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 4,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "अग्न्यादिगतिश्रुतेरिति चेन्न भाक्तत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 5,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "प्रथमेऽश्रवणादिति चेन्न ता एव ह्युपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 6,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "अश्रुतत्वादिति चेन्नेष्टादिकारिणां प्रतीतेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 7,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "भाक्तं वाऽनात्मवित्त्वात् तथा हि दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 8,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "कृतात्ययेऽनुशयवान् दृष्टस्मृतिभ्याम् यथेतमनेवं च ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 9,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "चरणादिति चेन्नोपलक्षणार्थेति कार्ष्णाजनिः ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 10,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "आनर्थक्यमिति चेन्न तदपेक्षत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 11,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "सुकृतदुष्कृते एवेति तु बादरिः ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 12,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "अनिष्टादिकारिणामपि च श्रुतम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 13,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "संयमने त्वनुभूयेतरेषामारोहावरोहौ तद्गतिदर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 14,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "स्मरन्ति च ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 15,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "अपि च सप्त ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 16,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "तत्रापि च तद्व्यापारादविरोधः ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 17,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "विद्याकर्मणोरिति तु प्रकृतत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 18,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "न तृतीये तथोपलब्धेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 19,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "स्मर्यतेऽपि च लोके ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 20,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "दर्शनाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 21,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "तृतीयशब्दावरोधः संशोकजस्य ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 22,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "तत्स्वाभाव्यापत्तिरुपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 23,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "नातिचिरेण विशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 24,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "अन्याधिष्ठितेषु पूर्ववदभिलापात्‌ ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 25,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "अशुद्धमिति चेन्न शब्दात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 26,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "रेतस्सिग्योगोऽथ ।"
+    },
+    {
+      "id": "brahma_sutra_3_1_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 9,
+      "verseNumber": 27,
+      "adhyayaNumber": 3,
+      "padaNumber": 1,
+      "sanskritVerse": "योनेश्शरीरम्‌ ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 1,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "सन्ध्ये सृष्टिराह हि ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 2,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "निर्मातारं चैके पुत्रादयश्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 3,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "मायामात्रं तु कार्त्स्न्येनानभिव्यक्तस्वरूपत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 4,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "सूचकश्च हि श्रुतेराचक्षते च तद्विदः ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 5,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "पराभिध्यानात्तु तिरोहितं ततो ह्यस्य बन्धविपर्ययौ ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 6,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "देहयोगाद्वा सोऽपि ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 7,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "तदभावो नाडीषु तत्‌ श्रुतेरात्मनि च ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 8,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "अतः प्रबोधोऽस्मात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 9,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "स एव तु कर्मानुस्मृतिशब्दविधिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 10,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "मुग्धेर्ऽधसंपत्तिः परिशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 11,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "न स्थानतोऽपि परस्योभयलिङ्गं सर्वत्र हि ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 12,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "न भेदादिति चेन्न प्रत्येकमतद्वचनात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 13,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "अपि चैवमेके ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 14,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "अरूपवदेव हि तत्प्रधानत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 15,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रकाशवच्चावैयर्थ्यम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 16,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "आह च तन्मात्रम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 17,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "दर्शयति चाथोऽपि स्मर्यते ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 18,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "अत एव चोपमा सूर्यकादिवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 19,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "अम्बुवदग्रहणात्तु न तथात्वम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 20,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "वृद्धिह्रासभाक्त्वमन्तर्भावात् उभयसामञ्जस्यादेवम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 21,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "दर्शनाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 22,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रकृतैतावत्त्वं हि प्रतिषेधति ततो ब्रवीति च भूयः ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 23,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "तदव्यक्तमाह हि ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 24,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "अपि च संराधने प्रत्यक्षानुमानाभ्याम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 25,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रकाशवच्चावैशेष्यं प्रकाशश्च कर्मण्यभ्यासात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 26,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "अतोऽनन्तेन तथा हि लिङ्गम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 27,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "उभयव्यपदेशात्त्वहिकुण्डलवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 28,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रकाशाश्रयवद्वा तेजस्त्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 29,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "पूर्ववद्वा ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 30,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रतिषेधाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 31,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "परमतस्सेतून्मानसंबन्धभेदव्यपदेशेभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_32",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 32,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "सामान्यात्तु ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_33",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 33,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "बुद्ध्यर्थः पादवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_34",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 34,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "स्थानविशेषात्प्रकाशादिवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_35",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 35,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "उपपत्तेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_36",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 36,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "तथाऽन्यप्रतिषेधात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_37",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 37,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "अनेन सर्वगतत्वमायामयशब्दादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_38",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 38,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "फलमत उपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_39",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 39,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "श्रुतत्वाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_40",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 40,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "धर्मं जैमिनिरत एव ।"
+    },
+    {
+      "id": "brahma_sutra_3_2_41",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 10,
+      "verseNumber": 41,
+      "adhyayaNumber": 3,
+      "padaNumber": 2,
+      "sanskritVerse": "पूर्वं तु बादरायणो हेतुव्यपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 1,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "सर्ववेदान्तप्रत्ययं चोदनाद्यविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 2,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "भेदान्नेति चेदेकस्यामपि ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 3,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "स्वाध्यायस्य तथात्वेन हि समाचारेऽधिकाराच्च सववच्च तन्नियमः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 4,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "दर्शयति च ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 5,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "उपसंहारोऽर्थाभेदाद्विधिशेषवत्समाने च ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 6,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अन्यथात्वं शब्दादिति चेन्नाविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 7,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "न वा प्रकरणभेदात्परोवरीयस्त्वादिवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 8,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "संज्ञातश्चेत्तदुक्तमस्ति तु तदपि ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 9,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "व्याप्तेश्च समञ्जसम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 10,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "सर्वाभेदादन्यत्रेमे ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 11,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "आनन्दादयः प्रधानस्य ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 12,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "प्रियशिरस्त्वाद्यप्राप्तिरुपचयापचयौ हि भेदे ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 13,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "इतरे त्वर्थसामान्यात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 14,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "आध्यानाय प्रयोजनाभावात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 15,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "आत्मशब्दाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 16,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "आत्मगृहीतिरितरवदुत्तरात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 17,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अन्वयादिति चेत्स्यादवधारणात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 18,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "कार्याख्यानादपूर्वम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 19,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "समान एवं चाभेदात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 20,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "सम्बन्धादेवमन्यत्रापि ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 21,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "न वा विशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 22,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "दर्शयति च ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 23,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "संभृतिद्युव्याप्त्यपि चातः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 24,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "पुरुषविद्यायामपि चेतरेषामनाम्नानात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 25,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "वेधाद्यर्थभेदात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 26,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "हानौ तूपायनशब्दशेषत्वात्कुशाच्छन्दस्तुत्युपगानवत्तदुक्तम्‌ ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 27,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "साम्पराये तर्त्तव्याभावात्तथाह्मन्ये ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 28,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "छन्दत उभयाविरोधात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 29,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "गतेरर्थवत्त्वमुभयथाऽन्यथा हि विरोधः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 30,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "उपपन्नस्तल्लक्षणार्थोपलब्धेलॉकवत्‌ ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 31,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अनियमः सर्वासामविरोधः शब्दानुमानाभ्याम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_32",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 32,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "यावदधिकारमवस्थितिराधिकारिकाणाम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_33",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 33,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अक्षरधियां त्ववरोधः सामान्यतद्भावाभ्यामौपसदवत्तदुक्तम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_34",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 34,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "इयदामननात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_35",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 35,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अन्तरा भूतग्रामवत्स्वात्मनः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_36",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 36,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अन्यथा भेदानुपपत्तिरिति चेन्नोपदेशान्तरवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_37",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 37,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "व्यतिहारो विशिंषन्ति हीतरवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_38",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 38,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "सैव हि सत्यादयः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_39",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 39,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "कामादीतरत्र तत्र चायतनादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_40",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 40,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "आदरादलोपः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_41",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 41,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "उपस्थितेऽतस्तद्वचनात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_42",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 42,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "तन्निर्धारणानियमस्तद्दृष्टेः पृथग्ध्यप्रतिबन्धः फलम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_43",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 43,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "प्रदानवदेव तदुक्तम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_44",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 44,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "लिङ्गभूयस्त्वात्तद्धि बलीयस्तदपि ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_45",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 45,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "पूर्वविकल्पः प्रकरणात्स्यात् क्रियामानसवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_46",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 46,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अतिदेशाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_47",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 47,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "विद्यैव तु निर्धारणात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_48",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 48,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "दर्शनाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_49",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 49,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "श्रुत्यादिबलीयस्त्वाच्च न बाधः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_50",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 50,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अनुबन्धादिभ्यः प्रज्ञान्तरपृथक्त्ववद्दृष्टश्च तदुक्तम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_51",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 51,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "न सामान्यादप्युपलब्धेर्मृत्युवन्न हि लोकापत्तिः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_52",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 52,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "परेण च शब्दस्य ताद्विध्यं भूयस्त्वात्त्वनुबन्धः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_53",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 53,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "एक आत्मनः शरीरे भावात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_54",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 54,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "व्यतिरेकस्तद्भावाभावित्वान्न तूपलब्धिवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_55",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 55,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अङ्गावबद्धास्तु न शाखासु हि प्रतिवेदम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_56",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 56,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "मन्त्रादिवद्वाऽविरोधः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_57",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 57,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "भूम्नः क्रतुवज्ज्यायस्त्वं तथा हि दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_58",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 58,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "नाना शब्दादिभेदात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_59",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 59,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "विकल्पोऽविशिष्टफलत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_60",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 60,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "काम्यास्तु यथाकामं समुच्चीयेरन्न वा पूर्वहेत्वभावात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_61",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 61,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "अङ्गेषु यथाश्रयभावः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_62",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 62,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "शिष्टेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_63",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 63,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "समाहारात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_64",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 64,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "गुणसाधारण्यश्रुतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_65",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 65,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "न वा तत्सहभावश्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_3_66",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 11,
+      "verseNumber": 66,
+      "adhyayaNumber": 3,
+      "padaNumber": 3,
+      "sanskritVerse": "दर्शनाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 1,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "पुरुषार्थोऽतश्शब्दादिति बादरायण ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 2,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "शेषत्वात्पुरुषार्थवादो यथाऽन्येष्विति जैमिनिः ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 3,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "आचारदर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 4,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "तच्छ्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 5,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "समन्वारम्भणात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 6,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "तद्वतो विधानात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 7,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "नियमाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 8,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अधिकोपदेशात्तु बादरायणस्यैवं तद्दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 9,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "तुल्यं तु दर्शनम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 10,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "असार्वत्रिकी ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 11,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "विभागः शतवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 12,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अध्ययनमात्रवतः ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 13,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "नाविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 14,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "स्तुतयेऽनुमतिर्वा ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 15,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "कामकारेण चैके ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 16,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "उपमर्दं च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 17,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "ऊर्ध्वरेतःसु च शब्दे हि ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 18,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "परामर्शं जैमिनिरचोदना चापवदति हि ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 19,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अनुष्ठेयं बादरायणः साम्यश्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 20,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "विधिर्वा धारणवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 21,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "स्तुतिमात्रमुपादानादिति चेन्नापूर्वत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 22,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "भावशब्दाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_23",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 23,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "पारिप्लवार्था इति चेन्न विशेषितत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_24",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 24,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "तथा चैकवाक्यतोपबन्धात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_25",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 25,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अत एव चाग्नीन्धनाद्यनपेक्षा ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_26",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 26,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "सर्वापेक्षा च यज्ञादिश्रुतेरश्ववत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_27",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 27,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "शमदमाद्युपेतः स्यात्तथापि तु तद्विधेस्तदङ्गतया तेषामवश्यानुष्ठेयत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_28",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 28,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "सर्वान्नानुमतिश्च प्राणात्यये तद्दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_29",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 29,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अबाधाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_30",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 30,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अपि च स्मर्यते ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_31",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 31,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "शब्दश्चातोऽकामकारे ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_32",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 32,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "विहितत्वाच्चाश्रमकर्मापि ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_33",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 33,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "सहकारित्वेन च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_34",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 34,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "सर्वथापि त एवोभयलिङ्गात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_35",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 35,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अनभिभवं च दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_36",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 36,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अन्तरा चापि तु तद्दृष्टेः ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_37",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 37,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अपि च स्मर्यते ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_38",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 38,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "विशेषानुग्रहश्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_39",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 39,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अतस्त्वितरज्ज्यायो लिङ्गाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_40",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 40,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "तद्भूतस्य तु नातभावो जैमिनेरपि नियमात्तद्रूपाभावेभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_41",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 41,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "न चाधिकारिकमपि पतनानुमानात्तदयोगात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_42",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 42,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "उपपूर्वमपि त्वेके भावमश्नवत्तदुक्तम् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_43",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 43,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "बहिस्तूभयथापि स्मृतेराचाराच्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_44",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 44,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "स्वामिनः फलश्रुतेरित्यात्रेयः ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_45",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 45,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "आर्त्विज्यमित्यौडुलोमिस्तस्मै हि परिक्रीयते ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_46",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 46,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "श्रुतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_47",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 47,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "सहकार्यन्तरविधिः पक्षेण तृतीयं तद्वतो विध्यादिवत् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_48",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 48,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "कृत्स्नभावात्तु गृहिणोपसंहारः ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_49",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 49,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "मौनवदितरेषामप्युपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_50",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 50,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "अनाविष्कुर्वन्नन्वयात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_51",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 51,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "ऐहिकमप्यप्रस्तुतप्रतिबन्धे तद्दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_3_4_52",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 12,
+      "verseNumber": 52,
+      "adhyayaNumber": 3,
+      "padaNumber": 4,
+      "sanskritVerse": "एवं मुक्तिफलानियमस्तदवस्थावधृतेस्तदवस्थावधृतेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 1,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "आवृत्तिरसकृदुपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 2,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "लिङ्गाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 3,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "आत्मेति तूपगच्छन्ति ग्राहयन्ति च ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 4,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "न प्रतीके न हि सः ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 5,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "ब्रह्मदृष्टिरुत्कर्षात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 6,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "आदित्यदिमतयश्चाङ्ग उपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 7,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "आसीनः सम्भवात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 8,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "ध्यानाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 9,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "अचलत्वं चापेक्ष्य ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 10,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "स्मरन्ति च ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 11,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "यत्रैकाग्रता तत्राविशेषात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 12,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "आ प्रायणात्तत्रापि हि दृष्टम् ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 13,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "तदधिगम उत्तरपूर्वाघयोरश्लेषविनाशौ तद्व्यपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 14,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "इतरस्याप्येवमसंश्लेषः पाते तु ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 15,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "अनारब्धकार्ये एव तु पूर्वे तदवधेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 16,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "अग्निहोत्रादि तु तत्कार्यायैव तद्दर्शनात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 17,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "अतोऽन्याऽपि ह्येकेषामुभयोः ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 18,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "यदेव विद्ययेति हि ।"
+    },
+    {
+      "id": "brahma_sutra_4_1_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 13,
+      "verseNumber": 19,
+      "adhyayaNumber": 4,
+      "padaNumber": 1,
+      "sanskritVerse": "भोगेनत्वितरे क्षपयित्वा सम्पद्यते ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 1,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "वाङ्मनसि दर्शनाच्छब्दाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 2,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "अत एव च सर्वाण्यनु ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 3,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "तन्मनः प्राण उत्तरात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 4,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "सोऽध्यक्षे तदुपगमादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 5,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "भूतेषु तच्छ्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 6,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "नैकस्मिन् दर्शयतो हि ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 7,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "समाना चासृत्युपक्रमादमृतत्वं चानुपोष्य ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 8,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "तदापीतेः संसारव्यपदेशात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 9,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "सूक्ष्मं प्रमाणतश्च तथोपलब्धेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 10,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "नोपमर्देनातः ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 11,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "अस्यैव चोपपत्तेरेष ऊष्मा ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 12,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "प्रतिषेधादिति चेन्न शारीरात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 13,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "स्पष्टो ह्येकेषाम् ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 14,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "स्मर्यते च ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 15,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "तानि परे तथा ह्याह ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 16,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "अविभागो वचनात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 17,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "तदोकोऽग्रज्वलनं तत्प्रकाशितद्वारो विद्यासामर्थ्यात्तच्छेषगत्यनुस्मृतियोगाच्च हार्दानुगृहीतः शताधिकया ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 18,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "रश्म्यनुसारी ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 19,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "निशि नेति चेन्न सम्बन्धस्य यावद्देहभावित्वाद्दर्शयति च ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 20,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "अतश्चायनेऽपि दक्षिणे ।"
+    },
+    {
+      "id": "brahma_sutra_4_2_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 14,
+      "verseNumber": 21,
+      "adhyayaNumber": 4,
+      "padaNumber": 2,
+      "sanskritVerse": "योगिनः प्रति च स्मर्यते स्मार्ते चैते ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 1,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "अर्चिरादिना तत्प्रथितेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 2,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "वायुमब्दादविशेषविशेषाभ्याम् ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 3,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "तडितोऽधि वरुणः सम्बन्धात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 4,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "आतिवाहिकास्तल्लिङ्गात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 5,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "उभयव्यामोहात्तत्सिद्धेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 6,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "वैद्युतेनैव तततश्छ्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 7,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "कार्यं बादरिरस्य गत्युपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 8,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "विशेषितत्वाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 9,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "सामीप्यात्तु तद्व्यपदेशः ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 10,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "कार्यात्यये तदध्यक्षेण सहातः परमभिधानात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 11,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "स्मृतेश्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 12,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "परं जैमिनिर्मुख्यत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 13,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "दर्शनाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 14,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "न च कार्ये प्रतिपत्त्यभिसन्धिः ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 15,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "अप्रतीकालम्बनान्नयतीति बादरायण उभयथाऽदोषात्तत्क्रतुश्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_3_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 15,
+      "verseNumber": 16,
+      "adhyayaNumber": 4,
+      "padaNumber": 3,
+      "sanskritVerse": "विशेषञ्च दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_1",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 1,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "सम्पद्याविर्भावः स्वेन शब्दात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_2",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 2,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "मुक्तः प्रतिज्ञानात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_3",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 3,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "आत्मा प्रकरणात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_4",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 4,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "अविभागेन दृष्टत्वात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_5",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 5,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "ब्राह्मेण जैमिनिरुपन्यासादिभ्यः ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_6",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 6,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "चितितन्मात्रेण तदात्मकत्वादित्यौडुलोमिः ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_7",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 7,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "एवमप्युपन्यासात् पूर्वभावादविरोधं बादरायणः ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_8",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 8,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "संकल्पादेव तु तच्छ्रुतेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_9",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 9,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "अत एव चानन्याधिपतिः ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_10",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 10,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "अभावं बादरिराह ह्येवम् ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_11",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 11,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "भावं जैमिनिर्विकल्पामननात् ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_12",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 12,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "द्वादशाहवदुभयविधं बादरायणोऽतः ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_13",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 13,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "तन्वभावे सन्ध्यवदुपपत्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_14",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 14,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "भावे जाग्रद्वत् ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_15",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 15,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "प्रदीपवदावेशस्तथा हि दर्शयति ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_16",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 16,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "स्वाप्ययसम्पत्त्योरन्यतरापेक्षमाविष्कृतं हि ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_17",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 17,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "जगद्व्यापारवर्जं प्रकरणादसन्निहितत्वाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_18",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 18,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "प्रत्यक्षोपदेशादिति चेन्नाधिकारिकमण्डलस्थोक्तेः ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_19",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 19,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "विकारावर्ति च तथा हि स्थितिमाह ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_20",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 20,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "दर्शयतश्चैवं प्रत्यक्षानुमाने ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_21",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 21,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "भोगमात्रसाम्यलिङ्गाच्च ।"
+    },
+    {
+      "id": "brahma_sutra_4_4_22",
+      "scriptureId": "brahma_sutras",
+      "chapterNumber": 16,
+      "verseNumber": 22,
+      "adhyayaNumber": 4,
+      "padaNumber": 4,
+      "sanskritVerse": "अनावृत्तिः शब्दादनावृत्तिः शब्दात् ।"
+    }
+  ]
+}

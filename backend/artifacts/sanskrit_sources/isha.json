@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "isha",
+  "fetchedAt": "2026-11-02T16:16:38.400Z",
+  "source": {
+    "title": "ईशावास्‍योपनिषद्",
+    "url": "https://sa.wikisource.org/wiki/ईशावास्‍योपनिषद्",
+    "revisionId": 303687,
+    "revisionUrl": "https://sa.wikisource.org/wiki/ईशावास्‍योपनिषद्?oldid=303687",
+    "license": "CC BY-SA 4.0",
+    "recension": "Madhyandina",
+    "unit": "mantra"
+  },
+  "expectedUnits": 18,
+  "extractedUnits": 18,
+  "validationErrors": [],
+  "units": [
+    {
+      "id": "isha_1_1",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 1,
+      "sanskritVerse": "ॐ ईशावास्यमिदँ सर्वं यत्किञ्च जगत्यां जगत्।\nतेन त्यक्तेन भुञ्जीथाः मा गृधः कस्यस्विद्धनम्॥१॥"
+    },
+    {
+      "id": "isha_1_2",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 2,
+      "sanskritVerse": "कुर्वन्नेवेह कर्माणि जिजीविषेच्छतँ समाः।\nएवं त्वयि नान्यथेतोऽस्ति न कर्म लिप्यते नरे॥२॥"
+    },
+    {
+      "id": "isha_1_3",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 3,
+      "sanskritVerse": "असूर्या नाम ते लोका अन्धेन तमसाऽऽवृताः।\nताँस्ते प्रेत्याभिगच्छन्ति ये के चात्महनो जनाः॥३॥"
+    },
+    {
+      "id": "isha_1_4",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 4,
+      "sanskritVerse": "अनेजदेकं मनसो जवीयो नैनद्देवा आप्नुवन्पूर्वमर्षत् ।\nतद्धावतोऽन्यानत्येति तिष्ठत्तस्मिन्नपो मातरिश्वा दधाति॥४॥"
+    },
+    {
+      "id": "isha_1_5",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 5,
+      "sanskritVerse": "तदेजति तन्नैजति तद्दूरे तद्वन्तिके।\nतदन्तरस्य सर्वस्य तदु सर्वस्यास्य बाह्यतः॥५॥"
+    },
+    {
+      "id": "isha_1_6",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 6,
+      "sanskritVerse": "यस्तु सर्वाणि भूतान्यात्मन्येवानुपश्यति ।\nसर्वभूतेषु चात्मानं ततो न विजुगुप्सते ॥६॥"
+    },
+    {
+      "id": "isha_1_7",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 7,
+      "sanskritVerse": "यस्मिन्सर्वाणि भूतान्यात्मैवाभूद्विजानतः ।\nतत्र को मोहः कः शोक एकत्वमनुपश्यतः ॥७॥"
+    },
+    {
+      "id": "isha_1_8",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 8,
+      "sanskritVerse": "स पर्यगाच्छुक्रमकायमव्रणम् अस्नाविरँ शुद्धमपापविद्धम् ।\nकविर्मनीषी परिभूः स्वयम्भूःयाथातथ्यतोऽर्थान् व्यदधाच्छाश्वतीभ्यः समाभ्यः ॥८॥"
+    },
+    {
+      "id": "isha_1_9",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 9,
+      "sanskritVerse": "अन्धं तमः प्रविशन्ति येऽविद्यामुपासते ।\nततो भूय इव ते तमो य उ विद्यायाँ रताः ॥९॥"
+    },
+    {
+      "id": "isha_1_10",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 10,
+      "sanskritVerse": "अन्यदेवाहुर्विद्ययाऽन्यदाहुरविद्यया ।\nइति शुश्रुम धीराणां ये नस्तद्विचचक्षिरे ॥१०॥"
+    },
+    {
+      "id": "isha_1_11",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 11,
+      "sanskritVerse": "विद्यां चाविद्यां च यस्तद्वेदोभयँ सह।\nअविद्यया मृत्युं तीर्त्वा विद्ययाऽमृतमश्नुते ॥११॥"
+    },
+    {
+      "id": "isha_1_12",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 12,
+      "sanskritVerse": "अन्धं तमः प्रविशन्ति येऽसम्भूतिमुपासते ।\nततो भूय इव ते तमो य उ सम्भूत्याँ रताः ॥१२॥"
+    },
+    {
+      "id": "isha_1_13",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 13,
+      "sanskritVerse": "अन्यदेवाहुः सम्भवादन्यदाहुरसम्भवात् ।\nइति शुश्रुम धीराणां ये नस्तद्विचचक्षिरे ॥१३।।"
+    },
+    {
+      "id": "isha_1_14",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 14,
+      "sanskritVerse": "सम्भूतिं च विनाशं च यस्तद्वेदोभयँ सह ।\nविनाशेन मृत्युं तीर्त्वा सम्भूत्याऽमृतमश्नुते ॥१४॥"
+    },
+    {
+      "id": "isha_1_15",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 15,
+      "sanskritVerse": "हिरण्मयेन पात्रेण सत्यस्यापिहितं मुखम् ।\nतत्त्वं पूषन्नपावृणु सत्यधर्माय दृष्टये ॥१५॥"
+    },
+    {
+      "id": "isha_1_16",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 16,
+      "sanskritVerse": "पूषन्नेकर्षे यम सूर्य प्राजापत्य व्यूह रश्मीन् समूह ।\nतेजः यत्ते रूपं कल्याणतमं तत्ते पश्यामि योऽसावसौ पुरुषः सोऽहमस्मि ॥१६॥"
+    },
+    {
+      "id": "isha_1_17",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 17,
+      "sanskritVerse": "वायुरनिलममृतमथेदं भस्मांतँ शरीरम् ।\nॐ क्रतो स्मर कृतँ स्मर क्रतो स्मर कृतँ स्मर ॥१७॥"
+    },
+    {
+      "id": "isha_1_18",
+      "scriptureId": "isha",
+      "chapterNumber": 1,
+      "verseNumber": 18,
+      "sanskritVerse": "अग्ने नय सुपथा राये अस्मान् विश्वानि देव वयुनानि विद्वान् ।\nयुयोध्यस्मज्जुहुराणमेनो भूयिष्ठां ते नम उक्तिं विधेम ॥१८॥"
+    }
+  ]
+}

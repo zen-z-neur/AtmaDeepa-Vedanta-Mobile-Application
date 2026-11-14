@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/serviceAccountKey*.json
+**/*service-account*.json
+**/.env
+**/.env.*
+atmadeepa
+Documentation
+backend/artifacts
+backend/local-exports
+**/*debug.log

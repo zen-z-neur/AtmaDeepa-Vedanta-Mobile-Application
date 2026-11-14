@@ -1,0 +1,14 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { auditRelease } = require('../shared/release_audit');
+const root = path.join(__dirname, '..');
+const input = path.join(root, '../atmadeepa/assets/content/ui_fixture.json');
+const inventory = JSON.parse(fs.readFileSync(path.join(root, '../backend/scripture_inventory.json'), 'utf8'));
+const report = auditRelease(JSON.parse(fs.readFileSync(input, 'utf8')), inventory);
+if (report.errors.length) throw new Error(report.errors.join('\n'));
+fs.writeFileSync(path.join(root, 'shared/seed.json'), JSON.stringify(report.corpus));
+const catalog = { ...report.corpus, fixtureOnly: true, version: null };
+for (const name of Object.keys(report.corpus)) catalog[name] = report.corpus[name].map(row => row.translations ? { ...row, translations: Object.fromEntries(Object.entries(row.translations).filter(([, t]) => t.reviewStatus === 'reviewed')) } : row);
+fs.writeFileSync(path.join(root, 'public/content/catalog.json'), JSON.stringify(catalog));
+console.log(JSON.stringify({ counts: report.counts, errors: report.errors.length, warnings: report.warnings.length }));

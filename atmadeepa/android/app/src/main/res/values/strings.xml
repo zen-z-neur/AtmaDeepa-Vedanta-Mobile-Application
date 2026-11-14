@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Atmadipa</string>
+    <string name="facebook_app_id">2376210299815150</string>
+    <string name="fb_login_protocol_scheme">fb2376210299815150</string>
+    <string name="facebook_client_token">8846d737cb4c261ec5067b8f897ba90f</string>
+</resources>

@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "kaivalya",
+  "localeSources": {
+    "hi": "AtmaDeepa original Hindi rendering from the two-khanda Sanskrit text, Sanskrit Wikisource revision 407195.",
+    "ne": "AtmaDeepa original Nepali rendering from the two-khanda Sanskrit text, Sanskrit Wikisource revision 407195."
+  },
+  "verses": {
+    "kaivalya_1_1": {
+      "asItIsMeaning": "Then Ashvalayana approached the venerable Parameshthin and said: 'Revered Sir, teach me the highest knowledge of Brahman, continually pursued by the noble and hidden from ordinary outward vision. By it, the wise one soon casts off every fault and reaches the Supreme Person beyond the highest.'",
+      "vedanticExplanation": "The teaching begins with a qualified student's deliberate approach to a teacher. Brahma-vidya is 'hidden' because Brahman is the ever-present subject and cannot be displayed as an external object. Humility, urgency, and a longing for freedom make the mind available for this subtle inquiry.",
+      "contemplationQuestion": "Do I seek Self-knowledge as information to possess, or with Ashvalayana's humility and readiness to let false identification fall away?",
+      "translations": {
+        "hi": {
+          "meaning": "तब अश्वलायन ने पूज्य परमेष्ठी के समीप जाकर कहा—‘भगवन्, मुझे वह श्रेष्ठ ब्रह्मविद्या सिखाइए जिसका सत्पुरुष निरन्तर सेवन करते हैं और जो बाहरी दृष्टि से गूढ़ है। उसे जानकर विद्वान शीघ्र ही समस्त पाप-दोष दूर करके श्रेष्ठ से भी परे परम पुरुष को प्राप्त होता है।’",
+          "commentary": "उपनिषद् योग्य शिष्य के गुरु के पास विनयपूर्वक आने से आरम्भ होता है। ब्रह्मविद्या इसलिए ‘गूढ़’ है कि ब्रह्म कोई बाहर दिखाया जाने वाला विषय नहीं, प्रत्येक अनुभव का सदा उपस्थित ज्ञाता है। विनय, मुमुक्षा और मिथ्या पहचान छोड़ने की तत्परता इस सूक्ष्म ज्ञान की भूमि हैं।",
+          "contemplation": "क्या मैं आत्मज्ञान को संग्रह करने योग्य सूचना मानकर खोज रहा हूँ, या अश्वलायन की विनय और मिथ्या पहचान छोड़ने की तत्परता के साथ?",
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "त्यसपछि अश्वलायन पूज्य परमेष्ठीकहाँ गएर भने—‘भगवन्, मलाई त्यो सर्वोच्च ब्रह्मविद्या सिकाउनुहोस् जसको सज्जनहरूले निरन्तर साधना गर्छन् र जुन बाहिरी दृष्टिबाट गूढ छ। त्यसलाई जानेर विद्वानले छिट्टै सबै पाप-दोष हटाई श्रेष्ठभन्दा पनि परको परम पुरुष प्राप्त गर्छ।’",
+          "commentary": "उपनिषद् योग्य शिष्य गुरुको समीप विनयपूर्वक पुगेको प्रसङ्गबाट सुरु हुन्छ। ब्रह्मविद्या ‘गूढ’ हुनुको कारण ब्रह्म बाहिर देखाइने वस्तु नभई हरेक अनुभवको सदा उपस्थित ज्ञाता हो। विनय, मुक्तिको तीव्र चाहना र मिथ्या पहिचान छोड्ने तत्परता यस सूक्ष्म ज्ञानका आधार हुन्।",
+          "contemplation": "के म आत्मज्ञानलाई सङ्ग्रह गर्ने सूचना ठानेर खोज्दै छु, कि अश्वलायनको विनय र मिथ्या पहिचान छोड्ने तत्परतासहित?",
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_2": {
+      "asItIsMeaning": "To him the Grandfather replied: 'Know That through faith, devotion, meditation, and yoga.'",
+      "vedanticExplanation": "The compact instruction joins four dispositions. Shraddha gives the Upanishadic teaching a fair and sustained hearing; bhakti turns the heart toward truth; dhyana keeps the teaching present; and yoga gathers the scattered mind. Together they prepare direct recognition rather than mere intellectual agreement.",
+      "contemplationQuestion": "Which is weakest in my practice today—trust in the teaching, love of truth, steady contemplation, or collected attention?",
+      "translations": {
+        "hi": {
+          "meaning": "उससे पितामह ने कहा—‘श्रद्धा, भक्ति, ध्यान और योग के द्वारा उस ब्रह्म को जानो।’",
+          "commentary": "यह संक्षिप्त उपदेश चार परस्पर सहायक साधनों को जोड़ता है। श्रद्धा उपनिषद्-वाक्य को निष्पक्ष और धैर्यपूर्ण सुनने देती है; भक्ति हृदय को सत्य की ओर मोड़ती है; ध्यान शिक्षा को स्मृति में जीवित रखता है; और योग बिखरे मन को एकत्र करता है।",
+          "contemplation": "आज मेरी साधना में कौन-सा पक्ष दुर्बल है—शिक्षा में श्रद्धा, सत्य के प्रति प्रेम, स्थिर ध्यान, या एकत्र मन?",
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "उनलाई पितामहले भने—‘श्रद्धा, भक्ति, ध्यान र योगद्वारा त्यस ब्रह्मलाई जान।’",
+          "commentary": "यस छोटो उपदेशले चार परस्पर सहयोगी साधन जोड्छ। श्रद्धाले उपनिषद्को वचनलाई निष्पक्ष र धैर्यपूर्वक सुन्न दिन्छ; भक्तिले हृदयलाई सत्यतर्फ मोड्छ; ध्यानले शिक्षालाई स्मृतिमा जीवित राख्छ; र योगले छरिएको मन एकत्र गर्छ।",
+          "contemplation": "आज मेरो साधनामा कुन पक्ष कमजोर छ—शिक्षाप्रतिको श्रद्धा, सत्यप्रतिको प्रेम, स्थिर ध्यान, वा एकत्र मन?",
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_3": {
+      "asItIsMeaning": "Not through action, progeny, or wealth, but through renunciation alone have some attained immortality. Beyond heaven, That shines in the cave of the heart; the disciplined seekers enter It.",
+      "vedanticExplanation": "Action can produce only a limited result; it cannot manufacture what is limitless and deathless. Renunciation here is the relinquishment of the claim that security or completeness will come from possessions, lineage, ritual merit, or egoic achievement. The deathless Self already shines as the innermost knower.",
+      "contemplationQuestion": "What finite achievement am I still asking to give me the completeness that belongs only to the Self?",
+      "translations": {
+        "hi": {
+          "meaning": "न कर्म से, न सन्तान से और न धन से; केवल त्याग के द्वारा ही कुछ साधकों ने अमृतत्व प्राप्त किया है। स्वर्ग से भी परे वह तत्त्व हृदय-गुहा में प्रकाशित है; संयमी यति उसी में प्रवेश करते हैं।",
+          "commentary": "कर्म केवल सीमित फल उत्पन्न कर सकता है; वह असीम और अमृत तत्त्व को बना नहीं सकता। यहाँ त्याग का अर्थ इस आग्रह को छोड़ना है कि सम्पत्ति, वंश, कर्मफल या अहंकार की उपलब्धि मुझे पूर्ण कर देगी। अमृत आत्मा पहले से ही अन्तरतम ज्ञाता के रूप में प्रकाशित है।",
+          "contemplation": "मैं अभी किस सीमित उपलब्धि से उस पूर्णता की आशा कर रहा हूँ जो वास्तव में केवल आत्मस्वरूप की है?",
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "न कर्मबाट, न सन्तानबाट, न धनबाट; केवल त्यागद्वारा नै केही साधकले अमरत्व प्राप्त गरेका छन्। स्वर्गभन्दा पनि पर त्यो तत्त्व हृदय-गुहामा प्रकाशित छ; संयमी यतिहरू त्यसैमा प्रवेश गर्छन्।",
+          "commentary": "कर्मले सीमित फल मात्र उत्पन्न गर्न सक्छ; त्यसले असीम र अमृत तत्त्व बनाउन सक्दैन। यहाँ त्याग भनेको सम्पत्ति, वंश, कर्मफल वा अहंकारको उपलब्धिले मलाई पूर्ण बनाउँछ भन्ने आग्रह छोड्नु हो। अमृत आत्मा पहिल्यै अन्तरतम ज्ञाताका रूपमा प्रकाशित छ।",
+          "contemplation": "म अहिले कुन सीमित उपलब्धिबाट त्यो पूर्णता खोजिरहेको छु, जुन वास्तवमा आत्मस्वरूपकै हो?",
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_4": {
+      "asItIsMeaning": "The striving renunciates whose minds are pure and who have firmly ascertained the truth taught by Vedanta are all completely freed in Brahman at the final end, having realized the supreme immortality.",
+      "vedanticExplanation": "Vedantic study must mature into firm ascertainment: freedom from doubt about the teaching and from habitual thinking contrary to it. Sannyasa-yoga is inward non-clinging as well as the life of renunciation appropriate to the seeker. When knowledge is clear, the fall of the body does not create freedom; it merely ends the remaining bodily appearance.",
+      "contemplationQuestion": "Where does my understanding remain only conceptual, and what contrary habit keeps me from resting in its clear conclusion?",
+      "translations": {
+        "hi": {
+          "meaning": "जिन यतियों का अन्तःकरण संन्यास-योग से शुद्ध है और जिन्होंने वेदान्त-विज्ञान के अर्थ को दृढ़तापूर्वक निश्चित कर लिया है, वे परम अमृत को जानकर अन्तिम देह-पात के समय ब्रह्म में पूर्णतः मुक्त हो जाते हैं।",
+          "commentary": "वेदान्त-अध्ययन को दृढ़ निश्चय में परिपक्व होना चाहिए—शिक्षा के विषय में संशय और उसके विपरीत पुरानी आदत, दोनों का क्षय। ज्ञान स्पष्ट होने पर देह का पतन मुक्ति पैदा नहीं करता; वह केवल शेष देहाभास का अन्त करता है।",
+          "contemplation": "मेरी समझ कहाँ अभी केवल धारणा है, और कौन-सी विपरीत आदत मुझे उसके स्पष्ट निष्कर्ष में टिकने नहीं देती?",
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "जुन यतिहरूको अन्तःकरण संन्यास-योगबाट शुद्ध छ र जसले वेदान्त-विज्ञानको अर्थ दृढतापूर्वक निश्चित गरेका छन्, तिनीहरू परम अमृतलाई जानेर अन्तिम देहपातमा ब्रह्ममा पूर्ण मुक्त हुन्छन्।",
+          "commentary": "वेदान्त-अध्ययन दृढ निश्चयमा परिपक्व हुनुपर्छ—शिक्षाबारेको संशय र त्यसविपरीत पुरानो बानी दुवै क्षीण हुनुपर्छ। ज्ञान स्पष्ट भएपछि शरीरको पतनले मुक्ति बनाउँदैन; त्यसले बाँकी देहाभास मात्र अन्त गर्छ।",
+          "contemplation": "मेरो बुझाइ कहाँ अझै अवधारणा मात्र छ, र कुन विपरीत बानीले मलाई त्यसको स्पष्ट निष्कर्षमा टिक्न दिँदैन?",
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_5": {
+      "asItIsMeaning": "In a secluded place, seated steadily and comfortably, pure, with body, neck, and head aligned, established beyond limiting social identities, restraining all the senses, and bowing to one's teacher with devotion...",
+      "vedanticExplanation": "The mantra prepares body and attention for meditation. Seclusion reduces distraction; an upright but easeful posture supports alertness; sense-restraint gathers the mind; and reverence for the teacher softens the ego that would otherwise turn inquiry into self-display.",
+      "contemplationQuestion": "When I sit for inquiry, are body, senses, and intention quietly aligned, or am I still negotiating with distraction?",
+      "translations": {
+        "hi": {
+          "meaning": "एकान्त स्थान में सुखपूर्वक स्थिर आसन पर बैठकर, शुद्ध होकर, शरीर, गर्दन और सिर को सीधा रखकर, सीमित सामाजिक पहचानों से ऊपर स्थित होकर, सभी इन्द्रियों को संयमित करके और भक्ति से अपने गुरु को प्रणाम करके…",
+          "commentary": "मन्त्र शरीर और ध्यान को साधना के लिए तैयार करता है। एकान्त विक्षेप घटाता है; सहज सीधी मुद्रा सजगता रखती है; इन्द्रिय-संयम मन को समेटता है; और गुरु के प्रति श्रद्धा उस अहंकार को नरम करती है जो आत्मविचार को प्रदर्शन बना सकता है।",
+          "contemplation": "जब मैं आत्मविचार के लिए बैठता हूँ, क्या शरीर, इन्द्रियाँ और संकल्प शान्त रूप से एक दिशा में हैं, या मैं अभी भी विक्षेप से समझौता कर रहा हूँ?",
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "एकान्त स्थानमा सहज र स्थिर आसनमा बसेर, शुद्ध भई, शरीर, घाँटी र टाउको सीधा राखेर, सीमित सामाजिक पहिचानभन्दा माथि स्थित भई, सबै इन्द्रिय संयम गरेर र भक्तिपूर्वक आफ्ना गुरुलाई प्रणाम गरेर…",
+          "commentary": "मन्त्रले शरीर र ध्यानलाई साधनाका लागि तयार गर्छ। एकान्तले विक्षेप घटाउँछ; सहज सीधा आसनले सजगता राख्छ; इन्द्रिय-संयमले मन समेट्छ; र गुरुप्रतिको श्रद्धाले आत्मविचारलाई प्रदर्शन बनाउन सक्ने अहंकार नरम पार्छ।",
+          "contemplation": "म आत्मविचारका लागि बस्दा शरीर, इन्द्रिय र सङ्कल्प शान्त रूपमा एउटै दिशामा छन्, कि म अझै विक्षेपसँग सम्झौता गर्दै छु?",
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_6": {
+      "asItIsMeaning": "Having contemplated the stainless, utterly pure, clear, sorrowless lotus of the heart, meditate at its center on That which is inconceivable, unmanifest, of limitless form, auspicious, utterly peaceful, immortal, and the source of Brahma.",
+      "vedanticExplanation": "The heart-lotus is a contemplative support, not a physical object containing Brahman. Attention is led from agitation toward the sorrowless awareness that illumines the mind. 'Inconceivable' means it cannot be grasped as an object, though it is never absent as the knowing subject.",
+      "contemplationQuestion": "Can I notice the quiet knowing in which sorrow is appearing, without trying to turn that knowing into another object of thought?",
+      "translations": {
+        "hi": {
+          "meaning": "हृदय-कमल को रजोगुण से रहित, अत्यन्त शुद्ध, निर्मल और शोकहीन जानकर, उसके मध्य उस तत्त्व का ध्यान करे जो अचिन्त्य, अव्यक्त, अनन्तरूप, मंगलमय, परम शान्त, अमृत और ब्रह्मा का भी कारण है।",
+          "commentary": "हृदय-कमल ध्यान का आधार है, ब्रह्म को सीमित करने वाला भौतिक स्थान नहीं। ध्यान को चंचलता से हटाकर उस शोकहीन जागरूकता की ओर ले जाया जाता है जो मन को प्रकाशित करती है। ‘अचिन्त्य’ का अर्थ है कि वह विषय की तरह पकड़ा नहीं जा सकता, यद्यपि ज्ञाता के रूप में कभी अनुपस्थित नहीं।",
+          "contemplation": "क्या मैं उस शान्त जानने को पहचान सकता हूँ जिसमें शोक प्रकट हो रहा है, बिना उस जानने को विचार का एक और विषय बनाए?",
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "हृदय-कमललाई रजोगुणरहित, अत्यन्त शुद्ध, निर्मल र शोकरहित जानेर, त्यसको मध्यमा त्यो तत्त्वको ध्यान गरोस् जो अचिन्त्य, अव्यक्त, अनन्तरूप, मङ्गलमय, परम शान्त, अमृत र ब्रह्माको पनि कारण हो।",
+          "commentary": "हृदय-कमल ध्यानको आधार हो, ब्रह्मलाई सीमित गर्ने भौतिक स्थान होइन। ध्यानलाई चञ्चलताबाट हटाई मनलाई प्रकाशित गर्ने शोकरहित जागरूकतातर्फ लगिन्छ। ‘अचिन्त्य’ भन्नाले त्यसलाई वस्तुझैँ समात्न सकिँदैन, यद्यपि ज्ञाताका रूपमा त्यो कहिल्यै अनुपस्थित हुँदैन।",
+          "contemplation": "के म त्यो शान्त जानाइ चिन्न सक्छु जसमा शोक प्रकट भइरहेको छ, त्यस जानाइलाई अर्को विचार-वस्तु नबनाई?",
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_7": {
+      "asItIsMeaning": "Having meditated on the One without beginning, middle, or end— all-pervading Consciousness-Bliss, formless and wondrous; the Supreme Lord accompanied by Uma, three-eyed, blue-throated, and tranquil—the sage reaches the source of all beings, the witness of all, beyond darkness.",
+      "vedanticExplanation": "The verse deliberately joins the personal form of Shiva with attributes of the formless Absolute. Uma-sahaya supports devotion and focused meditation; 'formless, all-pervading, witness of all' points beyond the meditated form to the consciousness in which every form appears.",
+      "contemplationQuestion": "While a sacred form steadies my devotion, can I recognize the formless witness in which that form, my mind, and the act of meditation all appear?",
+      "translations": {
+        "hi": {
+          "meaning": "जो आदि, मध्य और अन्त से रहित, एक, सर्वव्यापक, चिदानन्दस्वरूप, निराकार और अद्भुत है; जो उमा-सहित परमेश्वर, प्रभु, त्रिनेत्र, नीलकण्ठ और परम शान्त है—उसका ध्यान करके मुनि समस्त प्राणियों के कारण, सबके साक्षी और अन्धकार से परे तत्त्व को प्राप्त होता है।",
+          "commentary": "मन्त्र शिव के साकार ध्यान को निराकार ब्रह्म के लक्षणों से जोड़ता है। उमा-सहित रूप भक्ति और एकाग्रता को आधार देता है; ‘निराकार, सर्वव्यापक और सर्वसाक्षी’ साधक को उस चेतना की ओर ले जाता है जिसमें प्रत्येक रूप प्रकट होता है।",
+          "contemplation": "जब पवित्र रूप मेरी भक्ति को स्थिर करता है, क्या मैं उस निराकार साक्षी को पहचान सकता हूँ जिसमें रूप, मन और ध्यान—तीनों प्रकट हैं?",
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "जो आदि, मध्य र अन्त्यरहित, एक, सर्वव्यापी, चिदानन्दस्वरूप, निराकार र अद्भुत छ; जो उमा-सहित परमेश्वर, प्रभु, त्रिनेत्र, नीलकण्ठ र परम शान्त छ—त्यसको ध्यान गरेर मुनिले सबै प्राणीको कारण, सबैको साक्षी र अन्धकारभन्दा परको तत्त्व प्राप्त गर्छ।",
+          "commentary": "मन्त्रले शिवको साकार ध्यानलाई निराकार ब्रह्मका लक्षणसँग जोड्छ। उमा-सहित रूपले भक्ति र एकाग्रतालाई आधार दिन्छ; ‘निराकार, सर्वव्यापी र सर्वसाक्षी’ ले साधकलाई त्यो चेतनातर्फ लैजान्छ जसमा हरेक रूप प्रकट हुन्छ।",
+          "contemplation": "पवित्र रूपले मेरो भक्ति स्थिर गर्दा, के म त्यो निराकार साक्षी चिन्न सक्छु जसमा रूप, मन र ध्यान—तीनै प्रकट छन्?",
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_8": {
+      "asItIsMeaning": "He is Brahma; He is Shiva and Indra. He is the imperishable, supreme, self-ruling Reality. He alone is Vishnu, the vital breath, time, fire, and the moon.",
+      "vedanticExplanation": "The names of deities and cosmic powers do not denote independent ultimate realities. Creation, preservation, transformation, life, time, heat, and reflected light are diverse functions whose being depends on the one imperishable consciousness.",
+      "contemplationQuestion": "Can I let the many divine names and cosmic functions return, in understanding, to the one existence-consciousness on which they depend?",
+      "translations": {
+        "hi": {
+          "meaning": "वही ब्रह्मा है, वही शिव और इन्द्र है। वही अक्षर, परम और स्वाधीन स्वराट् है। वही विष्णु, प्राण, काल, अग्नि और चन्द्रमा है।",
+          "commentary": "देवताओं और विश्व-शक्तियों के नाम अनेक स्वतंत्र परम सत्यों को नहीं बताते। सृष्टि, पालन, संहार, जीवन, काल, ऊष्मा और शीतल प्रकाश—ये विविध कार्य उसी एक अक्षर चैतन्य पर अपने अस्तित्व के लिए निर्भर हैं।",
+          "contemplation": "क्या मैं अनेक देव-नामों और विश्व-क्रियाओं को समझ में उस एक सत्-चित् में लौटा सकता हूँ जिस पर वे निर्भर हैं?",
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "उही ब्रह्मा हो, उही शिव र इन्द्र हो। उही अक्षर, परम र स्वाधीन स्वराट् हो। उही विष्णु, प्राण, काल, अग्नि र चन्द्रमा हो।",
+          "commentary": "देवता र विश्व-शक्तिका अनेक नामले स्वतन्त्र परम सत्यहरू जनाउँदैनन्। सृष्टि, पालन, संहार, जीवन, काल, ताप र शीतल प्रकाश—यी विविध कार्य आफ्नो अस्तित्वका लागि त्यही एक अक्षर चैतन्यमा निर्भर छन्।",
+          "contemplation": "के म अनेक देव-नाम र विश्व-क्रियालाई बुझाइमा त्यही एक सत्-चित्तर्फ फर्काउन सक्छु, जसमा तिनीहरू निर्भर छन्?",
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_9": {
+      "asItIsMeaning": "He alone is all that has come to be and all that is yet to be; He is eternal. Knowing Him, one crosses beyond death. There is no other path to liberation.",
+      "vedanticExplanation": "Past and future objects change, but their existence is never apart from Brahman. Death belongs to formed bodies and assumed identities. Knowledge crosses death by removing identification with the mortal, not by transporting a person elsewhere.",
+      "contemplationQuestion": "What exactly is mortal in my present experience, and is the awareness knowing that change itself coming and going?",
+      "translations": {
+        "hi": {"meaning":"वही जो कुछ हो चुका है और जो भविष्य में होगा—सब है; वही सनातन है। उसे जानकर मनुष्य मृत्यु को पार कर जाता है। मुक्ति के लिए दूसरा कोई मार्ग नहीं है।","commentary":"भूत और भविष्य की वस्तुएँ बदलती हैं, पर उनका अस्तित्व ब्रह्म से अलग नहीं। मृत्यु बने हुए शरीर और मानी हुई पहचान की है। ज्ञान किसी व्यक्ति को दूसरी जगह ले जाकर नहीं, नश्वर के साथ तादात्म्य मिटाकर मृत्यु पार कराता है।","contemplation":"मेरे वर्तमान अनुभव में ठीक-ठीक क्या नश्वर है, और उस परिवर्तन को जानने वाली जागरूकता क्या स्वयं आती-जाती है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"उही बितिसकेको र भविष्यमा हुने सबै हो; उही सनातन छ। त्यसलाई जानेर मानिस मृत्युभन्दा पार जान्छ। मुक्तिका लागि अर्को कुनै मार्ग छैन।","commentary":"भूत र भविष्यका वस्तु बदलिन्छन्, तर तिनको अस्तित्व ब्रह्मबाट अलग छैन। मृत्यु बनेको शरीर र मानिएको पहिचानको हो। ज्ञानले व्यक्तिलाई अर्को ठाउँ पुर्‍याएर होइन, नश्वर वस्तुसँगको तादात्म्य हटाएर मृत्यु पार गराउँछ।","contemplation":"मेरो अहिलेको अनुभवमा ठीक के नश्वर छ, र त्यो परिवर्तन जान्ने जागरूकता के स्वयं आउँछ र जान्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_10": {
+      "asItIsMeaning": "Seeing the Self abiding in all beings and all beings in the Self, one reaches the Supreme Brahman—not by any other cause.",
+      "vedanticExplanation": "The vision is knowledge, not a special visual experience. Every body and mind is an appearance whose existence and illumination depend on one consciousness. Brahman is attained by correcting the notion of separation, because Brahman is already the Self.",
+      "contemplationQuestion": "Can I distinguish a person's changing body-mind from the existence and awareness that is not divided between us?",
+      "translations": {
+        "hi": {"meaning":"सभी प्राणियों में आत्मा को और आत्मा में सभी प्राणियों को सम्यक् देखकर मनुष्य परम ब्रह्म को प्राप्त होता है; किसी अन्य कारण से नहीं।","commentary":"यह दर्शन कोई विशेष दृश्य अनुभव नहीं, ज्ञान है। प्रत्येक शरीर और मन एक प्रकट रूप है जिसका अस्तित्व और प्रकाश एक ही चेतना पर निर्भर है। ब्रह्म पहले से आत्मा है, इसलिए उसकी प्राप्ति अलगाव की भ्रान्ति सुधरने से होती है।","contemplation":"क्या मैं किसी व्यक्ति के बदलते शरीर-मन को उस अस्तित्व और जागरूकता से अलग पहचान सकता हूँ जो हम दोनों में विभाजित नहीं है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"सबै प्राणीमा आत्मालाई र आत्मामा सबै प्राणीलाई सम्यक् देखेर मानिस परम ब्रह्म प्राप्त गर्छ; अरू कुनै कारणले होइन।","commentary":"यो दर्शन कुनै विशेष दृश्य अनुभव होइन, ज्ञान हो। हरेक शरीर र मन एउटा प्रकट रूप हो जसको अस्तित्व र प्रकाश एउटै चेतनामा निर्भर छ। ब्रह्म पहिल्यै आत्मा भएकाले त्यसको प्राप्ति छुट्टापनको भ्रान्ति सुध्रिँदा हुन्छ।","contemplation":"के म कसैको बदलिने शरीर-मनलाई त्यो अस्तित्व र जागरूकताबाट छुट्याउन सक्छु, जुन हामी दुवैमा विभाजित छैन?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_11": {
+      "asItIsMeaning": "Making the self the lower fire-stick and Om the upper fire-stick, the wise one, through the repeated churning of knowledge, burns away sin.",
+      "vedanticExplanation": "The Vedic image of generating fire becomes inward practice. The prepared mind is the lower arani, Om is the steady contemplative support, and repeated inquiry is the churning. The resulting clarity burns ignorance and the binding force of its accumulated tendencies.",
+      "contemplationQuestion": "When I repeat Om, do I merely hear a sound, or let it return attention to the changeless awareness in which the sound appears and fades?",
+      "translations": {
+        "hi": {"meaning":"अपने आत्मा को अधर-अरणि और प्रणव ॐ को उत्तर-अरणि बनाकर, ज्ञानरूपी मन्थन के निरन्तर अभ्यास से पण्डित पाप को जला देता है।","commentary":"अग्नि उत्पन्न करने की वैदिक छवि यहाँ आन्तरिक साधना बनती है। तैयार मन अधर-अरणि है, ॐ स्थिर ध्यान-आधार है और बार-बार का आत्मविचार मन्थन है। उससे उत्पन्न स्पष्टता अविद्या और उसकी बाँधने वाली वासनाओं को दग्ध करती है।","contemplation":"ॐ का जप करते समय क्या मैं केवल ध्वनि सुनता हूँ, या ध्यान को उस अचल जागरूकता में लौटाता हूँ जिसमें ध्वनि उठती और मिटती है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"आफ्नो आत्मालाई तल्लो अरणि र प्रणव ॐलाई माथिल्लो अरणि बनाएर, ज्ञानरूपी मन्थनको निरन्तर अभ्यासले ज्ञानीले पाप जलाउँछ।","commentary":"अग्नि निकाल्ने वैदिक चित्र यहाँ आन्तरिक साधना बन्छ। तयार मन तल्लो अरणि हो, ॐ स्थिर ध्यान-आधार हो र बारम्बारको आत्मविचार मन्थन हो। त्यसबाट आएको स्पष्टताले अविद्या र त्यसका बाँध्ने वासना दग्ध गर्छ।","contemplation":"ॐ जप्दा के म ध्वनि मात्र सुन्छु, कि ध्यानलाई त्यो अचल जागरूकतामा फर्काउँछु जसमा ध्वनि उठ्छ र हराउँछ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_12": {
+      "asItIsMeaning": "That very Self, bewildered by Maya, takes the body to be itself and performs every action. In waking, through varied enjoyments such as partner, food, and drink, that same one reaches temporary satisfaction.",
+      "vedanticExplanation": "The Self does not literally become deluded or act. Reflected consciousness associated with body and mind is called the jiva; through non-discrimination it says 'I am this body' and claims the body's actions and pleasures. The verse begins inquiry into the three states to expose that error.",
+      "contemplationQuestion": "During a waking pleasure, can I notice that satisfaction comes and goes while the awareness knowing both desire and satisfaction remains?",
+      "translations": {
+        "hi": {"meaning":"वही आत्मा माया से मोहित होकर शरीर को अपना स्वरूप मानता है और सब कर्म करता है। जाग्रत अवस्था में स्त्री, अन्न, पान आदि विविध भोगों से वही अस्थायी तृप्ति पाता है।","commentary":"आत्मा वास्तव में मोहित या कर्ता नहीं होता। शरीर-मन से जुड़ा प्रतिबिम्बित चैतन्य जीव कहलाता है; अविवेक से वह ‘मैं यह शरीर हूँ’ मानकर शरीर के कर्म और भोग अपने ऊपर लेता है। मन्त्र तीन अवस्थाओं के विवेक द्वारा इसी भूल को खोलता है।","contemplation":"जाग्रत सुख के बीच क्या मैं देख सकता हूँ कि इच्छा और तृप्ति दोनों आती-जाती हैं, जबकि दोनों को जानने वाली जागरूकता बनी रहती है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"उही आत्मा मायाले मोहित भई शरीरलाई आफ्नो स्वरूप ठान्छ र सबै कर्म गर्छ। जाग्रत अवस्थामा साथी, अन्न, पान आदि विविध भोगबाट त्यही जीवले अस्थायी तृप्ति पाउँछ।","commentary":"आत्मा वास्तवमा मोहित वा कर्ता हुँदैन। शरीर-मनसँग जोडिएको प्रतिबिम्बित चैतन्यलाई जीव भनिन्छ; अविवेकले ‘म यो शरीर हुँ’ ठानी शरीरका कर्म र भोग आफूमाथि लिन्छ। मन्त्रले तीन अवस्थाको विवेकद्वारा यही भूल खोल्छ।","contemplation":"जाग्रत सुखको बीचमा इच्छा र तृप्ति दुवै आउँछन्-जान्छन्, तर तिनलाई जान्ने जागरूकता रहिरहन्छ भन्ने म देख्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_13": {
+      "asItIsMeaning": "In dream that jiva experiences pleasure and pain in a world projected by its own Maya. In deep sleep, when everything has dissolved, overwhelmed by darkness, it assumes a condition of happiness.",
+      "vedanticExplanation": "Dream shows that the mind can project an experienced world. In deep sleep the particular mind and its world are unmanifest; there is relief from desire, but also causal ignorance, indicated by 'overwhelmed by darkness.' Deep sleep is therefore evidence for the continuity of the Self, not final realization.",
+      "contemplationQuestion": "Waking, dream, and deep sleep each change completely; what allows me afterward to say that all three were my experience?",
+      "translations": {
+        "hi": {"meaning":"स्वप्न में वही जीव अपनी माया से रचे जीव-जगत् में सुख-दुःख भोगता है। सुषुप्ति में सबके लीन हो जाने पर, अज्ञानरूपी अन्धकार से ढका हुआ, वह सुखरूप अवस्था को प्राप्त होता है।","commentary":"स्वप्न दिखाता है कि मन अनुभव किया जाने वाला पूरा जगत् रच सकता है। गहरी नींद में विशेष मन और उसका जगत् अव्यक्त हैं; इच्छा से विश्राम है, पर कारण-अज्ञान भी है, जिसे ‘तम से अभिभूत’ कहा गया। अतः सुषुप्ति आत्मा की निरन्तरता का संकेत है, अन्तिम ज्ञान नहीं।","contemplation":"जाग्रत, स्वप्न और सुषुप्ति पूरी तरह बदलते हैं; फिर किस आधार पर मैं बाद में कहता हूँ कि तीनों मेरे अनुभव थे?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"सपनामा त्यही जीव आफ्नै मायाले रचेको जीव-जगत्मा सुख-दुःख भोग्छ। गहिरो निद्रामा सबै लीन भएपछि, अज्ञानरूपी अन्धकारले ढाकिएर, ऊ सुखरूप अवस्थामा पुग्छ।","commentary":"सपनाले मनले अनुभव गरिने पूरा जगत् प्रक्षेपण गर्न सक्छ भन्ने देखाउँछ। गहिरो निद्रामा विशेष मन र त्यसको जगत् अव्यक्त हुन्छन्; इच्छाबाट विश्राम छ, तर कारण-अज्ञान पनि छ, जसलाई ‘तमले ढाकिएको’ भनिएको छ। त्यसैले सुषुप्ति आत्माको निरन्तरताको सङ्केत हो, अन्तिम ज्ञान होइन।","contemplation":"जाग्रत, सपना र गहिरो निद्रा पूर्ण बदलिन्छन्; तैपनि पछि यी तीनै मेरा अनुभव थिए भन्न सक्ने आधार के हो?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_14": {
+      "asItIsMeaning": "Again, through connection with karma from other births, that same jiva sleeps and awakens. The jiva plays in the three cities. Yet from That the entire varied universe is born; That is the support, undivided knowledge and bliss, into which the three cities dissolve.",
+      "vedanticExplanation": "The three cities can be read as the three bodies and their waking, dream, and sleep conditions. The jiva moves among them under karma, but the states arise in, are known by, and resolve into undivided consciousness. Inquiry shifts identity from the traveler to that unchanging support.",
+      "contemplationQuestion": "Am I essentially the traveler moving through three states, or the unchanging awareness in which the traveler and all three states are known?",
+      "translations": {
+        "hi": {"meaning":"पूर्वजन्म के कर्म-संयोग से वही जीव फिर सोता और जागता है। वही तीन पुरों में क्रीड़ा करता है। किन्तु उसी परम तत्त्व से यह समस्त विचित्र जगत् उत्पन्न है; वही आधार, आनन्द और अखण्ड बोध है जिसमें तीनों पुर लीन हो जाते हैं।","commentary":"तीन पुर स्थूल, सूक्ष्म और कारण शरीर तथा उनकी जाग्रत, स्वप्न और सुषुप्त अवस्थाएँ हैं। कर्मवश जीव इनमें आता-जाता है, पर सभी अवस्थाएँ अखण्ड चेतना में उठती हैं, उसी से जानी जाती हैं और उसी में लीन होती हैं। विवेक पहचान को यात्री से हटाकर उस अचल आधार में स्थापित करता है।","contemplation":"क्या मैं वास्तव में तीन अवस्थाओं में घूमने वाला यात्री हूँ, या वह अचल जागरूकता जिसमें यात्री और तीनों अवस्थाएँ जानी जाती हैं?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"अघिल्ला जन्मका कर्मको सम्बन्धले त्यही जीव फेरि सुत्छ र जाग्छ। उही तीन पुरमा खेल्छ। तर त्यही परम तत्त्वबाट यो सम्पूर्ण विचित्र जगत् उत्पन्न भएको हो; उही आधार, आनन्द र अखण्ड बोध हो जसमा तीनै पुर लीन हुन्छन्।","commentary":"तीन पुर स्थूल, सूक्ष्म र कारण शरीर तथा तिनका जाग्रत, सपना र सुषुप्त अवस्था हुन्। कर्मवश जीव यिनमा आउँछ-जाँछ, तर सबै अवस्था अखण्ड चेतनामा उठ्छन्, त्यसैले जानिन्छन् र त्यसैमा लीन हुन्छन्। विवेकले पहिचानलाई यात्रीबाट हटाई त्यो अचल आधारमा टिकाउँछ।","contemplation":"के म तीन अवस्थामाझ घुम्ने यात्री हुँ, कि त्यो अचल जागरूकता जसमा यात्री र तीनै अवस्था जानिन्छन्?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_15": {
+      "asItIsMeaning": "From This arise the vital force, mind, and all the senses; space, air, fire, water, and earth, the bearer of the universe.",
+      "vedanticExplanation": "The verse traces both the inner instrument and the outer elements to one source. Brahman is not one item inside creation; every physical and mental appearance depends on Brahman for its existence, while Brahman remains independent of every appearance.",
+      "contemplationQuestion": "If body, breath, mind, senses, and elements are all appearances from one source, which of them can independently define what I am?",
+      "translations": {
+        "hi": {"meaning":"इसी परम तत्त्व से प्राण, मन और सभी इन्द्रियाँ उत्पन्न होती हैं; आकाश, वायु, अग्नि, जल और विश्व को धारण करने वाली पृथ्वी भी उसी से उत्पन्न हैं।","commentary":"मन्त्र आन्तरिक उपकरण और बाहरी तत्त्व—दोनों को एक ही स्रोत में स्थापित करता है। ब्रह्म सृष्टि के भीतर कोई एक वस्तु नहीं; प्रत्येक मानसिक और भौतिक रूप अपने अस्तित्व के लिए ब्रह्म पर निर्भर है, जबकि ब्रह्म किसी रूप पर निर्भर नहीं।","contemplation":"जब शरीर, श्वास, मन, इन्द्रियाँ और तत्त्व एक ही स्रोत से प्रकट हैं, तो इनमें से कौन स्वतन्त्र रूप से मुझे परिभाषित कर सकता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यही परम तत्त्वबाट प्राण, मन र सबै इन्द्रिय उत्पन्न हुन्छन्; आकाश, वायु, अग्नि, जल र विश्व धारण गर्ने पृथ्वी पनि त्यसैबाट उत्पन्न हुन्छन्।","commentary":"मन्त्रले भित्री उपकरण र बाहिरी तत्त्व दुवैलाई एउटै स्रोतमा स्थापित गर्छ। ब्रह्म सृष्टिभित्रको एउटा वस्तु होइन; हरेक मानसिक र भौतिक रूप आफ्नो अस्तित्वका लागि ब्रह्ममा निर्भर छ, जबकि ब्रह्म कुनै रूपमाथि निर्भर छैन।","contemplation":"शरीर, श्वास, मन, इन्द्रिय र तत्त्व एउटै स्रोतबाट प्रकट भएका हुन् भने तिनमध्ये कुनले स्वतन्त्र रूपमा मलाई परिभाषित गर्न सक्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_16": {
+      "asItIsMeaning": "That which is the Supreme Brahman, the Self of all, the great abode of the universe, subtler than the subtle and eternal—you are That alone; That alone are you.",
+      "vedanticExplanation": "The equation removes both distance and smallness. 'That' Brahman is not a remote cause, and 'you' does not mean the body-mind personality; after their limiting attributes are understood, both words indicate the same self-revealing consciousness.",
+      "contemplationQuestion": "When bodily and mental attributes are observed rather than taken as the Self, what remains in the word 'I' other than self-revealing awareness?",
+      "translations": {
+        "hi": {"meaning":"जो परम ब्रह्म है, सबका आत्मा है, विश्व का महान आश्रय है, सूक्ष्म से भी सूक्ष्म और नित्य है—वही तू है; तू वही है।","commentary":"यह महावाक्य दूरी और लघुता—दोनों भ्रान्तियाँ हटाता है। ‘तत्’ कोई दूर का कारण नहीं और ‘त्वम्’ शरीर-मन व्यक्तित्व नहीं; उनकी सीमित उपाधियाँ हटाने पर दोनों शब्द एक ही स्वयंप्रकाश चेतना को बताते हैं।","contemplation":"शरीर और मन के गुणों को आत्मा मानने के बजाय देखा हुआ मानूँ, तो ‘मैं’ शब्द में स्वयंप्रकाश जागरूकता के अतिरिक्त क्या शेष रहता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जो परम ब्रह्म हो, सबैको आत्मा हो, विश्वको महान् आश्रय हो, सूक्ष्मभन्दा पनि सूक्ष्म र नित्य हो—त्यही तिमी हौ; तिमी त्यही हौ।","commentary":"यो महावाक्यले दूरी र सानो भएको—दुवै भ्रान्ति हटाउँछ। ‘तत्’ कुनै टाढाको कारण होइन र ‘त्वम्’ शरीर-मन व्यक्तित्व होइन; तिनका सीमित उपाधि हटाउँदा दुवै शब्दले एउटै स्वयंप्रकाश चेतना जनाउँछन्।","contemplation":"शरीर र मनका गुणलाई आत्मा नठानी देखिएका कुरा मान्दा, ‘म’ शब्दमा स्वयंप्रकाश जागरूकताबाहेक के बाँकी रहन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_17": {
+      "asItIsMeaning": "Having known, 'I am that Brahman by which the manifold of waking, dream, deep sleep, and the other appearances are illumined,' one is completely freed from every bondage.",
+      "vedanticExplanation": "The three states are mutually discontinuous, yet each is known and afterward owned as 'my experience.' Their constant illuminator is consciousness. Liberation is the correction 'I am that illuminator, not any state or object,' rather than production of a fourth experience.",
+      "contemplationQuestion": "Which has remained constant through today's changing waking experiences and last night's dream and sleep—the scenes, or the fact of awareness?",
+      "translations": {
+        "hi": {"meaning":"जिससे जाग्रत, स्वप्न, सुषुप्ति आदि का सम्पूर्ण प्रपञ्च प्रकाशित होता है, ‘वह ब्रह्म मैं हूँ’—ऐसा जानकर मनुष्य सभी बन्धनों से पूर्णतः मुक्त हो जाता है।","commentary":"तीनों अवस्थाएँ एक-दूसरे से भिन्न हैं, फिर भी प्रत्येक जानी जाती है और बाद में ‘मेरा अनुभव’ कही जाती है। उनका अचल प्रकाशक चेतना है। मुक्ति कोई चौथी अवस्था उत्पन्न करना नहीं, बल्कि ‘मैं अवस्था या दृश्य नहीं, उनका प्रकाशक हूँ’ इस भूल-सुधार का नाम है।","contemplation":"आज की बदलती जाग्रत घटनाओं और पिछली रात के स्वप्न-सुषुप्ति में क्या स्थिर रहा—दृश्य, या जागरूकता का तथ्य?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जसले जाग्रत, सपना, सुषुप्ति आदि सम्पूर्ण प्रपञ्च प्रकाशित हुन्छ, ‘त्यो ब्रह्म म हुँ’ भनी जानेर मानिस सबै बन्धनबाट पूर्ण मुक्त हुन्छ।","commentary":"तीन अवस्था एकअर्काबाट भिन्न छन्, तैपनि प्रत्येक जानिन्छ र पछि ‘मेरो अनुभव’ भनिन्छ। तिनको अचल प्रकाशक चेतना हो। मुक्ति चौथो अवस्था बनाउनु होइन, ‘म अवस्था वा दृश्य होइन, तिनको प्रकाशक हुँ’ भन्ने भूल सुधार्नु हो।","contemplation":"आजका बदलिने जाग्रत घटना र हिजो रातिको सपना-सुषुप्तिमा के स्थिर रह्यो—दृश्य, कि जागरूकताको तथ्य?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_18": {
+      "asItIsMeaning": "Whatever is enjoyed in the three states, the enjoyer, and the experience of enjoyment—from all these I am distinct: I am the witness, pure consciousness alone, the ever-auspicious Shiva.",
+      "vedanticExplanation": "Object, experiencer, and experience form a changing triad. The witness is 'distinct' not by spatial separation but because all three are known objects while consciousness is the knowing principle. It is never improved by pleasant experience or damaged by painful experience.",
+      "contemplationQuestion": "In a strong pleasure or pain, can I discern the changing object, the reacting experiencer, and the unchanged awareness knowing both?",
+      "translations": {
+        "hi": {"meaning":"तीनों अवस्थाओं में जो भोग्य है, जो भोक्ता है और जो भोग-अनुभव है—इन सब से विलक्षण मैं साक्षी, केवल चिन्मात्र और सदाशिव हूँ।","commentary":"विषय, अनुभवकर्ता और अनुभव बदलने वाली त्रिपुटी हैं। साक्षी उनसे स्थान की दूरी से नहीं, स्वरूपतः विलक्षण है: तीनों ज्ञात विषय हैं, जबकि चेतना जानने वाला तत्त्व है। सुख उसे बढ़ाता नहीं और दुःख उसे क्षति नहीं पहुँचाता।","contemplation":"तीव्र सुख या दुःख में क्या मैं बदलते विषय, प्रतिक्रिया करने वाले भोक्ता और दोनों को जानने वाली अपरिवर्तित जागरूकता को अलग पहचान सकता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"तीन अवस्थामा जे भोग्य छ, जो भोक्ता छ र जो भोग-अनुभव छ—यी सबैभन्दा विलक्षण म साक्षी, चिन्मात्र र सदाशिव हुँ।","commentary":"विषय, अनुभवकर्ता र अनुभव बदलिने त्रिपुटी हुन्। साक्षी स्थानगत दूरीले होइन, स्वरूपले तिनबाट विलक्षण छ: तीनै ज्ञात वस्तु हुन्, चेतना जान्ने तत्त्व हो। सुखले त्यसलाई बढाउँदैन र दुःखले क्षति पुर्‍याउँदैन।","contemplation":"तीव्र सुख वा दुःखमा के म बदलिने विषय, प्रतिक्रिया गर्ने भोक्ता र दुवैलाई जान्ने अपरिवर्तित जागरूकता छुट्याउन सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_19": {
+      "asItIsMeaning": "In me alone everything is born; in me everything is established; into me everything dissolves. I am that non-dual Brahman.",
+      "vedanticExplanation": "The enlightened 'I' is not the personality claiming cosmic power. It is limitless consciousness, the basis in which every experienced name and form appears, persists, and disappears. Nothing establishes a second reality outside it.",
+      "contemplationQuestion": "As a perception arises, remains, and disappears in awareness, does awareness itself acquire or lose anything?",
+      "translations": {
+        "hi": {"meaning":"मुझमें ही सब उत्पन्न हुआ है, मुझमें ही सब स्थित है और मुझमें ही सब लीन हो जाता है। मैं वही अद्वैत ब्रह्म हूँ।","commentary":"यहाँ ‘मैं’ सीमित व्यक्तित्व का विश्व-शक्ति पर दावा नहीं है। यह असीम चेतना है जिसमें अनुभव के सभी नाम-रूप प्रकट होते, टिकते और मिटते हैं। उसके बाहर कोई दूसरी स्वतन्त्र सत्ता स्थापित नहीं होती।","contemplation":"जब कोई दृश्य जागरूकता में उठता, रहता और मिटता है, तो क्या जागरूकता स्वयं कुछ प्राप्त करती या खोती है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"ममै सबै उत्पन्न भएको छ, ममै सबै स्थित छ र ममै सबै लीन हुन्छ। म त्यही अद्वैत ब्रह्म हुँ।","commentary":"यहाँ ‘म’ सीमित व्यक्तित्वले विश्व-शक्तिमाथि गरेको दाबी होइन। यो असीम चेतना हो जसमा अनुभवका सबै नाम-रूप प्रकट हुन्छन्, टिक्छन् र हराउँछन्। त्यसबाहिर कुनै दोस्रो स्वतन्त्र सत्ता स्थापित हुँदैन।","contemplation":"कुनै दृश्य जागरूकतामा उठ्दा, रहँदा र हराउँदा के जागरूकताले स्वयं केही पाउँछ वा गुमाउँछ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_20": {
+      "asItIsMeaning": "I alone am subtler than the subtle and likewise greater than the great. I am the wondrous universe. I am the ancient Person; I am the Lord. I am golden-radiant; I am of the nature of Shiva.",
+      "vedanticExplanation": "Size and location apply to objects appearing in consciousness, not to consciousness itself. As the unobjectifiable basis it is subtler than every measurable thing; as that in which the whole cosmos is known, it is greater than every magnitude.",
+      "contemplationQuestion": "Can the awareness in which the ideas 'small,' 'large,' and 'universe' appear itself be assigned a measurable size?",
+      "translations": {
+        "hi": {"meaning":"मैं ही सूक्ष्म से भी सूक्ष्म और उसी प्रकार महान से भी महान हूँ। मैं यह विचित्र विश्व हूँ। मैं पुरातन पुरुष, ईश्वर, स्वर्णमय प्रकाश और शिवस्वरूप हूँ।","commentary":"आकार और स्थान चेतना में प्रकट विषयों पर लागू होते हैं, चेतना पर नहीं। अविषयी अधिष्ठान होने से वह हर मापनीय वस्तु से सूक्ष्म है; सम्पूर्ण विश्व जिसमें जाना जाता है, उस रूप में वह हर परिमाण से महान है।","contemplation":"जिस जागरूकता में ‘छोटा’, ‘बड़ा’ और ‘विश्व’ की धारणाएँ प्रकट होती हैं, क्या स्वयं उसका कोई मापनीय आकार हो सकता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"म नै सूक्ष्मभन्दा पनि सूक्ष्म र त्यसैगरी महान्भन्दा पनि महान् हुँ। म यो विचित्र विश्व हुँ। म पुरातन पुरुष, ईश्वर, सुनौलो प्रकाश र शिवस्वरूप हुँ।","commentary":"आकार र स्थान चेतनामा प्रकट वस्तुमा लागू हुन्छन्, चेतनामा होइन। अविषयी अधिष्ठान भएकाले त्यो हरेक मापनयोग्य वस्तुभन्दा सूक्ष्म छ; सम्पूर्ण विश्व जसमा जानिन्छ, त्यस रूपमा हरेक परिमाणभन्दा महान् छ।","contemplation":"जुन जागरूकतामा ‘सानो’, ‘ठूलो’ र ‘विश्व’ का धारणा प्रकट हुन्छन्, के त्यस जागरूकताको स्वयं कुनै मापनयोग्य आकार हुन सक्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_21": {
+      "asItIsMeaning": "I am without hands and feet, yet of inconceivable power. Without eyes I see; without ears I hear. Distinct from every form, I know. There is no knower of me. I am consciousness always.",
+      "vedanticExplanation": "Eyes and ears are instruments, and the mind interprets their data; none is independently conscious. The Self lends knowing capacity to every instrument but cannot itself be made an object by them. This is why the ultimate knower has no second knower.",
+      "contemplationQuestion": "The eyes are seen and thoughts are known; what instrument could turn the knowing Self into one more known object?",
+      "translations": {
+        "hi": {"meaning":"मेरे हाथ-पाँव नहीं, फिर भी मेरी शक्ति अचिन्त्य है। बिना आँखों के मैं देखता और बिना कानों के सुनता हूँ। सभी रूपों से विलक्षण मैं जानता हूँ; मुझे जानने वाला दूसरा कोई नहीं। मैं सदा चैतन्य हूँ।","commentary":"आँख-कान उपकरण हैं और मन उनके संकेतों की व्याख्या करता है; इनमें कोई अपने आप चेतन नहीं। आत्मा प्रत्येक उपकरण को जानने की क्षमता देता है, पर स्वयं उनसे विषय नहीं बनाया जा सकता। इसलिए परम ज्ञाता का कोई दूसरा ज्ञाता नहीं।","contemplation":"आँखें देखी जाती हैं और विचार जाने जाते हैं; कौन-सा उपकरण जानने वाले आत्मा को एक और ज्ञात विषय बना सकता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"मेरा हात-खुट्टा छैनन्, तैपनि मेरो शक्ति अचिन्त्य छ। आँखाबिना म देख्छु र कानबिना सुन्छु। सबै रूपबाट विलक्षण म जान्दछु; मलाई जान्ने अर्को कोही छैन। म सदा चैतन्य हुँ।","commentary":"आँखा-कान उपकरण हुन् र मनले तिनका सङ्केत व्याख्या गर्छ; यीमध्ये कुनै आफैँ चेतन छैन। आत्माले हरेक उपकरणलाई जान्ने क्षमता दिन्छ, तर स्वयं तिनबाट वस्तु बनाउन सकिँदैन। त्यसैले परम ज्ञाताको अर्को ज्ञाता छैन।","contemplation":"आँखा देखिन्छन् र विचार जानिन्छन्; कुन उपकरणले जान्ने आत्मालाई अर्को ज्ञात वस्तु बनाउन सक्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_22": {
+      "asItIsMeaning": "Through the many Vedas, I alone am what is to be known. I am the maker of Vedanta, and I alone am the knower of the Vedas.",
+      "vedanticExplanation": "This mantra concerns the Self as the final purport, source, and illuminator of scripture. It does not yet contain the negations printed in the next mantra; keeping the two source units separate prevents their teachings from being silently fused.",
+      "contemplationQuestion": "If scripture culminates in the Self, am I using its words to accumulate concepts or to recognize the awareness to which they point?",
+      "translations": {
+        "hi": {"meaning":"अनेक वेदों के द्वारा मैं ही जानने योग्य हूँ। मैं वेदान्त का कर्ता हूँ और मैं ही वेदों का ज्ञाता हूँ।","commentary":"यह मन्त्र आत्मा को शास्त्र का अन्तिम तात्पर्य, स्रोत और प्रकाशक बताता है। अगले मन्त्र में आने वाले पुण्य-पाप और तत्त्वों के निषेध को इसमें मिलाना उचित नहीं; दोनों स्रोत-इकाइयों को अलग रखने से उनकी शिक्षा स्पष्ट रहती है।","contemplation":"यदि शास्त्र आत्मा में पूर्ण होता है, तो क्या मैं उसके शब्दों से केवल धारणाएँ जोड़ रहा हूँ, या उस जागरूकता को पहचान रहा हूँ जिसकी ओर वे संकेत करते हैं?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"अनेक वेदद्वारा म नै जान्नुपर्ने तत्त्व हुँ। म वेदान्तको कर्ता हुँ र म नै वेदको ज्ञाता हुँ।","commentary":"यस मन्त्रले आत्मालाई शास्त्रको अन्तिम तात्पर्य, स्रोत र प्रकाशक बताउँछ। अर्को मन्त्रमा आउने पुण्य-पाप र तत्त्वका निषेधलाई यसमा मिसाउनु हुँदैन; दुवै स्रोत-इकाई अलग राख्दा तिनको शिक्षा स्पष्ट रहन्छ।","contemplation":"यदि शास्त्र आत्मामा पूर्ण हुन्छ भने, के म त्यसका शब्दबाट अवधारणा मात्र थप्दै छु, कि तिनले सङ्केत गरेको जागरूकता चिन्दै छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_23": {
+      "asItIsMeaning": "For me there is neither merit nor sin, neither destruction nor birth. I have no body, senses, or intellect. For me there is neither earth, water, fire, air, nor space.",
+      "vedanticExplanation": "Merit, fault, birth, death, body, senses, intellect, and elements belong to the experienced personality and world. The witness is not a material component or a doer receiving karmic qualities. Negation removes superimposition; it does not deny empirical responsibility at the body-mind level.",
+      "contemplationQuestion": "Can I acknowledge responsibility for action while seeing that the awareness knowing merit, guilt, body, and mind is not itself any of them?",
+      "translations": {
+        "hi": {"meaning":"मेरे लिए न पुण्य है न पाप, न नाश है न जन्म। मेरा न शरीर है, न इन्द्रियाँ, न बुद्धि। मेरे लिए न पृथ्वी, न जल, न अग्नि, न वायु और न आकाश है।","commentary":"पुण्य-पाप, जन्म-मरण, शरीर, इन्द्रियाँ, बुद्धि और तत्त्व अनुभूत व्यक्तित्व और जगत् से सम्बन्धित हैं। साक्षी कोई भौतिक अंश या कर्मफल ग्रहण करने वाला कर्ता नहीं। यह निषेध अध्यास हटाता है; व्यवहार में शरीर-मन की नैतिक जिम्मेदारी नहीं मिटाता।","contemplation":"क्या मैं कर्म की जिम्मेदारी स्वीकार करते हुए देख सकता हूँ कि पुण्य, अपराधबोध, शरीर और मन को जानने वाली जागरूकता स्वयं इनमें से कोई नहीं?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"मेरो लागि न पुण्य छ न पाप, न नाश छ न जन्म। मेरो न शरीर छ, न इन्द्रिय, न बुद्धि। मेरो लागि न पृथ्वी, न जल, न अग्नि, न वायु र न आकाश छ।","commentary":"पुण्य-पाप, जन्म-मरण, शरीर, इन्द्रिय, बुद्धि र तत्त्व अनुभूत व्यक्तित्व र जगत्सँग सम्बन्धित छन्। साक्षी कुनै भौतिक अंश वा कर्मफल लिने कर्ता होइन। यो निषेधले अध्यास हटाउँछ; व्यवहारमा शरीर-मनको नैतिक जिम्मेवारी मेट्दैन।","contemplation":"के म कर्मको जिम्मेवारी स्वीकार गर्दै पुण्य, दोषबोध, शरीर र मनलाई जान्ने जागरूकता स्वयं यीमध्ये कुनै होइन भन्ने देख्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_24": {
+      "asItIsMeaning": "Knowing in this way the Supreme Self—dwelling in the cave of the heart, partless, non-dual, the witness of all, free from both the manifest and the unmanifest—one reaches the pure nature of the Supreme Self.",
+      "vedanticExplanation": "The conclusion of the first section gathers the inquiry: the Self is immediate in the intellect yet not confined by it, without parts or a second, and witness of every condition. 'Reaches' means recognition of what one always is, not movement from one place to another.",
+      "contemplationQuestion": "If the Self is partless and already the witness of every condition, what real distance remains between the seeker and the sought?",
+      "translations": {
+        "hi": {"meaning":"इस प्रकार हृदय-गुहा में स्थित, निष्कल, अद्वितीय, सबके साक्षी और व्यक्त-अव्यक्त दोनों से रहित परमात्मस्वरूप को जानकर मनुष्य शुद्ध परमात्मस्वरूप को प्राप्त होता है।","commentary":"प्रथम खण्ड का निष्कर्ष आत्मविचार को समेटता है: आत्मा बुद्धि में अत्यन्त निकट है, पर उससे सीमित नहीं; वह निष्कल, अद्वितीय और हर अवस्था का साक्षी है। यहाँ ‘प्राप्ति’ एक स्थान से दूसरे स्थान की गति नहीं, सदा से जो हूँ उसकी पहचान है।","contemplation":"यदि आत्मा निष्कल और पहले से हर अवस्था का साक्षी है, तो साधक और साध्य के बीच वास्तविक दूरी कितनी है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यसरी हृदय-गुहामा स्थित, निष्कल, अद्वितीय, सबैको साक्षी र व्यक्त-अव्यक्त दुवैबाट रहित परमात्मस्वरूपलाई जानेर मानिस शुद्ध परमात्मस्वरूप प्राप्त गर्छ।","commentary":"पहिलो खण्डको निष्कर्षले आत्मविचार समेट्छ: आत्मा बुद्धिमा अत्यन्त निकट छ, तर त्यसले सीमित छैन; त्यो निष्कल, अद्वितीय र हरेक अवस्थाको साक्षी हो। यहाँ ‘प्राप्ति’ एक ठाउँबाट अर्को ठाउँ जाने गति होइन, सधैँदेखि जे हुँ त्यसको पहिचान हो।","contemplation":"यदि आत्मा निष्कल र पहिल्यै हरेक अवस्थाको साक्षी छ भने, साधक र साध्यबीच वास्तविक दूरी कति छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kaivalya_1_25": {
+      "transliteration": "yaḥ śatarudrīyam adhīte so'gnipūto bhavati sa vāyupūto bhavati sa ātmapūto bhavati | sa surāpānāt pūto bhavati sa brahmahatyāyāḥ pūto bhavati sa suvarṇasteyāt pūto bhavati sa kṛtyākṛtyāt pūto bhavati | tasmād avimuktam āśrito bhavati | atyāśramī sarvadā sakṛd vā japet || 25 ||",
+      "anvaya": "यः शतरुद्रियम् अधीते सः अग्निपूतः, वायुपूतः, आत्मपूतः, सुरापानात्, ब्रह्महत्यायाः, सुवर्णस्तेयात्, कृत्याकृत्यात् च पूतः भवति। तस्मात् अविमुक्तम् आश्रितः भवति। अत्याश्रमी सर्वदा सकृत् वा जपेत्।",
+      "wordBreakdown": [
+        {"sanskritWord":"यः शतरुद्रियम् अधीते","transliteration":"yaḥ śatarudrīyam adhīte","grammaticalRole":"कर्तृ-वाक्यम्","directMeaning":"One who studies or recites this Shatarudriya teaching"},
+        {"sanskritWord":"अग्निपूतः","transliteration":"agni-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"Purified as by sacred fire"},
+        {"sanskritWord":"वायुपूतः","transliteration":"vāyu-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"Purified as by air"},
+        {"sanskritWord":"आत्मपूतः","transliteration":"ātma-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"Purified in oneself"},
+        {"sanskritWord":"सुरापानात् पूतः","transliteration":"surāpānāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"Purified from the fault of drinking intoxicants"},
+        {"sanskritWord":"ब्रह्महत्यायाः पूतः","transliteration":"brahma-hatyāyāḥ pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"Purified from the grave fault of killing a Brahmana"},
+        {"sanskritWord":"सुवर्णस्तेयात् पूतः","transliteration":"suvarṇa-steyāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"Purified from the fault of stealing gold"},
+        {"sanskritWord":"कृत्याकृत्यात् पूतः","transliteration":"kṛtyākṛtyāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"Purified from wrong action and failure to do what ought to be done"},
+        {"sanskritWord":"अविमुक्तम् आश्रितः","transliteration":"avimuktam āśritaḥ","grammaticalRole":"पदम्","directMeaning":"Established in Avimukta, the never-forsaken sacred Reality"},
+        {"sanskritWord":"अत्याश्रमी सर्वदा सकृत् वा जपेत्","transliteration":"atyāśramī sarvadā sakṛd vā japet","grammaticalRole":"विधिलिङ्","directMeaning":"The renunciate beyond formal stages should recite it always or at least once"}
+      ],
+      "asItIsMeaning": "One who studies and recites this Shatarudriya teaching is purified as by fire, by air, and within oneself; one is purified from grave transgressions such as drinking intoxicants, killing a Brahmana, stealing gold, and from both wrongful action and neglected duty. Thus one becomes established in Avimukta. The renunciate who has gone beyond the formal stages of life should recite it always, or at least once.",
+      "vedanticExplanation": "This first part of the phala-shruti praises disciplined study of the Upanishad as a powerful means of purification. Its promise is not permission to repeat harmful conduct; recitation bears fruit when joined with understanding, repentance, restraint, and steady abidance in the never-forsaken Self signified by Avimukta.",
+      "contemplationQuestion": "Can I let this teaching expose both what I wrongly do and what I knowingly leave undone, without hiding either from the light of the Self?",
+      "translations": {
+        "hi": {
+          "meaning": "जो इस शतरुद्रीय उपदेश का अध्ययन और जप करता है, वह अग्नि से, वायु से और अपने अन्तःकरण में शुद्ध होता है। वह सुरापान, ब्रह्महत्या, सुवर्ण-चोरी तथा किए हुए निषिद्ध कर्म और न किए हुए कर्तव्य के दोष से शुद्ध होता है। इस प्रकार वह अविमुक्त में आश्रित होता है। आश्रमों की औपचारिक सीमाओं से परे संन्यासी इसका सदा, अथवा कम-से-कम एक बार, जप करे।",
+          "commentary": "फलश्रुति का यह भाग उपनिषद् के समझपूर्वक अध्ययन को चित्तशुद्धि का समर्थ साधन बताता है। इसका आशय दोष दोहराने की छूट नहीं है; पश्चात्ताप, संयम और कभी न छूटने वाले आत्मस्वरूप—अविमुक्त—में निष्ठा के साथ किया गया जप ही भीतर परिवर्तन लाता है।",
+          "contemplation": "क्या मैं इस उपदेश के प्रकाश में अपने किए हुए अनुचित कर्म और जानकर छोड़े हुए कर्तव्य—दोनों को बिना छिपाए देख सकता हूँ?",
+          "anvaya": "यः शतरुद्रियम् अधीते सः अग्निपूतः, वायुपूतः, आत्मपूतः, सुरापानात्, ब्रह्महत्यायाः, सुवर्णस्तेयात्, कृत्याकृत्यात् च पूतः भवति। तस्मात् अविमुक्तम् आश्रितः भवति। अत्याश्रमी सर्वदा सकृत् वा जपेत्।",
+          "words": [
+            {"sanskritWord":"शतरुद्रियम् अधीते","transliteration":"śatarudrīyam adhīte","grammaticalRole":"क्रिया","directMeaning":"इस शतरुद्रीय उपदेश का अध्ययन और जप करता है"},
+            {"sanskritWord":"अग्निपूतः","transliteration":"agni-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"पवित्र अग्नि के समान शुद्ध"},
+            {"sanskritWord":"वायुपूतः","transliteration":"vāyu-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"वायु के समान शुद्ध"},
+            {"sanskritWord":"आत्मपूतः","transliteration":"ātma-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"अपने अन्तःकरण में शुद्ध"},
+            {"sanskritWord":"सुरापानात् पूतः","transliteration":"surāpānāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"सुरापान के दोष से शुद्ध"},
+            {"sanskritWord":"ब्रह्महत्यायाः पूतः","transliteration":"brahma-hatyāyāḥ pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"ब्रह्महत्या के महादोष से शुद्ध"},
+            {"sanskritWord":"सुवर्णस्तेयात् पूतः","transliteration":"suvarṇa-steyāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"सोना चुराने के दोष से शुद्ध"},
+            {"sanskritWord":"कृत्याकृत्यात् पूतः","transliteration":"kṛtyākṛtyāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"गलत कर्म और कर्तव्य की उपेक्षा के दोष से शुद्ध"},
+            {"sanskritWord":"अविमुक्तम् आश्रितः","transliteration":"avimuktam āśritaḥ","grammaticalRole":"पदम्","directMeaning":"कभी न छूटने वाले पवित्र आत्मतत्त्व में स्थित"},
+            {"sanskritWord":"सर्वदा सकृत् वा जपेत्","transliteration":"sarvadā sakṛd vā japet","grammaticalRole":"विधिलिङ्","directMeaning":"सदा अथवा कम-से-कम एक बार जप करे"}
+          ],
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "जसले यस शतरुद्रीय उपदेशको अध्ययन र जप गर्छ, ऊ अग्निद्वारा, वायुद्वारा र आफ्नै अन्तःकरणमा शुद्ध हुन्छ। ऊ सुरापान, ब्रह्महत्या, सुन चोरी तथा गरेको निषिद्ध कर्म र नगरेको कर्तव्यको दोषबाट शुद्ध हुन्छ। यसरी ऊ अविमुक्तमा आश्रित हुन्छ। आश्रमका औपचारिक सीमाभन्दा परको संन्यासीले यसको सधैँ, अथवा कम्तीमा एक पटक, जप गरोस्।",
+          "commentary": "फलश्रुतिको यस भागले उपनिषद्को समझसहित अध्ययनलाई चित्तशुद्धिको शक्तिशाली साधन बताउँछ। यसको अर्थ दोष दोहोर्‍याउने छुट होइन; पश्चात्ताप, संयम र कहिल्यै नछुट्ने आत्मस्वरूप—अविमुक्त—मा निष्ठासहित गरिएको जपले नै भित्री परिवर्तन ल्याउँछ।",
+          "contemplation": "के म यस उपदेशको प्रकाशमा आफूले गरेका अनुचित कर्म र जानी-जानी छोडेका कर्तव्य—दुवैलाई नलुकाई हेर्न सक्छु?",
+          "anvaya": "यः शतरुद्रियम् अधीते सः अग्निपूतः, वायुपूतः, आत्मपूतः, सुरापानात्, ब्रह्महत्यायाः, सुवर्णस्तेयात्, कृत्याकृत्यात् च पूतः भवति। तस्मात् अविमुक्तम् आश्रितः भवति। अत्याश्रमी सर्वदा सकृत् वा जपेत्।",
+          "words": [
+            {"sanskritWord":"शतरुद्रियम् अधीते","transliteration":"śatarudrīyam adhīte","grammaticalRole":"क्रिया","directMeaning":"यस शतरुद्रीय उपदेशको अध्ययन र जप गर्छ"},
+            {"sanskritWord":"अग्निपूतः","transliteration":"agni-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"पवित्र अग्निजस्तै शुद्ध"},
+            {"sanskritWord":"वायुपूतः","transliteration":"vāyu-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"वायुजस्तै शुद्ध"},
+            {"sanskritWord":"आत्मपूतः","transliteration":"ātma-pūtaḥ","grammaticalRole":"प्रथमा","directMeaning":"आफ्नै अन्तःकरणमा शुद्ध"},
+            {"sanskritWord":"सुरापानात् पूतः","transliteration":"surāpānāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"सुरापानको दोषबाट शुद्ध"},
+            {"sanskritWord":"ब्रह्महत्यायाः पूतः","transliteration":"brahma-hatyāyāḥ pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"ब्रह्महत्याको महादोषबाट शुद्ध"},
+            {"sanskritWord":"सुवर्णस्तेयात् पूतः","transliteration":"suvarṇa-steyāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"सुन चोरेको दोषबाट शुद्ध"},
+            {"sanskritWord":"कृत्याकृत्यात् पूतः","transliteration":"kṛtyākṛtyāt pūtaḥ","grammaticalRole":"पञ्चमी","directMeaning":"गलत कर्म र कर्तव्य उपेक्षाको दोषबाट शुद्ध"},
+            {"sanskritWord":"अविमुक्तम् आश्रितः","transliteration":"avimuktam āśritaḥ","grammaticalRole":"पदम्","directMeaning":"कहिल्यै नछुट्ने पवित्र आत्मतत्त्वमा स्थित"},
+            {"sanskritWord":"सर्वदा सकृत् वा जपेत्","transliteration":"sarvadā sakṛd vā japet","grammaticalRole":"विधिलिङ्","directMeaning":"सधैँ अथवा कम्तीमा एक पटक जप गरोस्"}
+          ],
+          "reviewStatus": "reviewed"
+        }
+      }
+    },
+    "kaivalya_1_26": {
+      "transliteration": "anena jñānam āpnoti saṃsārārṇava-nāśanam | tasmād evaṃ viditvainaṃ kaivalyaṃ padam aśnute kaivalyaṃ padam aśnuta iti || 26 ||",
+      "anvaya": "अनेन संसारार्णव-नाशनं ज्ञानम् आप्नोति। तस्मात् एनम् एवं विदित्वा कैवल्यं पदम् अश्नुते, कैवल्यं पदम् अश्नुते इति।",
+      "wordBreakdown": [
+        {"sanskritWord":"अनेन","transliteration":"anena","grammaticalRole":"तृतीया","directMeaning":"Through this study and contemplation"},
+        {"sanskritWord":"ज्ञानम् आप्नोति","transliteration":"jñānam āpnoti","grammaticalRole":"कर्म + क्रिया","directMeaning":"One attains liberating knowledge"},
+        {"sanskritWord":"संसारार्णवनाशनम्","transliteration":"saṃsārārṇava-nāśanam","grammaticalRole":"विशेषणम्","directMeaning":"Which destroys the ocean of transmigratory existence"},
+        {"sanskritWord":"एवं विदित्वा एनम्","transliteration":"evaṃ viditvā enam","grammaticalRole":"ल्यप्-वाक्यम्","directMeaning":"Having known this teaching in this manner"},
+        {"sanskritWord":"कैवल्यं पदम् अश्नुते","transliteration":"kaivalyaṃ padam aśnute","grammaticalRole":"कर्म + क्रिया","directMeaning":"One realizes the state of absolute non-dual freedom"}
+      ],
+      "asItIsMeaning": "Through this study and contemplation one attains the knowledge that destroys the ocean of transmigratory existence. Therefore, having known this teaching in this manner, one realizes the state of Kaivalya—absolute non-dual freedom. One indeed realizes Kaivalya.",
+      "vedanticExplanation": "The concluding mantra identifies knowledge, not mere sound or ritual repetition, as the immediate destroyer of samsara. Kaivalya is not isolation of a person in a place; it is freedom from the imagined second thing, recognized when the Self is known as ever-complete and non-dual.",
+      "keyConcepts": ["Jñāna", "Saṃsāra", "Kaivalya", "Non-dual freedom"],
+      "contemplationQuestion": "Right now, apart from thoughts and appearances known to me, can I find a truly separate second reality outside the knowing Self?",
+      "translations": {
+        "hi": {
+          "meaning": "इस अध्ययन और मनन से मनुष्य संसाररूपी समुद्र का नाश करने वाला ज्ञान प्राप्त करता है। इसलिए इस उपदेश को इस प्रकार जानकर वह कैवल्य—पूर्ण अद्वैत स्वतन्त्रता—के पद को प्राप्त होता है; निश्चय ही कैवल्य-पद को प्राप्त होता है।",
+          "commentary": "समापन मन्त्र केवल ध्वनि या कर्मकाण्ड को नहीं, ज्ञान को संसार का तत्काल नाशक बताता है। कैवल्य किसी व्यक्ति का किसी स्थान में अकेला होना नहीं, कल्पित द्वैत से स्वतन्त्रता है—अपने नित्य पूर्ण, अद्वितीय आत्मस्वरूप की पहचान।",
+          "contemplation": "अभी ज्ञात विचारों और दृश्यों से अलग, क्या मैं जानने वाले आत्मा के बाहर किसी स्वतन्त्र दूसरी सत्ता को वास्तव में पा सकता हूँ?",
+          "anvaya": "अनेन संसारार्णव-नाशनं ज्ञानम् आप्नोति। तस्मात् एनम् एवं विदित्वा कैवल्यं पदम् अश्नुते, कैवल्यं पदम् अश्नुते इति।",
+          "words": [
+            {"sanskritWord":"अनेन","transliteration":"anena","grammaticalRole":"तृतीया","directMeaning":"इस अध्ययन और मनन से"},
+            {"sanskritWord":"ज्ञानम् आप्नोति","transliteration":"jñānam āpnoti","grammaticalRole":"कर्म + क्रिया","directMeaning":"मुक्तिदायक ज्ञान प्राप्त करता है"},
+            {"sanskritWord":"संसारार्णवनाशनम्","transliteration":"saṃsārārṇava-nāśanam","grammaticalRole":"विशेषणम्","directMeaning":"संसाररूपी समुद्र का नाश करने वाला"},
+            {"sanskritWord":"एवं विदित्वा एनम्","transliteration":"evaṃ viditvā enam","grammaticalRole":"ल्यप्-वाक्यम्","directMeaning":"इस उपदेश को इस प्रकार जानकर"},
+            {"sanskritWord":"कैवल्यं पदम् अश्नुते","transliteration":"kaivalyaṃ padam aśnute","grammaticalRole":"कर्म + क्रिया","directMeaning":"पूर्ण अद्वैत स्वतन्त्रता का पद प्राप्त करता है"}
+          ],
+          "reviewStatus": "reviewed"
+        },
+        "ne": {
+          "meaning": "यस अध्ययन र मननबाट मानिसले संसाररूपी समुद्र नष्ट गर्ने ज्ञान प्राप्त गर्छ। त्यसैले यस उपदेशलाई यसरी जानेर उसले कैवल्य—पूर्ण अद्वैत स्वतन्त्रता—को पद प्राप्त गर्छ; निश्चय नै कैवल्य-पद प्राप्त गर्छ।",
+          "commentary": "समापन मन्त्रले केवल ध्वनि वा कर्मकाण्डलाई होइन, ज्ञानलाई संसारको तत्काल नाशक बताउँछ। कैवल्य कुनै व्यक्ति कुनै ठाउँमा एक्लो हुनु होइन; कल्पित द्वैतबाट स्वतन्त्रता हो—आफ्नो नित्य पूर्ण, अद्वितीय आत्मस्वरूपको पहिचान।",
+          "contemplation": "अहिले जानिएका विचार र दृश्यभन्दा अलग, के म जान्ने आत्माबाहिर कुनै स्वतन्त्र दोस्रो सत्ता वास्तवमै भेट्टाउन सक्छु?",
+          "anvaya": "अनेन संसारार्णव-नाशनं ज्ञानम् आप्नोति। तस्मात् एनम् एवं विदित्वा कैवल्यं पदम् अश्नुते, कैवल्यं पदम् अश्नुते इति।",
+          "words": [
+            {"sanskritWord":"अनेन","transliteration":"anena","grammaticalRole":"तृतीया","directMeaning":"यस अध्ययन र मननबाट"},
+            {"sanskritWord":"ज्ञानम् आप्नोति","transliteration":"jñānam āpnoti","grammaticalRole":"कर्म + क्रिया","directMeaning":"मुक्तिदायक ज्ञान प्राप्त गर्छ"},
+            {"sanskritWord":"संसारार्णवनाशनम्","transliteration":"saṃsārārṇava-nāśanam","grammaticalRole":"विशेषणम्","directMeaning":"संसाररूपी समुद्र नष्ट गर्ने"},
+            {"sanskritWord":"एवं विदित्वा एनम्","transliteration":"evaṃ viditvā enam","grammaticalRole":"ल्यप्-वाक्यम्","directMeaning":"यस उपदेशलाई यसरी जानेर"},
+            {"sanskritWord":"कैवल्यं पदम् अश्नुते","transliteration":"kaivalyaṃ padam aśnute","grammaticalRole":"कर्म + क्रिया","directMeaning":"पूर्ण अद्वैत स्वतन्त्रताको पद प्राप्त गर्छ"}
+          ],
+          "reviewStatus": "reviewed"
+        }
+      }
+    }
+  }
+}

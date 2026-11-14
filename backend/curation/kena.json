@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "scriptureId": "kena",
+  "localeSources": {
+    "hi": "AtmaDeepa original Hindi rendering from the Sanskrit text, Sanskrit Wikisource revision 407400.",
+    "ne": "AtmaDeepa original Nepali rendering from the Sanskrit text, Sanskrit Wikisource revision 407400."
+  },
+  "verses": {
+    "kena_1_1": {
+      "asItIsMeaning": "Impelled and directed by whom does the mind move toward its objects? Joined to what does the foremost vital force proceed? Impelled by whom do people speak this speech? Which luminous power directs the eye and the ear?",
+      "vedanticExplanation": "The question turns attention from the instruments of experience to their enabling principle. Mind, breath, speech, eye, and ear each perform a specialized function, but none explains the conscious presence by which its function is known.",
+      "contemplationQuestion": "Before following the next thought or perception, can I notice the conscious presence because of which it is known at all?",
+      "translations": {
+        "hi": {"meaning":"किसके द्वारा प्रेरित और निर्देशित होकर मन अपने विषयों की ओर जाता है? किससे जुड़कर मुख्य प्राण अपनी क्रिया करता है? किसकी प्रेरणा से लोग यह वाणी बोलते हैं? कौन-सा प्रकाशमान देवता आँख और कान को उनके कार्य में लगाता है?","commentary":"प्रश्न अनुभव के उपकरणों से ध्यान हटाकर उन्हें समर्थ बनाने वाले तत्त्व की ओर मोड़ता है। मन, प्राण, वाणी, आँख और कान अपने-अपने कार्य करते हैं, पर उनमें से कोई उस चेतन उपस्थिति को नहीं समझाता जिसके कारण उनका कार्य जाना जाता है।","contemplation":"अगले विचार या अनुभव के पीछे जाने से पहले, क्या मैं उस चेतन उपस्थिति को पहचान सकता हूँ जिसके कारण वह जाना जाता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"कसबाट प्रेरित र निर्देशित भएर मन आफ्ना विषयतर्फ जान्छ? केसँग जोडिएर मुख्य प्राण क्रियाशील हुन्छ? कसको प्रेरणाले मानिस यो वाणी बोल्छ? कुन प्रकाशमान देवताले आँखा र कानलाई तिनको काममा लगाउँछ?","commentary":"प्रश्नले अनुभवका उपकरणबाट ध्यान हटाई तिनलाई समर्थ बनाउने तत्त्वतर्फ मोड्छ। मन, प्राण, वाणी, आँखा र कानले आ-आफ्ना काम गर्छन्, तर तिनमध्ये कुनैले त्यो चेतन उपस्थितिलाई व्याख्या गर्दैन जसका कारण तिनको काम जानिन्छ।","contemplation":"अर्को विचार वा अनुभूतिको पछि लाग्नुअघि, के म त्यो चेतन उपस्थिति चिन्न सक्छु जसका कारण त्यो जानिन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_1_2": {
+      "asItIsMeaning": "It is the hearing of the ear, the mind of the mind, the speech of speech, the life of the vital force, and the sight of the eye. Disidentifying from the instruments, the discerning become immortal on departing from this limited world.",
+      "vedanticExplanation": "Brahman is not another faculty behind the faculties. It is consciousness, because of which hearing, thinking, speaking, breathing, and seeing are manifest and known. The wise relinquish the claim 'I am this instrument' and recognize the deathless Self.",
+      "contemplationQuestion": "The ear changes and hearing varies; what is present to know both sound and the absence of sound?",
+      "translations": {
+        "hi": {"meaning":"वह कान का सुनना, मन का मन, वाणी की वाणी, प्राण का प्राण और आँख की दृष्टि है। इन उपकरणों से अपना तादात्म्य छोड़कर विवेकी इस सीमित लोक से परे होकर अमृत हो जाते हैं।","commentary":"ब्रह्म इन्द्रियों के पीछे कोई दूसरी इन्द्रिय नहीं है। वह चेतना है जिसके कारण सुनना, सोचना, बोलना, श्वास लेना और देखना प्रकट और ज्ञात होते हैं। धीर ‘मैं यह उपकरण हूँ’ की धारणा छोड़कर अमृत आत्मा को पहचानते हैं।","contemplation":"कान बदलता है और सुनने की क्षमता घटती-बढ़ती है; ध्वनि और ध्वनि के अभाव—दोनों को जानने के लिए क्या उपस्थित है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"त्यो कानको श्रवण, मनको मन, वाणीको वाणी, प्राणको प्राण र आँखको दृष्टि हो। यी उपकरणसँगको तादात्म्य छोडेर विवेकीहरू यस सीमित लोकभन्दा पर गई अमृत हुन्छन्।","commentary":"ब्रह्म इन्द्रियपछाडिको अर्को इन्द्रिय होइन। त्यो चेतना हो जसका कारण सुन्नु, सोच्नु, बोल्नु, सास फेर्नु र देख्नु प्रकट र ज्ञात हुन्छन्। धीरले ‘म यो उपकरण हुँ’ भन्ने धारणा छोडेर अमृत आत्मा चिन्छन्।","contemplation":"कान बदलिन्छ र सुन्ने क्षमता घटबढ हुन्छ; ध्वनि र ध्वनिको अभाव दुवै जान्न के उपस्थित छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_1_3": {
+      "asItIsMeaning": "The eye does not reach there, nor speech, nor mind. We do not know It as an object, nor do we understand how one could teach It in that manner.",
+      "vedanticExplanation": "Every object is reached through perception, description, or thought. Brahman cannot be reached that way because it is the self-revealing subject by which eye, speech, and mind are known. Teaching therefore proceeds through indication and removal of mistaken identification.",
+      "contemplationQuestion": "Can the mind that appears as a known movement grasp the awareness to which the mind itself appears?",
+      "translations": {
+        "hi": {"meaning":"वहाँ आँख नहीं पहुँचती, वाणी नहीं पहुँचती और मन भी नहीं पहुँचता। हम उसे किसी विषय की तरह नहीं जानते, न यह जानते हैं कि उस प्रकार उसका उपदेश कैसे दिया जाए।","commentary":"प्रत्येक विषय इन्द्रिय, वर्णन या विचार से जाना जाता है। ब्रह्म उस प्रकार नहीं मिलता, क्योंकि वह स्वयंप्रकाश विषयकर्ता है जिसके कारण आँख, वाणी और मन जाने जाते हैं। इसलिए गुरु संकेत और मिथ्या तादात्म्य के निषेध द्वारा शिक्षा देता है।","contemplation":"जो मन स्वयं जानी हुई गति के रूप में प्रकट होता है, क्या वह उस जागरूकता को विषय बना सकता है जिसके सामने मन प्रकट है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"त्यहाँ आँखा पुग्दैन, वाणी पुग्दैन र मन पनि पुग्दैन। हामी त्यसलाई वस्तुझैँ जान्दैनौँ, न त्यसरी यसको उपदेश कसरी दिने भन्ने जान्दछौँ।","commentary":"हरेक वस्तु इन्द्रिय, वर्णन वा विचारबाट जानिन्छ। ब्रह्म त्यसरी भेटिँदैन, किनकि त्यो स्वयंप्रकाश ज्ञाता हो जसका कारण आँखा, वाणी र मन जानिन्छन्। त्यसैले गुरुले सङ्केत र मिथ्या तादात्म्यको निषेधद्वारा शिक्षा दिन्छ।","contemplation":"जुन मन स्वयं जानिएको गतिका रूपमा प्रकट हुन्छ, के त्यसले त्यो जागरूकतालाई वस्तु बनाउन सक्छ जससामु मन प्रकट छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_1_4": {
+      "asItIsMeaning": "It is indeed other than the known, and also beyond the unknown. Thus have we heard from the ancient teachers who explained It to us.",
+      "vedanticExplanation": "The known comprises objectifiable names and forms; the unknown is what is not presently objectified, including their causal condition. Brahman is neither category. It is the self-evident awareness because of which both knowledge and ignorance are disclosed.",
+      "contemplationQuestion": "Knowledge and ignorance are both known to me; am I either of them, or the awareness to which both conditions appear?",
+      "translations": {
+        "hi": {"meaning":"वह निश्चय ही ज्ञात से भिन्न है और अज्ञात से भी परे है। ऐसा हमने प्राचीन आचार्यों से सुना है जिन्होंने हमें उसका स्पष्ट उपदेश दिया।","commentary":"ज्ञात में वे सभी नाम-रूप आते हैं जिन्हें विषय बनाया जा सकता है; अज्ञात वह है जो अभी विषय नहीं बना, उसके कारणरूप सहित। ब्रह्म इन दोनों में से कोई नहीं। वह स्वयंप्रकाश जागरूकता है जिसके कारण ज्ञान और अज्ञान दोनों प्रकट होते हैं।","contemplation":"ज्ञान और अज्ञान दोनों मुझे ज्ञात होते हैं; क्या मैं इनमें से कोई अवस्था हूँ, या वह जागरूकता जिसके सामने दोनों प्रकट हैं?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"त्यो निश्चय नै ज्ञातभन्दा भिन्न र अज्ञातभन्दा पनि पर छ। हामीलाई स्पष्ट गरी सिकाउने प्राचीन आचार्यहरूबाट हामीले यस्तै सुनेका छौँ।","commentary":"ज्ञातमा वस्तु बनाउन सकिने सबै नाम-रूप पर्छन्; अज्ञात अहिले वस्तु नबनेको कुरा र त्यसको कारण-अवस्था हो। ब्रह्म यी दुवै होइन। त्यो स्वयंप्रकाश जागरूकता हो जसका कारण ज्ञान र अज्ञान दुवै प्रकट हुन्छन्।","contemplation":"ज्ञान र अज्ञान दुवै मलाई जानिन्छन्; के म यीमध्ये कुनै अवस्था हुँ, कि दुवै प्रकट हुने जागरूकता?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_1_5": {
+      "asItIsMeaning": "That which speech does not express, but by which speech is expressed—know That alone as Brahman, not this which people here worship as an object.",
+      "vedanticExplanation": "Words reveal objects and concepts, but their use is possible only in conscious presence. The refrain does not reject devotional worship; it prevents mistaking any finite, objectified representation for limitless Brahman.",
+      "contemplationQuestion": "Before a word is spoken and after it fades, what silent awareness makes both speech and silence known?",
+      "translations": {
+        "hi": {"meaning":"जिसे वाणी व्यक्त नहीं करती, पर जिसके कारण वाणी व्यक्त होती है—उसी को ब्रह्म जानो, उसे नहीं जिसे लोग यहाँ विषय बनाकर पूजते हैं।","commentary":"शब्द विषय और धारणाएँ प्रकट करते हैं, पर उनका प्रयोग चेतन उपस्थिति में ही सम्भव है। यह कथन भक्ति-उपासना का निषेध नहीं; यह किसी सीमित, विषयरूप प्रतीक को असीम ब्रह्म मान लेने से रोकता है।","contemplation":"शब्द बोलने से पहले और उसके मिटने के बाद कौन-सी मौन जागरूकता वाणी और मौन दोनों को ज्ञात करती है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जसलाई वाणीले व्यक्त गर्दैन, तर जसका कारण वाणी व्यक्त हुन्छ—त्यसैलाई ब्रह्म जान, यहाँ मानिसले वस्तु बनाएर पूजा गर्ने कुरालाई होइन।","commentary":"शब्दले वस्तु र धारणा प्रकट गर्छ, तर तिनको प्रयोग चेतन उपस्थितिमै सम्भव हुन्छ। यो वचनले भक्ति-उपासना अस्वीकार गर्दैन; कुनै सीमित वस्तुरूप प्रतीकलाई असीम ब्रह्म ठान्नबाट रोक्छ।","contemplation":"शब्द बोलिनुअघि र हराएपछि कुन मौन जागरूकताले वाणी र मौन दुवैलाई ज्ञात गर्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_1_6": {
+      "asItIsMeaning": "That which the mind does not think, but by which, they say, the mind is able to think—know That alone as Brahman, not this which people here worship as an object.",
+      "vedanticExplanation": "A thought can represent another object but cannot contain its own illuminator. Consciousness is not a special thought; it is present for every thought and for the interval in which no particular thought is noticed.",
+      "contemplationQuestion": "When a thought is clearly observed arising and ending, can that observed thought be the ultimate observer?",
+      "translations": {
+        "hi": {"meaning":"जिसका मन से चिन्तन नहीं किया जाता, पर जिसके कारण मन विचार करता है—उसी को ब्रह्म जानो, उसे नहीं जिसे लोग यहाँ विषय बनाकर पूजते हैं।","commentary":"एक विचार दूसरे विषय का प्रतिनिधित्व कर सकता है, पर अपने प्रकाशक को अपने भीतर समेट नहीं सकता। चेतना कोई विशेष विचार नहीं; वह प्रत्येक विचार और विचारों के बीच के अन्तराल में भी उपस्थित है।","contemplation":"जब कोई विचार स्पष्ट रूप से उठता और मिटता हुआ देखा जाता है, तो क्या वह देखा हुआ विचार परम द्रष्टा हो सकता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जसलाई मनले सोच्न सक्दैन, तर जसका कारण मनले विचार गर्छ भनिन्छ—त्यसैलाई ब्रह्म जान, यहाँ मानिसले वस्तु बनाएर पूजा गर्ने कुरालाई होइन।","commentary":"एउटा विचारले अर्को वस्तु प्रतिनिधित्व गर्न सक्छ, तर आफ्नो प्रकाशकलाई आफूभित्र समेट्न सक्दैन। चेतना कुनै विशेष विचार होइन; त्यो हरेक विचार र विचारबीचको अन्तरालमा पनि उपस्थित छ।","contemplation":"कुनै विचार स्पष्ट रूपमा उठ्दै र हराउँदै देखिन्छ भने, के त्यो देखिएको विचार परम द्रष्टा हुन सक्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_1_7": {
+      "asItIsMeaning": "That which the eye does not see, but by which the eyes see—know That alone as Brahman, not this which people here worship as an object.",
+      "vedanticExplanation": "The eye reveals color and form but is itself known through changing visual capacity and bodily sensation. Awareness is not visible, yet without it neither the seen nor the seeing instrument would be manifest.",
+      "contemplationQuestion": "If every visible form, including the body and eye, is known, what is the status of the formless knower?",
+      "translations": {
+        "hi": {"meaning":"जिसे आँख नहीं देखती, पर जिसके कारण आँखें देखती हैं—उसी को ब्रह्म जानो, उसे नहीं जिसे लोग यहाँ विषयरूप में पूजते हैं।","commentary":"आँख रंग और रूप दिखाती है, पर बदलती दृष्टि और शारीरिक संवेदना के द्वारा वह स्वयं भी जानी जाती है। जागरूकता दिखाई नहीं देती, फिर भी उसके बिना न दृश्य प्रकट होगा न देखने वाला उपकरण।","contemplation":"जब शरीर और आँख सहित प्रत्येक दृश्य रूप ज्ञात है, तब निराकार ज्ञाता का स्वरूप क्या है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जसलाई आँखले देख्दैन, तर जसका कारण आँखले देख्छ—त्यसैलाई ब्रह्म जान, यहाँ मानिसले वस्तुरूपमा पूजा गर्ने कुरालाई होइन।","commentary":"आँखले रङ र रूप देखाउँछ, तर बदलिने दृष्टि र शारीरिक संवेदनाबाट त्यो स्वयं पनि जानिन्छ। जागरूकता देखिँदैन, तैपनि त्यसबिना न दृश्य प्रकट हुन्छ न हेर्ने उपकरण।","contemplation":"शरीर र आँखासहित हरेक दृश्य रूप ज्ञात छ भने, निराकार ज्ञाताको स्वरूप के हो?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_1_8": {
+      "asItIsMeaning": "That which the ear does not hear, but by which this hearing is heard—know That alone as Brahman, not this which people here worship as an object.",
+      "vedanticExplanation": "Sound and silence alternate, and hearing itself can strengthen or fail. The awareness to which all these conditions are evident is not another sound. It is the unobjectified knower present throughout them.",
+      "contemplationQuestion": "As sound gives way to silence, does the awareness knowing the change make any sound of its own?",
+      "translations": {
+        "hi": {"meaning":"जिसे कान नहीं सुनता, पर जिसके कारण यह श्रवण जाना जाता है—उसी को ब्रह्म जानो, उसे नहीं जिसे लोग यहाँ विषयरूप में पूजते हैं।","commentary":"ध्वनि और मौन बदलते हैं, और सुनने की क्षमता भी बढ़ या घट सकती है। जिस जागरूकता के सामने ये सभी दशाएँ स्पष्ट हैं, वह कोई दूसरी ध्वनि नहीं; वह इन सबमें उपस्थित अविषयी ज्ञाता है।","contemplation":"जब ध्वनि मौन में बदलती है, तो उस परिवर्तन को जानने वाली जागरूकता क्या अपनी कोई ध्वनि करती है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जसलाई कानले सुन्दैन, तर जसका कारण यो श्रवण जानिन्छ—त्यसैलाई ब्रह्म जान, यहाँ मानिसले वस्तुरूपमा पूजा गर्ने कुरालाई होइन।","commentary":"ध्वनि र मौन बदलिन्छन्, र सुन्ने क्षमता पनि बढ्न वा घट्न सक्छ। जुन जागरूकतासामु यी सबै अवस्था स्पष्ट छन्, त्यो अर्को ध्वनि होइन; यी सबैमा उपस्थित अविषयी ज्ञाता हो।","contemplation":"ध्वनि मौनमा बदलिँदा, त्यो परिवर्तन जान्ने जागरूकताले आफ्नै कुनै ध्वनि गर्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_2_1": {
+      "asItIsMeaning": "If you think, 'I know Brahman very well,' surely you know only a small appearance of Brahman—its expression in yourself and among the deities. Therefore it still must be inquired into by you. I think you regard it as known.",
+      "vedanticExplanation": "A concept grasped by the intellect is limited by the intellect and cannot be limitless Brahman. The teacher does not deny Self-knowledge; he removes the student's objectifying confidence so knowledge can mature as recognition of the subject in individual and cosmic functions.",
+      "contemplationQuestion": "When I say 'I understand Brahman,' am I referring to a concept I can describe, or to the unobjectifiable awareness present before the description?",
+      "translations": {
+        "hi": {"meaning":"यदि तुम मानते हो, ‘मैं ब्रह्म को भलीभाँति जानता हूँ,’ तो निश्चय ही तुम ब्रह्म का बहुत थोड़ा रूप जानते हो—जो तुममें और देवताओं में प्रकट है। इसलिए तुम्हें अभी उसका विचार करना है। मुझे लगता है कि तुम उसे ज्ञात मानते हो।","commentary":"बुद्धि से पकड़ी गई धारणा बुद्धि की सीमा में है और असीम ब्रह्म नहीं हो सकती। गुरु आत्मज्ञान का निषेध नहीं करता; वह शिष्य के विषय बनाने वाले आत्मविश्वास को हटाता है, ताकि ज्ञान व्यक्ति और देवता—दोनों में प्रकाशित विषयकर्ता की पहचान बने।","contemplation":"जब मैं कहता हूँ ‘मैं ब्रह्म को समझता हूँ,’ क्या मेरा संकेत वर्णनीय धारणा की ओर है, या वर्णन से पहले उपस्थित अविषयी जागरूकता की ओर?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यदि तिमी ठान्छौ, ‘म ब्रह्मलाई राम्ररी जान्दछु,’ भने निश्चय नै तिमीले ब्रह्मको अति सानो रूप मात्र जानेका छौ—जो तिमीमा र देवताहरूमा प्रकट छ। त्यसैले तिमीले अझै यसको विचार गर्नुपर्छ। मलाई लाग्छ तिमी यसलाई ज्ञात ठान्छौ।","commentary":"बुद्धिले समातेको धारणा बुद्धिको सीमामा हुन्छ र असीम ब्रह्म हुन सक्दैन। गुरुले आत्मज्ञान अस्वीकार गर्दैन; शिष्यले ब्रह्मलाई वस्तु बनाएको आत्मविश्वास हटाउँछ, ताकि ज्ञान व्यक्ति र देवता दुवैमा प्रकाशित ज्ञाताको पहिचान बनोस्।","contemplation":"‘म ब्रह्म बुझ्छु’ भन्दा मेरो सङ्केत वर्णन गर्न सकिने धारणातर्फ छ, कि वर्णनभन्दा पहिले उपस्थित अविषयी जागरूकतातर्फ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_2_2": {
+      "asItIsMeaning": "I do not think, 'I know It well'; nor do I think, 'I do not know It.' I know It. Whoever among us understands 'not that I do not know; I know as well'—that one knows It.",
+      "vedanticExplanation": "Brahman is not well-known as an object, yet it is never wholly unknown because it is one's self-revealing Self. The student's answer avoids both errors: objectifying Brahman and treating it as an absent mystery.",
+      "contemplationQuestion": "Without producing a description of myself, is my own conscious existence ever completely unknown to me?",
+      "translations": {
+        "hi": {"meaning":"मैं नहीं मानता कि ‘मैं उसे भलीभाँति जानता हूँ’; और यह भी नहीं कि ‘मैं उसे नहीं जानता।’ मैं उसे जानता हूँ। हममें जो इस कथन को समझता है—‘ऐसा नहीं कि मैं नहीं जानता; मैं जानता भी हूँ’—वही उसे जानता है।","commentary":"ब्रह्म किसी विषय की तरह सुविज्ञात नहीं, फिर भी पूर्णतः अज्ञात भी नहीं, क्योंकि वह स्वयंप्रकाश आत्मा है। शिष्य का उत्तर दोनों भूलों से बचता है—ब्रह्म को विषय बनाना और उसे अनुपस्थित रहस्य मानना।","contemplation":"अपने विषय में कोई वर्णन बनाए बिना, क्या मेरा अपना चेतन अस्तित्व कभी मुझे पूर्णतः अज्ञात होता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"म ‘मैले त्यसलाई राम्ररी जानेको छु’ ठान्दिनँ; न ‘मैले त्यसलाई जानेको छैन’ नै ठान्छु। म त्यसलाई जान्दछु। हामीमध्ये जसले ‘मैले नजानेको होइन; म जान्दछु पनि’ भन्ने बुझ्छ, उसैले त्यसलाई जान्दछ।","commentary":"ब्रह्म वस्तुझैँ सुविज्ञात छैन, तर पूर्ण अज्ञात पनि छैन, किनकि त्यो स्वयंप्रकाश आत्मा हो। शिष्यको उत्तरले दुवै भूलबाट बचाउँछ—ब्रह्मलाई वस्तु बनाउनु र त्यसलाई अनुपस्थित रहस्य ठान्नु।","contemplation":"आफ्नो बारेमा कुनै वर्णन नबनाई, के मेरो आफ्नै चेतन अस्तित्व मलाई कहिल्यै पूर्ण अज्ञात हुन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_2_3": {
+      "asItIsMeaning": "It is understood by the one to whom It is not an object of thought; the one to whom It is an object of thought does not know It. It is unknown to those who objectify their knowing, and known to those who understand that It is not objectifiable.",
+      "vedanticExplanation": "The paradox distinguishes knowledge of the Self from knowledge of an object. Not objectifying Brahman is not blank ignorance; it is clear recognition that the knower cannot stand apart from itself and become a second known thing.",
+      "contemplationQuestion": "Can I release the demand to see awareness as an object and recognize that every demand, concept, and seeing is already known by it?",
+      "translations": {
+        "hi": {"meaning":"जिसके लिए ब्रह्म विचार का विषय नहीं है, उसी की समझ यथार्थ है; जो उसे विचार से पकड़ा हुआ मानता है, वह नहीं जानता। विषय बनाकर जानने वालों के लिए वह अविज्ञात है, और जो उसकी अविषयता समझते हैं उनके लिए ज्ञात है।","commentary":"यह विरोधाभास आत्मज्ञान और विषय-ज्ञान का भेद बताता है। ब्रह्म को विषय न बनाना रिक्त अज्ञान नहीं; यह स्पष्ट पहचान है कि ज्ञाता स्वयं से अलग खड़ा होकर दूसरा ज्ञात पदार्थ नहीं बन सकता।","contemplation":"क्या मैं जागरूकता को विषय की तरह देखने की माँग छोड़कर पहचान सकता हूँ कि हर माँग, धारणा और दर्शन पहले से उसी के द्वारा ज्ञात है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जसका लागि ब्रह्म विचारको वस्तु होइन, उसैको बुझाइ यथार्थ छ; जसले त्यसलाई विचारले समातेको ठान्छ, उसले जान्दैन। वस्तु बनाएर जान्नेहरूका लागि त्यो अविज्ञात छ, र त्यसको अविषयता बुझ्नेहरूका लागि ज्ञात छ।","commentary":"यस विरोधाभासले आत्मज्ञान र वस्तु-ज्ञानको भेद बताउँछ। ब्रह्मलाई वस्तु नबनाउनु रिक्त अज्ञान होइन; ज्ञाता स्वयंभन्दा अलग उभिएर दोस्रो ज्ञात वस्तु बन्न सक्दैन भन्ने स्पष्ट पहिचान हो।","contemplation":"के म जागरूकतालाई वस्तुझैँ देख्ने माग छोडेर हरेक माग, धारणा र दर्शन पहिल्यै त्यसबाट जानिएको छ भन्ने चिन्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_2_4": {
+      "asItIsMeaning": "It is rightly understood as known in and through every cognition; by that understanding one finds immortality. Through the Self one gains strength; through knowledge one finds immortality.",
+      "vedanticExplanation": "Pratibodha-viditam means that consciousness is evident as the illuminator in every cognition, not that Brahman becomes a changing content of each thought. This recognition gives strength by ending dependence on finite identities and reveals the deathless Self.",
+      "contemplationQuestion": "In the present thought, can I distinguish its changing content from the unchanged fact that it is known?",
+      "translations": {
+        "hi": {"meaning":"हर बोध में और उसके द्वारा प्रकाशित ब्रह्म को जानना ही सम्यक् ज्ञान है; इससे मनुष्य अमृतत्व पाता है। आत्मा से सामर्थ्य और विद्या से अमृतत्व प्राप्त होता है।","commentary":"‘प्रतिबोधविदितम्’ का अर्थ है कि चेतना प्रत्येक बोध की प्रकाशक के रूप में स्पष्ट है, न कि ब्रह्म हर विचार की बदलती सामग्री बन जाता है। यह पहचान सीमित पहचानों पर निर्भरता समाप्त कर सामर्थ्य देती और अमृत आत्मा प्रकट करती है।","contemplation":"वर्तमान विचार में क्या मैं उसकी बदलती सामग्री को इस अपरिवर्तित तथ्य से अलग पहचान सकता हूँ कि वह जाना जा रहा है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"हरेक बोधमा र त्यसद्वारा प्रकाशित ब्रह्मलाई जान्नु नै सम्यक् ज्ञान हो; यसबाट मानिसले अमरत्व पाउँछ। आत्माबाट सामर्थ्य र विद्याबाट अमरत्व प्राप्त हुन्छ।","commentary":"‘प्रतिबोधविदितम्’ भन्नाले चेतना हरेक बोधको प्रकाशकका रूपमा स्पष्ट छ भन्ने हो, ब्रह्म प्रत्येक विचारको बदलिने सामग्री बन्छ भन्ने होइन। यस पहिचानले सीमित पहिचानमाथिको निर्भरता अन्त गरी सामर्थ्य दिन्छ र अमृत आत्मा प्रकट गर्छ।","contemplation":"अहिलेको विचारमा के म त्यसको बदलिने सामग्रीलाई ‘यो जानिएको छ’ भन्ने अपरिवर्तित तथ्यबाट छुट्याउन सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_2_5": {
+      "asItIsMeaning": "If one has known It here, then life has true fulfillment. If one has not known It here, the loss is great. Discerning the Self in every being, the wise, on departing from this limited world, become immortal.",
+      "vedanticExplanation": "The urgency is not a threat of distant punishment. Human life offers the discrimination needed to correct fundamental self-ignorance now. Seeing the same consciousness in each being loosens the assumed boundary of individuality and its mortality.",
+      "contemplationQuestion": "What future event am I waiting for before examining the awareness that is fully present in this very experience?",
+      "translations": {
+        "hi": {"meaning":"यदि इसी जीवन में उसे जान लिया, तभी जीवन का सत्य फल है; यदि यहाँ नहीं जाना, तो महान हानि है। प्रत्येक प्राणी में आत्मा का विवेक करके धीर इस सीमित लोक से परे होकर अमृत हो जाते हैं।","commentary":"यह तात्कालिकता दूर के दण्ड की धमकी नहीं। मानव जीवन अभी मूल आत्म-अज्ञान को जाँचकर सुधारने योग्य विवेक देता है। प्रत्येक प्राणी में उसी चेतना को देखने से सीमित व्यक्तित्व और उसकी मृत्यु की मानी हुई सीमा ढीली पड़ती है।","contemplation":"इस वर्तमान अनुभव में पूर्णतः उपस्थित जागरूकता की जाँच से पहले मैं किस भविष्य की घटना की प्रतीक्षा कर रहा हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यदि यहीँ त्यसलाई जानियो भने जीवनले सत्य फल पाउँछ; यदि यहाँ जानिएन भने ठूलो हानि हुन्छ। हरेक प्राणीमा आत्माको विवेक गरेर धीरहरू यस सीमित लोकभन्दा पर गई अमृत हुन्छन्।","commentary":"यो तात्कालिकता टाढाको दण्डको धम्की होइन। मानव जीवनले अहिले नै मूल आत्म-अज्ञान जाँचेर सुधार्ने विवेक दिन्छ। हरेक प्राणीमा त्यही चेतना देख्दा सीमित व्यक्तित्व र त्यसको मृत्युको मानिएको सीमा खुकुलो हुन्छ।","contemplation":"यही अनुभवमा पूर्ण उपस्थित जागरूकता जाँच्नुअघि म भविष्यको कुन घटनाको प्रतीक्षा गर्दै छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_1": {
+      "asItIsMeaning": "Brahman won the victory for the gods. In that victory belonging to Brahman, the gods became exalted.",
+      "vedanticExplanation": "The narrative first establishes the true source of success. Every divine function operates through Brahman's presence, yet the recipients of victory can mistake borrowed capacity for independent greatness.",
+      "contemplationQuestion": "Which success do I privately call mine while overlooking the body, abilities, people, and conditions that made it possible?",
+      "translations": {
+        "hi": {"meaning":"ब्रह्म ने देवताओं के लिए विजय प्राप्त की। ब्रह्म की उस विजय में देवता प्रतिष्ठित और गौरवान्वित हुए।","commentary":"कथा पहले सफलता का वास्तविक स्रोत स्थापित करती है। प्रत्येक दैवी शक्ति ब्रह्म की उपस्थिति से कार्य करती है, फिर भी विजय पाने वाले उधार मिली सामर्थ्य को अपनी स्वतन्त्र महिमा मान सकते हैं।","contemplation":"किस सफलता को मैं भीतर ही भीतर ‘मेरी’ कहता हूँ, जबकि उसे सम्भव बनाने वाले शरीर, क्षमताओं, लोगों और परिस्थितियों को भूल जाता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"ब्रह्मले देवताहरूका लागि विजय प्राप्त गर्‍यो। ब्रह्मको त्यस विजयमा देवताहरू प्रतिष्ठित र गौरवान्वित भए।","commentary":"कथाले पहिले सफलताको वास्तविक स्रोत स्थापित गर्छ। हरेक दैवी शक्ति ब्रह्मको उपस्थितिबाट काम गर्छ, तैपनि विजय पाउनेहरूले प्राप्त सामर्थ्यलाई आफ्नै स्वतन्त्र महिमा ठान्न सक्छन्।","contemplation":"कुन सफलतालाई म भित्रभित्रै ‘मेरो’ भन्छु, जबकि त्यसलाई सम्भव बनाउने शरीर, क्षमता, मानिस र परिस्थिति बिर्सन्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_2": {
+      "asItIsMeaning": "They thought, 'This victory is ours alone; this greatness is ours alone.' Brahman knew this of them and appeared before them. They did not recognize what this venerable mystery was.",
+      "vedanticExplanation": "Pride begins by shifting the source of a result onto the limited agent. Brahman then appears as a yaksha—present, undeniable, yet unclassified by their ordinary knowledge—so their assumed self-sufficiency can be examined.",
+      "contemplationQuestion": "When reality does not fit my categories, do I become defensive, or let the mystery expose the limits of what I claim to know?",
+      "translations": {
+        "hi": {"meaning":"उन्होंने सोचा, ‘यह विजय केवल हमारी है; यह महिमा केवल हमारी है।’ ब्रह्म ने उनका यह अभिमान जान लिया और उनके सामने प्रकट हुआ। वे नहीं पहचान सके कि यह पूजनीय रहस्य क्या है।","commentary":"अभिमान परिणाम के स्रोत को सीमित कर्ता पर आरोपित करता है। ब्रह्म यक्ष के रूप में उपस्थित हुआ—स्पष्टतः सामने, पर उनके सामान्य ज्ञान से अवर्गीकृत—ताकि उनकी मानी हुई स्वाधीनता की परीक्षा हो।","contemplation":"जब वास्तविकता मेरी धारणाओं में नहीं समाती, तो क्या मैं रक्षात्मक होता हूँ, या उस रहस्य को अपने ज्ञान की सीमा दिखाने देता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"तिनीहरूले सोचे, ‘यो विजय हाम्रो मात्र हो; यो महिमा हाम्रो मात्र हो।’ ब्रह्मले तिनको यो अभिमान जान्यो र तिनका सामु प्रकट भयो। तिनीहरूले यो पूजनीय रहस्य के हो चिन्न सकेनन्।","commentary":"अभिमानले परिणामको स्रोत सीमित कर्तामाथि राख्छ। ब्रह्म यक्षका रूपमा उपस्थित भयो—सामु स्पष्ट, तर तिनको सामान्य ज्ञानले वर्गीकृत गर्न नसक्ने—ताकि तिनको मानिएको स्वाधीनता जाँचियोस्।","contemplation":"वास्तविकता मेरा धारणामा नअटाउँदा म बचाउमा लाग्छु, कि त्यस रहस्यले मेरो ज्ञानको सीमा देखाउन दिन्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_3": {
+      "asItIsMeaning": "They said to Agni, 'Jatavedas, find out what this venerable mystery is.' He said, 'So be it.'",
+      "vedanticExplanation": "The gods send a powerful and knowledgeable representative. Yet delegated power and an impressive title do not by themselves disclose the source from which that very power arises.",
+      "contemplationQuestion": "When facing a fundamental question, do I rely on reputation and ability, or remain open to what those abilities cannot reach?",
+      "translations": {
+        "hi": {"meaning":"उन्होंने अग्नि से कहा, ‘हे जातवेदस्, पता लगाओ कि यह पूजनीय रहस्य क्या है।’ अग्नि ने कहा, ‘ऐसा ही हो।’","commentary":"देवता अपने शक्तिशाली और ज्ञानी प्रतिनिधि को भेजते हैं। पर अधिकार, क्षमता और प्रभावशाली उपाधि अपने आप उस स्रोत को प्रकट नहीं करते जिससे वही शक्ति उत्पन्न होती है।","contemplation":"मूल प्रश्न के सामने क्या मैं प्रतिष्ठा और क्षमता पर निर्भर रहता हूँ, या उनकी पहुँच से परे सत्य के लिए खुला रहता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"तिनीहरूले अग्निलाई भने, ‘हे जातवेदस्, यो पूजनीय रहस्य के हो पत्ता लगाऊ।’ अग्निले भन्यो, ‘त्यसै होस्।’","commentary":"देवताहरूले आफ्नो शक्तिशाली र ज्ञानी प्रतिनिधि पठाउँछन्। तर अधिकार, क्षमता र प्रभावशाली उपाधिले आफैँ त्यो स्रोत प्रकट गर्दैनन् जसबाट त्यही शक्ति उत्पन्न हुन्छ।","contemplation":"मूल प्रश्नका सामु म प्रतिष्ठा र क्षमतामै निर्भर हुन्छु, कि तिनको पहुँचभन्दा परको सत्यका लागि खुला रहन्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_4": {
+      "asItIsMeaning": "He hurried toward It. It asked him, 'Who are you?' He replied, 'I am Agni; I am Jatavedas.'",
+      "vedanticExplanation": "The yaksha's first question concerns identity, not achievement. Agni answers with name and office. The exchange reveals how readily a functional role is offered in place of an inquiry into the being that enables the role.",
+      "contemplationQuestion": "If my name, work, history, and abilities are observed, what remains unanswered when I ask, 'Who am I?'",
+      "translations": {
+        "hi": {"meaning":"अग्नि उसके पास शीघ्र पहुँचा। यक्ष ने पूछा, ‘तुम कौन हो?’ उसने कहा, ‘मैं अग्नि हूँ; मैं जातवेदस् हूँ।’","commentary":"यक्ष का पहला प्रश्न उपलब्धि नहीं, पहचान के विषय में है। अग्नि नाम और पद से उत्तर देता है। यह दिखाता है कि हम भूमिका को उस सत्ता की खोज के स्थान पर रख देते हैं जो भूमिका को सम्भव बनाती है।","contemplation":"यदि मेरा नाम, काम, इतिहास और क्षमताएँ देखी हुई हैं, तो ‘मैं कौन हूँ?’ पूछने पर क्या अभी भी अनुत्तरित रहता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"अग्नि त्यसकहाँ छिट्टै पुग्यो। यक्षले सोध्यो, ‘तिमी को हौ?’ उसले भन्यो, ‘म अग्नि हुँ; म जातवेदस् हुँ।’","commentary":"यक्षको पहिलो प्रश्न उपलब्धिबारे होइन, पहिचानबारे हो। अग्निले नाम र पदबाट उत्तर दिन्छ। यसले भूमिका सम्भव बनाउने सत्ताको खोजीको ठाउँमा हामी भूमिका नै राख्छौँ भन्ने देखाउँछ।","contemplation":"यदि मेरो नाम, काम, इतिहास र क्षमता देखिएका कुरा हुन् भने ‘म को हुँ?’ सोध्दा के अझै अनुत्तरित रहन्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_5": {
+      "asItIsMeaning": "It asked, 'What power is in you?' Agni replied, 'I can burn everything that is upon the earth.'",
+      "vedanticExplanation": "The claim describes Agni's cosmic function, but turns function into personal ownership. The coming test distinguishes a power's conventional scope from independent sovereignty.",
+      "contemplationQuestion": "Which ability do I treat as self-created and guaranteed, rather than as a contingent capacity that can fail?",
+      "translations": {
+        "hi": {"meaning":"यक्ष ने पूछा, ‘तुममें क्या सामर्थ्य है?’ अग्नि ने कहा, ‘इस पृथ्वी पर जो कुछ है, मैं सब जला सकता हूँ।’","commentary":"यह दावा अग्नि के विश्वगत कार्य को बताता है, पर कार्य को निजी स्वामित्व बना देता है। आगे की परीक्षा शक्ति के व्यवहारिक क्षेत्र और स्वतन्त्र सार्वभौमिकता का अन्तर दिखाती है।","contemplation":"किस क्षमता को मैं परिस्थितिनिर्भर और विफल हो सकने वाली शक्ति के बजाय अपनी बनाई हुई और निश्चित मानता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यक्षले सोध्यो, ‘तिमीमा के सामर्थ्य छ?’ अग्निले भन्यो, ‘यस पृथ्वीमा जे छ म सबै जलाउन सक्छु।’","commentary":"यस दाबीले अग्निको विश्वगत कार्य बताउँछ, तर कार्यलाई निजी स्वामित्व बनाउँछ। अगाडिको परीक्षाले शक्तिको व्यवहारिक क्षेत्र र स्वतन्त्र सार्वभौमिकताको भेद देखाउँछ।","contemplation":"कुन क्षमतालाई म परिस्थितिमा निर्भर र असफल हुन सक्ने शक्ति नभई आफैँले बनाएको र निश्चित ठान्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_6": {
+      "asItIsMeaning": "It placed a blade of grass before him and said, 'Burn this.' Agni approached it with all his speed, but could not burn it. He returned and said, 'I could not discover what this mystery is.'",
+      "vedanticExplanation": "The tiny blade defeats the boast because elemental power is not independently self-sustaining. Agni's return is also progress: failure has replaced certainty with an honest admission of not knowing.",
+      "contemplationQuestion": "Can I allow one clear failure to correct an inflated self-image without turning the correction into shame?",
+      "translations": {
+        "hi": {"meaning":"यक्ष ने उसके सामने एक तिनका रखकर कहा, ‘इसे जलाओ।’ अग्नि पूरी गति से उसके पास गया, पर उसे जला न सका। वह लौटकर बोला, ‘मैं नहीं जान सका कि यह यक्ष क्या है।’","commentary":"छोटा-सा तिनका गर्व को पराजित करता है, क्योंकि तत्त्व की शक्ति स्वतन्त्र और स्वयंस्थित नहीं। अग्नि का लौटना भी प्रगति है: असफलता ने दावे के स्थान पर ‘मैं नहीं जानता’ की ईमानदारी ला दी।","contemplation":"क्या मैं एक स्पष्ट असफलता को आत्मग्लानि बनाए बिना अपनी बढ़ी हुई आत्म-छवि सुधारने दे सकता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यक्षले उसको सामु एउटा तिन्को राखेर भन्यो, ‘यसलाई जलाऊ।’ अग्नि पूरा वेगले त्यसकहाँ गयो, तर जलाउन सकेन। फर्केर भन्यो, ‘यो यक्ष के हो मैले जान्न सकिनँ।’","commentary":"सानो तिन्कोले गर्व हराउँछ, किनकि तत्त्वको शक्ति स्वतन्त्र र स्वयंस्थित छैन। अग्नि फर्कनु पनि प्रगति हो: असफलताले दाबीको ठाउँमा ‘म जान्दिनँ’ भन्ने इमानदारी ल्यायो।","contemplation":"के म एउटा स्पष्ट असफलतालाई आत्मग्लानि नबनाई आफ्नो बढेको आत्म-छवि सुधार्न दिन सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_7": {
+      "asItIsMeaning": "Then they said to Vayu, 'Vayu, find out what this venerable mystery is.' He said, 'So be it.'",
+      "vedanticExplanation": "After fire fails, the gods try another fundamental power: motion and life-breath. Changing instruments does not solve the deeper error if each instrument still assumes independent agency.",
+      "contemplationQuestion": "When one strategy fails, do I merely substitute another, or examine the assumption of control common to both?",
+      "translations": {
+        "hi": {"meaning":"तब उन्होंने वायु से कहा, ‘हे वायु, पता लगाओ कि यह पूजनीय रहस्य क्या है।’ वायु ने कहा, ‘ऐसा ही हो।’","commentary":"अग्नि के असफल होने पर देवता दूसरी मूल शक्ति—गति और प्राण—को भेजते हैं। केवल उपकरण बदलने से मूल भूल नहीं मिटती, यदि प्रत्येक उपकरण अपने को स्वतन्त्र कर्ता मानता रहे।","contemplation":"एक उपाय विफल होने पर क्या मैं केवल दूसरा उपाय बदलता हूँ, या दोनों में छिपी नियन्त्रण की धारणा जाँचता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"त्यसपछि तिनीहरूले वायुलाई भने, ‘हे वायु, यो पूजनीय रहस्य के हो पत्ता लगाऊ।’ वायुले भन्यो, ‘त्यसै होस्।’","commentary":"अग्नि असफल भएपछि देवताहरूले अर्को मूल शक्ति—गति र प्राण—लाई पठाउँछन्। उपकरण मात्र फेर्दा मूल भूल हट्दैन, यदि हरेक उपकरणले आफूलाई स्वतन्त्र कर्ता ठानिरहन्छ।","contemplation":"एउटा उपाय असफल हुँदा म अर्को उपाय मात्र बदल्छु, कि दुवैमा लुकेको नियन्त्रणको धारणा जाँच्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_8": {
+      "asItIsMeaning": "He hurried toward It. It asked him, 'Who are you?' He replied, 'I am Vayu; I am Matarishvan.'",
+      "vedanticExplanation": "Vayu, like Agni, answers the question of being with a functional identity. 'Matarishvan' names his vast cosmic movement, but the grandeur of a role still does not reveal the ground of the role.",
+      "contemplationQuestion": "When challenged, which impressive identity do I reach for first, and what does that identity depend on?",
+      "translations": {
+        "hi": {"meaning":"वायु उसके पास शीघ्र पहुँचा। यक्ष ने पूछा, ‘तुम कौन हो?’ उसने कहा, ‘मैं वायु हूँ; मैं मातरिश्वा हूँ।’","commentary":"वायु भी अग्नि की तरह अस्तित्व के प्रश्न का उत्तर कार्यगत पहचान से देता है। ‘मातरिश्वा’ उसकी व्यापक विश्वगत गति का नाम है, पर भूमिका की महानता अभी भी भूमिका के आधार को प्रकट नहीं करती।","contemplation":"चुनौती के समय मैं सबसे पहले कौन-सी प्रभावशाली पहचान सामने रखता हूँ, और वह पहचान किस पर निर्भर है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"वायु त्यसकहाँ छिट्टै पुग्यो। यक्षले सोध्यो, ‘तिमी को हौ?’ उसले भन्यो, ‘म वायु हुँ; म मातरिश्वा हुँ।’","commentary":"वायुले पनि अग्निजस्तै अस्तित्वको प्रश्नको उत्तर कार्यगत पहिचानबाट दिन्छ। ‘मातरिश्वा’ उसको व्यापक विश्वगत गतिको नाम हो, तर भूमिकाको महानताले अझै भूमिकाको आधार प्रकट गर्दैन।","contemplation":"चुनौती आउँदा म सबैभन्दा पहिले कुन प्रभावशाली पहिचान अघि सार्छु, र त्यो पहिचान केमा निर्भर छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_9": {
+      "asItIsMeaning": "It asked, 'What power is in you?' Vayu replied, 'I can carry away everything that is upon the earth.'",
+      "vedanticExplanation": "Vayu identifies himself with unrestricted power of movement. The boast overlooks that a capacity operates within an order and is not the conscious ground that makes the order and capacity possible.",
+      "contemplationQuestion": "Where do I confuse influence within a limited field with final control over outcomes?",
+      "translations": {
+        "hi": {"meaning":"यक्ष ने पूछा, ‘तुममें क्या सामर्थ्य है?’ वायु ने कहा, ‘इस पृथ्वी पर जो कुछ है, मैं सबको उड़ा ले जा सकता हूँ।’","commentary":"वायु अपने को गति की असीम शक्ति मानता है। यह दावा भूल जाता है कि कोई क्षमता एक व्यवस्था के भीतर काम करती है; वह उस चेतन आधार के समान नहीं जो व्यवस्था और क्षमता दोनों को सम्भव करता है।","contemplation":"मैं कहाँ सीमित क्षेत्र के प्रभाव को परिणामों पर अन्तिम नियन्त्रण समझ लेता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यक्षले सोध्यो, ‘तिमीमा के सामर्थ्य छ?’ वायुले भन्यो, ‘यस पृथ्वीमा जे छ म सबै उडाएर लैजान सक्छु।’","commentary":"वायुले आफूलाई गतिको असीम शक्ति ठान्छ। यस दाबीले क्षमता एउटा व्यवस्थाभित्र काम गर्छ भन्ने बिर्सन्छ; त्यो व्यवस्था र क्षमता दुवै सम्भव बनाउने चेतन आधार होइन।","contemplation":"म कहाँ सीमित क्षेत्रको प्रभावलाई परिणाममाथिको अन्तिम नियन्त्रण ठान्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_10": {
+      "asItIsMeaning": "It placed a blade of grass before him and said, 'Carry this away.' Vayu approached it with all his speed, but could not carry it away. He returned and said, 'I could not discover what this mystery is.'",
+      "vedanticExplanation": "The repeated test makes the lesson unmistakable: neither transformation nor motion is independently sovereign. Vayu's admission prepares the gods to seek knowledge rather than another display of force.",
+      "contemplationQuestion": "After effort reaches its limit, can I move from forcing an answer to becoming teachable?",
+      "translations": {
+        "hi": {"meaning":"यक्ष ने उसके सामने एक तिनका रखकर कहा, ‘इसे उठा ले जाओ।’ वायु पूरी गति से उसके पास गया, पर उसे उठा न सका। लौटकर बोला, ‘मैं नहीं जान सका कि यह यक्ष क्या है।’","commentary":"दोहराई गई परीक्षा शिक्षा स्पष्ट करती है: न रूपान्तरण की शक्ति, न गति की शक्ति स्वतन्त्र सार्वभौम है। वायु की स्वीकृति देवताओं को एक और शक्ति-प्रदर्शन के बजाय ज्ञान खोजने के लिए तैयार करती है।","contemplation":"प्रयास की सीमा आने पर क्या मैं उत्तर को बलपूर्वक पाने से हटकर सीखने योग्य हो सकता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यक्षले उसको सामु एउटा तिन्को राखेर भन्यो, ‘यसलाई उठाएर लैजाऊ।’ वायु पूरा वेगले त्यसकहाँ गयो, तर उठाउन सकेन। फर्केर भन्यो, ‘यो यक्ष के हो मैले जान्न सकिनँ।’","commentary":"दोहोरिएको परीक्षाले शिक्षा स्पष्ट गर्छ: न रूपान्तरणको शक्ति, न गतिको शक्ति स्वतन्त्र सार्वभौम हो। वायुको स्वीकारले देवताहरूलाई अर्को शक्ति-प्रदर्शनभन्दा ज्ञान खोज्न तयार गर्छ।","contemplation":"प्रयासको सीमा आएपछि के म उत्तर बलपूर्वक पाउन छोडेर सिक्न योग्य बन्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_11": {
+      "asItIsMeaning": "Then they said to Indra, 'Maghavan, find out what this mystery is.' He said, 'So be it,' and hurried toward It. It disappeared from before him.",
+      "vedanticExplanation": "Indra approaches, but Brahman cannot remain as an object available to a commanding knower. The disappearance empties the scene of the assumed object and creates the humility in which instruction can occur.",
+      "contemplationQuestion": "When the object I seek disappears, can the absence itself turn attention back toward the seeker?",
+      "translations": {
+        "hi": {"meaning":"तब उन्होंने इन्द्र से कहा, ‘हे मघवन्, पता लगाओ कि यह यक्ष क्या है।’ इन्द्र ने कहा, ‘ऐसा ही हो,’ और उसके पास गया। यक्ष उसके सामने से अदृश्य हो गया।","commentary":"इन्द्र निकट जाता है, पर ब्रह्म आदेश देने वाले ज्ञाता के सामने उपलब्ध विषय नहीं रह सकता। अदृश्य होना माने हुए विषय से दृश्य को खाली करता है और वह विनय उत्पन्न करता है जिसमें शिक्षा सम्भव है।","contemplation":"जिस विषय को मैं खोज रहा हूँ वह लुप्त हो जाए, तो क्या उसका अभाव ध्यान को खोजने वाले की ओर लौटा सकता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"त्यसपछि तिनीहरूले इन्द्रलाई भने, ‘हे मघवन्, यो यक्ष के हो पत्ता लगाऊ।’ इन्द्रले भन्यो, ‘त्यसै होस्,’ र त्यसकहाँ गयो। यक्ष उसको सामुबाट अदृश्य भयो।","commentary":"इन्द्र नजिक जान्छ, तर ब्रह्म आदेश दिने ज्ञाताका सामु उपलब्ध वस्तु रहन सक्दैन। अदृश्य हुनुले मानिएको वस्तुबाट दृश्य खाली गर्छ र शिक्षा सम्भव हुने विनय उत्पन्न गर्छ।","contemplation":"मैले खोजेको वस्तु हरायो भने, के त्यसको अभावले ध्यान खोज्ने व्यक्तितर्फ फर्काउन सक्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_3_12": {
+      "asItIsMeaning": "In that very space he came upon a woman of great radiance, Uma, daughter of Himavat. He asked her, 'What was this mystery?'",
+      "vedanticExplanation": "Where direct power failed, revealed wisdom appears in the form of Uma. Indra now asks rather than boasts. The narrative gives knowledge a teacher-mediated form: the unknown source is disclosed through instruction, not conquered by force.",
+      "contemplationQuestion": "Am I willing to ask and receive instruction precisely where my strongest abilities have failed?",
+      "translations": {
+        "hi": {"meaning":"उसी आकाश में उसे अत्यन्त शोभायमान स्त्री—हिमवान् की पुत्री उमा—दिखाई दी। उसने उनसे पूछा, ‘यह यक्ष क्या था?’","commentary":"जहाँ प्रत्यक्ष शक्ति विफल हुई, वहाँ उमा के रूप में प्रकट विद्या आती है। अब इन्द्र गर्व नहीं करता, प्रश्न पूछता है। कथा ज्ञान को गुरु-माध्यम से प्रकट करती है: अज्ञात स्रोत बल से जीता नहीं, उपदेश से जाना जाता है।","contemplation":"जहाँ मेरी सबसे मजबूत क्षमता विफल हुई है, क्या मैं वहीं प्रश्न पूछने और शिक्षा ग्रहण करने को तैयार हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"त्यही आकाशमा उसले अत्यन्त शोभायमान स्त्री—हिमवान्की पुत्री उमा—लाई देख्यो। उसले सोध्यो, ‘यो यक्ष के थियो?’","commentary":"जहाँ प्रत्यक्ष शक्ति असफल भयो, त्यहाँ उमाको रूपमा प्रकट विद्या आउँछ। अब इन्द्र गर्व गर्दैन, प्रश्न सोध्छ। कथाले ज्ञानलाई गुरु-माध्यमबाट प्रकट गर्छ: अज्ञात स्रोत बलले जितिँदैन, उपदेशबाट जानिन्छ।","contemplation":"जहाँ मेरो सबैभन्दा बलियो क्षमता असफल भएको छ, के म त्यहीँ प्रश्न सोध्न र शिक्षा लिन तयार छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_1": {
+      "asItIsMeaning": "She said, 'It was Brahman. You were exalted only in Brahman's victory.' From her words Indra understood that the apparition was Brahman.",
+      "vedanticExplanation": "Uma supplies the knowledge that power alone could not obtain. Her instruction restores correct attribution: the victory was Brahman's, and the gods' greatness was dependent. Indra's recognition arises through teaching joined with humility.",
+      "contemplationQuestion": "Can I receive a correction that returns the credit for success to its true sources without defending my self-image?",
+      "translations": {
+        "hi": {"meaning":"उमा ने कहा, ‘वह ब्रह्म था। ब्रह्म की विजय में ही तुम गौरवान्वित हुए।’ उनके वचन से इन्द्र ने जाना कि वह यक्ष ब्रह्म था।","commentary":"उमा वह ज्ञान देती हैं जिसे शक्ति प्राप्त नहीं कर सकी। उनका उपदेश सही श्रेय स्थापित करता है: विजय ब्रह्म की थी और देवताओं की महिमा आश्रित थी। विनय और शिक्षा के संयोग से इन्द्र की पहचान स्पष्ट होती है।","contemplation":"क्या मैं अपनी छवि की रक्षा किए बिना वह सुधार स्वीकार कर सकता हूँ जो सफलता का श्रेय उसके वास्तविक स्रोतों को लौटाता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"उमाले भनिन्, ‘त्यो ब्रह्म थियो। ब्रह्मको विजयमै तिमीहरू गौरवान्वित भयौ।’ उनको वचनबाट इन्द्रले त्यो यक्ष ब्रह्म थियो भनी जान्यो।","commentary":"उमाले त्यो ज्ञान दिन्छिन् जुन शक्तिले पाउन सकेन। उनको उपदेशले सही श्रेय स्थापित गर्छ: विजय ब्रह्मको थियो र देवताहरूको महिमा आश्रित थियो। विनय र शिक्षाको संयोगबाट इन्द्रको पहिचान स्पष्ट हुन्छ।","contemplation":"के म आफ्नो छवि बचाउन नलागी सफलताको श्रेय वास्तविक स्रोतलाई फर्काउने सुधार स्वीकार गर्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_2": {
+      "asItIsMeaning": "Therefore Agni, Vayu, and Indra seem to excel the other gods: they came nearest to Brahman, and they were the first to know that It was Brahman.",
+      "vedanticExplanation": "Their distinction is not that they mastered Brahman. They encountered the limit of their own power and became connected with the disclosure of Brahman. Nearness here is readiness for knowledge, not spatial distance.",
+      "contemplationQuestion": "Could recognizing the limit of an ability bring me nearer to truth than displaying that ability successfully?",
+      "translations": {
+        "hi": {"meaning":"इसलिए अग्नि, वायु और इन्द्र अन्य देवताओं से श्रेष्ठ से प्रतीत होते हैं; वे ब्रह्म के सबसे निकट पहुँचे और सबसे पहले जान सके कि वह ब्रह्म था।","commentary":"उनकी विशेषता ब्रह्म को वश में करना नहीं है। उन्होंने अपनी शक्ति की सीमा का सामना किया और ब्रह्म के प्रकाशन से जुड़े। यहाँ निकटता ज्ञान ग्रहण करने की तैयारी है, स्थान की दूरी नहीं।","contemplation":"क्या अपनी क्षमता की सीमा पहचानना मुझे उस क्षमता के सफल प्रदर्शन से भी अधिक सत्य के निकट ला सकता है?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"त्यसैले अग्नि, वायु र इन्द्र अरू देवताभन्दा श्रेष्ठजस्ता देखिन्छन्; तिनीहरू ब्रह्मको सबैभन्दा नजिक पुगे र त्यो ब्रह्म थियो भनी पहिले जान्ने भए।","commentary":"तिनको विशेषता ब्रह्मलाई वशमा पार्नु होइन। तिनीहरूले आफ्नै शक्तिको सीमा सामना गरे र ब्रह्मको प्रकाशनसँग जोडिए। यहाँ निकटता ज्ञान ग्रहण गर्ने तयारी हो, स्थानको दूरी होइन।","contemplation":"के आफ्नो क्षमताको सीमा चिन्नुले मलाई त्यस क्षमताको सफल प्रदर्शनभन्दा पनि सत्यको नजिक ल्याउन सक्छ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_3": {
+      "asItIsMeaning": "Therefore Indra seems to excel the other gods: he came nearest to Brahman, and he was the first to know that It was Brahman.",
+      "vedanticExplanation": "Indra remained after the yaksha disappeared and sought instruction from Uma. His precedence belongs to sustained inquiry and receptivity, not to a claim of independent superiority.",
+      "contemplationQuestion": "When certainty vanishes, can I remain with the question long enough to become receptive to instruction?",
+      "translations": {
+        "hi": {"meaning":"इसलिए इन्द्र अन्य देवताओं से श्रेष्ठ से प्रतीत होते हैं; वे ब्रह्म के सबसे निकट पहुँचे और सबसे पहले जान सके कि वह ब्रह्म था।","commentary":"यक्ष के अदृश्य होने के बाद इन्द्र रुके रहे और उमा से शिक्षा माँगी। उनकी अग्रता निरन्तर जिज्ञासा और ग्रहणशीलता की है, स्वतन्त्र श्रेष्ठता के दावे की नहीं।","contemplation":"निश्चितता मिट जाने पर क्या मैं प्रश्न के साथ इतना ठहर सकता हूँ कि शिक्षा ग्रहण करने योग्य बनूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"त्यसैले इन्द्र अरू देवताभन्दा श्रेष्ठजस्ता देखिन्छन्; उनी ब्रह्मको सबैभन्दा नजिक पुगे र त्यो ब्रह्म थियो भनी पहिले जान्ने भए।","commentary":"यक्ष अदृश्य भएपछि इन्द्र रोकिए र उमासँग शिक्षा मागे। उनको अग्रता निरन्तर जिज्ञासा र ग्रहणशीलताको हो, स्वतन्त्र श्रेष्ठताको दाबीको होइन।","contemplation":"निश्चितता हराएपछि के म प्रश्नसँग यति बस्न सक्छु कि शिक्षा ग्रहण गर्न योग्य बनूँ?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_4": {
+      "asItIsMeaning": "This is Its instruction on the divine plane: It was like a flash of lightning—'Ah!'—and like the blink of an eye.",
+      "vedanticExplanation": "The similes describe the yaksha's exceedingly brief manifestation and disappearance to the gods. A lightning flash and an eye-blink point to suddenness; they are teaching indicators, not a claim that Brahman itself lasts only for an instant.",
+      "contemplationQuestion": "Can a brief interruption of habitual certainty reveal how much I usually take for granted?",
+      "translations": {
+        "hi": {"meaning":"दैवी स्तर पर उसका यह उपदेश है: वह मानो बिजली के चमकने जैसा—‘आह!’—और आँख के झपकने जैसा था।","commentary":"ये उपमाएँ देवताओं के सामने यक्ष के अत्यन्त क्षणिक प्रकट और अदृश्य होने को बताती हैं। बिजली की चमक और पलक झपकना आकस्मिकता के संकेत हैं; उनका अर्थ यह नहीं कि ब्रह्म स्वयं केवल क्षणभर रहता है।","contemplation":"क्या आदतन निश्चितता का एक छोटा-सा टूटना यह दिखा सकता है कि मैं सामान्यतः कितना कुछ बिना जाँचे मान लेता हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"दैवी स्तरमा यसको उपदेश यस्तो छ: त्यो मानौँ बिजुली चम्केजस्तो—‘आह!’—र आँखा झिम्केजस्तो थियो।","commentary":"यी उपमाले देवताका सामु यक्ष अत्यन्त क्षणभर प्रकट भएर हराएको बताउँछन्। बिजुलीको चमक र आँखा झिम्कनु आकस्मिकताका सङ्केत हुन्; ब्रह्म स्वयं एक क्षण मात्र रहन्छ भन्ने होइन।","contemplation":"बानी परेको निश्चितता एकछिन टुट्दा के म सामान्यतः कति कुरा नजाँची मान्छु भन्ने देख्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_5": {
+      "asItIsMeaning": "Now the instruction on the inner plane: the mind seems to go toward It; through It the mind repeatedly remembers, and intention reaches toward It.",
+      "vedanticExplanation": "The mind cannot objectify Brahman, yet every movement of thought occurs in consciousness and is enabled by it. Contemplation repeatedly turns the mind toward its own conscious ground while understanding that the ground never becomes a thought.",
+      "contemplationQuestion": "As attention turns toward awareness, can I see that awareness was already present before the movement began?",
+      "translations": {
+        "hi": {"meaning":"अब आन्तरिक स्तर पर उपदेश है: मन मानो उसकी ओर जाता है; उसी के द्वारा मन बार-बार उसका स्मरण करता है और संकल्प उसकी ओर प्रवृत्त होता है।","commentary":"मन ब्रह्म को विषय नहीं बना सकता, फिर भी हर विचार-गति चेतना में होती और उसी से समर्थ होती है। ध्यान मन को बार-बार उसके चेतन आधार की ओर मोड़ता है, यह समझते हुए कि आधार स्वयं विचार नहीं बनता।","contemplation":"जब ध्यान जागरूकता की ओर मुड़ता है, क्या मैं देख सकता हूँ कि गति आरम्भ होने से पहले भी जागरूकता उपस्थित थी?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"अब आन्तरिक स्तरको उपदेश यस्तो छ: मन मानौँ त्यसतर्फ जान्छ; त्यसैद्वारा मनले बारम्बार स्मरण गर्छ र सङ्कल्प त्यसतर्फ प्रवृत्त हुन्छ।","commentary":"मनले ब्रह्मलाई वस्तु बनाउन सक्दैन, तैपनि हरेक विचार-गति चेतनामा हुन्छ र त्यसैबाट समर्थ हुन्छ। ध्यानले मनलाई बारम्बार त्यसको चेतन आधारतर्फ मोड्छ, आधार स्वयं विचार बन्दैन भन्ने बुझेर।","contemplation":"ध्यान जागरूकतातर्फ मोडिँदा, के गति सुरु हुनुअघि पनि जागरूकता उपस्थित थियो भन्ने देख्न सक्छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_6": {
+      "asItIsMeaning": "It is indeed named Tadvanam, 'the adorable and beloved of all.' It should be contemplated as Tadvanam. Whoever knows It thus is desired and loved by all beings.",
+      "vedanticExplanation": "Tadvanam presents Brahman as the innermost value toward which desire ultimately reaches. The fruit is expressed relationally: one established in the Self is no longer organized around hostility and appropriation, and becomes dear to beings.",
+      "contemplationQuestion": "Beneath each particular desire, am I really seeking the unconditional fullness signified by Tadvanam?",
+      "translations": {
+        "hi": {"meaning":"उसका नाम ‘तद्वनम्’—सबके लिए वरणीय और प्रिय—है। उसकी तद्वनम् के रूप में उपासना करनी चाहिए। जो उसे इस प्रकार जानता है, सभी प्राणी उसकी अभिलाषा और प्रेम करते हैं।","commentary":"तद्वनम् ब्रह्म को उस अन्तरतम मूल्य के रूप में बताता है जिसकी ओर प्रत्येक इच्छा अन्ततः जाती है। फल सम्बन्ध के रूप में कहा गया है: आत्मा में स्थित व्यक्ति द्वेष और हड़पने से संचालित नहीं रहता और प्राणियों को प्रिय होता है।","contemplation":"प्रत्येक विशेष इच्छा के नीचे क्या मैं वास्तव में तद्वनम् द्वारा सूचित बिना-शर्त पूर्णता खोज रहा हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"यसको नाम ‘तद्वनम्’—सबैका लागि वरणीय र प्रिय—हो। त्यसलाई तद्वनम् भनेर उपासना गर्नुपर्छ। जसले यसरी जान्दछ, सबै प्राणीले उसलाई चाहन्छन् र प्रेम गर्छन्।","commentary":"तद्वनम् ले ब्रह्मलाई त्यो अन्तरतम मूल्यका रूपमा बताउँछ जतातर्फ हरेक इच्छा अन्ततः पुग्छ। फललाई सम्बन्धका रूपमा भनिएको छ: आत्मामा स्थित व्यक्ति द्वेष र हडप्ने प्रवृत्तिबाट चल्दैन र प्राणीहरूलाई प्रिय हुन्छ।","contemplation":"हरेक विशेष इच्छामुनि के म वास्तवमा तद्वनम् ले सङ्केत गरेको बिना-सर्त पूर्णता खोज्दै छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_7": {
+      "asItIsMeaning": "The student said, 'Sir, teach me the Upanishad.' The teacher replied, 'The Upanishad has been taught to you. We have indeed taught you the Upanishad concerning Brahman.'",
+      "vedanticExplanation": "The student asks for the secret teaching after hearing it, perhaps seeking confirmation or something further. The teacher states that the Brahman-teaching already given is itself the Upanishad; no hidden technique is being withheld.",
+      "contemplationQuestion": "Am I postponing practice by searching for a more secret teaching after the essential instruction has already been heard?",
+      "translations": {
+        "hi": {"meaning":"शिष्य ने कहा, ‘भगवन्, मुझे उपनिषद् बताइए।’ गुरु ने उत्तर दिया, ‘उपनिषद् तुम्हें बताई जा चुकी है; हमने निश्चय ही ब्रह्म-विषयक उपनिषद् तुम्हें कही है।’","commentary":"शिक्षा सुनने के बाद शिष्य गूढ़ उपदेश माँगता है—शायद पुष्टि या कुछ और पाने के लिए। गुरु स्पष्ट करता है कि दी गई ब्रह्मविद्या ही उपनिषद् है; कोई छिपी तकनीक रोकी नहीं गई।","contemplation":"मूल शिक्षा सुन लेने के बाद क्या मैं किसी अधिक गुप्त उपदेश की खोज से साधना को टाल रहा हूँ?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"शिष्यले भन्यो, ‘भगवन्, मलाई उपनिषद् बताउनुहोस्।’ गुरुले उत्तर दिए, ‘उपनिषद् तिमीलाई बताइसकिएको छ; हामीले निश्चय नै ब्रह्मसम्बन्धी उपनिषद् तिमीलाई भनेका छौँ।’","commentary":"शिक्षा सुनेपछि शिष्यले गूढ उपदेश माग्छ—सायद पुष्टि वा अझ केही पाउन। गुरुले दिएको ब्रह्मविद्या नै उपनिषद् हो, कुनै लुकेको विधि रोकिएको छैन भनी स्पष्ट गर्छ।","contemplation":"मूल शिक्षा सुनेपछि के म अझ गुप्त उपदेश खोजेर साधना पछाडि सार्दै छु?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_8": {
+      "asItIsMeaning": "Austerity, sense-restraint, and prescribed action are its foundation; the Vedas are all its limbs; truth is its abode.",
+      "vedanticExplanation": "Self-knowledge is not caused by action, but a disciplined and truthful mind is fit to understand it. Tapas gathers energy, dama governs the senses, karma purifies motivation, Vedic study supplies the means of knowledge, and truthfulness prevents inner division.",
+      "contemplationQuestion": "Which foundation of understanding most needs strengthening now: disciplined effort, sense-restraint, responsible action, study, or truthfulness?",
+      "translations": {
+        "hi": {"meaning":"तप, इन्द्रिय-संयम और नियत कर्म इस विद्या की प्रतिष्ठा हैं; सभी वेद उसके अंग हैं; सत्य उसका आश्रय है।","commentary":"आत्मज्ञान कर्म से उत्पन्न नहीं होता, पर अनुशासित और सत्यनिष्ठ मन उसे समझने योग्य होता है। तप ऊर्जा समेटता है, दम इन्द्रियों को साधता है, कर्म प्रेरणा शुद्ध करता है, वेद ज्ञान-साधन देते हैं और सत्य भीतर का विभाजन रोकता है।","contemplation":"समझ की किस नींव को अभी अधिक बल चाहिए—अनुशासित प्रयास, इन्द्रिय-संयम, उत्तरदायी कर्म, अध्ययन या सत्यनिष्ठा?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"तप, इन्द्रिय-संयम र नियत कर्म यस विद्याका आधार हुन्; सबै वेद यसका अङ्ग हुन्; सत्य यसको आश्रय हो।","commentary":"आत्मज्ञान कर्मबाट उत्पन्न हुँदैन, तर अनुशासित र सत्यनिष्ठ मन त्यसलाई बुझ्न योग्य हुन्छ। तपले ऊर्जा समेट्छ, दमले इन्द्रिय साध्छ, कर्मले प्रेरणा शुद्ध गर्छ, वेदले ज्ञान-साधन दिन्छ र सत्यले भित्री विभाजन रोक्छ।","contemplation":"बुझाइको कुन आधारलाई अहिले बढी बल चाहिन्छ—अनुशासित प्रयास, इन्द्रिय-संयम, उत्तरदायी कर्म, अध्ययन वा सत्यनिष्ठा?","reviewStatus":"reviewed"}
+      }
+    },
+    "kena_4_9": {
+      "asItIsMeaning": "Whoever knows this in this manner, casting off evil, becomes established in the endless, highest heavenly world—established indeed.",
+      "vedanticExplanation": "The closing repetition emphasizes stable attainment. 'Casting off evil' is the ending of ignorance and its binding tendencies through knowledge supported by the stated disciplines. The limitless supreme state is not another finite possession added to the knower.",
+      "contemplationQuestion": "What would stable establishment mean if freedom is not a passing experience but knowledge of the Self that is always present?",
+      "translations": {
+        "hi": {"meaning":"जो इस विद्या को इस प्रकार जानता है, वह पाप को दूर करके अनन्त, श्रेष्ठ, दिव्य लोक में प्रतिष्ठित होता है—निश्चय ही प्रतिष्ठित होता है।","commentary":"अन्तिम पुनरुक्ति स्थिर प्राप्ति पर बल देती है। ‘पाप हटाना’ यहाँ ज्ञान और बताई गई साधनाओं से अज्ञान तथा उसकी बाँधने वाली प्रवृत्तियों का क्षय है। अनन्त परम अवस्था ज्ञाता में जोड़ी गई कोई दूसरी सीमित उपलब्धि नहीं।","contemplation":"यदि मुक्ति क्षणिक अनुभव नहीं, सदा उपस्थित आत्मा का ज्ञान है, तो उसमें स्थिर प्रतिष्ठा का अर्थ मेरे जीवन में क्या होगा?","reviewStatus":"reviewed"},
+        "ne": {"meaning":"जसले यस विद्यालाई यसरी जान्दछ, उसले पाप हटाई अनन्त, श्रेष्ठ, दिव्य लोकमा प्रतिष्ठा पाउँछ—निश्चय नै प्रतिष्ठित हुन्छ।","commentary":"अन्तिम पुनरुक्तिले स्थिर प्राप्तिमा जोड दिन्छ। ‘पाप हटाउनु’ यहाँ ज्ञान र बताइएका साधनाबाट अज्ञान तथा त्यसका बाँध्ने प्रवृत्ति क्षीण हुनु हो। अनन्त परम अवस्था ज्ञातामा थपिएको अर्को सीमित उपलब्धि होइन।","contemplation":"यदि मुक्ति क्षणिक अनुभव नभई सदा उपस्थित आत्माको ज्ञान हो भने, त्यसमा स्थिर प्रतिष्ठाको अर्थ मेरो जीवनमा के हुन्छ?","reviewStatus":"reviewed"}
+      }
+    }
+  }
+}

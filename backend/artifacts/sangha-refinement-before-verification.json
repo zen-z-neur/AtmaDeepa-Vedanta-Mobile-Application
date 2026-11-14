@@ -1,0 +1,68 @@
+{
+  "project": "atmadipa-1b2a1",
+  "phase": "before",
+  "ruleset": "projects/atmadipa-1b2a1/rulesets/2f9dcd8b-505c-42de-be8d-2841e361e240",
+  "sourceMatches": false,
+  "sha256": "ee24f1d52758973fcaa29517628ce51e4af8cbe65eb976af3c45f58fa215d8df",
+  "indexes": [
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaReports/indexes/CICAgJim14AK",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ],
+      "state": "READY"
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaPosts/indexes/CICAgOjXh4EK",
+      "fields": [
+        {
+          "fieldPath": "circleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "pinned",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ],
+      "state": "READY"
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaPosts/indexes/CICAgJiUpoMK",
+      "fields": [
+        {
+          "fieldPath": "circleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ],
+      "state": "READY"
+    }
+  ],
+  "legacyExpirationUnchanged": "2026-11-18"
+}
