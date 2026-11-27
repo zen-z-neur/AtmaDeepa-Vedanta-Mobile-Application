@@ -13,3 +13,6 @@ backend/local-exports/
 backend/artifacts/corpus_draft.json
 backend/artifacts/corpus_draft_audit.json
 **/.kotlin/
+
+# Built Android APKs exceed GitHub's 100 MB file limit.
+*.apk

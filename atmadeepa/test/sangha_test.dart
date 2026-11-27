@@ -929,6 +929,10 @@ void main() {
   testWidgets(
     'discussions feed shows clean thread cards and reveals replies and options when opened',
     (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final (app, repo) = await signedApp();
       final uid = app.auth.currentUser!.id;
       await repo.saveNickname(uid, 'Viveka', 'Ananya Sharma', 'preset:om');
@@ -1008,9 +1012,25 @@ void main() {
       final childBox = tester.getTopLeft(
         find.byKey(const ValueKey('reply-r3')),
       );
+      final rootCardBox = tester.getTopLeft(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('reply-r1')),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final childCardBox = tester.getTopLeft(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('reply-r3')),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
       expect(childBox.dy, greaterThan(rootBox.dy));
       expect(childBox.dy, lessThan(laterRootBox.dy));
-      expect(childBox.dx, greaterThan(rootBox.dx));
+      expect(childCardBox.dx, greaterThan(rootCardBox.dx));
 
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

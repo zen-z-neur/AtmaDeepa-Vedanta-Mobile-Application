@@ -3113,24 +3113,33 @@ class _SanghaThreadScreenState extends State<SanghaThreadScreen> {
                                     crossAxisAlignment:
                                         WrapCrossAlignment.center,
                                     children: [
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            _circleIcon(topic.id),
-                                            size: 14,
-                                            color: accent,
-                                          ),
-                                          const SizedBox(width: 5),
-                                          AtmaText(
-                                            topic.title,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: accent,
+                                      Text.rich(
+                                        TextSpan(
+                                          children: [
+                                            WidgetSpan(
+                                              alignment:
+                                                  PlaceholderAlignment.middle,
+                                              child: Padding(
+                                                padding: const EdgeInsets.only(
+                                                  right: 5,
+                                                ),
+                                                child: Icon(
+                                                  _circleIcon(topic.id),
+                                                  size: 14,
+                                                  color: accent,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                            TextSpan(
+                                              text: context.tr(topic.title),
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: accent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                       if (post.kind.isNotEmpty)
                                         AtmaText(
@@ -3268,16 +3277,31 @@ class _SanghaThreadScreenState extends State<SanghaThreadScreen> {
                                             constraints: BoxConstraints(
                                               maxWidth: constraints.maxWidth,
                                             ),
-                                            child: TextButton.icon(
+                                            child: TextButton(
                                               key: const ValueKey(
                                                 'sangha-thread-reply-action',
                                               ),
-                                              onPressed: _replyToPost,
-                                              icon: const Icon(
-                                                Icons.reply_rounded,
-                                                size: 17,
+                                              style: TextButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 6,
+                                                    ),
                                               ),
-                                              label: const AtmaText('Reply'),
+                                              onPressed: _replyToPost,
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.reply_rounded,
+                                                    size: 17,
+                                                  ),
+                                                  SizedBox(width: 6),
+                                                  Flexible(
+                                                    child: AtmaText('Reply'),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                         IconButton(
@@ -3628,7 +3652,10 @@ class _GratitudeState extends State<_Gratitude> {
   @override
   Widget build(BuildContext context) => StreamBuilder<bool>(
     stream: stream,
-    builder: (context, snapshot) => TextButton.icon(
+    builder: (context, snapshot) => TextButton(
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
       onPressed: busy
           ? null
           : () async {
@@ -3647,14 +3674,22 @@ class _GratitudeState extends State<_Gratitude> {
               );
               if (mounted) setState(() => busy = false);
             },
-      icon: Icon(
-        snapshot.data == true
-            ? Icons.favorite_rounded
-            : Icons.favorite_border_rounded,
-        size: 18,
-      ),
-      label: AtmaText(
-        snapshot.data == true ? 'Gratitude offered' : 'Offer gratitude',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            snapshot.data == true
+                ? Icons.favorite_rounded
+                : Icons.favorite_border_rounded,
+            size: 18,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: AtmaText(
+              snapshot.data == true ? 'Gratitude offered' : 'Offer gratitude',
+            ),
+          ),
+        ],
       ),
     ),
   );
