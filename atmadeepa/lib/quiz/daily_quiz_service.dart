@@ -26,6 +26,9 @@ class DailyQuizService extends ChangeNotifier {
   Map<String, dynamic>? get _attempt => _attempts[_activeDay ?? today];
   bool get isExpired => _activeDay != null && _activeDay != today;
   bool get hasToday => _attempts.containsKey(today);
+  int get completedDays => _attempts.values
+      .where((day) => (day['answers'] as List).length == questionCount)
+      .length;
   bool get todayComplete =>
       (_attempts[today]?['answers'] as List?)?.length == questionCount;
   bool get todayRewardClaimed => _attempts[today]?['rewardClaimed'] == true;
@@ -129,15 +132,54 @@ class DailyQuizService extends ChangeNotifier {
   Map<String, dynamic> toJson() => {
     // Round trip creates a detached snapshot; subsequent taps cannot change a
     // preference write or cloud payload already in flight.
+    // Note: `orders` is serialized as a Map<String, List<int>> (`{'0': [...], ...}`)
+    // instead of a nested List<List<int>> because Cloud Firestore rejects
+    // directly nested arrays (`Nested arrays are not supported`).
     'attempts': _attempts.map(
       (day, a) => MapEntry(day, {
         ...a,
         'ids': List.of(a['ids'] as List),
         'answers': List.of(a['answers'] as List),
-        'orders': (a['orders'] as List).map((o) => List.of(o as List)).toList(),
+        'orders': {
+          for (var i = 0; i < (a['orders'] as List).length; i++)
+            '$i': List<int>.from((a['orders'] as List)[i] as List),
+        },
       }),
     ),
   };
+
+  static List<List<int>>? _parseOrders(Object? rawOrders) {
+    if (rawOrders is List) {
+      if (rawOrders.length != questionCount) return null;
+      final parsed = <List<int>>[];
+      for (final o in rawOrders) {
+        if (o is! List ||
+            o.length != 4 ||
+            o.toSet().length != 4 ||
+            o.any((n) => n is! int || n < 0 || n > 3)) {
+          return null;
+        }
+        parsed.add(List<int>.of(o.cast<int>()));
+      }
+      return parsed;
+    }
+    if (rawOrders is Map) {
+      if (rawOrders.length != questionCount) return null;
+      final parsed = <List<int>>[];
+      for (var i = 0; i < questionCount; i++) {
+        final o = rawOrders['$i'] ?? rawOrders[i];
+        if (o is! List ||
+            o.length != 4 ||
+            o.toSet().length != 4 ||
+            o.any((n) => n is! int || n < 0 || n > 3)) {
+          return null;
+        }
+        parsed.add(List<int>.of(o.cast<int>()));
+      }
+      return parsed;
+    }
+    return null;
+  }
 
   void loadFromJson(Map<String, dynamic>? json) {
     _activeDay = null;
@@ -151,21 +193,14 @@ class DailyQuizService extends ChangeNotifier {
           raw is! Map) {
         continue;
       }
-      final ids = raw['ids'], orders = raw['orders'], answers = raw['answers'];
+      final ids = raw['ids'], answers = raw['answers'];
+      final parsedOrders = _parseOrders(raw['orders']);
       final index = raw['index'];
       if (ids is! List ||
           ids.length != questionCount ||
           ids.toSet().length != questionCount ||
           ids.any((id) => !QuizBank.byId.containsKey(id)) ||
-          orders is! List ||
-          orders.length != questionCount ||
-          orders.any(
-            (o) =>
-                o is! List ||
-                o.length != 4 ||
-                o.toSet().length != 4 ||
-                o.any((n) => n is! int || n < 0 || n > 3),
-          ) ||
+          parsedOrders == null ||
           answers is! List ||
           answers.length > questionCount ||
           answers.any((n) => n is! int || n < 0 || n > 3) ||
@@ -180,7 +215,7 @@ class DailyQuizService extends ChangeNotifier {
       }
       _attempts[entry.key as String] = {
         'ids': List.of(ids),
-        'orders': orders.map((o) => List.of(o as List)).toList(),
+        'orders': parsedOrders,
         'answers': List.of(answers),
         'index': index,
         'showingResult': raw['showingResult'] == true,

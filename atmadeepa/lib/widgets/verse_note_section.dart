@@ -6,6 +6,7 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../content_catalog.dart';
 import '../ui_components.dart';
+import 'access_notice.dart';
 
 /// A private note & reflection section attached to the current verse.
 /// Persisted locally in both user preferences and the local Drift SQLite database.
@@ -61,12 +62,25 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
   }
 
   Future<void> _save() async {
+    if (widget.app.isGuest) {
+      if (mounted) {
+        setState(() => _isEditing = false);
+        await showFeatureUnavailableSheet(
+          context: context,
+          app: widget.app,
+          feature: RestrictedFeature.saved,
+        );
+      }
+      return;
+    }
     final text = _controller.text.trim();
-    await widget.app.saveVerseNote(widget.verse.id, text);
+    final saved = await widget.app.saveVerseNote(widget.verse.id, text);
     HapticFeedback.lightImpact();
     if (mounted) {
       setState(() => _isEditing = false);
-      showMessage(context, text.isNotEmpty ? 'Note saved' : 'Note deleted');
+      if (saved) {
+        showMessage(context, text.isNotEmpty ? 'Note saved' : 'Note deleted');
+      }
     }
   }
 
@@ -340,6 +354,14 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
             InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () {
+                if (widget.app.isGuest) {
+                  showFeatureUnavailableSheet(
+                    context: context,
+                    app: widget.app,
+                    feature: RestrictedFeature.saved,
+                  );
+                  return;
+                }
                 setState(() => _isEditing = true);
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   _focusNode.requestFocus();

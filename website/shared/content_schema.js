@@ -34,7 +34,7 @@ function normalizeRecord(collection, input) {
   return row;
 }
 const FIELDS = {
-  scriptures: 'titleSanskrit titleEnglish category vedaOrigin summary centralTheme badgeSymbol authorOrRishi totalVerses totalChapters sortOrder coverAssetPath',
+  scriptures: 'titleSanskrit titleEnglish category vedaOrigin summary centralTheme badgeSymbol authorOrRishi totalVerses totalChapters sortOrder coverAssetPath thumbnailUrl imageUrl',
   chapters: 'scriptureId chapterNumber titleSanskrit titleEnglish summary verseCount',
   verses: 'scriptureId scriptureTitle chapterNumber verseNumber chapterTitle reference sanskritVerse transliteration anvaya wordBreakdown asItIsMeaning vedanticExplanation keyConcepts isMahavakya mahavakyaText contemplationQuestion audioAssetUrl sortOrder',
   dictionary: 'sanskritWord transliteration grammaticalCategory rootAndBreakdown literalMeaning vedanticMeaning classicalAnalogy category keyVerses',

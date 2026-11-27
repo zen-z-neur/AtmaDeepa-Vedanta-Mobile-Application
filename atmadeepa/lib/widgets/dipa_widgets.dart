@@ -7,6 +7,7 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
+import 'access_notice.dart';
 
 /// An elegant, high-fidelity custom painted Deepa (दीप) icon indicator.
 ///
@@ -31,12 +32,6 @@ class DipaIcon extends StatelessWidget {
   final bool adaptiveToTheme;
   final bool animate;
   final bool forceGifInTest;
-
-  static bool get _isWidgetTest {
-    final name = WidgetsBinding.instance.runtimeType.toString();
-    return name.contains('TestWidgetsFlutterBinding') ||
-        name.contains('AutomatedTest');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,19 +62,20 @@ class _DipaPainter extends CustomPainter {
     // 1. Luminous spiritual halo aura
     if (glow) {
       final glowPaint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFFFFD54F).withValues(alpha: isDark ? 0.38 : 0.30),
-            const Color(0xFFFF9800).withValues(alpha: isDark ? 0.18 : 0.12),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.55, 1.0],
-        ).createShader(
-          Rect.fromCircle(
-            center: Offset(w * 0.5, h * 0.44),
-            radius: w * 0.46,
-          ),
-        );
+        ..shader =
+            RadialGradient(
+              colors: [
+                const Color(0xFFFFD54F).withValues(alpha: isDark ? 0.38 : 0.30),
+                const Color(0xFFFF9800).withValues(alpha: isDark ? 0.18 : 0.12),
+                Colors.transparent,
+              ],
+              stops: const [0.0, 0.55, 1.0],
+            ).createShader(
+              Rect.fromCircle(
+                center: Offset(w * 0.5, h * 0.44),
+                radius: w * 0.46,
+              ),
+            );
       canvas.drawCircle(Offset(w * 0.5, h * 0.44), w * 0.46, glowPaint);
     }
 
@@ -113,11 +109,7 @@ class _DipaPainter extends CustomPainter {
               Color(0xFFE65100), // Rich copper body
               Color(0xFF8D2B00), // Deep warm shadow
             ]
-          : const [
-              Color(0xFFFFCC80),
-              Color(0xFFF57C00),
-              Color(0xFFA53700),
-            ],
+          : const [Color(0xFFFFCC80), Color(0xFFF57C00), Color(0xFFA53700)],
     );
 
     final lampPaint = Paint()
@@ -145,11 +137,7 @@ class _DipaPainter extends CustomPainter {
       ..strokeWidth = math.max(1.1, w * 0.052)
       ..strokeCap = StrokeCap.round
       ..shader = const LinearGradient(
-        colors: [
-          Color(0xFFFFF9C4),
-          Color(0xFFFFD54F),
-          Color(0xFFFF8F00),
-        ],
+        colors: [Color(0xFFFFF9C4), Color(0xFFFFD54F), Color(0xFFFF8F00)],
       ).createShader(Rect.fromLTWH(w * 0.12, h * 0.58, w * 0.76, h * 0.15));
 
     final rimPath = Path();
@@ -242,11 +230,13 @@ class DipaBalancePill extends StatelessWidget {
     required this.app,
     this.onTap,
     this.compact = false,
+    this.showCount = false,
   });
 
   final AppController app;
   final VoidCallback? onTap;
   final bool compact;
+  final bool showCount;
 
   @override
   Widget build(BuildContext context) {
@@ -255,78 +245,55 @@ class DipaBalancePill extends StatelessWidget {
       builder: (context, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final balance = app.diptiBalance;
-        final outerCircleSize = compact ? 30.0 : 34.0;
-        final iconSize = compact ? 20.0 : 22.0;
+        final iconSize = showCount ? (compact ? 22.0 : 24.0) : 26.0;
         final fontSize = compact ? 15.0 : 17.0;
+
+        final iconWidget = DipaIcon(
+          size: iconSize,
+          glow: false,
+          adaptiveToTheme: true,
+        );
 
         return Material(
           color: Colors.transparent,
           child: InkWell(
             key: const ValueKey('dipa-balance-pill'),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(20),
             onTap:
                 onTap ??
                 () => showDipaOfferingsSheet(context: context, app: app),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 4 : 6,
-                vertical: compact ? 2 : 4,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: outerCircleSize,
-                    height: outerCircleSize,
-                    child: Stack(
-                      alignment: Alignment.center,
+            child: showCount
+                ? Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 4 : 6,
+                      vertical: compact ? 2 : 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Subtle golden ambient backplate matching streak circle
-                        Container(
-                          width: outerCircleSize,
-                          height: outerCircleSize,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: (isDark
-                                    ? const Color(0xFFFFB300)
-                                    : const Color(0xFFF57C00))
-                                .withValues(alpha: isDark ? 0.12 : 0.08),
-                            border: Border.all(
-                              color: (isDark
-                                      ? const Color(0xFFFFB300)
-                                      : const Color(0xFFD97706))
-                                  .withValues(alpha: isDark ? 0.22 : 0.18),
-                              width: outerCircleSize * 0.065,
-                            ),
-                          ),
-                        ),
-                        Center(
-                          child: DipaIcon(
-                            size: iconSize,
-                            glow: true,
-                            adaptiveToTheme: true,
+                        iconWidget,
+                        const SizedBox(width: 5),
+                        Text(
+                          context.localizeNumbers('$balance'),
+                          style: TextStyle(
+                            fontSize: fontSize,
+                            fontWeight: FontWeight.w800,
+                            height: 1.0,
+                            letterSpacing: 0.2,
+                            color: isDark
+                                ? const Color(0xFFF3ECE6)
+                                : const Color(0xFF1A1A1A),
                           ),
                         ),
                       ],
                     ),
+                  )
+                : SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: Center(child: iconWidget),
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    context.localizeNumbers('$balance'),
-                    style: TextStyle(
-                      fontSize: fontSize,
-                      fontWeight: FontWeight.w800,
-                      height: 1.0,
-                      letterSpacing: 0.2,
-                      color: isDark
-                          ? const Color(0xFFF3ECE6)
-                          : const Color(0xFF1A1A1A),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         );
       },
@@ -343,6 +310,7 @@ class DipaCostBadge extends StatelessWidget {
     this.size = 14,
     this.iconFirst = false,
     this.minimal = false,
+    this.showIcon = true,
   });
 
   final int cost;
@@ -350,6 +318,7 @@ class DipaCostBadge extends StatelessWidget {
   final double size;
   final bool iconFirst;
   final bool minimal;
+  final bool showIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -368,6 +337,7 @@ class DipaCostBadge extends StatelessWidget {
     final iconWidget = DipaIcon(size: size);
 
     if (minimal) {
+      if (!showIcon) return textWidget;
       return Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -396,13 +366,15 @@ class DipaCostBadge extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: iconFirst
-            ? [iconWidget, const SizedBox(width: 4), textWidget]
-            : [textWidget, const SizedBox(width: 4), iconWidget],
-      ),
+      child: showIcon
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: iconFirst
+                  ? [iconWidget, const SizedBox(width: 4), textWidget]
+                  : [textWidget, const SizedBox(width: 4), iconWidget],
+            )
+          : textWidget,
     );
   }
 }
@@ -417,6 +389,7 @@ class DipaOfferingStatusBadge extends StatelessWidget {
     this.dipaRemaining,
     this.isOffline = false,
     this.isCustomApiKey = false,
+    this.showIcon = true,
   });
 
   final AppController app;
@@ -424,29 +397,39 @@ class DipaOfferingStatusBadge extends StatelessWidget {
   final int? dipaRemaining;
   final bool isOffline;
   final bool isCustomApiKey;
+  final bool showIcon;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final remaining = dipaRemaining ?? app.diptiBalance;
+    final effectiveLang = app.uiLanguage != AppLanguage.english
+        ? app.uiLanguage
+        : (context.appLanguage != AppLanguage.english
+              ? context.appLanguage
+              : app.readingLanguage);
 
     final String text;
     if (isOffline) {
-      text = switch (context.appLanguage) {
+      text = switch (effectiveLang) {
         AppLanguage.nepali => 'अफलाइन ज्ञान · ० दीप खर्च',
         AppLanguage.hindi => 'ऑफ़लाइन ज्ञान · ० दीप व्यय',
         AppLanguage.english => 'Offline wisdom · 0 Dīpas deducted',
       };
     } else if (isCustomApiKey) {
-      text = switch (context.appLanguage) {
+      text = switch (effectiveLang) {
         AppLanguage.nepali => 'व्यक्तिगत कुञ्जी · ० दीप खर्च',
         AppLanguage.hindi => 'स्वयं कुंजी · ० दीप व्यय',
         AppLanguage.english => 'Self-provided API key · 0 Dīpas deducted',
       };
     } else {
-      final offeredStr = context.localizeNumbers(dipaOffered);
-      final remainingStr = context.localizeNumbers(remaining);
-      text = switch (context.appLanguage) {
+      final offeredStr = effectiveLang != AppLanguage.english
+          ? NepaliDateService.toDevanagariDigits('$dipaOffered')
+          : '$dipaOffered';
+      final remainingStr = effectiveLang != AppLanguage.english
+          ? NepaliDateService.toDevanagariDigits('$remaining')
+          : '$remaining';
+      text = switch (effectiveLang) {
         AppLanguage.nepali =>
           '$offeredStr दीप अर्पण समर्पित · $remainingStr बाँकी',
         AppLanguage.hindi =>
@@ -471,8 +454,7 @@ class DipaOfferingStatusBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const DipaIcon(size: 14),
-          const SizedBox(width: 7),
+          if (showIcon) ...[const DipaIcon(size: 14), const SizedBox(width: 7)],
           Flexible(
             child: Text(
               text,
@@ -586,12 +568,14 @@ class _ConfirmDipaOfferingDialog extends StatefulWidget {
     required this.action,
     this.title,
     this.note,
+    this.confirmLabel,
   });
 
   final AppController app;
   final DiptiAction action;
   final String? title;
   final String? note;
+  final String? confirmLabel;
 
   @override
   State<_ConfirmDipaOfferingDialog> createState() =>
@@ -764,6 +748,18 @@ class _ConfirmDipaOfferingDialogState
             ),
             const SizedBox(height: 12),
 
+            if (widget.note != null && widget.note!.trim().isNotEmpty) ...[
+              Text(
+                widget.note!,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: AtmaColors.muted(context),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             // Capsule-Type Switch: "Always offer automatically"
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -868,7 +864,8 @@ class _ConfirmDipaOfferingDialogState
                         const SizedBox(width: 6),
                         Flexible(
                           child: AtmaText(
-                            'Offer $cost ${cost == 1 ? "Dipa" : "Dipas"}',
+                            widget.confirmLabel ??
+                                'Offer $cost ${cost == 1 ? "Dipa" : "Dipas"}',
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 13.5,
@@ -904,6 +901,8 @@ Future<bool> confirmDipaOffering({
   VoidCallback? onContinueWithDeviceTts,
   String? customTitle,
   String? customNote,
+  String? confirmLabel,
+  bool alwaysConfirm = false,
 }) async {
   if (app.aiAccessMode != AiAccessMode.diptiCredits) {
     return true;
@@ -919,7 +918,7 @@ Future<bool> confirmDipaOffering({
     return false;
   }
 
-  if (app.autoOfferDipa) {
+  if (app.autoOfferDipa && !alwaysConfirm) {
     return true;
   }
 
@@ -931,6 +930,7 @@ Future<bool> confirmDipaOffering({
       action: action,
       title: customTitle,
       note: customNote,
+      confirmLabel: confirmLabel,
     ),
   );
 
@@ -1013,7 +1013,7 @@ class InsufficientDipaDialog extends StatelessWidget {
                       ),
                       const SizedBox(height: 1.5),
                       AtmaText(
-                        'Insufficient Dipas for this inquiry',
+                        message ?? 'Insufficient Dipas for this inquiry',
                         style: TextStyle(
                           fontSize: 12,
                           color: AtmaColors.muted(context),
@@ -1239,8 +1239,8 @@ class InsufficientDipaDialog extends StatelessWidget {
   }
 }
 
-/// Minimal, serene bottom sheet displaying the seeker's available Dipa balance
-/// and a concise breakdown of offering costs across contemplative AI capabilities.
+/// Minimal, serene bottom sheet displaying the seeker's Dipa balance
+/// and offering rates across contemplative AI capabilities.
 Future<void> showDipaOfferingsSheet({
   required BuildContext context,
   required AppController app,
@@ -1270,37 +1270,25 @@ class _DipaOfferingsSheet extends StatelessWidget {
 
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Top Header Row
+                  // Minimal Header: Icon + Heading + Close
                   Row(
                     children: [
-                      const DipaIcon(size: 26, glow: true),
-                      const SizedBox(width: 12),
+                      const DipaIcon(size: 24, glow: true),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AtmaText(
-                              'Dipa Offering',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: primaryTextColor,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            AtmaText(
-                              'Sacred exchange for contemplation & Vedic inquiry',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: mutedTextColor,
-                              ),
-                            ),
-                          ],
+                        child: AtmaText(
+                          'Dipa Offering',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: primaryTextColor,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -1319,129 +1307,76 @@ class _DipaOfferingsSheet extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-
-                  // Available Dipa Balance (Clean, minimal, no container box, no borders)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AtmaText(
-                                'Available Dipa Balance',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  color: mutedTextColor,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  const DipaIcon(size: 24, glow: true),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    context.localizeNumbers(balance),
-                                    style: theme.textTheme.headlineMedium?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      color: primaryTextColor,
-                                      letterSpacing: -0.5,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  AtmaText(
-                                    'Dipas',
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: primaryTextColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        AtmaFilledButton.icon(
-                          onPressed: () {
-                            Navigator.pop(sheetContext);
-                            app.openDipaHub();
-                          },
-                          icon: const DipaIcon(size: 16),
-                          label: const AtmaText('Dipa Offerings'),
-                        ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: 12),
 
-                  // Minimal Section Header: "Dipa Offerings" (no round brackets)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8, bottom: 8),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 3.5,
-                          height: 16,
-                          margin: const EdgeInsets.only(right: 8),
-                          decoration: BoxDecoration(
-                            color: AtmaColors.accent(context),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                  // Open, borderless Dipa Balance
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        context.localizeNumbers(balance),
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: primaryTextColor,
+                          letterSpacing: -0.5,
                         ),
-                        AtmaText(
-                          'Dipa Offerings',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.2,
-                            color: primaryTextColor,
-                          ),
+                      ),
+                      const SizedBox(width: 6),
+                      AtmaText(
+                        'Dipas',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: mutedTextColor,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
+                  Divider(
+                    height: 24,
+                    thickness: 0.7,
+                    color: AtmaColors.line(context).withValues(alpha: 0.20),
                   ),
 
-                  // 4 Offering Cost Items
+                  // 4 Minimal Offering Cost Rows (Icon + Heading + Cost)
                   _DipaCostTile(
                     icon: Icons.chat_bubble_outline_rounded,
                     title: 'Acharya Dialogue',
-                    subtitle:
-                        '${DiptiAction.acharyaChat.cost} Dipas per inquiry',
                     cost: DiptiAction.acharyaChat.cost,
                   ),
                   _DipaCostTile(
                     icon: Icons.graphic_eq_rounded,
                     title: 'Divine AI Chanting',
-                    subtitle:
-                        '${DiptiAction.shlokaRecitation.cost} Dipas per shloka recitation',
                     cost: DiptiAction.shlokaRecitation.cost,
                   ),
-                  const _DipaCostTile(
+                  _DipaCostTile(
                     icon: Icons.menu_book_outlined,
                     title: 'Vedantic Commentary',
-                    subtitle: '3, 5 or 10 Dipas (Short, Medium, Long)',
                     cost: 5,
-                    badgeLabel: '3–10 Dipas',
+                    badgeLabel:
+                        '${context.localizeNumbers('3')}–${context.localizeNumbers('10')}',
                   ),
                   _DipaCostTile(
                     icon: Icons.self_improvement_rounded,
                     title: 'Guided Nididhyasana',
-                    subtitle:
-                        '${DiptiAction.nididhyasana.cost} Dipas per meditation guide',
                     cost: DiptiAction.nididhyasana.cost,
                   ),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
+                  if (app.isLimitedAccessMode) ...[
+                    AccessRestrictionBanner(app: app, compact: true),
+                    const SizedBox(height: 14),
+                  ],
 
-                  // Bottom Actions: AI Settings & Rewards / Store
+                  // Bottom Actions: AI Settings & Dipa Offerings (Rewards)
                   Row(
                     children: [
                       Expanded(
                         child: AtmaFilledButton.tonalIcon(
                           style: ButtonStyle(
-                            foregroundColor: WidgetStatePropertyAll(primaryTextColor),
+                            foregroundColor: WidgetStatePropertyAll(
+                              primaryTextColor,
+                            ),
                           ),
                           onPressed: () {
                             Navigator.pop(sheetContext);
@@ -1462,6 +1397,14 @@ class _DipaOfferingsSheet extends StatelessWidget {
                         child: AtmaFilledButton.icon(
                           onPressed: () {
                             Navigator.pop(sheetContext);
+                            if (app.isLimitedAccessMode) {
+                              showFeatureUnavailableSheet(
+                                context: context,
+                                app: app,
+                                feature: RestrictedFeature.dipa,
+                              );
+                              return;
+                            }
                             app.openDipaHub();
                           },
                           icon: const Icon(
@@ -1469,7 +1412,8 @@ class _DipaOfferingsSheet extends StatelessWidget {
                             size: 18,
                           ),
                           label: const AtmaText(
-                            'Rewards & Store',
+                            'Dipa Offerings',
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -1493,14 +1437,12 @@ class _DipaCostTile extends StatelessWidget {
   const _DipaCostTile({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.cost,
     this.badgeLabel,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
   final int cost;
   final String? badgeLabel;
 
@@ -1508,58 +1450,38 @@ class _DipaCostTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryTextColor = theme.colorScheme.onSurface;
-    final mutedTextColor = AtmaColors.muted(context);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      padding: const EdgeInsets.symmetric(vertical: 8.5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            icon,
-            size: 22,
-            color: primaryTextColor.withValues(alpha: 0.75),
-          ),
+          Icon(icon, size: 21, color: primaryTextColor.withValues(alpha: 0.75)),
           const SizedBox(width: 14),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AtmaText(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
+            child: AtmaText(
+              title,
+              style:
+                  theme.textTheme.titleSmall?.copyWith(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.1,
                     color: primaryTextColor,
-                  ) ?? TextStyle(
+                  ) ??
+                  TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.1,
                     color: primaryTextColor,
                   ),
-                ),
-                const SizedBox(height: 2),
-                AtmaText(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontSize: 12.5,
-                    color: mutedTextColor,
-                  ) ?? TextStyle(
-                    fontSize: 12.5,
-                    color: mutedTextColor,
-                  ),
-                ),
-              ],
             ),
           ),
           const SizedBox(width: 12),
           DipaCostBadge(
             cost: cost,
-            label: badgeLabel ?? '$cost Dipas',
+            label: badgeLabel ?? context.localizeNumbers('$cost'),
             minimal: true,
-            size: 14.5,
+            size: 15,
           ),
         ],
       ),

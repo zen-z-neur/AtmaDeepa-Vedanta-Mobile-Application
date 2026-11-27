@@ -22,10 +22,7 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
 
-      final app = AppController(
-        catalog,
-        database: db,
-      );
+      final app = AppController(catalog, database: db);
 
       const verseId = 'gita_2_47';
 
@@ -44,8 +41,14 @@ void main() {
       expect(reflection!.noteText, 'Action without desire for the fruit.');
 
       // Update the note
-      await app.saveVerseNote(verseId, 'Nishkama Karma - Yoga of Selfless Action');
-      expect(app.getVerseNote(verseId), 'Nishkama Karma - Yoga of Selfless Action');
+      await app.saveVerseNote(
+        verseId,
+        'Nishkama Karma - Yoga of Selfless Action',
+      );
+      expect(
+        app.getVerseNote(verseId),
+        'Nishkama Karma - Yoga of Selfless Action',
+      );
       final updated = await db.getReflectionForVerse(verseId);
       expect(updated!.noteText, 'Nishkama Karma - Yoga of Selfless Action');
 
@@ -94,105 +97,113 @@ void main() {
   });
 
   group('My Note - UI Widget Tests', () {
-    testWidgets('VerseNoteSection renders initial prompt and allows adding a note', (
-      tester,
-    ) async {
-      final app = AppController(catalog);
-      final verse = catalog.passages.first;
+    testWidgets(
+      'VerseNoteSection renders initial prompt and allows adding a note',
+      (tester) async {
+        final app = AppController(catalog);
+        final verse = catalog.passages.first;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: atmaTheme(Brightness.dark),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: VerseNoteSection(app: app, verse: verse),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: atmaTheme(Brightness.dark),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: VerseNoteSection(app: app, verse: verse),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Verify Header
-      expect(find.text('My Notes'), findsOneWidget);
-      expect(find.text('Add Note'), findsOneWidget);
+        // Verify Header
+        expect(find.text('My Notes'), findsOneWidget);
+        expect(find.text('Add Note'), findsOneWidget);
 
-      // Tap Add Note to enter edit mode
-      await tester.tap(find.text('Add Note'));
-      await tester.pumpAndSettle();
+        // Tap Add Note to enter edit mode
+        await tester.tap(find.text('Add Note'));
+        await tester.pumpAndSettle();
 
-      // TextField is now visible
-      expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Save Note'), findsOneWidget);
-      expect(find.text('Cancel'), findsOneWidget);
+        // TextField is now visible
+        expect(find.byType(TextField), findsOneWidget);
+        expect(find.text('Save Note'), findsOneWidget);
+        expect(find.text('Cancel'), findsOneWidget);
 
-      // Enter note text
-      await tester.enterText(find.byType(TextField), 'My first Vedantic realization.');
-      await tester.pump();
+        // Enter note text
+        await tester.enterText(
+          find.byType(TextField),
+          'My first Vedantic realization.',
+        );
+        await tester.pump();
 
-      // Tap Save Note
-      await tester.tap(find.text('Save Note'));
-      await tester.pumpAndSettle();
+        // Tap Save Note
+        await tester.tap(find.text('Save Note'));
+        await tester.pumpAndSettle();
 
-      // Note is saved
-      expect(app.hasVerseNote(verse.id), isTrue);
-      expect(app.getVerseNote(verse.id), 'My first Vedantic realization.');
+        // Note is saved
+        expect(app.hasVerseNote(verse.id), isTrue);
+        expect(app.getVerseNote(verse.id), 'My first Vedantic realization.');
 
-      // UI returns to display mode showing the note and 'Saved' tag
-      expect(find.text('My first Vedantic realization.'), findsOneWidget);
-      expect(find.text('Saved'), findsOneWidget);
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
-    });
+        // UI returns to display mode showing the note and 'Saved' tag
+        expect(find.text('My first Vedantic realization.'), findsOneWidget);
+        expect(find.text('Saved'), findsOneWidget);
+        expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+        expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+      },
+    );
 
-    testWidgets('VerseNoteSection allows editing and deleting an existing note', (
-      tester,
-    ) async {
-      final app = AppController(catalog);
-      final verse = catalog.passages.first;
-      await app.saveVerseNote(verse.id, 'Original insight');
+    testWidgets(
+      'VerseNoteSection allows editing and deleting an existing note',
+      (tester) async {
+        final app = AppController(catalog);
+        final verse = catalog.passages.first;
+        await app.saveVerseNote(verse.id, 'Original insight');
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: atmaTheme(Brightness.dark),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: VerseNoteSection(app: app, verse: verse),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: atmaTheme(Brightness.dark),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: VerseNoteSection(app: app, verse: verse),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Original insight'), findsOneWidget);
+        expect(find.text('Original insight'), findsOneWidget);
 
-      // Tap Edit
-      await tester.tap(find.byIcon(Icons.edit_outlined));
-      await tester.pumpAndSettle();
+        // Tap Edit
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(TextField), findsOneWidget);
+        expect(find.byType(TextField), findsOneWidget);
 
-      // Update text
-      await tester.enterText(find.byType(TextField), 'Refined deeper insight');
-      await tester.pump();
-      await tester.tap(find.text('Save Note'));
-      await tester.pumpAndSettle();
+        // Update text
+        await tester.enterText(
+          find.byType(TextField),
+          'Refined deeper insight',
+        );
+        await tester.pump();
+        await tester.tap(find.text('Save Note'));
+        await tester.pumpAndSettle();
 
-      expect(app.getVerseNote(verse.id), 'Refined deeper insight');
-      expect(find.text('Refined deeper insight'), findsOneWidget);
+        expect(app.getVerseNote(verse.id), 'Refined deeper insight');
+        expect(find.text('Refined deeper insight'), findsOneWidget);
 
-      // Tap Delete
-      await tester.tap(find.byIcon(Icons.delete_outline_rounded));
-      await tester.pumpAndSettle();
+        // Tap Delete
+        await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+        await tester.pumpAndSettle();
 
-      // Confirmation dialog appears
-      expect(find.text('Delete Note'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-      await tester.pumpAndSettle();
+        // Confirmation dialog appears
+        expect(find.text('Delete Note'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await tester.pumpAndSettle();
 
-      // Note is deleted
-      expect(app.hasVerseNote(verse.id), isFalse);
-      expect(find.text('Add Note'), findsOneWidget);
-    });
+        // Note is deleted
+        expect(app.hasVerseNote(verse.id), isFalse);
+        expect(find.text('Add Note'), findsOneWidget);
+      },
+    );
 
     testWidgets('ReaderScreen contains VerseNoteSection at bottom', (
       tester,

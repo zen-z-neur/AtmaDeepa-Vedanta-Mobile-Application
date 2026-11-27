@@ -1,0 +1,2422 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../app_controller.dart';
+import '../app_localizations.dart';
+import '../app_theme.dart';
+import '../content_catalog.dart';
+import '../services/dipti_credit_service.dart';
+import '../services/grantha_vaani_player.dart';
+import '../ui_components.dart';
+import '../widgets/access_notice.dart';
+import '../widgets/dipa_widgets.dart';
+import '../widgets/voice_engine_settings.dart';
+
+/// Grantha Vaani (ग्रन्थ-वाणी) — Continuous scripture chant listening screen.
+///
+/// Displays each verse's Mūla Sanskritam and As It Is Meaning together inside a
+/// single card stacked serially from top to bottom. Pressing "Start Listening"
+/// magnetically locks and highlights the active verse, fades non-playing verses
+/// above and below, loops the Tanpura drone continuously in the background,
+/// and supports voice-only interruption via Next / Previous controls, a sleep
+/// timer, and a target shloka count limit.
+class GranthaVaaniScreen extends StatefulWidget {
+  const GranthaVaaniScreen({super.key, required this.app, this.scriptureId});
+
+  final AppController app;
+  final String? scriptureId;
+
+  @override
+  State<GranthaVaaniScreen> createState() => _GranthaVaaniScreenState();
+}
+
+class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
+    with SingleTickerProviderStateMixin {
+  static const _classicalMahavakyaVerseIds = <String>{
+    'aitareya_3_3',
+    'brihadaranyaka_1_4_10',
+    'chandogya_6_8_7',
+    'mandukya_2',
+  };
+
+  static final _trailingNumberPattern = RegExp(
+    r'[॥|।]+\s*[0-9०-९\-–\s]+\s*[॥|।]+$',
+  );
+  static final _trailingPunctuationPattern = RegExp(r'[\s॥|।]+$');
+
+  static const int _initialReadyRadius = 4;
+  static const int _maxReadyVerses = 44;
+
+  final ScrollController _scrollController = ScrollController();
+  final Map<String, GlobalKey> _itemKeys = {};
+  final Map<int, double> _itemHeights = {};
+  final Map<String, String> _numberedCache = {};
+
+  // Dynamic on-scroll progressive loading (LRU-bounded ready set + shimmer)
+  final LinkedHashSet<String> _readyVerseIds = LinkedHashSet<String>();
+  final Set<int> _pendingHydrationIndices = <int>{};
+  final ValueNotifier<int> _hydrationVersion = ValueNotifier<int>(0);
+  Timer? _hydrationDebounceTimer;
+  bool _isUserScrolling = false;
+  late final AnimationController _shimmerController;
+
+  late final GranthaVaaniPlayer _player;
+  late String _scriptureId;
+  int _activeIndex = 0;
+
+  bool _useDeviceTtsFallback = false;
+  bool _lastTanpuraSetting = true;
+
+  // Timer state (ValueNotifier isolates 1Hz countdown from ListView rebuilds)
+  int? _timerTotalMinutes;
+  final ValueNotifier<int> _timerRemainingNotifier = ValueNotifier<int>(0);
+  int get _timerRemainingSeconds => _timerRemainingNotifier.value;
+  set _timerRemainingSeconds(int value) =>
+      _timerRemainingNotifier.value = value;
+  Timer? _countdownTimer;
+
+  bool get _isListening => _player.isListening;
+  int? get _targetShlokaCount => _player.targetShlokaCount;
+  int get _chantedShlokaCount => _player.chantedCount;
+
+  AppController get app => widget.app;
+
+  @override
+  void initState() {
+    super.initState();
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1150),
+    );
+    _scriptureId = widget.scriptureId ?? app.lastScriptureId;
+    _lastTanpuraSetting = app.tanpuraEnabled;
+    _player = GranthaVaaniPlayer(
+      app: app,
+      enableBackgroundTanpura: app.speechService.enableBackgroundTanpura,
+    );
+    _syncInitialActiveIndex();
+    _markRangeReadyImmediately(
+      _activeIndex - _initialReadyRadius,
+      _activeIndex + _initialReadyRadius,
+    );
+    _player.configureVerses(_verses, _activeIndex);
+    _player.onAutoAdvanceToIndex = _onPlayerAutoAdvance;
+    _player.onSessionCompleted = (message) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+      if (!app.keepAwake) {
+        unawaited(WakelockPlus.disable().catchError((_) {}));
+      }
+      if (mounted) {
+        setState(() {});
+        showMessage(
+          context,
+          message,
+          translate: false,
+          icon: Icons.check_circle_outline_rounded,
+        );
+      }
+    };
+    _player.onError = (error) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+      if (!app.keepAwake) {
+        unawaited(WakelockPlus.disable().catchError((_) {}));
+      }
+      if (mounted) {
+        setState(() {});
+        showMessage(context, error, icon: Icons.volume_off_rounded);
+      }
+    };
+    _player.onInsufficientDipa = (verse) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+      if (!app.keepAwake) {
+        unawaited(WakelockPlus.disable().catchError((_) {}));
+      }
+      if (mounted) {
+        setState(() {});
+        unawaited(
+          showInsufficientDipaDialog(
+            context: context,
+            app: app,
+            action: DiptiAction.shlokaRecitation,
+            title: 'Dipas Finished',
+            message:
+                'Next verse is ready, but ${DiptiAction.shlokaRecitation.cost} Dipas are needed to continue listening.',
+            onContinueWithDeviceTts: () {
+              unawaited(_resumeWithDeviceTts());
+            },
+          ),
+        );
+      }
+    };
+    app.addListener(_onAppSettingsChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _hydrateActiveAndAdjacent();
+      _scrollToIndex(_activeIndex, animated: false);
+    });
+  }
+
+  void _onPlayerAutoAdvance(int nextIndex) {
+    if (!mounted) return;
+    final verses = _verses;
+    if (nextIndex < 0 || nextIndex >= verses.length) return;
+    _markRangeReadyImmediately(
+      nextIndex - _initialReadyRadius,
+      nextIndex + _initialReadyRadius,
+    );
+    setState(() {
+      _activeIndex = nextIndex;
+    });
+    _recordActivePosition(verses[nextIndex]);
+    _hydrateActiveAndAdjacent();
+    _scrollToIndex(nextIndex);
+  }
+
+  @override
+  void didUpdateWidget(covariant GranthaVaaniScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextScripture = widget.scriptureId ?? app.lastScriptureId;
+    if (nextScripture != _scriptureId) {
+      unawaited(_stopListening(fadeOut: false));
+      _scriptureId = nextScripture;
+      _itemKeys.clear();
+      _itemHeights.clear();
+      _numberedCache.clear();
+      _readyVerseIds.clear();
+      _pendingHydrationIndices.clear();
+      _hydrationDebounceTimer?.cancel();
+      _syncInitialActiveIndex();
+      _markRangeReadyImmediately(
+        _activeIndex - _initialReadyRadius,
+        _activeIndex + _initialReadyRadius,
+      );
+      _player.configureVerses(_verses, _activeIndex);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _hydrateActiveAndAdjacent();
+        _scrollToIndex(_activeIndex, animated: false);
+      });
+    }
+  }
+
+  void _syncInitialActiveIndex() {
+    final verses = app.catalog.versesFor(_scriptureId);
+    if (verses.isEmpty) {
+      _activeIndex = 0;
+      return;
+    }
+    final rememberedId = app.current.scriptureId == _scriptureId
+        ? app.currentId
+        : (app.positions[_scriptureId] ?? verses.first.id);
+    final idx = verses.indexWhere((v) => v.id == rememberedId);
+    _activeIndex = idx >= 0 ? idx : 0;
+  }
+
+  void _onAppSettingsChanged() {
+    if (!mounted) return;
+    if (_isListening && _lastTanpuraSetting != app.tanpuraEnabled) {
+      _lastTanpuraSetting = app.tanpuraEnabled;
+      unawaited(_player.syncTanpuraEnabled(app.tanpuraEnabled));
+    } else {
+      _lastTanpuraSetting = app.tanpuraEnabled;
+    }
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    _hydrationDebounceTimer?.cancel();
+    _shimmerController.dispose();
+    _hydrationVersion.dispose();
+    _timerRemainingNotifier.dispose();
+    app.removeListener(_onAppSettingsChanged);
+    _player.dispose();
+    if (!app.keepAwake) {
+      unawaited(WakelockPlus.disable().catchError((_) {}));
+    }
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  List<Passage> get _verses => app.catalog.versesFor(_scriptureId);
+
+  Scripture get _scripture => app.catalog.scripture(_scriptureId);
+
+  Passage? get _activeVerse {
+    final verses = _verses;
+    if (verses.isEmpty) return null;
+    final safeIdx = _activeIndex.clamp(0, verses.length - 1);
+    return verses[safeIdx];
+  }
+
+  GlobalKey _keyForVerse(String verseId) =>
+      _itemKeys.putIfAbsent(verseId, () => GlobalKey());
+
+  void _touchReadyVerse(String verseId) {
+    _readyVerseIds.remove(verseId);
+    _readyVerseIds.add(verseId);
+  }
+
+  void _pruneReadyCache() {
+    if (_readyVerseIds.length <= _maxReadyVerses) return;
+    final verses = _verses;
+    final protectedIds = <String>{};
+    if (verses.isNotEmpty) {
+      final start = (_activeIndex - 3).clamp(0, verses.length - 1);
+      final end = (_activeIndex + 3).clamp(0, verses.length - 1);
+      for (var i = start; i <= end; i++) {
+        protectedIds.add(verses[i].id);
+      }
+    }
+    final toRemove = <String>[];
+    var excess = _readyVerseIds.length - _maxReadyVerses;
+    for (final id in _readyVerseIds) {
+      if (excess <= 0) break;
+      if (!protectedIds.contains(id)) {
+        toRemove.add(id);
+        excess--;
+      }
+    }
+    for (final id in toRemove) {
+      _readyVerseIds.remove(id);
+    }
+  }
+
+  /// Immediately marks a range of verses ready and triggers DB hydration for
+  /// any unhydrated localized meanings (used on init, auto-advance, and jump).
+  void _markRangeReadyImmediately(int start, int end) {
+    final verses = _verses;
+    if (verses.isEmpty) return;
+    final safeStart = start.clamp(0, verses.length - 1);
+    final safeEnd = end.clamp(0, verses.length - 1);
+    final langCode = app.readingLanguage.code;
+    for (var i = safeStart; i <= safeEnd; i++) {
+      final verseId = verses[i].id;
+      _touchReadyVerse(verseId);
+      if (!app.isVerseHydrated(verseId, langCode)) {
+        unawaited(app.fetchVerseForLanguage(verseId, langCode, notify: false));
+      }
+    }
+    _pruneReadyCache();
+  }
+
+  /// Queues an unloaded verse card that scrolled into the viewport for
+  /// debounced micro-batch DB hydration while showing a shimmer placeholder.
+  void _enqueueVerseHydration(int index) {
+    _pendingHydrationIndices.add(index);
+    if (!_shimmerController.isAnimating) {
+      _shimmerController.repeat();
+    }
+    if (_hydrationDebounceTimer != null && _hydrationDebounceTimer!.isActive) {
+      return;
+    }
+    final delay = _isUserScrolling
+        ? const Duration(milliseconds: 95)
+        : const Duration(milliseconds: 45);
+    _hydrationDebounceTimer = Timer(delay, _flushPendingHydration);
+  }
+
+  void _flushPendingHydration() {
+    _hydrationDebounceTimer?.cancel();
+    _hydrationDebounceTimer = null;
+    if (!mounted || _pendingHydrationIndices.isEmpty) {
+      if (_shimmerController.isAnimating) _shimmerController.stop();
+      return;
+    }
+
+    final verses = _verses;
+    if (verses.isEmpty) {
+      _pendingHydrationIndices.clear();
+      if (_shimmerController.isAnimating) _shimmerController.stop();
+      return;
+    }
+
+    final batch = _pendingHydrationIndices.toList()..sort();
+    _pendingHydrationIndices.clear();
+
+    // Expand by ±2 around the visible batch for smooth continuous scrolling
+    final expanded = <int>{};
+    for (final idx in batch) {
+      for (var d = -2; d <= 2; d++) {
+        final target = idx + d;
+        if (target >= 0 && target < verses.length) {
+          expanded.add(target);
+        }
+      }
+    }
+
+    final langCode = app.readingLanguage.code;
+    for (final idx in expanded) {
+      final verse = verses[idx];
+      _touchReadyVerse(verse.id);
+      if (!app.isVerseHydrated(verse.id, langCode)) {
+        unawaited(
+          app.fetchVerseForLanguage(verse.id, langCode, notify: false),
+        );
+      }
+    }
+    _pruneReadyCache();
+
+    if (_pendingHydrationIndices.isEmpty && _shimmerController.isAnimating) {
+      _shimmerController.stop();
+    }
+    _hydrationVersion.value++;
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification ||
+        notification is ScrollUpdateNotification) {
+      _isUserScrolling = true;
+    } else if (notification is ScrollEndNotification) {
+      _isUserScrolling = false;
+      if (_pendingHydrationIndices.isNotEmpty) {
+        _flushPendingHydration();
+      }
+    }
+    return false;
+  }
+
+  void _hydrateActiveAndAdjacent() {
+    final verse = _activeVerse;
+    if (verse == null) return;
+    app.fetchVerseForLanguage(verse.id, app.readingLanguage.code);
+    app.preloadAdjacentVerses(verse.id);
+  }
+
+  void _recordActivePosition(Passage verse) {
+    app.currentId = verse.id;
+    app.lastScriptureId = verse.scriptureId;
+    app.positions[verse.scriptureId] = verse.id;
+    app.positionTimestamps[verse.scriptureId] =
+        DateTime.now().millisecondsSinceEpoch;
+  }
+
+  void _scrollToIndex(int index, {bool animated = true}) {
+    if (!mounted) return;
+    final verses = _verses;
+    if (verses.isEmpty || index < 0 || index >= verses.length) return;
+    final targetVerse = verses[index];
+
+    // Wait for the current frame's setState layout so card scale/font changes
+    // are reflected in the RenderBox before centering.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _itemKeys[targetVerse.id]?.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.44,
+          duration: animated
+              ? const Duration(milliseconds: 480)
+              : Duration.zero,
+          curve: Curves.easeOutCubic,
+        );
+        return;
+      }
+
+      if (!_scrollController.hasClients) return;
+      final viewportHeight = _scrollController.position.viewportDimension;
+      final topPadding = MediaQuery.sizeOf(context).height * 0.28;
+      var itemTop = topPadding;
+      for (var i = 0; i < index; i++) {
+        itemTop += (_itemHeights[i] ?? 240.0) + 14.0;
+      }
+      final itemHeight = _itemHeights[index] ?? 240.0;
+      final targetOffset = itemTop + (itemHeight / 2) - (viewportHeight * 0.44);
+      final maxScroll = _scrollController.position.maxScrollExtent;
+      final clamped = targetOffset.clamp(0.0, maxScroll);
+      _scrollController.jumpTo(clamped);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final postCtx = _itemKeys[targetVerse.id]?.currentContext;
+        if (postCtx != null) {
+          Scrollable.ensureVisible(
+            postCtx,
+            alignment: 0.44,
+            duration: animated
+                ? const Duration(milliseconds: 280)
+                : Duration.zero,
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    });
+  }
+
+  Future<void> _startListening() async {
+    final verses = _verses;
+    if (verses.isEmpty) return;
+    _useDeviceTtsFallback = false;
+
+    if (app.requiresDipaForGranthaVaani) {
+      final engineLabel = app.isVagdhenuSelected
+          ? 'Vagdhenu TTS'
+          : 'AI Powered TTS';
+      final cost = DiptiAction.shlokaRecitation.cost;
+      final ok = await confirmDipaOffering(
+        context: context,
+        app: app,
+        action: DiptiAction.shlokaRecitation,
+        alwaysConfirm: true,
+        customTitle: 'Grantha Vaani · $cost Dipas / Verse',
+        customNote:
+            'Each verse played with $engineLabel uses $cost Dipas. Dipas are only deducted when a verse starts playing.',
+        confirmLabel: 'Continue Listening',
+        onContinueWithDeviceTts: () {
+          _useDeviceTtsFallback = true;
+        },
+      );
+      if (!mounted) return;
+      if (!ok && !_useDeviceTtsFallback) return;
+    }
+
+    setState(() {
+      if (_timerTotalMinutes != null && _timerRemainingSeconds <= 0) {
+        _timerRemainingSeconds = _timerTotalMinutes! * 60;
+      }
+    });
+
+    if (_timerTotalMinutes != null) {
+      _startCountdownTimer();
+    }
+
+    unawaited(WakelockPlus.enable().catchError((_) {}));
+    _recordActivePosition(verses[_activeIndex]);
+    _hydrateActiveAndAdjacent();
+    _scrollToIndex(_activeIndex);
+
+    await _player.startSession(
+      verses: verses,
+      startIndex: _activeIndex,
+      forceDeviceTts: _useDeviceTtsFallback,
+    );
+  }
+
+  Future<void> _resumeWithDeviceTts() async {
+    final verses = _verses;
+    if (verses.isEmpty || !mounted) return;
+    _useDeviceTtsFallback = true;
+    setState(() {
+      if (_timerTotalMinutes != null && _timerRemainingSeconds <= 0) {
+        _timerRemainingSeconds = _timerTotalMinutes! * 60;
+      }
+    });
+    if (_timerTotalMinutes != null) {
+      _startCountdownTimer();
+    }
+    unawaited(WakelockPlus.enable().catchError((_) {}));
+    _recordActivePosition(verses[_activeIndex]);
+    _hydrateActiveAndAdjacent();
+    _scrollToIndex(_activeIndex);
+    await _player.startSession(
+      verses: verses,
+      startIndex: _activeIndex,
+      forceDeviceTts: true,
+    );
+  }
+
+  Future<void> _stopListening({bool fadeOut = true}) async {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    await _player.stopSession(fadeOutTanpura: fadeOut);
+    if (!app.keepAwake) {
+      unawaited(WakelockPlus.disable().catchError((_) {}));
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _startCountdownTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !_isListening) {
+        timer.cancel();
+        return;
+      }
+      if (_timerRemainingSeconds <= 1) {
+        timer.cancel();
+        _countdownTimer = null;
+        _timerRemainingSeconds = 0;
+        // Wait for the currently playing verse to finish naturally before stopping.
+        _player.requestStopAfterCurrentVerse();
+        return;
+      }
+      _timerRemainingSeconds--;
+    });
+  }
+
+  Future<void> _selectVerseIndex(
+    int targetIndex, {
+    bool interruptIfListening = true,
+  }) async {
+    final verses = _verses;
+    if (verses.isEmpty) return;
+    final clamped = targetIndex.clamp(0, verses.length - 1);
+    if (clamped == _activeIndex && !_isListening) {
+      _scrollToIndex(clamped);
+      return;
+    }
+    HapticFeedback.lightImpact();
+    final targetVerse = verses[clamped];
+
+    _markRangeReadyImmediately(
+      clamped - _initialReadyRadius,
+      clamped + _initialReadyRadius,
+    );
+    setState(() {
+      _activeIndex = clamped;
+    });
+    _recordActivePosition(targetVerse);
+    _hydrateActiveAndAdjacent();
+    _scrollToIndex(clamped);
+
+    if (_isListening && interruptIfListening) {
+      // Interrupt ONLY the voice — background Tanpura keeps looping seamlessly!
+      await _player.jumpToIndex(clamped);
+    } else {
+      _player.setActiveIndexIdle(clamped);
+    }
+  }
+
+  String _formatCountdown(int totalSeconds) {
+    final mins = totalSeconds ~/ 60;
+    final secs = totalSeconds % 60;
+    return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+  }
+
+  String _numbered(Passage verse) {
+    return _numberedCache.putIfAbsent(verse.id, () {
+      if (_trailingNumberPattern.hasMatch(verse.original.trim())) {
+        return verse.original;
+      }
+      final n = verse.number
+          .toString()
+          .split('')
+          .map((d) => '०१२३४५६७८९'[int.parse(d)])
+          .join();
+      return '${verse.original.trim().replaceAll(_trailingPunctuationPattern, '')} ॥ $n ॥';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([app, _player]),
+      builder: (context, _) {
+        final verses = _verses;
+        final scripture = _scripture;
+        final chapters = app.catalog.chaptersFor(scripture.id);
+        final activeVerse = _activeVerse;
+        final toolbarHeight =
+            (MediaQuery.textScalerOf(context).scale(28) * 1.3 + 16).clamp(
+              62.0,
+              92.0,
+            );
+
+        return Scaffold(
+          extendBody: true,
+          appBar: _buildAppBar(context, toolbarHeight),
+          bottomNavigationBar: RepaintBoundary(
+            child: SafeArea(
+              minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: _buildBottomControls(
+                context,
+                verses: verses,
+                activeVerse: activeVerse,
+                chapterCount: chapters.length,
+              ),
+            ),
+          ),
+          body: verses.isEmpty
+              ? const Center(
+                  child: EmptyState(
+                    icon: Icons.headphones_rounded,
+                    title: 'No verses loaded yet',
+                    message: 'Please choose another scripture or try again.',
+                  ),
+                )
+              : Column(
+                  children: [
+                    _buildScriptureHeaderBar(
+                      context,
+                      scripture: scripture,
+                      activeVerse: activeVerse,
+                      totalVerses: verses.length,
+                      chapterCount: chapters.length,
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 780),
+                          child: NotificationListener<ScrollNotification>(
+                            onNotification: _handleScrollNotification,
+                            child: ValueListenableBuilder<int>(
+                              valueListenable: _hydrationVersion,
+                              builder: (context, _, _) {
+                                return ListView.builder(
+                                  key: const ValueKey('grantha_vaani_list'),
+                                  controller: _scrollController,
+                                  physics: AtmaScrollPhysics.elastic,
+                                  addAutomaticKeepAlives: false,
+                                  addRepaintBoundaries: true,
+                                  padding: EdgeInsets.fromLTRB(
+                                    16,
+                                    MediaQuery.sizeOf(context).height * 0.28,
+                                    16,
+                                    MediaQuery.sizeOf(context).height * 0.40,
+                                  ),
+                                  itemCount: verses.length,
+                                  itemBuilder: (context, index) {
+                                    final verse = verses[index];
+                                    final isSelected = index == _activeIndex;
+                                    final isReady =
+                                        isSelected ||
+                                        _readyVerseIds.contains(verse.id);
+
+                                    if (!isReady) {
+                                      _enqueueVerseHydration(index);
+                                      return Padding(
+                                        key: ValueKey(
+                                          'grantha_vaani_skeleton_${verse.id}',
+                                        ),
+                                        padding: const EdgeInsets.only(
+                                          bottom: 14,
+                                        ),
+                                        child: _GranthaVaaniSkeletonCard(
+                                          shimmer: _shimmerController,
+                                          showMeaning:
+                                              app.granthaVaaniShowMeaning,
+                                          isListening: _isListening,
+                                        ),
+                                      );
+                                    }
+
+                                    final isChantProcessing =
+                                        _isListening &&
+                                        isSelected &&
+                                        _player.isProcessingVoice &&
+                                        _player.activeVerseId == verse.id;
+                                    final isChantPlaying =
+                                        _isListening &&
+                                        isSelected &&
+                                        _player.isSpeakingVoice &&
+                                        _player.activeVerseId == verse.id;
+
+                                    return _MeasuredVerseItem(
+                                      key: _keyForVerse(verse.id),
+                                      onHeightMeasured: (height) {
+                                        _itemHeights[index] = height;
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 14,
+                                        ),
+                                        child: _GranthaVaaniVerseBox(
+                                          verse: verse,
+                                          chapterCount: chapters.length,
+                                          isActive: isSelected,
+                                          isListening: _isListening,
+                                          isProcessing: isChantProcessing,
+                                          isPlaying: isChantPlaying,
+                                          showMeaning:
+                                              app.granthaVaaniShowMeaning,
+                                          readingLanguage: app.readingLanguage,
+                                          uiLanguage: app.uiLanguage,
+                                          sanskritFont: app.sanskritFont,
+                                          fontScale: app.fontScale,
+                                          numberedText: _numbered(verse),
+                                          isMahavakya:
+                                              _classicalMahavakyaVerseIds
+                                                  .contains(verse.id),
+                                          isSaved: app.savedIds.contains(
+                                            verse.id,
+                                          ),
+                                          onTap: () => _selectVerseIndex(index),
+                                          onOpenInReader: () {
+                                            if (_isListening) {
+                                              unawaited(
+                                                _stopListening(fadeOut: false),
+                                              );
+                                            }
+                                            app.openPassage(verse.id);
+                                          },
+                                          onToggleSave: () {
+                                            if (app.isGuest) {
+                                              showFeatureUnavailableSheet(
+                                                context: context,
+                                                app: app,
+                                                feature:
+                                                    RestrictedFeature.saved,
+                                              );
+                                              return;
+                                            }
+                                            app.toggleSaved(verse.id);
+                                          },
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _buildScriptureHeaderBar(
+    BuildContext context, {
+    required Scripture scripture,
+    required Passage? activeVerse,
+    required int totalVerses,
+    required int chapterCount,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final positionLabel = activeVerse == null
+        ? ''
+        : (chapterCount > 1
+              ? '${context.tr('Ch.')} ${context.localizeNumbers(activeVerse.chapter)} · ${context.localizeNumbers(_activeIndex + 1)}/${context.localizeNumbers(totalVerses)}'
+              : '${context.localizeNumbers(_activeIndex + 1)} / ${context.localizeNumbers(totalVerses)}');
+
+    return Container(
+      key: const ValueKey('grantha_vaani_scripture_bar'),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: dark
+            ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.55)
+            : Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
+        border: Border(
+          bottom: BorderSide(
+            color: AtmaColors.line(context).withValues(alpha: 0.45),
+            width: 0.8,
+          ),
+        ),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: InkWell(
+            onTap: () => _pickScripture(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.auto_stories_outlined,
+                    size: 17,
+                    color: AtmaColors.accent(context),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: AtmaText(
+                      scripture.titleFor(app.uiLanguage),
+                      translate: false,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15.5,
+                      ),
+                    ),
+                  ),
+                  if (positionLabel.isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    Text(
+                      positionLabel,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AtmaColors.muted(context),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                    color: AtmaColors.muted(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(BuildContext context, double toolbarHeight) {
+    final isEnglish = app.uiLanguage == AppLanguage.english;
+    return AppBar(
+      automaticallyImplyLeading: false,
+      flexibleSpace: const AtmaGlass(
+        radius: 0,
+        border: false,
+        shadow: false,
+        child: SizedBox.expand(),
+      ),
+      toolbarHeight: toolbarHeight,
+      leading: IconButton(
+        tooltip: context.tr('Back'),
+        icon: const Icon(Icons.arrow_back_rounded),
+        onPressed: () async {
+          if (_isListening) {
+            await _stopListening(fadeOut: false);
+          }
+          app.back();
+        },
+      ),
+      centerTitle: true,
+      title: AtmaText(
+        isEnglish ? 'Grantha Vaani' : 'ग्रन्थ-वाणी',
+        translate: false,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+      actions: [
+        PopupMenuButton<String>(
+          key: const ValueKey('grantha_vaani_menu'),
+          tooltip: context.tr('Grantha Vaani settings'),
+          icon: const Icon(Icons.more_vert_rounded),
+          onSelected: (value) => _handleMenu(context, value),
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 'timer',
+              child: _GranthaMenuLabel(
+                Icons.timer_outlined,
+                _timerTotalMinutes == null
+                    ? 'Listening Timer'
+                    : '${context.tr('Listening Timer')} (${_formatCountdown(_timerRemainingSeconds)})',
+              ),
+            ),
+            PopupMenuItem(
+              value: 'shloka_count',
+              child: _GranthaMenuLabel(
+                Icons.format_list_numbered_rounded,
+                _targetShlokaCount == null
+                    ? 'Number of Shlokas'
+                    : '${context.tr('Number of Shlokas')} (${context.localizeNumbers(_targetShlokaCount!)})',
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'tts',
+              child: _GranthaMenuLabel(
+                Icons.record_voice_over_outlined,
+                'Chant Setting',
+              ),
+            ),
+            PopupMenuItem(
+              value: 'pause_gap',
+              child: _GranthaMenuLabel(
+                Icons.air_rounded,
+                '${context.tr('Pause Between Shlokas')} (${context.localizeNumbers(app.granthaVaaniPauseSeconds)}s)',
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'meaning',
+              child: _GranthaMenuLabel(
+                Icons.translate_rounded,
+                'Meaning & Language',
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'size',
+              child: _GranthaMenuLabel(
+                Icons.format_size_rounded,
+                'Shloka size',
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'font',
+              child: _GranthaMenuLabel(
+                Icons.font_download_outlined,
+                'Sanskrit font',
+              ),
+            ),
+            const PopupMenuDivider(),
+            const PopupMenuItem(
+              value: 'jump',
+              child: _GranthaMenuLabel(
+                Icons.auto_stories_outlined,
+                'Go to verse',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBottomControls(
+    BuildContext context, {
+    required List<Passage> verses,
+    required Passage? activeVerse,
+    required int chapterCount,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final actionGradient = AtmaColors.actionGradient(context);
+    final hasPrev = _activeIndex > 0;
+    final hasNext = _activeIndex < verses.length - 1;
+    final isProcessing =
+        _isListening &&
+        _player.isProcessingVoice &&
+        activeVerse != null &&
+        _player.activeVerseId == activeVerse.id;
+
+    final timerActive = _timerTotalMinutes != null;
+    final countActive = _targetShlokaCount != null;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Minimal Quick Pills above the main control cradle
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ValueListenableBuilder<int>(
+                valueListenable: _timerRemainingNotifier,
+                builder: (context, remainingSec, _) => _QuickSettingPill(
+                  key: const ValueKey('grantha_vaani_timer_pill'),
+                  icon: Icons.timer_outlined,
+                  label: _player.isStoppingAfterCurrentVerse
+                      ? context.tr('Finishing…')
+                      : timerActive
+                      ? _formatCountdown(remainingSec)
+                      : context.tr('Timer'),
+                  active: timerActive || _player.isStoppingAfterCurrentVerse,
+                  onTap: () => _showTimerSheet(context),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _QuickSettingPill(
+                key: const ValueKey('grantha_vaani_count_pill'),
+                icon: Icons.format_list_numbered_rounded,
+                label: countActive
+                    ? '$_chantedShlokaCount/$_targetShlokaCount ${context.tr('Shlokas')}'
+                    : context.tr('All Shlokas'),
+                active: countActive,
+                onTap: () => _showShlokaCountSheet(context),
+              ),
+              const SizedBox(width: 8),
+              _QuickSettingPill(
+                key: const ValueKey('grantha_vaani_lang_pill'),
+                icon: Icons.translate_rounded,
+                label: app.readingLanguage.shortLabel,
+                active: false,
+                onTap: () => _showMeaningLanguageSheet(context),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // Main Frosted Glass Bottom Bar with Prev, Center Start Listening, Next
+        ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 3.0, sigmaY: 3.0),
+            child: Container(
+              key: const ValueKey('grantha_vaani_bottom_bar'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: dark
+                    ? const Color(0xFF231610).withValues(alpha: 0.72)
+                    : Colors.white.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(32),
+                border: Border.all(
+                  color: AtmaColors.glassEdge(context),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? 0.24 : 0.06),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  // Previous Verse Button
+                  Container(
+                    decoration: ShapeDecoration(
+                      gradient: hasPrev ? AtmaColors.actionFill(context) : null,
+                      color: hasPrev
+                          ? null
+                          : (dark
+                                ? Colors.white.withValues(alpha: 0.04)
+                                : Colors.black.withValues(alpha: 0.03)),
+                      shape: const CircleBorder(),
+                      shadows: hasPrev
+                          ? [
+                              BoxShadow(
+                                color: actionGradient[0].withValues(
+                                  alpha: dark ? 0.14 : 0.08,
+                                ),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: IconButton(
+                      key: const ValueKey('grantha_vaani_prev_button'),
+                      style: IconButton.styleFrom(
+                        foregroundColor: AtmaColors.onAction,
+                        disabledForegroundColor:
+                            (dark ? Colors.white : Colors.black).withValues(
+                              alpha: 0.25,
+                            ),
+                        shape: const CircleBorder(),
+                        minimumSize: const Size(44, 44),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: EdgeInsets.zero,
+                      ),
+                      tooltip: context.tr('Previous verse'),
+                      onPressed: hasPrev
+                          ? () => _selectVerseIndex(_activeIndex - 1)
+                          : null,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Center Start Listening / Pause Listening Button
+                  Expanded(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const ValueKey('grantha_vaani_start_stop_button'),
+                        borderRadius: BorderRadius.circular(26),
+                        onTap: verses.isEmpty
+                            ? null
+                            : () {
+                                HapticFeedback.mediumImpact();
+                                if (_isListening) {
+                                  unawaited(_stopListening(fadeOut: true));
+                                } else {
+                                  unawaited(_startListening());
+                                }
+                              },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: ShapeDecoration(
+                            gradient: _isListening
+                                ? LinearGradient(
+                                    colors: dark
+                                        ? const [
+                                            Color(0xFFE65100),
+                                            Color(0xFFC2410C),
+                                          ]
+                                        : const [
+                                            Color(0xFFF97316),
+                                            Color(0xFFEA580C),
+                                          ],
+                                  )
+                                : AtmaColors.actionFill(context),
+                            shape: const StadiumBorder(),
+                            shadows: [
+                              BoxShadow(
+                                color: AtmaColors.accent(context).withValues(
+                                  alpha: _isListening
+                                      ? (dark ? 0.45 : 0.30)
+                                      : (dark ? 0.30 : 0.20),
+                                ),
+                                blurRadius: _isListening ? 14 : 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (isProcessing)
+                                const SizedBox(
+                                  width: 17,
+                                  height: 17,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AtmaColors.onAction,
+                                  ),
+                                )
+                              else
+                                Icon(
+                                  _isListening
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  size: 21,
+                                  color: AtmaColors.onAction,
+                                ),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: AtmaText(
+                                  _isListening ? 'Pause' : 'Start Listening',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: AtmaColors.onAction,
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Next Verse Button
+                  Container(
+                    decoration: ShapeDecoration(
+                      gradient: hasNext ? AtmaColors.actionFill(context) : null,
+                      color: hasNext
+                          ? null
+                          : (dark
+                                ? Colors.white.withValues(alpha: 0.04)
+                                : Colors.black.withValues(alpha: 0.03)),
+                      shape: const CircleBorder(),
+                      shadows: hasNext
+                          ? [
+                              BoxShadow(
+                                color: actionGradient[0].withValues(
+                                  alpha: dark ? 0.14 : 0.08,
+                                ),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: IconButton(
+                      key: const ValueKey('grantha_vaani_next_button'),
+                      style: IconButton.styleFrom(
+                        foregroundColor: AtmaColors.onAction,
+                        disabledForegroundColor:
+                            (dark ? Colors.white : Colors.black).withValues(
+                              alpha: 0.25,
+                            ),
+                        shape: const CircleBorder(),
+                        minimumSize: const Size(44, 44),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: EdgeInsets.zero,
+                      ),
+                      tooltip: context.tr('Next verse'),
+                      onPressed: hasNext
+                          ? () => _selectVerseIndex(_activeIndex + 1)
+                          : null,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _handleMenu(BuildContext context, String value) {
+    switch (value) {
+      case 'timer':
+        _showTimerSheet(context);
+      case 'shloka_count':
+        _showShlokaCountSheet(context);
+      case 'tts':
+        TtsSettingsBottomSheet.show(context, app: app);
+      case 'pause_gap':
+        _showPauseGapSheet(context);
+      case 'meaning':
+        _showMeaningLanguageSheet(context);
+      case 'size':
+        showSizePicker(context, app);
+      case 'font':
+        showSanskritFontPicker(context, app);
+      case 'jump':
+        _showJumpDialog(context);
+    }
+  }
+
+  Future<void> _showTimerSheet(BuildContext context) {
+    return showGlassBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          const presets = [5, 10, 15, 30, 45, 60];
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.timer_outlined,
+                        color: AtmaColors.accent(context),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: AtmaText(
+                          'Listening Timer',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: context.tr('Close'),
+                        onPressed: () => Navigator.pop(sheet),
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  AtmaText(
+                    'Waits for the current verse to finish when the timer ends.',
+                    style: TextStyle(color: AtmaColors.muted(context)),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const AtmaText('Off (Continuous)'),
+                        selected: _timerTotalMinutes == null,
+                        onSelected: (_) {
+                          _countdownTimer?.cancel();
+                          setState(() {
+                            _timerTotalMinutes = null;
+                            _timerRemainingSeconds = 0;
+                          });
+                          setSheetState(() {});
+                        },
+                      ),
+                      for (final mins in presets)
+                        ChoiceChip(
+                          label: Text('$mins min'),
+                          selected: _timerTotalMinutes == mins,
+                          onSelected: (_) {
+                            setState(() {
+                              _timerTotalMinutes = mins;
+                              _timerRemainingSeconds = mins * 60;
+                            });
+                            if (_isListening) _startCountdownTimer();
+                            setSheetState(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Panel(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const AtmaText(
+                                'Custom duration',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                _timerTotalMinutes == null
+                                    ? 'No timer limit'
+                                    : '${_formatCountdown(_timerRemainingSeconds)} remaining',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AtmaColors.muted(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton.filledTonal(
+                          tooltip: '-5 min',
+                          onPressed: () {
+                            final current = _timerTotalMinutes ?? 5;
+                            final next = (current - 5).clamp(1, 180);
+                            setState(() {
+                              _timerTotalMinutes = next;
+                              _timerRemainingSeconds = next * 60;
+                            });
+                            if (_isListening) _startCountdownTimer();
+                            setSheetState(() {});
+                          },
+                          icon: const Icon(Icons.remove_rounded, size: 18),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton.filledTonal(
+                          tooltip: '+5 min',
+                          onPressed: () {
+                            final current = _timerTotalMinutes ?? 0;
+                            final next = (current + 5).clamp(5, 180);
+                            setState(() {
+                              _timerTotalMinutes = next;
+                              _timerRemainingSeconds = next * 60;
+                            });
+                            if (_isListening) _startCountdownTimer();
+                            setSheetState(() {});
+                          },
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showShlokaCountSheet(BuildContext context) {
+    final verses = _verses;
+    final activeVerse = _activeVerse;
+    final remainingInChapter = activeVerse == null
+        ? 0
+        : verses
+              .skip(_activeIndex)
+              .takeWhile((v) => v.chapter == activeVerse.chapter)
+              .length;
+
+    return showGlassBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          const presets = [3, 5, 7, 11, 21, 51, 108];
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.format_list_numbered_rounded,
+                        color: AtmaColors.accent(context),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: AtmaText(
+                          'Number of Shlokas',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: context.tr('Close'),
+                        onPressed: () => Navigator.pop(sheet),
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  AtmaText(
+                    'Chant a set number of shlokas starting from the active verse.',
+                    style: TextStyle(color: AtmaColors.muted(context)),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const AtmaText('Until Scripture Ends'),
+                        selected: _targetShlokaCount == null,
+                        onSelected: (_) {
+                          _player.setTargetShlokaCount(null);
+                          setState(() {});
+                          setSheetState(() {});
+                        },
+                      ),
+                      if (remainingInChapter > 0)
+                        ChoiceChip(
+                          label: Text('Rest of Chapter ($remainingInChapter)'),
+                          selected: _targetShlokaCount == remainingInChapter,
+                          onSelected: (_) {
+                            _player.setTargetShlokaCount(remainingInChapter);
+                            setState(() {});
+                            setSheetState(() {});
+                          },
+                        ),
+                      for (final count in presets)
+                        ChoiceChip(
+                          label: Text('$count Shlokas'),
+                          selected: _targetShlokaCount == count,
+                          onSelected: (_) {
+                            _player.setTargetShlokaCount(count);
+                            setState(() {});
+                            setSheetState(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Panel(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const AtmaText(
+                                'Custom shloka count',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                _targetShlokaCount == null
+                                    ? 'Chants until end of scripture'
+                                    : '$_chantedShlokaCount of $_targetShlokaCount chanted',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AtmaColors.muted(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton.filledTonal(
+                          tooltip: '-1 shloka',
+                          onPressed: () {
+                            final current = _targetShlokaCount ?? 1;
+                            final next = (current - 1).clamp(1, 700);
+                            _player.setTargetShlokaCount(next);
+                            setState(() {});
+                            setSheetState(() {});
+                          },
+                          icon: const Icon(Icons.remove_rounded, size: 18),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton.filledTonal(
+                          tooltip: '+1 shloka',
+                          onPressed: () {
+                            final current = _targetShlokaCount ?? 0;
+                            final next = (current + 1).clamp(1, 700);
+                            _player.setTargetShlokaCount(next);
+                            setState(() {});
+                            setSheetState(() {});
+                          },
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showPauseGapSheet(BuildContext context) {
+    return showGlassBottomSheet<void>(
+      context: context,
+      builder: (sheet) => AnimatedBuilder(
+        animation: app,
+        builder: (context, _) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.air_rounded, color: AtmaColors.accent(context)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AtmaText(
+                        'Pause Between Shlokas',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.tr('Close'),
+                      onPressed: () => Navigator.pop(sheet),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                AtmaText(
+                  'Silent breathing space while Tanpura continues before the next verse.',
+                  style: TextStyle(color: AtmaColors.muted(context)),
+                ),
+                const SizedBox(height: 16),
+                for (final option in const [
+                  (1, '1s · Flowing'),
+                  (2, '2s · Balanced (Default)'),
+                  (4, '4s · Contemplative'),
+                  (6, '6s · Deep Reflection'),
+                ]) ...[
+                  ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: app.granthaVaaniPauseSeconds == option.$1
+                            ? Theme.of(context).colorScheme.primary
+                            : AtmaColors.line(context),
+                      ),
+                    ),
+                    title: AtmaText(option.$2),
+                    trailing: Icon(
+                      app.granthaVaaniPauseSeconds == option.$1
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      color: app.granthaVaaniPauseSeconds == option.$1
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
+                    ),
+                    onTap: () {
+                      app.setGranthaVaaniPauseSeconds(option.$1);
+                      Navigator.pop(sheet);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showMeaningLanguageSheet(BuildContext context) {
+    return showGlassBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => AnimatedBuilder(
+        animation: app,
+        builder: (context, _) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.translate_rounded,
+                      color: AtmaColors.accent(context),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AtmaText(
+                        'Meaning & Language',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.tr('Close'),
+                      onPressed: () => Navigator.pop(sheet),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const AtmaText('Show Meaning As It Is'),
+                  subtitle: AtmaText(
+                    'Display translation alongside Mūla Sanskritam in each box.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AtmaColors.muted(context),
+                    ),
+                  ),
+                  value: app.granthaVaaniShowMeaning,
+                  onChanged: app.setGranthaVaaniShowMeaning,
+                ),
+                const SizedBox(height: 10),
+                for (final lang in AppLanguage.values) ...[
+                  ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: app.readingLanguage == lang
+                            ? Theme.of(context).colorScheme.primary
+                            : AtmaColors.line(context),
+                      ),
+                    ),
+                    title: AtmaText(
+                      lang.labelFor(app.uiLanguage),
+                      translate: false,
+                    ),
+                    subtitle: AtmaText(switch (lang) {
+                      AppLanguage.english => 'English As It Is meaning',
+                      AppLanguage.hindi => 'हिन्दी यथार्थ भावार्थ',
+                      AppLanguage.nepali => 'नेपाली यथार्थ भावार्थ',
+                    }, translate: false),
+                    trailing: Icon(
+                      app.readingLanguage == lang
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      color: app.readingLanguage == lang
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
+                    ),
+                    onTap: () {
+                      app.setReadingLanguage(lang);
+                      _hydrateActiveAndAdjacent();
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _pickScripture(BuildContext context) {
+    var query = '';
+    showGlassBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, setSheetState) => SizedBox(
+          height: sheetHeight(context),
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AtmaText(
+                          'Choose scripture',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: context.tr('Close'),
+                        onPressed: () => Navigator.pop(sheet),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: TextField(
+                    onChanged: (v) => setSheetState(() => query = v),
+                    decoration: InputDecoration(
+                      hintText: context.tr('Search scriptures'),
+                      prefixIcon: const Icon(Icons.search_rounded),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      for (final s in app.catalog.scriptures.where(
+                        (s) => s.matchesSearch(query),
+                      ))
+                        ListTile(
+                          leading: BookThumbnail(
+                            assetPath: s.coverAssetPath,
+                            width: 34,
+                            height: 48,
+                            elevation: 2.5,
+                            fallbackSymbol: s.symbol,
+                            fallbackTitle: s.latinMonogram,
+                          ),
+                          title: AtmaText(
+                            s.titleFor(
+                              app.uiLanguage != AppLanguage.english
+                                  ? app.uiLanguage
+                                  : app.readingLanguage,
+                            ),
+                            translate: false,
+                          ),
+                          subtitle: s.sanskrit.isNotEmpty
+                              ? AtmaText(s.sanskrit, translate: false)
+                              : null,
+                          trailing: s.id == _scriptureId
+                              ? const Icon(Icons.check_rounded)
+                              : null,
+                          onTap: () {
+                            Navigator.pop(sheet);
+                            if (s.id != _scriptureId) {
+                              unawaited(_stopListening(fadeOut: false));
+                              app.openGranthaVaani(scriptureId: s.id);
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showJumpDialog(BuildContext context) {
+    final activeVerse = _activeVerse;
+    var chapter = activeVerse?.chapter ?? 1;
+    final numberController = TextEditingController(
+      text: '${activeVerse?.number ?? 1}',
+    );
+    String? error;
+
+    showGlassDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final chapters = app.catalog.chaptersFor(_scriptureId);
+          final dialogLang = app.uiLanguage != AppLanguage.english
+              ? app.uiLanguage
+              : app.readingLanguage;
+          return AlertDialog(
+            title: const AtmaText('Go to verse'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AtmaText(
+                    _scripture.titleFor(dialogLang),
+                    translate: false,
+                    style: TextStyle(color: AtmaColors.muted(context)),
+                  ),
+                  const SizedBox(height: 16),
+                  if (chapters.isNotEmpty)
+                    DropdownButtonFormField<int>(
+                      initialValue: chapter,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: context.tr('Chapter'),
+                      ),
+                      items: chapters
+                          .map(
+                            (c) => DropdownMenuItem(
+                              value: c.number,
+                              child: AtmaText(
+                                dialogLang == AppLanguage.english
+                                    ? '${c.number} · ${c.title.isEmpty ? 'Chapter ${c.number}' : c.title}'
+                                    : '${c.number} · ${c.titleFor(dialogLang)}',
+                                translate: false,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setDialogState(() {
+                        chapter = v!;
+                        error = null;
+                      }),
+                    ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: numberController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: context.tr('Verse number'),
+                      errorText: error,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const AtmaText('Cancel'),
+              ),
+              AtmaFilledButton(
+                onPressed: () {
+                  final parsed = int.tryParse(numberController.text.trim());
+                  final verses = _verses;
+                  final idx = verses.indexWhere(
+                    (v) => v.chapter == chapter && v.number == parsed,
+                  );
+                  if (idx < 0) {
+                    setDialogState(
+                      () => error = 'Enter an available verse number.',
+                    );
+                    return;
+                  }
+                  Navigator.pop(dialogContext);
+                  unawaited(_selectVerseIndex(idx));
+                },
+                child: const AtmaText('Go to verse'),
+              ),
+            ],
+          );
+        },
+      ),
+    ).whenComplete(numberController.dispose);
+  }
+}
+
+class _GranthaMenuLabel extends StatelessWidget {
+  const _GranthaMenuLabel(this.icon, this.label);
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 19, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 13),
+        Flexible(child: AtmaText(label, style: const TextStyle(fontSize: 14))),
+      ],
+    );
+  }
+}
+
+class _QuickSettingPill extends StatelessWidget {
+  const _QuickSettingPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = AtmaColors.accent(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            color: active
+                ? accent.withValues(alpha: dark ? 0.25 : 0.14)
+                : (dark
+                      ? const Color(0xFF261811).withValues(alpha: 0.78)
+                      : Colors.white.withValues(alpha: 0.82)),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: active
+                  ? accent.withValues(alpha: 0.65)
+                  : AtmaColors.glassEdge(context),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: active ? accent : AtmaColors.muted(context),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                  color: active
+                      ? accent
+                      : (dark ? Colors.white70 : Colors.black87),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MeasuredVerseItem extends StatefulWidget {
+  const _MeasuredVerseItem({
+    super.key,
+    required this.child,
+    required this.onHeightMeasured,
+  });
+
+  final Widget child;
+  final ValueChanged<double> onHeightMeasured;
+
+  @override
+  State<_MeasuredVerseItem> createState() => _MeasuredVerseItemState();
+}
+
+class _MeasuredVerseItemState extends State<_MeasuredVerseItem> {
+  double? _lastHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final renderObject = context.findRenderObject();
+      if (renderObject is RenderBox &&
+          renderObject.hasSize &&
+          !renderObject.debugNeedsLayout) {
+        final h = renderObject.size.height;
+        if (h > 0 && h != _lastHeight) {
+          _lastHeight = h;
+          widget.onHeightMeasured(h);
+        }
+      }
+    });
+    return widget.child;
+  }
+}
+
+class _GranthaVaaniVerseBox extends StatelessWidget {
+  const _GranthaVaaniVerseBox({
+    required this.verse,
+    required this.chapterCount,
+    required this.isActive,
+    required this.isListening,
+    required this.isProcessing,
+    required this.isPlaying,
+    required this.showMeaning,
+    required this.readingLanguage,
+    required this.uiLanguage,
+    required this.sanskritFont,
+    required this.fontScale,
+    required this.numberedText,
+    required this.isMahavakya,
+    required this.isSaved,
+    required this.onTap,
+    required this.onOpenInReader,
+    required this.onToggleSave,
+  });
+
+  final Passage verse;
+  final int chapterCount;
+  final bool isActive;
+  final bool isListening;
+  final bool isProcessing;
+  final bool isPlaying;
+  final bool showMeaning;
+  final AppLanguage readingLanguage;
+  final AppLanguage uiLanguage;
+  final String sanskritFont;
+  final double fontScale;
+  final String numberedText;
+  final bool isMahavakya;
+  final bool isSaved;
+  final VoidCallback onTap;
+  final VoidCallback onOpenInReader;
+  final VoidCallback onToggleSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = AtmaColors.accent(context);
+    final meaningText = verse.meaningFor(readingLanguage.code).trim();
+
+    final opacity = isActive ? 1.0 : (isListening ? 0.30 : 0.45);
+    final scale = isActive ? 1.0 : 0.96;
+
+    final locationLabel = chapterCount > 1
+        ? '${context.tr('Chapter')} ${context.localizeNumbers(verse.chapter)} · ${context.tr('Verse')} ${context.localizeNumbers(verse.number)}'
+        : '${context.tr('Verse')} ${context.localizeNumbers(verse.number)}';
+
+    return AnimatedOpacity(
+      key: ValueKey('grantha_vaani_opacity_${verse.id}'),
+      opacity: opacity,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      child: AnimatedScale(
+        scale: scale,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: ValueKey('grantha_vaani_card_${verse.id}'),
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: isActive
+                    ? LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: dark
+                            ? const [Color(0xFF381F15), Color(0xFF26130B)]
+                            : const [Color(0xFFFFF1E5), Color(0xFFF9D8C2)],
+                      )
+                    : null,
+                color: isActive
+                    ? null
+                    : (dark
+                          ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
+                          : AtmaColors.surfaceLight.withValues(alpha: 0.78)),
+                border: Border.all(
+                  color: isActive
+                      ? accent.withValues(alpha: isListening ? 0.90 : 0.55)
+                      : AtmaColors.glassEdge(context),
+                  width: isActive ? (isListening ? 1.8 : 1.2) : 1.0,
+                ),
+                boxShadow: isActive
+                    ? [
+                        BoxShadow(
+                          color: accent.withValues(
+                            alpha: isListening
+                                ? (dark ? 0.28 : 0.16)
+                                : (dark ? 0.14 : 0.08),
+                          ),
+                          blurRadius: isListening ? 20 : 12,
+                          offset: const Offset(0, 6),
+                        ),
+                      ]
+                    : null,
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Minimal top metadata row
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? accent.withValues(alpha: dark ? 0.26 : 0.14)
+                              : AtmaColors.badgeMass(context),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          locationLabel,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      if (isMahavakya) ...[
+                        const SizedBox(width: 6),
+                        Icon(Icons.star_rounded, size: 15, color: accent),
+                      ],
+                      const Spacer(),
+                      if (isActive && isListening)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: AtmaColors.actionFill(context),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isProcessing)
+                                const SizedBox(
+                                  width: 11,
+                                  height: 11,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.8,
+                                    color: AtmaColors.onAction,
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.graphic_eq_rounded,
+                                  size: 13,
+                                  color: AtmaColors.onAction,
+                                ),
+                              const SizedBox(width: 4),
+                              Text(
+                                isProcessing
+                                    ? context.tr('Preparing...')
+                                    : context.tr('Chanting'),
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AtmaColors.onAction,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      IconButton(
+                        key: ValueKey('grantha_vaani_open_reader_${verse.id}'),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        tooltip: context.tr('Read in context'),
+                        onPressed: onOpenInReader,
+                        icon: Icon(
+                          Icons.menu_book_outlined,
+                          size: 18.5,
+                          color: isActive ? accent : AtmaColors.muted(context),
+                        ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        tooltip: isSaved
+                            ? context.tr('Remove bookmark')
+                            : context.tr('Bookmark verse'),
+                        onPressed: onToggleSave,
+                        icon: Icon(
+                          isSaved
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          size: 19,
+                          color: isSaved ? accent : AtmaColors.muted(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Mūla Sanskritam
+                  Text(
+                    numberedText,
+                    textAlign: TextAlign.center,
+                    textHeightBehavior: const TextHeightBehavior(
+                      applyHeightToFirstAscent: false,
+                      applyHeightToLastDescent: false,
+                    ),
+                    style: AtmaType.scripture(
+                      fontName: sanskritFont,
+                      size: (isActive ? 20.5 : 19.0) * fontScale,
+                      weight: FontWeight.w600,
+                      height: 1.5,
+                      color: dark
+                          ? const Color(0xFFFFF6EE)
+                          : const Color(0xFF1E1008),
+                    ),
+                  ),
+
+                  // As It Is Meaning in the same box
+                  if (showMeaning && meaningText.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 1,
+                        color: accent.withValues(alpha: dark ? 0.35 : 0.28),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      meaningText,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        height: 1.55,
+                        color: dark
+                            ? const Color(0xFFEDE0D6)
+                            : const Color(0xFF2D1D14),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Facebook-style shimmer skeleton placeholder rendered dynamically while
+/// scrolling into verses that have not yet been hydrated from the database.
+/// Shares a single [Animation<double>] controller across all visible skeletons.
+class _GranthaVaaniSkeletonCard extends StatelessWidget {
+  const _GranthaVaaniSkeletonCard({
+    required this.shimmer,
+    required this.showMeaning,
+    required this.isListening,
+  });
+
+  final Animation<double> shimmer;
+  final bool showMeaning;
+  final bool isListening;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final baseColor = dark ? const Color(0xFF2B1D16) : const Color(0xFFEBE1D6);
+    final highlightColor = dark
+        ? const Color(0xFF422E23)
+        : const Color(0xFFF8F2EB);
+
+    return Opacity(
+      opacity: isListening ? 0.36 : 0.65,
+      child: Transform.scale(
+        scale: 0.96,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            color: dark
+                ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
+                : AtmaColors.surfaceLight.withValues(alpha: 0.78),
+            border: Border.all(
+              color: AtmaColors.glassEdge(context),
+              width: 1.0,
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: AnimatedBuilder(
+            animation: shimmer,
+            builder: (context, _) {
+              final slide = (shimmer.value * 2.4) - 0.7;
+              final gradient = LinearGradient(
+                begin: Alignment(slide - 0.6, -0.2),
+                end: Alignment(slide + 0.6, 0.2),
+                colors: [baseColor, highlightColor, baseColor],
+                stops: const [0.1, 0.5, 0.9],
+              );
+
+              Widget bar(
+                double widthFactor,
+                double height, {
+                double radius = 8,
+              }) {
+                return FractionallySizedBox(
+                  widthFactor: widthFactor,
+                  child: Container(
+                    height: height,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(radius),
+                      gradient: gradient,
+                    ),
+                  ),
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 96,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: gradient,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: gradient,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: gradient,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Center(child: bar(0.84, 18, radius: 9)),
+                  const SizedBox(height: 10),
+                  Center(child: bar(0.68, 18, radius: 9)),
+                  if (showMeaning) ...[
+                    const SizedBox(height: 16),
+                    Center(
+                      child: Container(width: 44, height: 1, color: baseColor),
+                    ),
+                    const SizedBox(height: 16),
+                    Center(child: bar(0.92, 13, radius: 7)),
+                    const SizedBox(height: 8),
+                    Center(child: bar(0.76, 13, radius: 7)),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}

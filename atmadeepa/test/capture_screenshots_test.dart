@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -16,12 +17,14 @@ void main() {
     catalog = await LocalCatalog.load();
 
     try {
-      final mulishBytes = await File('assets/fonts/Mulish-Variable.ttf').readAsBytes();
+      final mulishBytes = await File('assets/fonts/Mulish-Variable.ttf')
+          .readAsBytes();
       final mulishLoader = FontLoader('Mulish');
       mulishLoader.addFont(Future.value(ByteData.view(mulishBytes.buffer)));
       await mulishLoader.load();
 
-      final gsBytes = await File('assets/fonts/GoogleSans-Variable.ttf').readAsBytes();
+      final gsBytes = await File('assets/fonts/GoogleSans-Variable.ttf')
+          .readAsBytes();
       final gsLoader = FontLoader('GoogleSans');
       gsLoader.addFont(Future.value(ByteData.view(gsBytes.buffer)));
       await gsLoader.load();
@@ -56,7 +59,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.runAsync(() async {
-      final boundary = repaintKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final boundary =
+          repaintKey.currentContext!.findRenderObject()
+              as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: 1.5);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       final pngBytes = byteData!.buffer.asUint8List();

@@ -1,0 +1,29 @@
+
+> atmadeepa-cloud-functions@1.0.0 test
+> node --test test/*.test.js
+
+✔ AI rejects malformed and oversized payloads before provider calls (1.3902ms)
+✔ AI authenticates and enforces quota before charging provider (0.3364ms)
+✔ AI fails over invalid/rate-limited keys once and preserves conversation roles (2.3132ms)
+✔ AI has one cancellable deadline across the full failover loop (20.2668ms)
+✔ provider errors are sanitized and empty responses never return success (1.3951ms)
+✔ duplicate keys do not multiply retries (0.0889ms)
+✔ distributed quota persists its window and resets on expiry (0.7937ms)
+✔ verifyDipaGpayPurchase rejects missing auth and validates pack + idempotency (2.4459ms)
+✔ payments require explicit test opt-in and reject malformed IDs, prices and prototype pack names (0.279ms)
+✔ idempotency keys cannot be reused for another pack, environment or payment token (0.286ms)
+✔ transaction retries cannot charge twice and completed receipts replay without charging (0.5336ms)
+✔ concurrent payment attempts do not invoke a second charge while the first is pending (0.9989ms)
+✔ database connection failures return a safe retryable response (0.2168ms)
+✔ deployed entry point loads without local secrets and exports HTTP functions (0.5006ms)
+✔ KeyPoolManager balances across keys in round-robin (0.5789ms)
+✔ KeyPoolManager automatically skips keys in cooldown and fails over (0.132ms)
+✔ KeyPoolManager returns null when all keys are exhausted (0.0952ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2501.6926

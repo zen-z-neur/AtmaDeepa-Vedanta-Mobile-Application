@@ -1,0 +1,39 @@
+00:00 +0: loading D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart
+00:00 +0: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests late-year daily selection covers every available scripture equally
+00:00 +1: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests late-year daily selection covers every available scripture equally
+00:00 +2: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests late-year daily selection covers every available scripture equally
+00:00 +3: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationPlanner — Genuine, Minimal, Randomized daily agenda remains enabled after visiting and includes morning shloka
+00:00 +4: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:00 +5: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +6: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +7: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +8: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +9: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +10: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +11: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +12: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +13: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +14: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +15: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +15: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: AppController Notification Deep-Linking & Persistence failed scheduling and delivery are reported without fake success
+Reminder refresh failed: Bad state: Scheduler unavailable
+00:01 +16: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +17: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +18: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +19: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests shuffle always changes scripture when other books are available
+00:01 +20: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: AppController Notification Deep-Linking & Persistence disabling notifications cancels scheduled system notifications
+00:01 +21: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/daily_shloka_service_test.dart: DailyShlokaService Tests missing legacy IDs use a real daily selection, including leap day
+00:01 +22: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile renders controls, updates cadence, and sends preview
+00:01 +23: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile renders controls, updates cadence, and sends preview
+00:01 +24: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile renders controls, updates cadence, and sends preview
+00:01 +25: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile renders controls, updates cadence, and sends preview
+00:01 +26: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile renders controls, updates cadence, and sends preview
+00:02 +27: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile renders controls, updates cadence, and sends preview
+00:02 +28: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile renders controls, updates cadence, and sends preview
+00:03 +29: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/todays_shloka_hero_test.dart: Hero verse card has exchange button on heading line and reload button in action row
+00:03 +30: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/todays_shloka_hero_test.dart: Hero verse card has exchange button on heading line and reload button in action row
+00:03 +31: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/todays_shloka_hero_test.dart: Hero verse card has exchange button on heading line and reload button in action row
+00:03 +32: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile HomeScreen top bar renders minimal streak & dipa icons without numbers and bell icon with badge
+00:04 +33: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: NotificationSettingsPanel UI in Settings & Profile Tapping a notification in the minimal popup navigates to its corresponding page
+00:05 +34: D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/notifications_test.dart: (tearDownAll)
+00:05 +34: All tests passed!

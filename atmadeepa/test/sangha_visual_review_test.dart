@@ -6,7 +6,6 @@ import 'package:atmadeepa/app_localizations.dart';
 import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/main.dart';
 import 'package:atmadeepa/sangha/sangha_models.dart';
-import 'package:atmadeepa/sangha/sangha_widgets.dart';
 import 'package:atmadeepa/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -94,10 +93,6 @@ void main() {
     }
 
     await capture('01_hub_dark');
-    showSanghaNicknameEditor(tester.element(find.byType(Scaffold).last), app);
-    await tester.pumpAndSettle();
-    await capture('02_nickname');
-    await close();
     final uid = app.auth.currentUser!.id;
     await repo.saveNickname(uid, 'Jijnasu', 'Ananya Sharma', 'preset:om');
     await tester.pumpAndSettle();
@@ -124,6 +119,19 @@ void main() {
       'Jijnasu',
       'For me, a brief pause before beginning helps separate care from expectation.',
     );
+    await repo.publish(
+      uid,
+      SanghaPost(
+        id: 'visual-outgoing',
+        circleId: 'gita',
+        authorId: uid,
+        nickname: 'Ananya Sharma',
+        title: 'Thank you. I will carry this into today’s work.',
+        body: 'Thank you. I will carry this into today’s work.',
+        kind: 'reflection',
+        createdAt: DateTime.now().add(const Duration(minutes: 1)),
+      ),
+    );
     app.go(Destination.sanghaCircle, id: 'gita');
     await capture('03_circle_dark');
     await tester.tap(find.byTooltip('Circle options'));
@@ -133,15 +141,18 @@ void main() {
     await close();
     app.go(Destination.sanghaThread, id: id);
     await capture('05_thread_dark');
-    await tester.tap(find.byKey(const ValueKey('sangha-reply')));
+    await tester.tap(find.byKey(const ValueKey('sangha-reply-input')));
     await capture('06_reply');
-    await close();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Discussion options'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Report contribution'));
     await capture('07_report');
     await close();
     app.go(Destination.sanghaCircle, id: 'gita');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sangha-share-options')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sangha-compose')));
     await capture('08_compose');

@@ -38,6 +38,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.6
   share_plus: ^13.3.1
+  qr_flutter: ^4.1.0
   wakelock_plus: ^1.8.1
   drift: ^2.35.3
   drift_flutter: ^0.3.1
@@ -60,6 +61,11 @@ dependencies:
   speech_to_text: ^7.5.0
   google_mobile_ads: ^9.2.0
   flutter_facebook_auth: ^7.3.3
+  pay: ^4.0.0
+  flutter_local_notifications: 22.3.3
+  timezone: ^0.11.2
+  mobile_scanner: ^7.5.0
+  workmanager: 0.10.10
 
 dev_dependencies:
   integration_test:
@@ -90,23 +96,20 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/audio/sadhana/meditation_bell.mp3
+    - assets/illustrations/sadhana_posture.png
+    - assets/illustrations/meditating_silhouette.png
+    - assets/illustrations/sacred_lotus.png
     - assets/branding/logo_round.png
     - assets/branding/logo_round_dark.png
     - assets/branding/logo_mark_transparent.png
-    - assets/branding/logo_square.png
-    - assets/branding/logo_square_dark.png
     - assets/branding/splash_background.jpg
     - assets/branding/dipa_flame.gif
     - assets/branding/dipa_lamp.png
     - assets/branding/streak_flame.gif
     - assets/branding/google_logo.png
     - assets/branding/facebook_logo.png
-    - assets/content/ui_fixture.json
-    - assets/content/quiz_references.json
     - assets/content/ai_models.json
-    - assets/covers/
-    - assets/inner_states/
-    - assets/concepts/
 
   fonts:
     - family: Mulish

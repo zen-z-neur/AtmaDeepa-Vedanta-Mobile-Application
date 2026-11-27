@@ -16,6 +16,30 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 subprojects {
+    val overrideCompileSdk = { proj: Project ->
+        proj.extensions.findByName("android")?.let { ext ->
+            try {
+                val getCompileSdk = ext.javaClass.methods.firstOrNull {
+                    it.name == "getCompileSdk" && it.parameterTypes.isEmpty()
+                }
+                val setCompileSdk = ext.javaClass.methods.firstOrNull {
+                    it.name == "setCompileSdk" && it.parameterTypes.size == 1
+                }
+                val current = getCompileSdk?.invoke(ext) as? Int
+                if (current != null && current >= 37) {
+                    setCompileSdk?.invoke(ext, 36)
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+    if (project.state.executed) {
+        overrideCompileSdk(project)
+    } else {
+        project.afterEvaluate {
+            overrideCompileSdk(this)
+        }
+    }
     project.evaluationDependsOn(":app")
 }
 

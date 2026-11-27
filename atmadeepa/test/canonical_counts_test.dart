@@ -39,15 +39,17 @@ void main() {
     expect(s.totalVerses, 50);
   });
 
-  test('bundled catalog reports canonical counts for every known text', () async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final catalog = await LocalCatalog.load();
-    for (final s in catalog.scriptures) {
-      final c = Scripture.canonicalCounts[s.id];
-      if (c == null) continue;
-      expect(s.totalChapters, c.chapters, reason: s.id);
-      expect(s.totalVerses, c.verses, reason: s.id);
-    }
-  });
+  test(
+    'bundled catalog reports canonical counts for every known text',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final catalog = await LocalCatalog.load();
+      for (final s in catalog.scriptures) {
+        final c = Scripture.canonicalCounts[s.id];
+        if (c == null) continue;
+        expect(s.totalChapters, c.chapters, reason: s.id);
+        expect(s.totalVerses, c.verses, reason: s.id);
+      }
+    },
+  );
 }
-

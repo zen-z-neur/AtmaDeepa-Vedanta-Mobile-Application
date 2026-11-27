@@ -6,6 +6,8 @@ import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/main.dart';
 import 'package:atmadeepa/ui_components.dart';
 
+import 'helpers/backend_fakes.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late LocalCatalog catalog;
@@ -54,6 +56,7 @@ void main() {
       Json? saved;
       final app = AppController(
         catalog,
+        auth: signedInTestAuth(),
         writePreferences: (value) async {
           saved = value;
         },
@@ -65,7 +68,11 @@ void main() {
       app.setUiLanguage(AppLanguage.hindi);
       app.setReadingLanguage(AppLanguage.nepali);
       await app.flushPreferences();
-      final restored = AppController(catalog, preferences: saved);
+      final restored = AppController(
+        catalog,
+        auth: signedInTestAuth(),
+        preferences: saved,
+      );
       expect(restored.current.id, 'gita_2_47');
       expect(restored.savedIds, contains('gita_2_47'));
       expect(restored.themeMode, ThemeMode.dark);
@@ -89,7 +96,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pumpAndSettle();
     expect(app.stage, StartupStage.onboarding);
-    expect(find.text('The Three Pillars of Vedanta'), findsOneWidget);
+    expect(find.text('A quiet place to study Vedanta'), findsOneWidget);
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Vedanta — ĀtmaDīpa'), findsOneWidget);
@@ -116,9 +123,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('EXPLORE'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('home-open-explore')));
+    await tester.tap(find.byKey(const ValueKey('home-open-explore')));
+    await tester.pumpAndSettle();
+    expect(app.route.destination, Destination.explore);
     expect(find.text('Reader'), findsWidgets);
     expect(find.text('Vocabulary'), findsWidgets);
-    expect(find.text('AI Acharya'), findsWidgets);
+    expect(find.text('Scripture library'), findsOneWidget);
   });
 
   testWidgets(
@@ -155,11 +166,12 @@ void main() {
   testWidgets(
     'Home to scripture description to reader drawer retains source flow',
     (tester) async {
-      final app = AppController(catalog)..enterPreview();
+      final app = AppController(catalog, auth: signedInTestAuth())
+        ..enterPreview();
       await tester.pumpWidget(AtmadipaApp(controller: app));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('Vedānta'),
+        find.byKey(const ValueKey('home-open-explore')),
         300,
         scrollable: find
             .byWidgetPredicate(
@@ -170,13 +182,22 @@ void main() {
             .first,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Vedānta'));
+      await tester.tap(find.byKey(const ValueKey('home-open-explore')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('explore-library')));
       await tester.pumpAndSettle();
       final darshanamScrollable = find
-          .descendant(of: find.byType(ContentList), matching: find.byType(Scrollable))
+          .descendant(
+            of: find.byType(ContentList),
+            matching: find.byType(Scrollable),
+          )
           .first;
       final isha = find.text('Īśāvāsya Upaniṣad');
-      await tester.scrollUntilVisible(isha, 350, scrollable: darshanamScrollable);
+      await tester.scrollUntilVisible(
+        isha,
+        350,
+        scrollable: darshanamScrollable,
+      );
       await tester.pumpAndSettle();
       await tester.tap(isha.first);
       await tester.pumpAndSettle();

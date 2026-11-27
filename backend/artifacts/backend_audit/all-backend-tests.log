@@ -1,0 +1,75 @@
+
+> test
+> npm run test:backend
+
+
+> test:backend
+> node --test backend/test/unit.test.js backend/test/corpus_draft.test.js backend/test/sanskrit_sources.test.js backend/test/sangha_search.test.js backend/functions/test/*.test.js website/test/api.test.js website/test/release_audit.test.js
+
+✔ AI rejects malformed and oversized payloads before provider calls (3.3092ms)
+✔ AI authenticates and enforces quota before charging provider (0.6166ms)
+✔ AI fails over invalid/rate-limited keys once and preserves conversation roles (2.0013ms)
+✔ AI has one cancellable deadline across the full failover loop (20.9517ms)
+✔ authentication and quota outages also obey the request deadline (23.8241ms)
+✔ provider errors are sanitized and empty responses never return success (0.6768ms)
+✔ duplicate keys do not multiply retries (0.1557ms)
+✔ distributed quota persists its window and resets on expiry (0.903ms)
+✔ verifyDipaGpayPurchase rejects missing auth and validates pack + idempotency (3.9775ms)
+✔ payments require explicit test opt-in and reject malformed IDs, prices and prototype pack names (0.416ms)
+✔ idempotency keys cannot be reused for another pack, environment or payment token (0.3958ms)
+✔ transaction retries cannot charge twice and completed receipts replay without charging (0.746ms)
+✔ concurrent payment attempts do not invoke a second charge while the first is pending (0.5609ms)
+✔ database connection failures return a safe retryable response (0.2246ms)
+✔ payment processor diagnostics never leak through an HTTP status-bearing error (0.3609ms)
+✔ deployed entry point loads without local secrets and exports HTTP functions (0.4847ms)
+✔ KeyPoolManager balances across keys in round-robin (0.8569ms)
+✔ KeyPoolManager automatically skips keys in cooldown and fails over (0.2033ms)
+✔ KeyPoolManager returns null when all keys are exhausted (0.1566ms)
+✔ draft builder covers every pinned Sanskrit unit without touching locale review state (710.8042ms)
+✔ search backfill uses the Flutter Unicode word and verse-address contract (2.9434ms)
+✔ source parser handles Devanagari addresses and chapter colophons (2.8526ms)
+✔ source parser excludes Gita commentary markers and chapter colophons (0.4938ms)
+✔ source parser preserves the unnumbered opening Katha mantra (0.6839ms)
+✔ source parser records the documented missing Prashna 3.4 delimiter (0.4187ms)
+✔ source parser normalizes the damaged Prashna 2.4 witness (0.1851ms)
+✔ source parser collates the damaged Prashna third question (0.7761ms)
+✔ source parser collates the damaged Prashna fourth question (0.2168ms)
+✔ source parser removes the Prashna fifth-question line-break artifact (0.1746ms)
+✔ source parser collates the damaged Prashna sixth question (0.2485ms)
+✔ Taittiriya parser stages complete anuvakas instead of internal sub-verses (0.6574ms)
+✔ Taittiriya parser restores every internal section of Bhriguvalli 3.10 (0.2019ms)
+✔ Brahma Sutra parser extracts addressed sutras without commentary (0.5134ms)
+✔ Advaita Brahma Sutra witness parser extracts only addressed Sanskrit aphorisms (0.6824ms)
+✔ Vivekachudamani witness parser ignores modern headings and prose (0.7408ms)
+✔ Brihadaranyaka comparison parser keeps Sanskrit and canonical divisions only (0.868ms)
+✔ Chandogya parser preserves canonical khanda addresses and flattens app verses (1.0868ms)
+✔ Brihadaranyaka parser preserves brahmana addresses without editorial framing (1.0764ms)
+✔ Tattvabodha parser groups prose by traceable source-outline boundaries (0.7565ms)
+✔ pinned source artifacts have exact, unique canonical counts (48.15ms)
+✔ new Kena 1.9 curation is pinned, complete and uniquely addressed (326.7427ms)
+✔ schema rejects invalid addresses, types, oversized and injected fields (2.8986ms)
+✔ corpus audit finds duplicate addresses and orphan parents without changing text (0.6304ms)
+✔ bundled corpus validates structurally and reports completeness issues (710.8428ms)
+✔ canonical checksum serialization is stable for Unicode nested maps (0.1956ms)
+✔ React text rendering escapes authored HTML and attribute injection (24.3721ms)
+✔ HTTP boundary denies unauthenticated access, CSRF, ordinary readers, and editor publication (86.7877ms)
+✔ local operator token cannot be enabled on a production server (0.4456ms)
+✔ web schema preserves the mobile content contract (1202.8082ms)
+{
+  requestId: '95dd54a4-7ebf-44b6-9f9d-b4834f706e80',
+  message: 'Dipa is not connected yet. Scripture study and guided contemplation are available.'
+}
+✔ sessions, roles, CSRF, production configuration, and operational access are enforced (95.1486ms)
+✔ AI proxy forwards authentication and maps timeout, invalid JSON and empty provider responses (17.8557ms)
+✔ readiness detects database failure and coalesces repeated probes (9.2411ms)
+✔ curated Nirvana Shatkam passes the strict release audit (9.5281ms)
+✔ strict release audit rejects reviewed translation without provenance (4.4991ms)
+✔ strict release audit rejects an incomplete canonical count (4.3725ms)
+ℹ tests 55
+ℹ suites 0
+ℹ pass 55
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2515.0035

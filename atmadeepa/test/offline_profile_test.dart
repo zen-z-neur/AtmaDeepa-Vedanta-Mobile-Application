@@ -70,22 +70,25 @@ void main() {
       expect(auth.currentUser?.age, '33');
     });
 
-    test('Google account connection retains picture and links Google identity', () async {
-      final auth = AuthService(identity: TestIdentity());
-      await auth.init();
+    test(
+      'Google account connection retains picture and links Google identity',
+      () async {
+        final auth = AuthService(identity: TestIdentity());
+        await auth.init();
 
-      final result = await auth.signInWithGoogle(
-        googleEmail: 'google.seeker@gmail.com',
-        googleDisplayName: 'Google Seeker',
-        googlePhotoUrl: 'https://lh3.googleusercontent.com/test_photo=s96-c',
-      );
+        final result = await auth.signInWithGoogle(
+          googleEmail: 'google.seeker@gmail.com',
+          googleDisplayName: 'Google Seeker',
+          googlePhotoUrl: 'https://lh3.googleusercontent.com/test_photo=s96-c',
+        );
 
-      expect(result.success, isTrue);
-      expect(auth.isGoogleLinked, isTrue);
-      expect(auth.currentUser?.email, 'seeker@gmail.com');
-      expect(auth.currentUser?.displayName, 'Google Seeker');
-      expect(auth.currentUser?.avatarUrl, contains('test_photo'));
-    });
+        expect(result.success, isTrue);
+        expect(auth.isGoogleLinked, isTrue);
+        expect(auth.currentUser?.email, 'seeker@gmail.com');
+        expect(auth.currentUser?.displayName, 'Google Seeker');
+        expect(auth.currentUser?.avatarUrl, contains('test_photo'));
+      },
+    );
 
     testWidgets('ProfileScreen shows Offline icon on avatar when offline', (
       tester,
@@ -132,72 +135,137 @@ void main() {
       expect(find.byIcon(Icons.cloud_done_rounded), findsAtLeast(1));
     });
 
-    testWidgets('SeekerAvatar displays offline indicator when isOffline is true', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SeekerAvatar(
-              displayName: 'Sadhaka',
-              avatarUrl: 'preset:om',
-              isOffline: true,
+    testWidgets(
+      'SeekerAvatar displays offline indicator when isOffline is true',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SeekerAvatar(
+                displayName: 'Sadhaka',
+                avatarUrl: 'preset:om',
+                isOffline: true,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget);
-    });
+        expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget);
+      },
+    );
 
-    testWidgets('Edit profile bottom sheet displays Age field and saves properly', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1200, 2400);
-      tester.view.devicePixelRatio = 2.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      'Edit profile bottom sheet displays Age field and saves properly',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 2400);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      final testIdentity = TestIdentity();
-      final auth = AuthService(identity: testIdentity);
-      await auth.init();
+        final testIdentity = TestIdentity();
+        final auth = AuthService(identity: testIdentity);
+        await auth.init();
 
-      await auth.signUp(
-        email: 'test@vedanta.org',
-        password: 'password123',
-        displayName: 'Test Seeker',
-        age: '25',
-      );
+        await auth.signUp(
+          email: 'test@vedanta.org',
+          password: 'password123',
+          displayName: 'Test Seeker',
+          age: '25',
+        );
 
-      final app = AppController(
-        catalog,
-        auth: auth,
-        syncService: CloudSyncService(),
-      );
-      app.setUiLanguage(AppLanguage.english);
-      app.completeAuth(auth.currentUser!);
+        final app = AppController(
+          catalog,
+          auth: auth,
+          syncService: CloudSyncService(),
+        );
+        app.setUiLanguage(AppLanguage.english);
+        app.completeAuth(auth.currentUser!);
 
-      await tester.pumpWidget(MaterialApp(home: ProfileScreen(app: app)));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(MaterialApp(home: ProfileScreen(app: app)));
+        await tester.pumpAndSettle();
 
-      // Open Edit Profile Sheet
-      await tester.tap(find.byKey(const ValueKey('edit_profile_button')));
-      await tester.pumpAndSettle();
+        // Open Edit Profile Sheet
+        await tester.tap(find.byKey(const ValueKey('edit_profile_button')));
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('profile_age_field')), findsOneWidget);
+        expect(find.byKey(const ValueKey('profile_age_field')), findsOneWidget);
 
-      // Edit age and verify save
-      await tester.enterText(
-        find.byKey(const ValueKey('profile_age_field')),
-        '26',
-      );
-      await tester.ensureVisible(find.text('Save Profile Changes'));
-      await tester.tap(find.text('Save Profile Changes'));
-      await tester.pumpAndSettle();
+        // Edit age and verify save
+        await tester.enterText(
+          find.byKey(const ValueKey('profile_age_field')),
+          '26',
+        );
+        await tester.ensureVisible(find.text('Save Profile Changes'));
+        await tester.tap(find.text('Save Profile Changes'));
+        await tester.pumpAndSettle();
 
-      expect(auth.currentUser?.age, '26');
-    });
+        expect(auth.currentUser?.age, '26');
+      },
+    );
+
+    testWidgets(
+      'ProfileScreen does not show offline cloud_off icon when online with sync error',
+      (tester) async {
+        final testIdentity = TestIdentity();
+        final auth = AuthService(identity: testIdentity);
+        await auth.init();
+
+        await auth.signUp(
+          email: 'online@vedanta.org',
+          password: 'password123',
+          displayName: 'Online Seeker',
+        );
+
+        final connectivity = ConnectivityService(
+          initialOnline: true,
+          autoStart: false,
+        );
+        final failingStore = TestStore()..fail = true;
+        final syncService = CloudSyncService(store: failingStore);
+
+        final app = AppController(
+          catalog,
+          auth: auth,
+          connectivity: connectivity,
+          syncService: syncService,
+        );
+        app.setUiLanguage(AppLanguage.english);
+        app.completeAuth(auth.currentUser!);
+
+        await syncService.syncUserData(
+          auth: auth,
+          savedIds: {'a'},
+          positions: {},
+          settingsSnapshot: {},
+        );
+        expect(syncService.status, SyncStatus.error);
+
+        await tester.pumpWidget(MaterialApp(home: ProfileScreen(app: app)));
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.cloud_off_rounded), findsNothing);
+        expect(find.byIcon(Icons.sync_problem_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
+      },
+    );
+
+    test(
+      'mergePrivateSettings treats dipa maps with reordered keys as equal',
+      () {
+        final merged = mergePrivateSettings(
+          {
+            'dipa': {'balance': 1276, 'streak': 3},
+          },
+          {
+            'dipa': {'streak': 4, 'balance': 1280},
+            '_walletBaseline': {'streak': 3, 'balance': 1276},
+          },
+          false,
+        );
+        expect(merged['dipa'], {'streak': 4, 'balance': 1280});
+      },
+    );
   });
 }

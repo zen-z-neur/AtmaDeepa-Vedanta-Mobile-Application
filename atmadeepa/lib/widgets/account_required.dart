@@ -28,7 +28,7 @@ class AccountRequired extends StatelessWidget {
           const SizedBox(height: 20),
           AtmaFilledButton(
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
+              AtmaPageRoute<void>(
                 builder: (_) => LoginScreen(app: app, isPushed: true),
               ),
             ),

@@ -1,14 +1,141 @@
 import 'dart:math';
 
+import 'package:flutter/material.dart';
+
 import '../app_localizations.dart';
 
 const sanghaName = 'AtmaDeep Vedanta Sangha';
 const sanghaAgreementVersion = 1;
 
+/// Unpublished writing kept in memory while moving between community screens.
+class SanghaDraft {
+  const SanghaDraft({
+    required this.id,
+    required this.text,
+    this.verseId = '',
+    this.replyTo,
+    this.quotedPost,
+    this.quotedMessage,
+    this.mentions = const [],
+  });
+  final String id, text, verseId;
+  final SanghaPost? quotedPost;
+  final SanghaChatMessage? quotedMessage;
+  final SanghaReply? replyTo;
+  final List<SanghaMention> mentions;
+}
+
+const _inviteAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/// Generates an 8-character unambiguous room invitation code matching `^[A-Z2-9]{8}$`.
+String generateSanghaInviteCode() {
+  final random = Random.secure();
+  return List.generate(
+    8,
+    (_) => _inviteAlphabet[random.nextInt(_inviteAlphabet.length)],
+  ).join();
+}
+
+/// Formats an 8-character invite code as `XXXX-XXXX` for display, or returns
+/// other codes (e.g., `SANGHA-GITA`) unchanged.
+String formatSanghaInviteCode(String code) {
+  final clean = code.trim().toUpperCase();
+  if (RegExp(r'^[A-Z2-9]{8}$').hasMatch(clean)) {
+    return '${clean.substring(0, 4)}-${clean.substring(4)}';
+  }
+  return clean;
+}
+
+/// Builds a canonical QR payload for inviting someone to a circle or friend chat.
+String buildSanghaQrPayload(String code) {
+  final trimmed = code.trim();
+  if (trimmed.toUpperCase().startsWith('ATMADEEPA:')) return trimmed;
+  return 'atmadeepa://sangha/join?code=${Uri.encodeComponent(trimmed)}';
+}
+
+/// Extracts an invitation code from raw text, `atmadeepa://` URL, or QR payload.
+String parseSanghaInviteInput(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return '';
+  final uri = Uri.tryParse(trimmed);
+  if (uri != null && uri.queryParameters.containsKey('code')) {
+    return _normalizeCode(uri.queryParameters['code'] ?? '');
+  }
+  if (trimmed.toUpperCase().startsWith('ATMADEEPA-JOIN:')) {
+    return _normalizeCode(trimmed.substring('ATMADEEPA-JOIN:'.length));
+  }
+  return _normalizeCode(trimmed);
+}
+
+String _normalizeCode(String value) {
+  final trimmed = value.trim();
+  final upper = trimmed.toUpperCase();
+  if (upper.startsWith('SANGHA-')) return upper;
+  final compact = upper.replaceAll(RegExp(r'[\s\-_]+'), '');
+  if (RegExp(r'^[A-Z2-9]{8}$').hasMatch(compact)) return compact;
+  if (RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(trimmed)) return trimmed;
+  return upper;
+}
+
 String newSanghaDraftId() {
   final random = Random.secure();
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
   return 'd${DateTime.now().microsecondsSinceEpoch}_${List.generate(12, (_) => alphabet[random.nextInt(alphabet.length)]).join()}';
+}
+
+String _fitCharacters(String value, int limit) {
+  final result = StringBuffer();
+  var count = 0;
+  for (final character in value.characters) {
+    count += character.runes.length;
+    if (count > limit) break;
+    result.write(character);
+  }
+  return result.toString();
+}
+
+/// Formats any chat message into a Firestore-valid title (3..120 Unicode characters).
+String formatSanghaMessageTitle(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return 'Message';
+  final lines = trimmed
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .toList();
+  var candidate = lines.isNotEmpty ? lines.first : trimmed;
+  if (candidate.length < 3) {
+    candidate = '$candidate · ';
+  }
+  if (candidate.runes.length <= 120) return candidate;
+  return '${_fitCharacters(candidate, 117).trimRight()}...';
+}
+
+/// Reject oversized writing before a write; never silently cut a seeker's text.
+String? validateSanghaWriting(
+  String value, {
+  required int maxCharacters,
+  bool allowEmpty = false,
+}) {
+  if (!allowEmpty && value.trim().isEmpty) {
+    return 'Write a few words before sharing.';
+  }
+  if (value.trim().runes.length > maxCharacters) {
+    return maxCharacters == 120
+        ? 'Please shorten the title. All scripts are welcome.'
+        : 'Please shorten your contribution or share it in smaller parts.';
+  }
+  return null;
+}
+
+/// True when a post was created from a single-input chat message so the UI
+/// renders it once instead of repeating a separate title and body.
+bool isSameSanghaTitleAndBody(String title, String body) {
+  final t = title.trim();
+  final b = body.trim();
+  if (b.isEmpty || t == b) return true;
+  if (t == formatSanghaMessageTitle(b)) return true;
+  return false;
 }
 
 class SanghaPublicProfile {
@@ -21,77 +148,82 @@ class SanghaPublicProfile {
 }
 
 class SanghaCircle {
-  const SanghaCircle(this.id, this.title, this.description, this.code);
-  final String id, title, description, code;
+  const SanghaCircle(
+    this.id,
+    this.title,
+    this.description,
+    this.code, {
+    this.category = 'General',
+    this.icon = Icons.spa_outlined,
+    this.color = const Color(0xFFE78B77),
+  });
+  final String id, title, description, code, category;
+  final IconData icon;
+  final Color color;
 
   static const all = [
     SanghaCircle(
       'welcome',
       'Welcome & Introductions',
-      'Meet fellow seekers and share what brings you to Vedanta.',
+      'Meet fellow seekers on the Vedantic path.',
       'SANGHA-WELCOME',
+      category: 'General',
+      icon: Icons.waving_hand_outlined,
+      color: Color(0xFF699B79),
     ),
     SanghaCircle(
       'gita',
       'Bhagavad Gita',
-      'Study the Gita together, one question and verse at a time.',
+      'Verses, context & daily living teachings.',
       'SANGHA-GITA',
+      category: 'Scriptures',
+      icon: Icons.menu_book_outlined,
+      color: Color(0xFFE78B77),
     ),
     SanghaCircle(
       'upanishads',
       'Upanishads',
-      'Explore the teachings on the Self through attentive enquiry.',
+      'Self-enquiry, Mahavakyas & contemplation.',
       'SANGHA-UPANISHADS',
+      category: 'Scriptures',
+      icon: Icons.auto_stories_outlined,
+      color: Color(0xFF9A7DDD),
     ),
     SanghaCircle(
       'questions',
       'Vedanta Questions',
-      'A welcoming place for sincere questions, including the first ones.',
+      'Inquire, reflect & clarify doubts freely.',
       'SANGHA-QUESTIONS',
+      category: 'Philosophy',
+      icon: Icons.question_answer_outlined,
+      color: Color(0xFF5B8DEF),
     ),
     SanghaCircle(
       'sadhana',
       'Daily Sadhana',
-      'Share practical insights from study, contemplation and daily life.',
+      'Practice, meditation & mindful routine.',
       'SANGHA-SADHANA',
+      category: 'Sadhana',
+      icon: Icons.self_improvement_rounded,
+      color: Color(0xFFD97706),
     ),
     SanghaCircle(
       'contemplation',
       'Weekly Contemplation',
-      'One shared question. Space to listen, reflect and return.',
+      'Shared weekly question & inward reflection.',
       'SANGHA-CONTEMPLATION',
+      category: 'Contemplation',
+      icon: Icons.wb_sunny_outlined,
+      color: Color(0xFFD67353),
     ),
   ];
 
   static SanghaCircle? find(String? id) =>
       all.where((c) => c.id == id).firstOrNull;
   static SanghaCircle? fromInvitation(String input) {
-    final code = input.trim().toUpperCase();
+    final code = parseSanghaInviteInput(input);
     return all.where((c) => c.code == code).firstOrNull;
   }
-}
-
-const sanghaNicknames = <(String, String)>[
-  ('Jijnasu', 'One who wishes to know'),
-  ('Mumukshu', 'One who seeks liberation'),
-  ('Sadhaka', 'One devoted to practice'),
-  ('Viveka', 'Discernment'),
-  ('Shraddha', 'Trust in the path of enquiry'),
-  ('Shanti', 'Peace'),
-  ('Maitri', 'Friendliness'),
-  ('Dhyana', 'Meditation'),
-];
-
-String? validateSanghaNickname(String value) {
-  final nickname = value.trim();
-  if (nickname.length < 2 || nickname.length > 32) {
-    return 'Use 2–32 characters for your nickname.';
-  }
-  if (!RegExp(r'^[A-Za-zÀ-žḀ-ỿऀ-ॿ0-9 ._\-]+$').hasMatch(nickname) ||
-      !RegExp(r'[A-Za-zÀ-žḀ-ỿऀ-ॿ]').hasMatch(nickname)) {
-    return 'Use letters, numbers, spaces, dots, hyphens or underscores.';
-  }
-  return null;
 }
 
 String? validateSanghaProfileName(String value) {
@@ -100,7 +232,7 @@ String? validateSanghaProfileName(String value) {
       name.length > 100 ||
       !RegExp(r'\p{L}', unicode: true).hasMatch(name) ||
       RegExp(r'[@\x00-\x1f\x7f]').hasMatch(name)) {
-    return 'Add a nickname or a valid profile name before joining.';
+    return 'Add a valid profile name before joining.';
   }
   return null;
 }
@@ -120,6 +252,22 @@ class SanghaMember {
   final bool usesProfileName;
   bool get ready =>
       nickname.isNotEmpty && agreementVersion == sanghaAgreementVersion;
+
+  SanghaMember copyWith({
+    String? nickname,
+    List<String>? joined,
+    List<String>? saved,
+    List<String>? blocked,
+    int? agreementVersion,
+    bool? usesProfileName,
+  }) => SanghaMember(
+    nickname: nickname ?? this.nickname,
+    joined: joined ?? this.joined,
+    saved: saved ?? this.saved,
+    blocked: blocked ?? this.blocked,
+    agreementVersion: agreementVersion ?? this.agreementVersion,
+    usesProfileName: usesProfileName ?? this.usesProfileName,
+  );
 
   factory SanghaMember.fromMap(Map<String, dynamic> map) => SanghaMember(
     nickname: map['nickname'] as String? ?? '',
@@ -180,9 +328,6 @@ class SanghaReply {
   final String id, authorId, nickname, body;
   final DateTime createdAt;
   final bool edited, removed;
-
-  /// Empty for a first-level comment; otherwise the first-level comment ID.
-  /// Replying to a second-level reply keeps the same parent (never level 3).
   final String parentReplyId, replyToId, replyToNickname;
   final List<SanghaMention> mentions;
 }
@@ -202,8 +347,6 @@ class SanghaMention {
   );
 }
 
-/// Exact Unicode word search, including Devanagari vowel marks and verse
-/// addresses. Shared by publishing, editing and query filtering.
 List<String> sanghaSearchTokens(String text) =>
     RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true)
         .allMatches(text.toLowerCase())
@@ -221,11 +364,32 @@ List<SanghaReply> sanghaThreadOrder(List<SanghaReply> replies) {
       return date == 0 ? a.id.compareTo(b.id) : date;
     });
   final ids = ordered.map((r) => r.id).toSet();
-  return [
-    for (final root in ordered.where(
-      (r) => r.parentReplyId.isEmpty || !ids.contains(r.parentReplyId),
-    )) ...[root, ...ordered.where((r) => r.parentReplyId == root.id)],
-  ];
+  final children = <String, List<SanghaReply>>{};
+  final roots = <SanghaReply>[];
+  for (final reply in ordered) {
+    if (reply.parentReplyId.isEmpty || !ids.contains(reply.parentReplyId)) {
+      roots.add(reply);
+    } else {
+      children.putIfAbsent(reply.parentReplyId, () => []).add(reply);
+    }
+  }
+  final result = <SanghaReply>[];
+  final visited = <String>{};
+  void visit(SanghaReply reply) {
+    if (!visited.add(reply.id)) return;
+    result.add(reply);
+    for (final child in children[reply.id] ?? const <SanghaReply>[]) {
+      visit(child);
+    }
+  }
+
+  for (final root in roots) {
+    visit(root);
+  }
+  for (final reply in ordered) {
+    visit(reply);
+  }
+  return result;
 }
 
 class SanghaReport {
@@ -254,7 +418,6 @@ class SanghaActivity {
   final bool seen;
 }
 
-/// A stable Monday-based UTC week avoids different threads across time zones.
 class SanghaPrompt {
   SanghaPrompt.at(DateTime now) {
     final utc = now.toUtc();
@@ -278,4 +441,89 @@ class SanghaPrompt {
   ];
   String text(AppLanguage language) =>
       UiCopy.translate(prompts[index], language);
+}
+
+/// Delivery state for an outgoing Sangha chat message.
+enum SanghaMessageStatus { sending, sent, failed }
+
+/// A real-time message inside either a default public circle (`sanghaCircleChats`)
+/// or a private room (`sanghaMembers/_community/rooms/{id}/messages`).
+class SanghaChatMessage {
+  const SanghaChatMessage({
+    required this.id,
+    required this.uid,
+    required this.nickname,
+    required this.body,
+    required this.createdAt,
+    this.quote = '',
+    this.verseId = '',
+    this.verseReference = '',
+    this.pending = false,
+    SanghaMessageStatus? status,
+    this.failureReason,
+  }) : status =
+           status ??
+           (pending ? SanghaMessageStatus.sending : SanghaMessageStatus.sent);
+
+  final String id, uid, nickname, body, quote, verseId, verseReference;
+  final DateTime createdAt;
+  final bool pending;
+  final SanghaMessageStatus status;
+  final String? failureReason;
+
+  bool get isSending => status == SanghaMessageStatus.sending;
+  bool get isSent => status == SanghaMessageStatus.sent;
+  bool get isFailed => status == SanghaMessageStatus.failed;
+
+  SanghaChatMessage copyWith({
+    String? nickname,
+    DateTime? createdAt,
+    bool? pending,
+    SanghaMessageStatus? status,
+    String? failureReason,
+    bool clearFailureReason = false,
+  }) => SanghaChatMessage(
+    id: id,
+    uid: uid,
+    nickname: nickname ?? this.nickname,
+    body: body,
+    createdAt: createdAt ?? this.createdAt,
+    quote: quote,
+    verseId: verseId,
+    verseReference: verseReference,
+    pending: pending ?? this.pending,
+    status: status ?? this.status,
+    failureReason: clearFailureReason
+        ? null
+        : (failureReason ?? this.failureReason),
+  );
+}
+
+/// Metadata for a user-created private circle or 1:1 friend room.
+class SanghaPrivateRoom {
+  const SanghaPrivateRoom({
+    required this.id,
+    required this.name,
+    this.description = '',
+    required this.kind,
+    required this.adminId,
+    required this.members,
+    this.banned = const [],
+    this.inviteCode = '',
+    this.closed = false,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  final String id, name, description, kind, adminId, inviteCode;
+  final List<String> members, banned;
+  final bool closed;
+  final DateTime createdAt, updatedAt;
+
+  bool get isCircle => kind == 'circle';
+  bool get isFriend => kind == 'friend';
+  String get effectiveAdminId =>
+      adminId.isNotEmpty ? adminId : (members.isNotEmpty ? members.first : '');
+  bool isAdmin(String? uid) =>
+      uid != null && uid.isNotEmpty && effectiveAdminId == uid;
+  String get shareCode => inviteCode.isNotEmpty ? inviteCode : id;
 }

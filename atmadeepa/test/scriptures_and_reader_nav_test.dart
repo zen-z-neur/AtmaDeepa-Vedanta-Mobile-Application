@@ -44,7 +44,7 @@ void main() {
       expect(find.text('Bookmarks & Notes'), findsOneWidget);
       expect(find.textContaining('Prasthāna Trayī'), findsWidgets);
       expect(find.textContaining('Prakaraṇa Granthas'), findsWidgets);
-      
+
       // Tap "Upanishads" category pill to filter to Upanishads section
       final upanishadsChip = find.text('Upanishads').first;
       await tester.tap(upanishadsChip);
@@ -99,6 +99,59 @@ void main() {
       // 8. Play chant button exists with gradient action styling
       final chantAction = find.byKey(const ValueKey('verse_chant_action'));
       expect(chantAction, findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      app.dispose();
+    },
+  );
+
+  testWidgets(
+    'Language switcher is pinned/floating during scroll, and fullscreen animates AppBar with mobile back exit',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final app = AppController(catalog)
+        ..enterPreview()
+        ..openPassage('gita_1_1');
+      await tester.pumpWidget(AtmadipaApp(controller: app));
+      await tester.pumpAndSettle();
+
+      // Verify language switcher is present
+      final switcherFinder = find.byKey(
+        const ValueKey('verse_study_language_switcher'),
+      );
+      expect(switcherFinder, findsOneWidget);
+
+      // Verify it is inside a pinned SliverPersistentHeader
+      final headerFinder = find.byType(SliverPersistentHeader);
+      expect(headerFinder, findsOneWidget);
+      final sliverHeader = tester.widget<SliverPersistentHeader>(headerFinder);
+      expect(sliverHeader.pinned, isTrue);
+
+      // Scroll down so the content scrolls below the floating switcher
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(switcherFinder, findsOneWidget);
+
+      // Verify fullscreen behavior
+      expect(app.fullscreen, isFalse);
+      app.setFullscreen(true);
+      await tester.pumpAndSettle();
+
+      // In fullscreen, prev/next bar does NOT show any exit fullscreen button
+      expect(find.byTooltip('Exit full screen'), findsNothing);
+      expect(find.byIcon(Icons.fullscreen_exit_rounded), findsNothing);
+
+      // Mobile back button exits fullscreen without leaving the reader screen
+      final handled = app.back();
+      expect(handled, isTrue);
+      expect(app.fullscreen, isFalse);
+      expect(app.currentId, 'gita_1_1');
 
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();

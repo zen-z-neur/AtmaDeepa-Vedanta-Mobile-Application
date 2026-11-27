@@ -1,0 +1,19 @@
+
+> test
+> node --test backend/test/unit.test.js
+
+✔ schema rejects invalid addresses, types, oversized and injected fields (2.9849ms)
+✔ corpus audit finds duplicate addresses and orphan parents without changing text (0.5894ms)
+✔ bundled corpus validates structurally and reports completeness issues (677.5695ms)
+✔ canonical checksum serialization is stable for Unicode nested maps (0.1907ms)
+✔ React text rendering escapes authored HTML and attribute injection (23.4416ms)
+✔ HTTP boundary denies unauthenticated access, CSRF, ordinary readers, and editor publication (66.0731ms)
+✔ local operator token cannot be enabled on a production server (0.6764ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1935.3708

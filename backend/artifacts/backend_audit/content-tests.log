@@ -1,0 +1,51 @@
+✖ draft builder covers every pinned Sanskrit unit without touching locale review state (777.3362ms)
+✔ search backfill uses the Flutter Unicode word and verse-address contract (4.2414ms)
+✔ source parser handles Devanagari addresses and chapter colophons (4.1332ms)
+✔ source parser excludes Gita commentary markers and chapter colophons (0.3824ms)
+✔ source parser preserves the unnumbered opening Katha mantra (0.7243ms)
+✔ source parser records the documented missing Prashna 3.4 delimiter (0.505ms)
+✔ source parser normalizes the damaged Prashna 2.4 witness (0.2035ms)
+✔ source parser collates the damaged Prashna third question (0.9718ms)
+✔ source parser collates the damaged Prashna fourth question (0.3208ms)
+✔ source parser removes the Prashna fifth-question line-break artifact (0.2818ms)
+✔ source parser collates the damaged Prashna sixth question (0.2303ms)
+✔ Taittiriya parser stages complete anuvakas instead of internal sub-verses (0.7192ms)
+✔ Taittiriya parser restores every internal section of Bhriguvalli 3.10 (0.2669ms)
+✔ Brahma Sutra parser extracts addressed sutras without commentary (0.6037ms)
+✔ Advaita Brahma Sutra witness parser extracts only addressed Sanskrit aphorisms (0.7672ms)
+✔ Vivekachudamani witness parser ignores modern headings and prose (0.6085ms)
+✔ Brihadaranyaka comparison parser keeps Sanskrit and canonical divisions only (0.6229ms)
+✔ Chandogya parser preserves canonical khanda addresses and flattens app verses (0.9301ms)
+✔ Brihadaranyaka parser preserves brahmana addresses without editorial framing (0.9488ms)
+✔ Tattvabodha parser groups prose by traceable source-outline boundaries (0.6379ms)
+✔ pinned source artifacts have exact, unique canonical counts (52.8475ms)
+✔ new Kena 1.9 curation is pinned, complete and uniquely addressed (319.1178ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 21
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1553.1631
+
+✖ failing tests:
+
+test at backend\test\corpus_draft.test.js:29:1
+✖ draft builder covers every pinned Sanskrit unit without touching locale review state (777.3362ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  68 !== 26
+  
+      at TestContext.<anonymous> (D:\As a Developer\AtmaDeepa - Vedanta Mobile Application\backend\test\corpus_draft.test.js:67:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 68,
+    expected: 26,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

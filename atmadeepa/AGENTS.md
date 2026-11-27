@@ -1,5 +1,13 @@
 # Atmadipa implementation guidance
 
+Home Explore correction (21 November 2026, revised): use the shared SectionLabel
+heading and one highlighted AtmaFilledButton above Scripture Updates. It opens
+ExploreScreen, a searchable feature directory with grouped drawer-style rows.
+Include all main reading, practice, community and personal features. Use shared
+AtmaGlass surfaces and scripture/copper/sage AtmaTone accents for contrast;
+keep typography, navigation, access gates and large-text behavior consistent.
+The previous neutral Home shortcut grid is superseded.
+
 Dipa reward feedback (3 November 2026): every new positive wallet transaction
 uses the shared check-in celebration above the current page. `DipaRewardHost`
 lives above the root Navigator and consumes transient reward amounts from

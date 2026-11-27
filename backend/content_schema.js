@@ -34,7 +34,7 @@ function normalizeRecord(collection, input) {
   return row;
 }
 const FIELDS = {
-  scriptures: 'titleSanskrit titleEnglish category vedaOrigin summary centralTheme badgeSymbol authorOrRishi totalVerses totalChapters sortOrder coverAssetPath',
+  scriptures: 'titleSanskrit titleEnglish category vedaOrigin summary centralTheme badgeSymbol authorOrRishi totalVerses totalChapters sortOrder coverAssetPath thumbnailUrl imageUrl',
   chapters: 'scriptureId chapterNumber titleSanskrit titleEnglish summary verseCount',
   verses: 'scriptureId scriptureTitle chapterNumber verseNumber chapterTitle reference sanskritVerse transliteration anvaya wordBreakdown asItIsMeaning vedanticExplanation keyConcepts isMahavakya mahavakyaText contemplationQuestion audioAssetUrl sortOrder',
   dictionary: 'sanskritWord transliteration grammaticalCategory rootAndBreakdown literalMeaning vedanticMeaning classicalAnalogy category keyVerses',
@@ -167,4 +167,4 @@ function auditCorpus(corpus) {
   for (const c of rows.canon) if (c.availableScriptureId && !scriptures.has(c.availableScriptureId)) warnings.push(`canon/${c.id}: missing available scripture ${c.availableScriptureId}`);
   return { errors, warnings, counts: Object.fromEntries(COLLECTIONS.map(c => [c, rows[c].length])), corpus: rows };
 }
-module.exports = { COLLECTIONS, DomainError, validId, validateRecord, normalizeRecord, publicRecord, auditCorpus, canonicalJson };
+module.exports = { COLLECTIONS, FIELDS, REQUIRED, DomainError, validId, validateRecord, normalizeRecord, publicRecord, auditCorpus, canonicalJson };

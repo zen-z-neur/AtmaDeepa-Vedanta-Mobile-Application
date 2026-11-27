@@ -9,6 +9,80 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('DailyShlokaService Tests', () {
+    test(
+      'late-year daily selection covers every available scripture equally',
+      () async {
+        final catalog = await LocalCatalog.load();
+        final books = catalog.passages
+            .where((p) => p.original.trim().isNotEmpty)
+            .map((p) => p.scriptureId)
+            .toSet();
+        final selected = <String>[];
+        for (var day = 0; day < books.length; day++) {
+          final date = DateTime(2026, 11, 21 + day);
+          final verse = DailyShlokaService.getTodaysPassage(
+            catalog,
+            date: date,
+          );
+          selected.add(verse.scriptureId);
+          expect(
+            DailyShlokaService.getTodaysPassage(
+              catalog,
+              date: DateTime(date.year, date.month, date.day, 23, 59),
+            ).id,
+            verse.id,
+          );
+          expect(catalog.findPassage(verse.id), isNotNull);
+        }
+        expect(selected.toSet(), books);
+        expect(selected.where((id) => id == 'gita'), hasLength(1));
+        expect(selected, contains('brihadaranyaka'));
+      },
+    );
+
+    test(
+      'shuffle always changes scripture when other books are available',
+      () async {
+        final catalog = await LocalCatalog.load();
+        var previous = catalog.passages.first;
+        for (var i = 0; i < 100; i++) {
+          final next = DailyShlokaService.getRandomPassage(
+            catalog,
+            excludeId: previous.id,
+          );
+          expect(next.scriptureId, isNot(previous.scriptureId));
+          previous = next;
+        }
+      },
+    );
+
+    test(
+      'missing legacy IDs use a real daily selection, including leap day',
+      () async {
+        final catalog = await LocalCatalog.load();
+        expect(
+          DailyShlokaService.getPassageForId(catalog, 'missing').id,
+          DailyShlokaService.getTodaysPassage(catalog).id,
+        );
+        final dates = [
+          DateTime(2028, 2, 28),
+          DateTime(2028, 2, 29),
+          DateTime(2028, 3, 1),
+        ];
+        expect(
+          dates
+              .map(
+                (date) => DailyShlokaService.getTodaysPassage(
+                  catalog,
+                  date: date,
+                ).scriptureId,
+              )
+              .toSet(),
+          hasLength(3),
+        );
+      },
+    );
+
     test('Pool contains exactly 365 unique verse IDs', () {
       expect(DailyShlokaService.pool.length, equals(365));
       final uniqueSet = DailyShlokaService.pool.toSet();

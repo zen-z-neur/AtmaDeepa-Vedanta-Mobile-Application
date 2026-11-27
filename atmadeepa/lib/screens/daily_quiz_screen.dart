@@ -11,6 +11,7 @@ import '../quiz/quiz_references.dart';
 import '../quiz/quiz_copy.dart';
 import '../quiz/quiz_question.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/dipa_widgets.dart';
 import 'login_screen.dart';
 
@@ -42,7 +43,9 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
     _startedOwner = _owner;
     // The shell is building this route now; notify only after its first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) quiz.startToday();
+      if (mounted && !app.isLimitedAccessMode && quiz.questions.isEmpty) {
+        quiz.startToday();
+      }
     });
     _scheduleMidnight();
   }
@@ -98,8 +101,22 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: app,
+    listenable: Listenable.merge([app, app.auth, app.connectivity]),
     builder: (context, _) {
+      if (app.isLimitedAccessMode) {
+        return FeatureUnavailableScaffold(
+          app: app,
+          feature: RestrictedFeature.dailyQuiz,
+          onBack: app.back,
+        );
+      }
+      if (quiz.questions.isEmpty && !quiz.isExpired) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !app.isLimitedAccessMode && quiz.questions.isEmpty) {
+            quiz.startToday();
+          }
+        });
+      }
       final staleOwner = _owner != _startedOwner;
       return Scaffold(
         appBar: PageHeader(
@@ -604,7 +621,7 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
         const SizedBox(height: 8),
         TextButton(
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
+            AtmaPageRoute<void>(
               builder: (_) => LoginScreen(app: app, isPushed: true),
             ),
           ),

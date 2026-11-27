@@ -6,6 +6,7 @@ import '../app_theme.dart';
 import '../services/dipti_credit_service.dart';
 import '../services/sankalpa_service.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/dipa_widgets.dart';
 import '../widgets/reward_entry.dart';
 
@@ -109,8 +110,25 @@ class _SankalpaScreenState extends State<SankalpaScreen>
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([app, app.dipti]),
+      listenable: Listenable.merge([
+        app,
+        app.dipti,
+        app.auth,
+        app.connectivity,
+      ]),
       builder: (context, _) {
+        if (app.isLimitedAccessMode) {
+          return FeatureUnavailableScaffold(
+            app: app,
+            feature: RestrictedFeature.sankalpa,
+            onBack: () async {
+              final popped = await Navigator.of(context).maybePop();
+              if (!popped) {
+                app.back();
+              }
+            },
+          );
+        }
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final titleColor = isDark
             ? const Color(0xFFF3ECE6)
@@ -333,11 +351,7 @@ class _SankalpaScreenState extends State<SankalpaScreen>
                 Row(
                   key: const ValueKey('sankalpa-cooldown-banner'),
                   children: [
-                    Icon(
-                      Icons.schedule_rounded,
-                      size: 15,
-                      color: claimedGreen,
-                    ),
+                    Icon(Icons.schedule_rounded, size: 15, color: claimedGreen),
                     const SizedBox(width: 6),
                     Expanded(
                       child: AtmaText(
@@ -394,11 +408,7 @@ class _SankalpaScreenState extends State<SankalpaScreen>
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           child: Row(
             children: [
-              Icon(
-                Icons.wb_twilight_rounded,
-                size: 16,
-                color: subtitleColor,
-              ),
+              Icon(Icons.wb_twilight_rounded, size: 16, color: subtitleColor),
               const SizedBox(width: 6),
               AtmaText(
                 'Tomorrow',
@@ -832,10 +842,7 @@ class _SankalpaChallengeCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     AtmaText(
                       challenge.description,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: subtitleColor,
-                      ),
+                      style: TextStyle(fontSize: 11.5, color: subtitleColor),
                     ),
                   ],
                 ),
@@ -875,7 +882,10 @@ class _SankalpaChallengeCard extends StatelessWidget {
                   color: completed ? claimedGreen : subtitleColor,
                 ),
               ),
-              if (allowAction && !completed && !locked && onActionTap != null) ...[
+              if (allowAction &&
+                  !completed &&
+                  !locked &&
+                  onActionTap != null) ...[
                 const SizedBox(width: 8),
                 InkWell(
                   onTap: onActionTap,

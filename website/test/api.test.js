@@ -11,7 +11,7 @@ test('web schema preserves the mobile content contract', () => {
   assert.deepEqual(web, mobile);
   assert.equal(web.errors.length, 0);
   assert.equal(web.counts.scriptures, 23);
-  assert.equal(web.counts.verses, 1970);
+  assert.equal(web.counts.verses, 4321);
 });
 test('sessions, roles, CSRF, production configuration, and operational access are enforced', async t => {
   const auth = { verifySessionCookie: async session => { if (!session) throw new Error(); return { uid: 'qa', role: session }; }, verifyIdToken: async () => ({ uid: 'qa', role: 'reader', auth_time: Date.now() / 1000 }) };
@@ -37,4 +37,40 @@ test('sessions, roles, CSRF, production configuration, and operational access ar
   const env = { NODE_ENV: 'production', ADMIN_ORIGIN: 'https://example.com' };
   assert.throws(() => createApp({ db: { doc: () => ({}) }, auth, admin: {}, env: { ...env, ADMIN_LOCAL_TOKEN: 'x'.repeat(32) } }), /disabled in production/);
   assert.throws(() => createApp({ db: { doc: () => ({}) }, auth, admin: {}, env }), /Production requires/);
+});
+
+test('AI proxy forwards authentication and maps timeout, invalid JSON and empty provider responses', async t => {
+  let mode = 'success';
+  const app = createApp({ db: { doc: () => ({}) }, admin: {}, auth: { verifyIdToken: async () => ({ uid: 'qa' }) },
+    env: { ADMIN_ORIGIN: 'http://localhost:3000', AI_ENDPOINT: 'https://ai.example.test' }, logger: { error() {} },
+    fetchImpl: async (_, options) => {
+      assert.equal(options.headers.Authorization, 'Bearer fake-user-token');
+      if (mode === 'timeout') throw Object.assign(new Error('timeout'), { name: 'TimeoutError' });
+      if (mode === 'invalid') return new Response('<html>bad gateway</html>', { status: 502 });
+      if (mode === 'badjson') return new Response('invalid json');
+      return Response.json({ text: mode === 'empty' ? '' : 'answer' });
+    },
+  });
+  const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  for (const [scenario, status] of [['success', 200], ['timeout', 504], ['invalid', 502], ['badjson', 502], ['empty', 502]]) {
+    mode = scenario;
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/ai`, { method: 'POST',
+      headers: { Authorization: 'Bearer fake-user-token', Origin: 'http://localhost:3000', 'X-Requested-With': 'AtmaDeepaAdmin', 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: 'question' }) });
+    assert.equal(res.status, status, scenario); assert.ok(await res.json());
+  }
+});
+
+test('readiness detects database failure and coalesces repeated probes', async t => {
+  for (const available of [true, false]) {
+    let calls = 0;
+    const app = createApp({ db: { doc: () => ({ get: async () => { calls++; if (!available) throw new Error('private diagnostic'); return {}; } }) },
+      auth: {}, admin: {}, env: { ADMIN_ORIGIN: 'http://localhost:3000' } });
+    const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const url = `http://127.0.0.1:${server.address().port}/ready`;
+    const results = await Promise.all([fetch(url), fetch(url)]);
+    for (const res of results) { assert.equal(res.status, available ? 200 : 503); assert.equal((await res.json()).status, available ? 'ready' : 'unavailable'); }
+    assert.equal(calls, 1);
+  }
 });

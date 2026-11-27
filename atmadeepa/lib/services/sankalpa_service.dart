@@ -1825,6 +1825,13 @@ class SankalpaState {
 
   Set<String> get cooldownDates => Set.unmodifiable(_cooldownDates);
 
+  int get distinctVerses =>
+      _allTimeReadByScripture.values.fold(0, (n, verses) => n + verses.length);
+  int get exploredScriptures => _allTimeReadByScripture.values
+      .where((verses) => verses.isNotEmpty)
+      .length;
+  int get completedTriads => _cooldownDates.length;
+
   Map<String, Set<String>> get readVersesByScripture => {
     for (final e in _allTimeReadByScripture.entries)
       e.key: Set.unmodifiable(e.value),
@@ -1885,11 +1892,11 @@ class SankalpaState {
   /// always 1 Easy, 1 Medium, and 1 Hard challenge.
   /// Consecutive days are guaranteed to rotate to a completely distinct triad.
   static List<SankalpaChallenge> triadForDate(DateTime date) {
-    final dayEpoch =
-        DateTime.utc(date.year, date.month, date.day)
-            .difference(DateTime.utc(2026, 1, 1))
-            .inDays
-            .abs();
+    final dayEpoch = DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+    ).difference(DateTime.utc(2026, 1, 1)).inDays.abs();
 
     final easy = SankalpaChallenge.easyPool;
     final medium = SankalpaChallenge.mediumPool;
@@ -2065,9 +2072,9 @@ class SankalpaState {
 
   /// Number of today's 3 challenges completed (`0..3`).
   int completedTodayCount(Set<String> completedChallengeIds) =>
-      todayProgressList(
-        completedChallengeIds,
-      ).where((p) => p.isCompleted).length;
+      todayProgressList(completedChallengeIds)
+          .where((p) => p.isCompleted)
+          .length;
 
   /// Total Dipa reward for completing all 3 of today's challenges.
   int get todayTriadReward =>

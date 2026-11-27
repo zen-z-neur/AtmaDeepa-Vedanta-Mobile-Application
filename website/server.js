@@ -10,7 +10,7 @@ const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next))
 const ROLES = ['editor', 'publisher', 'admin'];
 const ROOTS = [...COLLECTIONS, 'content_releases', 'audit_logs', '_system', 'users', 'sanghaMembers', 'sanghaProfiles', 'sanghaPosts', 'sanghaReports', 'sanghaActivity'];
 
-function createApp({ db, auth, admin, env = process.env, logger = console }) {
+function createApp({ db, auth, admin, env = process.env, logger = console, fetchImpl = fetch }) {
   const app = express();
   app.disable('x-powered-by');
   const store = createContentStore(db, admin);
@@ -44,6 +44,24 @@ function createApp({ db, auth, admin, env = process.env, logger = console }) {
   });
   app.use(express.json({ limit: '750kb', strict: true }));
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
+  let readiness, readinessUntil = 0;
+  app.get('/ready', asyncRoute(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!readiness || Date.now() >= readinessUntil) {
+      readinessUntil = Date.now() + 5000;
+      readiness = (async () => {
+        let timer;
+        try {
+          await Promise.race([db.doc('_system/content').get(), new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Database readiness timeout')), 4000);
+          })]);
+          return true;
+        } catch { return false; } finally { clearTimeout(timer); }
+      })();
+    }
+    const ready = await readiness;
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
+  }));
   app.get('/api/config', (req, res) => res.json({
     firebase: env.FIREBASE_WEB_API_KEY ? { apiKey: env.FIREBASE_WEB_API_KEY, projectId: env.GCLOUD_PROJECT, appId: env.FIREBASE_WEB_APP_ID || '', authDomain: `${env.GCLOUD_PROJECT}.firebaseapp.com` } : null,
     emulator: env.FIRESTORE_EMULATOR_HOST && env.GCLOUD_PROJECT?.startsWith('demo-') ? { firestore: env.FIRESTORE_EMULATOR_HOST, auth: env.FIREBASE_AUTH_EMULATOR_HOST } : null,
@@ -55,9 +73,16 @@ function createApp({ db, auth, admin, env = process.env, logger = console }) {
     try { user = await auth.verifyIdToken((req.get('Authorization') || '').replace(/^Bearer /, ''), true); } catch { throw new DomainError(401, 'Sign in to speak with Dipa.'); }
     throttle(`ai:${user.uid}`, 10);
     if (typeof req.body.prompt !== 'string' || !req.body.prompt.trim() || req.body.prompt.length > 4000) throw new DomainError(400, 'Write a question of up to 4,000 characters.');
-    const result = await fetch(env.AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(35000), body: JSON.stringify({ prompt: req.body.prompt, instruction: 'You are Dipa, a thoughtful Vedanta study companion. Explain clearly and compassionately. Distinguish scriptural quotations from your explanations. Never invent verse references. Encourage reflection and reading original sources.' }) });
-    const data = await result.json();
-    if (!result.ok) throw new DomainError(result.status, 'Dipa is temporarily unavailable. Please try again.');
+    let result, data;
+    try {
+      result = await fetchImpl(env.AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: req.get('Authorization') }, signal: AbortSignal.timeout(28000), body: JSON.stringify({ prompt: req.body.prompt, instruction: 'You are Dipa, a thoughtful Vedanta study companion. Explain clearly and compassionately. Distinguish scriptural quotations from your explanations. Never invent verse references. Encourage reflection and reading original sources.' }) });
+      if (!result.ok) throw new DomainError(result.status === 429 ? 429 : 502, 'Dipa is temporarily unavailable. Please try again.');
+      data = await result.json();
+      if (typeof data?.text !== 'string' || !data.text.trim()) throw new DomainError(502, 'Dipa returned an empty response. Please try again.');
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      throw new DomainError(['TimeoutError', 'AbortError'].includes(error.name) ? 504 : 502, 'Dipa is temporarily unavailable. Please try again.');
+    }
     res.json({ text: data.text });
   }));
   app.post('/api/session', asyncRoute(async (req, res) => {

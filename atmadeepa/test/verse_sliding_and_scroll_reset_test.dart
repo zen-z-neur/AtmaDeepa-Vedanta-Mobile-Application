@@ -249,7 +249,9 @@ void main() {
       );
       expect(verse0List, findsOneWidget);
       final scrollable = tester.widget<Scrollable>(
-        find.descendant(of: verse0List, matching: find.byType(Scrollable)).first,
+        find
+            .descendant(of: verse0List, matching: find.byType(Scrollable))
+            .first,
       );
       expect(scrollable.physics, isA<BouncingScrollPhysics>());
 

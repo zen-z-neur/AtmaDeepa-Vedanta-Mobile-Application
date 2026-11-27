@@ -1,0 +1,23 @@
+
+> atmadeepa-web@1.0.0 test
+> node --test test/*.test.js
+
+✔ web schema preserves the mobile content contract (1325.2473ms)
+{
+  requestId: 'b10ff21c-16e5-4765-bc83-c461780c2020',
+  message: 'Dipa is not connected yet. Scripture study and guided contemplation are available.'
+}
+✔ sessions, roles, CSRF, production configuration, and operational access are enforced (126.3582ms)
+✔ AI proxy forwards authentication and maps timeout, invalid JSON and empty provider responses (25.1242ms)
+﹣ database CRUD, script preview/apply, translation review, publication, and rollback (0.6655ms) # SKIP
+✔ curated Nirvana Shatkam passes the strict release audit (12.3552ms)
+✔ strict release audit rejects reviewed translation without provenance (4.3039ms)
+✔ strict release audit rejects an incomplete canonical count (3.7721ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 2694.5178

@@ -19,9 +19,12 @@ class ScriptureSyncCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: app.contentSync,
+    animation: Listenable.merge([app.contentSync, app.connectivity]),
     builder: (context, _) {
       final sync = app.contentSync;
+      final effectiveStatus = app.isOffline && !sync.isBusy
+          ? ScriptureSyncStatus.offline
+          : sync.status;
       final ready = sync.pendingCatalog != null && !sync.isBusy;
       final title = sync.isBusy
           ? sync.status == ScriptureSyncStatus.downloading
@@ -29,7 +32,7 @@ class ScriptureSyncCard extends StatelessWidget {
                 : 'Checking scripture updates'
           : ready
           ? 'Scripture update ready'
-          : switch (sync.status) {
+          : switch (effectiveStatus) {
               ScriptureSyncStatus.upToDate => 'Scriptures are up to date',
               ScriptureSyncStatus.offline => 'Reading offline',
               ScriptureSyncStatus.error => 'Scripture sync needs attention',
@@ -41,15 +44,16 @@ class ScriptureSyncCard extends StatelessWidget {
           : ready
           ? 'Apply the downloaded edition, or it will open next launch.'
           : sync.failureMessage ??
-                switch (sync.status) {
+                switch (effectiveStatus) {
                   ScriptureSyncStatus.upToDate =>
                     'The latest published edition is saved on this device.',
+                  ScriptureSyncStatus.offline => 'Offline mode active. All bundled and cached scriptures are ready to read.',
                   ScriptureSyncStatus.noRelease =>
                     'No published update yet. Reading the bundled edition.',
                   ScriptureSyncStatus.unavailable => 'Automatic updates are unavailable. Reading the saved edition.',
                   _ => 'The bundled edition is ready. Check for published updates.',
                 };
-      final color = sync.status == ScriptureSyncStatus.error
+      final color = effectiveStatus == ScriptureSyncStatus.error
           ? Theme.of(context).colorScheme.error
           : Theme.of(context).colorScheme.primary;
       return Panel(
@@ -139,7 +143,13 @@ class ScriptureSyncCard extends StatelessWidget {
                 child: InkWell(
                   onTap: ready
                       ? app.applyScriptureUpdate
-                      : sync.checkForUpdates,
+                      : () async {
+                          final online = await app.connectivity
+                              .checkConnection();
+                          if (online) {
+                            await sync.checkForUpdates();
+                          }
+                        },
                   borderRadius: BorderRadius.circular(10),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -165,7 +175,7 @@ class ScriptureSyncCard extends StatelessWidget {
                                 : ([
                                         ScriptureSyncStatus.error,
                                         ScriptureSyncStatus.offline,
-                                      ].contains(sync.status)
+                                      ].contains(effectiveStatus)
                                       ? 'Retry sync'
                                       : 'Check for updates'),
                             overflow: TextOverflow.ellipsis,

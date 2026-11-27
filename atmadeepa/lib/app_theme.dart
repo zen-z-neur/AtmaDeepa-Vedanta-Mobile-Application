@@ -97,10 +97,10 @@ abstract final class AtmaColors {
     end: Alignment.bottomRight,
   );
 
-  static const primaryCta = _homeOrangeDeepDark;
+  static const primaryCta = _homeOrangeDeepLight;
   static const onAction = Colors.white;
   static const primaryDark = _homeOrangeDark;
-  static const primaryLight = _homeOrangeDeepDark;
+  static const primaryLight = _homeOrangeLight;
   static const papaya = _homeOrangeDark;
   static const ember = _homeOrangeDeepDark;
 
@@ -212,9 +212,8 @@ abstract final class AtmaColors {
       : surfaceLight;
 
   /// Theme-aware orange for text, icons, focus and selected-state contours.
-  static Color accentFor(Brightness brightness) => brightness == Brightness.dark
-      ? primaryDark
-      : Color.lerp(primaryLight, Colors.black, .10)!;
+  static Color accentFor(Brightness brightness) =>
+      brightness == Brightness.dark ? primaryDark : _homeOrangeDeepLight;
 
   static Color accent(BuildContext context) =>
       accentFor(Theme.of(context).brightness);
@@ -405,10 +404,12 @@ abstract final class AtmaType {
   }
 }
 
+final Map<(Brightness, AppLanguage), ThemeData> _atmaThemeCache = {};
+
 ThemeData atmaTheme(
   Brightness brightness, [
   AppLanguage language = AppLanguage.english,
-]) {
+]) => _atmaThemeCache.putIfAbsent((brightness, language), () {
   final dark = brightness == Brightness.dark;
   final isDevanagariUi =
       language == AppLanguage.hindi || language == AppLanguage.nepali;
@@ -600,9 +601,7 @@ ThemeData atmaTheme(
       margin: EdgeInsets.zero,
       elevation: 0,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 24),
     iconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 22),
@@ -733,9 +732,7 @@ ThemeData atmaTheme(
       backgroundColor: dark
           ? AtmaColors.elevatedDark.withValues(alpha: 0.72)
           : AtmaColors.accentTintLight.withValues(alpha: 0.78),
-      selectedColor: scheme.primary.withValues(
-        alpha: dark ? 0.24 : 0.16,
-      ),
+      selectedColor: scheme.primary.withValues(alpha: dark ? 0.24 : 0.16),
       secondarySelectedColor: scheme.secondary.withValues(alpha: 0.20),
       disabledColor: scheme.surfaceContainerHighest,
       checkmarkColor: scheme.primary,
@@ -764,6 +761,20 @@ ThemeData atmaTheme(
         visualDensity: VisualDensity.compact,
         shape: WidgetStatePropertyAll(rounded12),
         side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return scheme.primary;
+          }
+          return dark
+              ? AtmaColors.surfaceDark.withValues(alpha: 0.76)
+              : AtmaColors.surfaceLight.withValues(alpha: 0.84);
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return AtmaColors.onAction;
+          }
+          return scheme.onSurface;
+        }),
       ),
     ),
     drawerTheme: DrawerThemeData(
@@ -802,4 +813,4 @@ ThemeData atmaTheme(
       ),
     ),
   );
-}
+});

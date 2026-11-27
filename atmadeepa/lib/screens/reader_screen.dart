@@ -11,9 +11,11 @@ import '../app_theme.dart';
 import '../content_catalog.dart';
 import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/ai_verse_study.dart';
 import '../widgets/dipa_widgets.dart';
 import '../widgets/verse_note_section.dart';
+import '../widgets/voice_engine_settings.dart';
 import 'sangha_screens.dart';
 
 class ReaderScreen extends StatefulWidget {
@@ -63,7 +65,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _pageController = PageController(initialPage: _currentPageIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      widget.app.markVerseOpened(widget.app.current);
       widget.app.fetchVerseForLanguage(
         widget.app.currentId,
         widget.app.readingLanguage.code,
@@ -190,209 +191,235 @@ class _ReaderScreenState extends State<ReaderScreen> {
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (idChanged) {
-          app.markVerseOpened(verse);
-        }
         app.fetchVerseForLanguage(targetVerseId, targetLangCode);
         app.preloadAdjacentVerses(targetVerseId);
       });
     }
+    final toolbarHeight = math.max(
+      60.0,
+      MediaQuery.textScalerOf(context).scale(28) * 1.3 + 12,
+    );
+
     return PageStorage(
       bucket: _sessionBucket,
-      child: Scaffold(
-        key: scaffold,
-        extendBody: true,
-        onDrawerChanged: (open) {
-          setState(() => app.readerDrawerOpen = open);
-          app.closeReaderDrawer = () => scaffold.currentState?.closeDrawer();
-        },
-        drawer: Drawer(
-          backgroundColor: Theme.of(context).brightness == Brightness.dark
-              ? AtmaColors.surfaceDark
-              : AtmaColors.surfaceLight,
-          elevation: 16,
-          surfaceTintColor: Colors.transparent,
-          width: math.min(MediaQuery.sizeOf(context).width * .91, 365),
-          child: Container(
-            color: Theme.of(context).brightness == Brightness.dark
+      child: AtmaToastInset(
+        extraBottom: 74.0,
+        child: Scaffold(
+          key: scaffold,
+          extendBody: true,
+          onDrawerChanged: (open) {
+            setState(() => app.readerDrawerOpen = open);
+            app.closeReaderDrawer = () => scaffold.currentState?.closeDrawer();
+          },
+          drawer: Drawer(
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
                 ? AtmaColors.surfaceDark
                 : AtmaColors.surfaceLight,
-            child: _tableOfContents(context, scripture, chapters),
-          ),
-        ),
-        bottomNavigationBar: RepaintBoundary(
-          child: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _verseNavigation(
-              context,
-              chapters.length,
-              showExit: app.fullscreen,
+            elevation: 16,
+            surfaceTintColor: Colors.transparent,
+            width: math.min(MediaQuery.sizeOf(context).width * .91, 365),
+            child: Container(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? AtmaColors.surfaceDark
+                  : AtmaColors.surfaceLight,
+              child: _tableOfContents(context, scripture, chapters),
             ),
           ),
-        ),
-        appBar: AppBar(
-          flexibleSpace: const AtmaGlass(
-            radius: 0,
-            border: false,
-            shadow: false,
-            child: SizedBox.expand(),
+          bottomNavigationBar: RepaintBoundary(
+            child: SafeArea(
+              minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: _verseNavigation(context, chapters.length),
+            ),
           ),
-          toolbarHeight: math.max(
-            60,
-            MediaQuery.textScalerOf(context).scale(28) * 1.3 + 12,
-          ),
-          leading: IconButton(
-            tooltip: context.tr('Back'),
-            icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: app.back,
-          ),
-          centerTitle: true,
-          title: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => _pickScripture(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: AtmaText(
-                      app.uiLanguage == AppLanguage.english
-                          ? scripture.title
-                          : scripture.sanskrit,
-                      translate: false,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
-                ],
+          appBar: PreferredSize(
+            preferredSize: Size.fromHeight(
+              app.fullscreen ? 0.0 : toolbarHeight,
+            ),
+            child: AnimatedSlide(
+              offset: app.fullscreen ? const Offset(0, -1.0) : Offset.zero,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOutCubic,
+              child: AnimatedOpacity(
+                opacity: app.fullscreen ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeInOut,
+                child: IgnorePointer(
+                  ignoring: app.fullscreen,
+                  child: _buildHeadingBar(context, scripture, toolbarHeight),
+                ),
               ),
             ),
           ),
-          actions: [
-            PopupMenuButton<String>(
-              tooltip: context.tr('Reader options'),
-              icon: const Icon(Icons.more_vert_rounded),
-              onSelected: (value) => _handleMenu(context, value),
-              itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: 'jump',
-                  child: _MenuLabel(Icons.auto_stories_outlined, 'Go to verse'),
-                ),
-                const PopupMenuItem(
-                  value: 'size',
-                  child: _MenuLabel(Icons.format_size_rounded, 'Shloka size'),
-                ),
-                const PopupMenuItem(
-                  value: 'font',
-                  child: _MenuLabel(
-                    Icons.font_download_outlined,
-                    'Sanskrit font',
-                  ),
-                ),
-                const PopupMenuItem(
-                  value: 'study_language',
-                  child: _MenuLabel(
-                    Icons.translate_rounded,
-                    'Verse study language',
-                  ),
-                ),
-                const PopupMenuItem(
-                  value: 'layout',
-                  child: _MenuLabel(
-                    Icons.tune_rounded,
-                    'Customize Verse layout',
-                  ),
-                ),
-                const PopupMenuItem(
-                  value: 'ask',
-                  child: _MenuLabel(Icons.auto_awesome_outlined, 'Ask Acharya'),
-                ),
-                const PopupMenuItem(
-                  value: 'share',
-                  child: _MenuLabel(Icons.ios_share_rounded, 'Share'),
-                ),
-                PopupMenuItem(
-                  value: 'fullscreen',
-                  child: _MenuLabel(
-                    app.fullscreen
-                        ? Icons.fullscreen_exit_rounded
-                        : Icons.fullscreen_rounded,
-                    app.fullscreen ? 'Exit full screen' : 'Enter full screen',
-                  ),
-                ),
-                const PopupMenuDivider(),
-                const PopupMenuItem(
-                  value: 'settings',
-                  child: _MenuLabel(Icons.settings_outlined, 'All Settings'),
-                ),
-              ],
-            ),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          bottom: app.fullscreen,
-          child: PageView.builder(
-            key: ValueKey('reader_page_view_${scripture.id}'),
-            controller: _pageController,
-            itemCount: verses.length,
-            physics: const PageScrollPhysics(),
-            onPageChanged: (newIndex) {
-              _currentPageIndex = newIndex;
-              if (newIndex >= 0 && newIndex < verses.length) {
-                final newVerse = verses[newIndex];
-                if (app.currentId != newVerse.id) {
-                  _pendingVerseId = newVerse.id;
-                  if (!_isAnimatingPage) {
-                    HapticFeedback.lightImpact();
-                  }
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!mounted) return;
-                    if (_pendingVerseId == newVerse.id) {
-                      _pendingVerseId = null;
-                      _lastSettledVerseId = newVerse.id;
-                      if (app.currentId != newVerse.id) {
-                        app.openPassage(newVerse.id);
-                      }
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            child: PageView.builder(
+              key: ValueKey('reader_page_view_${scripture.id}'),
+              controller: _pageController,
+              itemCount: verses.length,
+              physics: const PageScrollPhysics(parent: BouncingScrollPhysics()),
+              onPageChanged: (newIndex) {
+                _currentPageIndex = newIndex;
+                if (newIndex >= 0 && newIndex < verses.length) {
+                  final newVerse = verses[newIndex];
+                  if (app.currentId != newVerse.id) {
+                    _pendingVerseId = newVerse.id;
+                    if (!_isAnimatingPage) {
+                      HapticFeedback.lightImpact();
                     }
-                  });
-                } else {
-                  _pendingVerseId = null;
-                  _lastSettledVerseId = newVerse.id;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      if (_pendingVerseId == newVerse.id) {
+                        _pendingVerseId = null;
+                        _lastSettledVerseId = newVerse.id;
+                        if (app.currentId != newVerse.id) {
+                          app.openPassage(newVerse.id);
+                        }
+                      }
+                    });
+                  } else {
+                    _pendingVerseId = null;
+                    _lastSettledVerseId = newVerse.id;
+                  }
                 }
-              }
-            },
-            itemBuilder: (context, index) {
-              final v = verses[index];
-              final vChapter =
-                  chapters.where((c) => c.number == v.chapter).firstOrNull ??
-                  ChapterInfo(
-                    v.chapter,
-                    v.chapterTitle.isNotEmpty
-                        ? v.chapterTitle
-                        : 'Chapter ${v.chapter}',
-                    '',
-                    '',
-                    [v],
-                  );
-              return _buildVersePage(
-                context,
-                v,
-                scripture,
-                chapters,
-                vChapter,
-                isCurrent: index == safeIndex,
-              );
-            },
+              },
+              itemBuilder: (context, index) {
+                final v = verses[index];
+                final vChapter =
+                    chapters.where((c) => c.number == v.chapter).firstOrNull ??
+                    ChapterInfo(
+                      v.chapter,
+                      v.chapterTitle.isNotEmpty
+                          ? v.chapterTitle
+                          : 'Chapter ${v.chapter}',
+                      '',
+                      '',
+                      [v],
+                    );
+                return _buildVersePage(
+                  context,
+                  v,
+                  scripture,
+                  chapters,
+                  vChapter,
+                  isCurrent: index == safeIndex,
+                );
+              },
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHeadingBar(
+    BuildContext context,
+    Scripture scripture,
+    double toolbarHeight,
+  ) {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      flexibleSpace: const AtmaGlass(
+        radius: 0,
+        border: false,
+        shadow: false,
+        child: SizedBox.expand(),
+      ),
+      toolbarHeight: toolbarHeight,
+      leading: IconButton(
+        tooltip: context.tr('Back'),
+        icon: const Icon(Icons.arrow_back_rounded),
+        onPressed: app.back,
+      ),
+      centerTitle: true,
+      title: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _pickScripture(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: AtmaText(
+                  app.uiLanguage == AppLanguage.english
+                      ? scripture.title
+                      : scripture.sanskrit,
+                  translate: false,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        PopupMenuButton<String>(
+          tooltip: context.tr('Reader options'),
+          icon: const Icon(Icons.more_vert_rounded),
+          onSelected: (value) => _handleMenu(context, value),
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: 'jump',
+              child: _MenuLabel(Icons.auto_stories_outlined, 'Go to verse'),
+            ),
+            const PopupMenuItem(
+              value: 'size',
+              child: _MenuLabel(Icons.format_size_rounded, 'Shloka size'),
+            ),
+            const PopupMenuItem(
+              value: 'font',
+              child: _MenuLabel(Icons.font_download_outlined, 'Sanskrit font'),
+            ),
+            const PopupMenuItem(
+              value: 'layout',
+              child: _MenuLabel(Icons.tune_rounded, 'Customize Verse layout'),
+            ),
+            const PopupMenuItem(
+              value: 'tts',
+              child: _MenuLabel(
+                Icons.record_voice_over_outlined,
+                'Chant Setting',
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'grantha_vaani',
+              child: _MenuLabel(
+                Icons.headphones_rounded,
+                'Listen to Grantha Vaani',
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'ask',
+              child: _MenuLabel(Icons.auto_awesome_outlined, 'Ask Acharya'),
+            ),
+            const PopupMenuItem(
+              value: 'share',
+              child: _MenuLabel(Icons.ios_share_rounded, 'Share'),
+            ),
+            PopupMenuItem(
+              value: 'fullscreen',
+              child: _MenuLabel(
+                app.fullscreen
+                    ? Icons.fullscreen_exit_rounded
+                    : Icons.fullscreen_rounded,
+                app.fullscreen ? 'Exit full screen' : 'Enter full screen',
+              ),
+            ),
+            const PopupMenuDivider(),
+            const PopupMenuItem(
+              value: 'settings',
+              child: _MenuLabel(Icons.settings_outlined, 'All Settings'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -424,230 +451,328 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   : 'Verse ${verse.number}',
             );
           }
+          final switcherTopGap = app.fullscreen
+              ? math.max(12.0, MediaQuery.paddingOf(context).top + 6.0)
+              : 8.0;
+          final pillHeight = math.max(
+            38.0,
+            MediaQuery.textScalerOf(context).scale(12.5) * 1.3 + 20.0,
+          );
+          final switcherHeaderHeight = switcherTopGap + pillHeight + 6.0;
+
           return KeyedSubtree(
             key: ValueKey('reader_verse_${verse.id}'),
-            child: SelectionArea(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (notification) {
-                  if (notification.depth == 0) {
-                    if (notification is ScrollStartNotification) {
-                      readerIsScrolling.value = true;
-                    }
-                    if (notification is ScrollUpdateNotification) {
-                      final px = notification.metrics.pixels;
-                      if (px >= 0) {
-                        app.saveScrollOffset('verse:${verse.id}', px);
-                      }
-                    }
-                    if (notification is ScrollEndNotification) {
-                      readerIsScrolling.value = false;
-                      final px = notification.metrics.pixels;
-                      if (px >= 0) {
-                        app.saveScrollOffset('verse:${verse.id}', px);
-                      }
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification.depth == 0) {
+                  if (notification is ScrollStartNotification) {
+                    readerIsScrolling.value = true;
+                  }
+                  if (notification is ScrollUpdateNotification) {
+                    final px = notification.metrics.pixels;
+                    if (px >= 0) {
+                      app.saveScrollOffset('verse:${verse.id}', px);
                     }
                   }
-                  return false;
-                },
-                child: ContentList(
-                  key: ValueKey('reader_content_list_${verse.id}'),
-                  pageStorageKey: PageStorageKey<String>(
-                    'verse_storage_${verse.id}',
-                  ),
-                  controller: scrollController,
-                  cacheExtent: 400,
-                  physics: AtmaScrollPhysics.elastic,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-                  children: [
-                    // Sub-header row immediately below AppBar
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Left aligned: <table of contents button> Chapter 1. Verse 1 only.
-                          Expanded(
-                            child: Tooltip(
-                              message: context.tr('Table of contents'),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: () =>
-                                    scaffold.currentState?.openDrawer(),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 6,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.toc_rounded,
-                                        size: 26,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Flexible(
-                                        child: AtmaText(
-                                          chapters.length > 1
-                                              ? 'Chapter ${verse.chapter}. Verse ${verse.number}'
-                                              : 'Verse ${verse.number}',
-                                          overflow: TextOverflow.ellipsis,
-                                          maxLines: 1,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium
-                                              ?.copyWith(
-                                                fontSize: 16.5,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: 0.2,
-                                              ),
+                  if (notification is ScrollEndNotification) {
+                    readerIsScrolling.value = false;
+                    final px = notification.metrics.pixels;
+                    if (px >= 0) {
+                      app.saveScrollOffset('verse:${verse.id}', px);
+                    }
+                  }
+                }
+                return false;
+              },
+              child: Align(
+                key: ValueKey('reader_content_list_${verse.id}'),
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 780),
+                  child: CustomScrollView(
+                    key: PageStorageKey<String>('verse_storage_${verse.id}'),
+                    controller: scrollController,
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(400),
+                    physics: AtmaScrollPhysics.elastic,
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Sub-header row immediately below AppBar
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    // Left aligned: <table of contents button> Chapter 1. Verse 1 only.
+                                    Expanded(
+                                      child: Tooltip(
+                                        message: context.tr(
+                                          'Table of contents',
+                                        ),
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          onTap: () => scaffold.currentState
+                                              ?.openDrawer(),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                              vertical: 6,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.toc_rounded,
+                                                  size: 26,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Flexible(
+                                                  child: AtmaText(
+                                                    chapters.length > 1
+                                                        ? 'Chapter ${verse.chapter}. Verse ${verse.number}'
+                                                        : 'Verse ${verse.number}',
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    maxLines: 1,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .titleMedium
+                                                        ?.copyWith(
+                                                          fontSize: 16.5,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          letterSpacing: 0.2,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                    // Right aligned: Note indicator & save bookmark button
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (app.hasVerseNote(verse.id))
+                                          IconButton(
+                                            tooltip: context.tr('My Notes'),
+                                            onPressed: _scrollToNotes,
+                                            icon: Icon(
+                                              Icons.edit_note_rounded,
+                                              color: AtmaTone.contemplation
+                                                  .accent(context),
+                                              size: 24,
+                                            ),
+                                          ),
+                                        IconButton(
+                                          tooltip:
+                                              app.savedIds.contains(verse.id)
+                                              ? context.tr('Remove bookmark')
+                                              : context.tr('Bookmark verse'),
+                                          onPressed: () {
+                                            if (app.isGuest) {
+                                              showFeatureUnavailableSheet(
+                                                context: context,
+                                                app: app,
+                                                feature:
+                                                    RestrictedFeature.saved,
+                                              );
+                                              return;
+                                            }
+                                            app.toggleSaved(verse.id);
+                                            showMessage(
+                                              context,
+                                              app.savedIds.contains(verse.id)
+                                                  ? 'Verse saved'
+                                                  : 'Bookmark removed',
+                                            );
+                                          },
+                                          icon: Icon(
+                                            app.savedIds.contains(verse.id)
+                                                ? Icons.bookmark_rounded
+                                                : Icons.bookmark_border_rounded,
+                                            color:
+                                                app.savedIds.contains(verse.id)
+                                                ? Theme.of(context)
+                                                      .colorScheme
+                                                      .primary
+                                                : null,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
+                              AtmaText(
+                                chapter.title.isEmpty
+                                    ? scripture.title
+                                    : chapter.title,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AtmaColors.headingContrast(context),
+                                  height: 1.5,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              if (app.visibleLayers.contains(
+                                VerseLayer.original,
+                              )) ...[
+                                _layer(context, VerseLayer.original, verse),
+                                const SizedBox(height: 6),
+                              ],
+                            ],
                           ),
-                          // Right aligned: Note indicator & save bookmark button
-                          Row(
+                        ),
+                      ),
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _LanguageSwitcherHeaderDelegate(
+                          topGap: switcherTopGap,
+                          height: switcherHeaderHeight,
+                          child: _verseStudyLanguageSwitcher(context),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
                             mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (app.hasVerseNote(verse.id))
-                                IconButton(
-                                  tooltip: context.tr('My Notes'),
-                                  onPressed: _scrollToNotes,
-                                  icon: Icon(
-                                    Icons.edit_note_rounded,
-                                    color: AtmaTone.contemplation.accent(
-                                      context,
+                              for (final layer in app.layerOrder)
+                                if (layer != VerseLayer.original &&
+                                    app.visibleLayers.contains(layer)) ...[
+                                  _layer(context, layer, verse),
+                                  const SizedBox(height: 12),
+                                ],
+                              if (verse.concepts.isNotEmpty) ...[
+                                const SectionLabel(
+                                  'Key concepts',
+                                  padding: EdgeInsets.only(top: 22, bottom: 10),
+                                ),
+                                Wrap(
+                                  spacing: 7,
+                                  runSpacing: 5,
+                                  children: [
+                                    for (final concept in verse.concepts)
+                                      ActionChip(
+                                        side: BorderSide.none,
+                                        backgroundColor:
+                                            Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white.withValues(
+                                                alpha: 0.06,
+                                              )
+                                            : Colors.black.withValues(
+                                                alpha: 0.04,
+                                              ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                        label: AtmaText(concept),
+                                        onPressed: () {
+                                          if (app.isLimitedAccessMode) {
+                                            app.go(
+                                              Destination.search,
+                                              id: concept,
+                                            );
+                                            return;
+                                          }
+                                          final match = app.catalog.concepts
+                                              .where(
+                                                (c) =>
+                                                    (c['titleEnglish']
+                                                            as String)
+                                                        .toLowerCase() ==
+                                                    concept.toLowerCase(),
+                                              )
+                                              .firstOrNull;
+                                          if (match != null) {
+                                            app.go(
+                                              Destination.concept,
+                                              id: match['id'] as String,
+                                            );
+                                          } else {
+                                            app.go(
+                                              Destination.search,
+                                              id: concept,
+                                            );
+                                          }
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              ],
+                              const SizedBox(height: 18),
+                              VerseNoteSection(
+                                key: ValueKey('verse_note_${verse.id}'),
+                                app: app,
+                                verse: verse,
+                              ),
+                              const SizedBox(height: 22),
+                              Align(
+                                alignment: Alignment.center,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    AtmaFilledButton.icon(
+                                      key: const ValueKey(
+                                        'nididhyasana_ask_acharya',
+                                      ),
+                                      onPressed: () {
+                                        if (app.isLimitedAccessMode) {
+                                          showFeatureUnavailableSheet(
+                                            context: context,
+                                            app: app,
+                                            feature: RestrictedFeature.acharya,
+                                          );
+                                          return;
+                                        }
+                                        app.go(
+                                          Destination.acharya,
+                                          id: verse.id,
+                                        );
+                                      },
+                                      icon: const Icon(
+                                        Icons.chat_bubble_outline_rounded,
+                                        size: 18,
+                                      ),
+                                      label: const AtmaText('Ask Acharya'),
                                     ),
-                                    size: 24,
-                                  ),
+                                  ],
                                 ),
-                              IconButton(
-                                tooltip: app.savedIds.contains(verse.id)
-                                    ? context.tr('Remove bookmark')
-                                    : context.tr('Bookmark verse'),
-                                onPressed: () {
-                                  app.toggleSaved(verse.id);
-                                  showMessage(
-                                    context,
-                                    app.savedIds.contains(verse.id)
-                                        ? 'Verse saved'
-                                        : 'Bookmark removed',
-                                  );
-                                },
-                                icon: Icon(
-                                  app.savedIds.contains(verse.id)
-                                      ? Icons.bookmark_rounded
-                                      : Icons.bookmark_border_rounded,
-                                  color: app.savedIds.contains(verse.id)
-                                      ? Theme.of(context).colorScheme.primary
-                                      : null,
-                                ),
+                              ),
+                              const SizedBox(height: 32),
+                              VerseSanghaButton(
+                                key: ValueKey('verse_sangha_${verse.id}'),
+                                app: app,
+                                verse: verse,
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    ),
-                    AtmaText(
-                      chapter.title.isEmpty ? scripture.title : chapter.title,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AtmaColors.headingContrast(context),
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const SizedBox(height: 12),
-                    for (final layer in app.layerOrder)
-                      if (app.visibleLayers.contains(layer)) ...[
-                        _layer(context, layer, verse),
-                        const SizedBox(height: 12),
-                      ],
-                    if (verse.concepts.isNotEmpty) ...[
-                      const SectionLabel(
-                        'Key concepts',
-                        padding: EdgeInsets.only(top: 22, bottom: 10),
-                      ),
-                      Wrap(
-                        spacing: 7,
-                        runSpacing: 5,
-                        children: [
-                          for (final concept in verse.concepts)
-                            ActionChip(
-                              side: BorderSide.none,
-                              backgroundColor:
-                                  Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? Colors.white.withValues(alpha: 0.06)
-                                      : Colors.black.withValues(alpha: 0.04),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              label: AtmaText(concept),
-                              onPressed: () {
-                                final match = app.catalog.concepts
-                                    .where(
-                                      (c) =>
-                                          (c['titleEnglish'] as String)
-                                              .toLowerCase() ==
-                                          concept.toLowerCase(),
-                                    )
-                                    .firstOrNull;
-                                if (match != null) {
-                                  app.go(
-                                    Destination.concept,
-                                    id: match['id'] as String,
-                                  );
-                                } else {
-                                  app.go(Destination.search, id: concept);
-                                }
-                              },
-                            ),
-                        ],
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 18),
-                    VerseNoteSection(
-                      key: ValueKey('verse_note_${verse.id}'),
-                      app: app,
-                      verse: verse,
-                    ),
-                    const SizedBox(height: 22),
-                    Align(
-                      alignment: Alignment.center,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          AtmaFilledButton.icon(
-                            key: const ValueKey('nididhyasana_ask_acharya'),
-                            onPressed: () =>
-                                app.go(Destination.acharya, id: verse.id),
-                            icon: const Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              size: 18,
-                            ),
-                            label: const AtmaText('Ask Acharya'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    VerseSanghaButton(
-                      key: ValueKey('verse_sangha_${verse.id}'),
-                      app: app,
-                      verse: verse,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -657,11 +782,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  Widget _verseNavigation(
-    BuildContext context,
-    int chapterCount, {
-    bool showExit = false,
-  }) {
+  Widget _verseNavigation(BuildContext context, int chapterCount) {
     final verses = app.catalog.versesFor(app.current.scriptureId);
     final index = _currentPageIndex >= 0 && _currentPageIndex < verses.length
         ? _currentPageIndex
@@ -809,14 +930,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   icon: const Icon(Icons.arrow_forward_rounded, size: 20),
                 ),
               ),
-              if (showExit) ...[
-                const SizedBox(width: 4),
-                IconButton(
-                  tooltip: context.tr('Exit full screen'),
-                  onPressed: () => app.setFullscreen(false),
-                  icon: const Icon(Icons.fullscreen_exit_rounded),
-                ),
-              ],
             ],
           ),
         ),
@@ -984,9 +1097,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
     selected: verse.id == app.currentId,
     selectedTileColor: Theme.of(context).colorScheme.primary
         .withValues(alpha: .08),
-    contentPadding: const EdgeInsets.fromLTRB(19, 3, 14, 3),
+    contentPadding: const EdgeInsets.fromLTRB(19, 2, 14, 2),
     leading: AtmaText(
       verse.location,
+      translate: false,
       style: TextStyle(
         fontWeight: FontWeight.w600,
         fontSize: 12,
@@ -996,16 +1110,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     title: AtmaText(
       verse.original.replaceAll('\n', ' '),
       translate: false,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 13, height: 1.5),
-    ),
-    subtitle: AtmaText(
-      verse.meaningFor(app.readingLanguage.code),
-      translate: false,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 11),
+      style: const TextStyle(fontSize: 13),
     ),
     trailing: verse.id == app.currentId
         ? const Icon(Icons.check_circle_rounded, size: 17)
@@ -1018,28 +1125,126 @@ class _ReaderScreenState extends State<ReaderScreen> {
   );
 
   String _getLayerTitle(VerseLayer layer) {
-    if (app.readingLanguage == AppLanguage.hindi) {
-      return switch (layer) {
-        VerseLayer.original => 'मूल संस्कृत श्लोक',
-        VerseLayer.transliteration => 'रोमन लिप्यन्तरणम् (IAST)',
-        VerseLayer.meaning => 'सरलार्थः · हिन्दी भावार्थ',
-        VerseLayer.anvaya => 'अन्वयः एवं पदक्रमः',
-        VerseLayer.words => 'पदच्छेदः एवं शब्दार्थः',
-        VerseLayer.commentary => 'भाष्यम् एवं तात्पर्यम्',
-        VerseLayer.contemplation => 'निदिध्यासनम् · मनन',
-      };
-    } else if (app.readingLanguage == AppLanguage.nepali) {
-      return switch (layer) {
-        VerseLayer.original => 'मूल संस्कृत श्लोक',
-        VerseLayer.transliteration => 'रोमन लिप्यन्तरण (IAST)',
-        VerseLayer.meaning => 'भावार्थ एवं सरल अर्थ',
-        VerseLayer.anvaya => 'अन्वय तथा पदक्रम',
-        VerseLayer.words => 'पदच्छेद तथा शब्दार्थ',
-        VerseLayer.commentary => 'वेदान्त व्याख्या र तात्पर्य',
-        VerseLayer.contemplation => 'निदिध्यासन तथा मनन',
-      };
-    }
-    return app.uiLanguage == AppLanguage.english ? layer.title : layer.sanskrit;
+    return switch (layer) {
+      VerseLayer.original => 'Original Sanskrit Verse',
+      VerseLayer.transliteration => 'Roman Transliteration (IAST)',
+      VerseLayer.meaning => 'Meaning As It Is',
+      VerseLayer.anvaya => 'Word Order & Translation',
+      VerseLayer.words => 'Word-by-Word Breakdown',
+      VerseLayer.commentary => 'Commentary & Vedantic Purport',
+      VerseLayer.contemplation => 'Nididhyāsana',
+    };
+  }
+
+  Widget _verseStudyLanguageSwitcher(BuildContext context) {
+    return AnimatedBuilder(
+      animation: app,
+      builder: (context, _) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final current = app.readingLanguage;
+
+        const options = [
+          (AppLanguage.english, 'EN', 'English'),
+          (AppLanguage.hindi, 'HI', 'Hindi · हिन्दी'),
+          (AppLanguage.nepali, 'NE', 'Nepali · नेपाली'),
+        ];
+
+        return Center(
+          child: Container(
+            key: const ValueKey('verse_study_language_switcher'),
+            padding: const EdgeInsets.all(3.5),
+            decoration: BoxDecoration(
+              color: dark
+                  ? const Color(0xFF261811).withValues(alpha: 0.92)
+                  : const Color(0xFFF3ECE4).withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+              border: Border.all(
+                color: dark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : const Color(0xFF8C4A20).withValues(alpha: 0.16),
+                width: 1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (lang, label, tooltip) in options) ...[
+                  Tooltip(
+                    message: tooltip,
+                    child: InkWell(
+                      key: ValueKey('study_lang_${lang.code}'),
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        if (current != lang) {
+                          HapticFeedback.selectionClick();
+                          app.setReadingLanguage(lang);
+                        }
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeInOut,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: current == lang
+                              ? LinearGradient(
+                                  colors: dark
+                                      ? const [
+                                          Color(0xFFE65100),
+                                          Color(0xFFC2410C),
+                                        ]
+                                      : const [
+                                          Color(0xFFF97316),
+                                          Color(0xFFEA580C),
+                                        ],
+                                )
+                              : null,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: current == lang
+                              ? [
+                                  BoxShadow(
+                                    color: const Color(0xFFEA580C)
+                                        .withValues(alpha: dark ? 0.35 : 0.28),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: current == lang
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            letterSpacing: 0.6,
+                            color: current == lang
+                                ? Colors.white
+                                : (dark
+                                      ? const Color(0xFFC9B6AA)
+                                      : const Color(0xFF6B5548)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Widget _emptySectionPlaceholder(BuildContext context, [String? message]) {
@@ -1218,12 +1423,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
               const SizedBox(height: 12),
               AtmaText(
                 switch (app.readingLanguage) {
-                  AppLanguage.english =>
-                    'शान्तेन चेतसा विचारय · Turn awareness within and abide as the silent witness.',
-                  AppLanguage.hindi =>
-                    'शान्तेन चेतसा विचारय · जागरूकता को भीतर मोड़ें और मौन साक्षी रूप में स्थित रहें।',
-                  AppLanguage.nepali =>
-                    'शान्तेन चेतसा विचारय · चेतनालाई भित्र फर्काउनुहोस् र मौन साक्षीका रूपमा स्थित रहनुहोस्।',
+                  AppLanguage.english => 'शान्तेन चेतसा विचारय · Turn awareness within and abide as the silent witness.',
+                  AppLanguage.hindi => 'शान्तेन चेतसा विचारय · जागरूकता को भीतर मोड़ें और मौन साक्षी रूप में स्थित रहें।',
+                  AppLanguage.nepali => 'शान्तेन चेतसा विचारय · चेतनालाई भित्र फर्काउनुहोस् र मौन साक्षीका रूपमा स्थित रहनुहोस्।',
                 },
                 translate: false,
                 style: TextStyle(
@@ -1414,20 +1616,36 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         borderRadius: BorderRadius.circular(24),
                         onTap: () async {
                           if (isActive) {
-                            app.stopChant();
+                            await app.stopChant();
                           } else {
                             if (app.requiresDipaForChant) {
                               final ok = await confirmDipaOffering(
                                 context: context,
                                 app: app,
                                 action: DiptiAction.shlokaRecitation,
-                                onContinueWithDeviceTts: () {
-                                  app.playVerseWithDeviceTts(verse);
+                                onContinueWithDeviceTts: () async {
+                                  final err = await app.playVerseWithDeviceTts(
+                                    verse,
+                                  );
+                                  if (err != null && context.mounted) {
+                                    showMessage(
+                                      context,
+                                      err,
+                                      icon: Icons.volume_off_rounded,
+                                    );
+                                  }
                                 },
                               );
                               if (!ok) return;
                             }
-                            app.playVerseChant(verse);
+                            final err = await app.playVerseChant(verse);
+                            if (err != null && context.mounted) {
+                              showMessage(
+                                context,
+                                err,
+                                icon: Icons.volume_off_rounded,
+                              );
+                            }
                           }
                         },
                         child: FittedBox(
@@ -1520,8 +1738,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  static final _trailingNumberPattern =
-      RegExp(r'[॥|।]+\s*[0-9०-९\-–\s]+\s*[॥|।]+$');
+  static final _trailingNumberPattern = RegExp(
+    r'[॥|।]+\s*[0-9०-९\-–\s]+\s*[॥|।]+$',
+  );
   static final _trailingPunctuationPattern = RegExp(r'[\s॥|।]+$');
 
   String _numbered(Passage verse) {
@@ -1650,13 +1869,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
         showSizePicker(context, app);
       case 'font':
         showSanskritFontPicker(context, app);
-      case 'study_language':
-        showStudyLanguagePicker(context, app);
       case 'layout':
         showLayerEditor(context, app);
+      case 'tts':
+        TtsSettingsBottomSheet.show(context, app: app);
+      case 'grantha_vaani':
+        app.openGranthaVaani(
+          scriptureId: app.current.scriptureId,
+          verseId: app.currentId,
+        );
       case 'note':
         _scrollToNotes();
       case 'ask':
+        if (app.isLimitedAccessMode) {
+          showFeatureUnavailableSheet(
+            context: context,
+            app: app,
+            feature: RestrictedFeature.acharya,
+          );
+          return;
+        }
         app.go(Destination.acharya, id: app.currentId);
       case 'share':
         sharePassage(
@@ -1680,6 +1912,46 @@ class _ReaderScreenState extends State<ReaderScreen> {
     context: context,
     builder: (_) => _JumpDialog(app: app),
   );
+}
+
+class _LanguageSwitcherHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _LanguageSwitcherHeaderDelegate({
+    required this.child,
+    required this.topGap,
+    required this.height,
+  });
+
+  final Widget child;
+  final double topGap;
+  final double height;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return SizedBox(
+      height: height,
+      child: Padding(
+        padding: EdgeInsets.only(top: topGap, bottom: 6),
+        child: Center(child: child),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _LanguageSwitcherHeaderDelegate oldDelegate) {
+    return oldDelegate.height != height ||
+        oldDelegate.topGap != topGap ||
+        oldDelegate.child != child;
+  }
 }
 
 class _VerseContentPage extends StatefulWidget {
@@ -1709,6 +1981,8 @@ class _VerseContentPage extends StatefulWidget {
 class _VerseContentPageState extends State<_VerseContentPage>
     with AutomaticKeepAliveClientMixin {
   late final ScrollController _scrollController;
+  bool _sawTop = false;
+  bool _recordedRead = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -1717,14 +1991,51 @@ class _VerseContentPageState extends State<_VerseContentPage>
   void initState() {
     super.initState();
     final savedOffset = widget.app.getScrollOffset('verse:${widget.verse.id}');
-    _scrollController = ScrollController(
-      initialScrollOffset: savedOffset > 0 ? savedOffset : 0.0,
-    );
+    final initialOffset = savedOffset > 0 ? savedOffset : 0.0;
+    _sawTop = initialOffset <= 48.0;
+    _scrollController = ScrollController(initialScrollOffset: initialOffset);
+    _scrollController.addListener(_checkScrollCompletion);
     widget.onRegisterScrollController(widget.verse.id, _scrollController);
   }
 
   @override
+  void didUpdateWidget(covariant _VerseContentPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.verse.id != widget.verse.id) {
+      _recordedRead = false;
+      _sawTop =
+          !_scrollController.hasClients ||
+          _scrollController.position.pixels <=
+              _scrollController.position.minScrollExtent + 48.0;
+    } else if (!oldWidget.isCurrent && widget.isCurrent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _checkScrollCompletion();
+      });
+    }
+  }
+
+  void _checkScrollCompletion() {
+    if (!mounted || !widget.isCurrent || _recordedRead) return;
+    if (widget.verse.original.trim().isEmpty) return;
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (!pos.hasContentDimensions) return;
+
+    if (pos.pixels <= pos.minScrollExtent + 48.0) {
+      _sawTop = true;
+    }
+
+    if (pos.maxScrollExtent > 4.0 &&
+        _sawTop &&
+        pos.pixels >= pos.maxScrollExtent - 24.0) {
+      _recordedRead = true;
+      widget.app.markVerseRead(widget.verse);
+    }
+  }
+
+  @override
   void dispose() {
+    _scrollController.removeListener(_checkScrollCompletion);
     widget.onUnregisterScrollController(widget.verse.id);
     _scrollController.dispose();
     super.dispose();
@@ -1830,8 +2141,8 @@ class _WordMeaningRow extends StatelessWidget {
         color: selected
             ? AtmaColors.tint(context)
             : (dark
-                ? Colors.white.withValues(alpha: 0.02)
-                : Colors.black.withValues(alpha: 0.015)),
+                  ? Colors.white.withValues(alpha: 0.02)
+                  : Colors.black.withValues(alpha: 0.015)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

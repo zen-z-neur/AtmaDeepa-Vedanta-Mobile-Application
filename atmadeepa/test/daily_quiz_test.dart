@@ -130,27 +130,33 @@ void main() {
     quiz.dispose();
   });
 
-  test(
-    'resume restores choices, score, order and the last feedback screen',
-    () {
-      final quiz = DailyQuizService()..startToday();
-      quiz.answer(2);
-      final snapshot = quiz.toJson();
-      quiz.next();
-      quiz.answer(0);
-      // A pending snapshot must not be mutated by later taps.
-      final restored = DailyQuizService()
-        ..loadFromJson(snapshot)
-        ..startToday();
-      expect(restored.answers, [2]);
-      expect(restored.index, 0);
-      expect(restored.orderFor(0), quiz.orderFor(0));
-      expect(restored.answer(0), isFalse);
-      expect(restored.score, 0);
-      quiz.dispose();
-      restored.dispose();
-    },
-  );
+    test(
+      'resume restores choices, score, order and the last feedback screen',
+      () {
+        final quiz = DailyQuizService()..startToday();
+        quiz.answer(2);
+        final snapshot = quiz.toJson();
+        // Firestore rejects directly nested arrays (`List<List<int>>`); verify
+        // `toJson()` serializes `orders` as a Firestore-safe Map while still
+        // restoring legacy List-based snapshots cleanly.
+        final attempts = snapshot['attempts'] as Map<String, dynamic>;
+        final dayAttempt = attempts.values.single as Map<String, dynamic>;
+        expect(dayAttempt['orders'], isA<Map<String, List<int>>>());
+        quiz.next();
+        quiz.answer(0);
+        // A pending snapshot must not be mutated by later taps.
+        final restored = DailyQuizService()
+          ..loadFromJson(snapshot)
+          ..startToday();
+        expect(restored.answers, [2]);
+        expect(restored.index, 0);
+        expect(restored.orderFor(0), quiz.orderFor(0));
+        expect(restored.answer(0), isFalse);
+        expect(restored.score, 0);
+        quiz.dispose();
+        restored.dispose();
+      },
+    );
 
   test('midnight expires an open attempt; returning to a saved day cannot reroll it', () {
     var now = DateTime(2026, 11, 3, 23, 59);
@@ -202,36 +208,33 @@ void main() {
     },
   );
 
-  test(
-    '3/3 awards exactly 15 Dipas once when manually claimed, including after restore and reopen',
-    () {
-      final wallet = DiptiCreditService(initialBalance: 20);
-      wallet.quiz.startToday();
-      finish(wallet.quiz);
-      // Not immediately auto-claimed upon completion
-      expect(wallet.balance, 20);
-      expect(wallet.quiz.rewardClaimed, isFalse);
-      expect(wallet.claimQuizReward(), 15);
-      expect(wallet.balance, 35);
-      expect(wallet.claimQuizReward(), 0);
-      expect(
-        wallet.history.where((t) => t.actionName == 'Daily quiz'),
-        hasLength(1),
-      );
-      expect(wallet.quiz.rewardClaimed, isTrue);
-      wallet.quiz.startToday();
-      wallet.quiz.next();
-      expect(wallet.balance, 35);
-      final restored = DiptiCreditService()..loadFromJson(wallet.toJson());
-      restored.quiz.startToday();
-      expect(restored.balance, 35);
-      expect(restored.quiz.showingResult, isTrue);
-      expect(restored.quiz.takePerfectReward(), isFalse);
-      expect(restored.claimQuizReward(), 0);
-      wallet.dispose();
-      restored.dispose();
-    },
-  );
+  test('3/3 awards exactly 15 Dipas once when manually claimed, including after restore and reopen', () {
+    final wallet = DiptiCreditService(initialBalance: 20);
+    wallet.quiz.startToday();
+    finish(wallet.quiz);
+    // Not immediately auto-claimed upon completion
+    expect(wallet.balance, 20);
+    expect(wallet.quiz.rewardClaimed, isFalse);
+    expect(wallet.claimQuizReward(), 15);
+    expect(wallet.balance, 35);
+    expect(wallet.claimQuizReward(), 0);
+    expect(
+      wallet.history.where((t) => t.actionName == 'Daily quiz'),
+      hasLength(1),
+    );
+    expect(wallet.quiz.rewardClaimed, isTrue);
+    wallet.quiz.startToday();
+    wallet.quiz.next();
+    expect(wallet.balance, 35);
+    final restored = DiptiCreditService()..loadFromJson(wallet.toJson());
+    restored.quiz.startToday();
+    expect(restored.balance, 35);
+    expect(restored.quiz.showingResult, isTrue);
+    expect(restored.quiz.takePerfectReward(), isFalse);
+    expect(restored.claimQuizReward(), 0);
+    wallet.dispose();
+    restored.dispose();
+  });
 
   test('partial scores and guest practice do not mint wallet rewards', () {
     final wallet = DiptiCreditService(initialBalance: 20);
@@ -378,7 +381,9 @@ void main() {
   testWidgets(
     'wrong answer reveals explanation and AI option, then resumes unchanged',
     (tester) async {
-      final app = AppController(catalog)..enterPreview();
+      final app = AppController(catalog, auth: signedInTestAuth())
+        ..enterPreview();
+      final initialBalance = app.dipti.balance;
       await pumpScreen(tester, app);
       final q = app.dipti.quiz.questions.first;
       expect(find.text(q.english.question), findsOneWidget);
@@ -388,7 +393,7 @@ void main() {
       expect(find.byKey(const ValueKey('quiz-ask-ai')), findsOneWidget);
       await tapVisible(tester, find.byKey(const ValueKey('quiz-ask-ai')));
       expect(app.route.id, 'quiz:${q.id}:1');
-      expect(app.dipti.balance, 0);
+      expect(app.dipti.balance, initialBalance);
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpScreen(tester, app);
       expect(app.dipti.quiz.answers, [1]);
@@ -439,7 +444,8 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          final app = AppController(catalog)..enterPreview();
+          final app = AppController(catalog, auth: signedInTestAuth())
+            ..enterPreview();
           app.uiLanguage = language;
           app.readingLanguage = language == AppLanguage.english
               ? AppLanguage.nepali
@@ -466,7 +472,8 @@ void main() {
   testWidgets(
     'quiz route hides the dock, AI is prefilled and back preserves the answer',
     (tester) async {
-      final app = AppController(catalog)..enterPreview();
+      final app = AppController(catalog, auth: signedInTestAuth())
+        ..enterPreview();
       app.readingLanguage = AppLanguage.nepali;
       app.go(Destination.dailyQuiz);
       await tester.pumpWidget(AtmadipaApp(controller: app));
@@ -592,7 +599,8 @@ void main() {
     'feedback and result references open in-app Reader and preserve quiz',
     (tester) async {
       final local = await tester.runAsync(LocalCatalog.load);
-      final app = AppController(local!)..enterPreview();
+      final app = AppController(local!, auth: signedInTestAuth())
+        ..enterPreview();
       app.uiLanguage = AppLanguage.english;
       app.readingLanguage = AppLanguage.nepali;
       app.go(Destination.dailyQuiz);

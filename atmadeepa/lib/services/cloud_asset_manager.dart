@@ -1,0 +1,784 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'cloud_asset_manifest.g.dart';
+
+/// Byte-accurate download progress snapshot for [CloudAssetManager].
+class CloudDownloadProgress {
+  const CloudDownloadProgress({
+    required this.downloadedBytes,
+    required this.totalBytes,
+    required this.completedFiles,
+    required this.totalFiles,
+    required this.currentAssetLabel,
+  });
+
+  final int downloadedBytes;
+  final int totalBytes;
+  final int completedFiles;
+  final int totalFiles;
+  final String currentAssetLabel;
+
+  double get downloadedMb => downloadedBytes / (1024 * 1024);
+  double get totalMb => totalBytes / (1024 * 1024);
+
+  double get fraction =>
+      totalBytes > 0 ? (downloadedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
+
+  String get formattedMbProgress =>
+      '${downloadedMb.toStringAsFixed(2)} MB / ${totalMb.toStringAsFixed(2)} MB';
+}
+
+/// CloudAssetManager manages streaming, caching, and serving heavy assets
+/// (compressed scripture corpora, covers, concept art, inner states, and audio)
+/// from GitHub cloud storage into the device's App Data directory.
+///
+/// Only lightweight icons, fonts, and essential UI elements stay inside the APK
+/// bundle, while all heavy data lives in App Data and works 100% offline once
+/// downloaded.
+class CloudAssetManager {
+  CloudAssetManager._();
+  static final CloudAssetManager instance = CloudAssetManager._();
+
+  static const String githubRawBaseUrl =
+      'https://raw.githubusercontent.com/zen-z-neur/AtmaDeepa-Vedanta-Mobile-Application/main/cloud_data';
+
+  static const String legacyGithubRawBaseUrl =
+      'https://raw.githubusercontent.com/zen-z-neur/AtmaDeepa-Vedanta-Mobile-Application/main/atmadeepa';
+
+  static const String cachePrefKey = 'atmadeepa_cloud_assets_cached_v2';
+
+  static const String scriptureCorpusAssetKey =
+      'assets/content/ui_fixture.json.gz';
+  static const String quizReferencesAssetKey =
+      'assets/content/quiz_references.json.gz';
+  static const String tanpuraAssetKey = 'assets/audio/tanpura_chant_bg.mp3';
+
+  http.Client _client = http.Client();
+  SharedPreferencesAsync? _prefs;
+  String? _cacheDirPath;
+  bool _initialized = false;
+  final Map<String, Future<File?>> _activeDownloads = {};
+
+  /// Compressed scripture & quiz corpora hosted in cloud_data/
+  static const List<String> contentAssets = [
+    scriptureCorpusAssetKey,
+    quizReferencesAssetKey,
+  ];
+
+  /// All scripture covers hosted on GitHub
+  static const List<String> scriptureCovers = [
+    'assets/covers/aitareya.jpg',
+    'assets/covers/aparokshanubhuti.jpg',
+    'assets/covers/ashtavakra_gita.jpg',
+    'assets/covers/atmabodha.jpg',
+    'assets/covers/avadhuta_gita.jpg',
+    'assets/covers/bhaja_govindam.jpg',
+    'assets/covers/brahma_sutras.jpg',
+    'assets/covers/brihadaranyaka.jpg',
+    'assets/covers/category_gita.jpg',
+    'assets/covers/category_prakarana.jpg',
+    'assets/covers/category_sutras.jpg',
+    'assets/covers/category_upanishads.jpg',
+    'assets/covers/chandogya.jpg',
+    'assets/covers/cover_default.jpg',
+    'assets/covers/drik_drishya_viveka.jpg',
+    'assets/covers/gita.jpg',
+    'assets/covers/isha.jpg',
+    'assets/covers/kaivalya.jpg',
+    'assets/covers/katha.jpg',
+    'assets/covers/kena.jpg',
+    'assets/covers/mandukya.jpg',
+    'assets/covers/mundaka.jpg',
+    'assets/covers/nirvana_shatkam.jpg',
+    'assets/covers/prashna.jpg',
+    'assets/covers/shvetashvatara.jpg',
+    'assets/covers/taittiriya.jpg',
+    'assets/covers/tattvabodha.jpg',
+    'assets/covers/vivekachudamani.jpg',
+  ];
+
+  /// Vedantic concept art hosted on GitHub
+  static const List<String> conceptIllustrations = [
+    'assets/concepts/concept_adhyasa.jpg',
+    'assets/concepts/concept_arundhati.jpg',
+    'assets/concepts/concept_avastha_traya.jpg',
+    'assets/concepts/concept_drik_drishya.jpg',
+    'assets/concepts/concept_ghatakasha.jpg',
+    'assets/concepts/concept_karma_ishvara.jpg',
+    'assets/concepts/concept_karya_karana.jpg',
+    'assets/concepts/concept_pancha_koshas.jpg',
+    'assets/concepts/concept_pratibimba.jpg',
+    'assets/concepts/concept_satya_mithya.jpg',
+    'assets/concepts/Gemini_Generated_Image_p5jtdhp5jtdhp5jt.jpg',
+    'assets/concepts/Gemini_Generated_Image_vk84bevk84bevk84.jpg',
+  ];
+
+  /// Inner state guidance artwork hosted on GitHub
+  static const List<String> innerStateIllustrations = [
+    'assets/inner_states/state_anger.jpg',
+    'assets/inner_states/state_anger_female.jpg',
+    'assets/inner_states/state_anger_male.jpg',
+    'assets/inner_states/state_doubt.jpg',
+    'assets/inner_states/state_doubt_female.jpg',
+    'assets/inner_states/state_doubt_male.jpg',
+    'assets/inner_states/state_fear.jpg',
+    'assets/inner_states/state_fear_female.jpg',
+    'assets/inner_states/state_fear_male.jpg',
+    'assets/inner_states/state_grateful.jpg',
+    'assets/inner_states/state_grateful_female.jpg',
+    'assets/inner_states/state_grateful_male.jpg',
+    'assets/inner_states/state_lonely.jpg',
+    'assets/inner_states/state_lonely_female.jpg',
+    'assets/inner_states/state_lonely_male.jpg',
+    'assets/inner_states/state_peace.jpg',
+    'assets/inner_states/state_peace_female.jpg',
+    'assets/inner_states/state_peace_male.jpg',
+    'assets/inner_states/state_restless.jpg',
+    'assets/inner_states/state_restless_female.jpg',
+    'assets/inner_states/state_restless_male.jpg',
+    'assets/inner_states/state_sorrow.jpg',
+    'assets/inner_states/state_sorrow_female.jpg',
+    'assets/inner_states/state_sorrow_male.jpg',
+    'assets/inner_states/state_weary.jpg',
+    'assets/inner_states/state_weary_female.jpg',
+    'assets/inner_states/state_weary_male.jpg',
+  ];
+
+  /// Required first-launch audio (tanpura drone + default classical Indian track)
+  static const List<String> requiredAudioAssets = [
+    tanpuraAssetKey,
+    'assets/audio/sadhana/music/sources.json',
+    'assets/audio/sadhana/music/classical_indian/raag_bhairav.mp3',
+  ];
+
+  /// Additional Sadhana tracks cached into App Data on demand when selected
+  static const List<String> onDemandAudioAssets = kOnDemandCloudAssets;
+
+  /// All required assets fetched during PreparingSanctuaryScreen
+  static const List<String> allAssets = kRequiredCloudAssets;
+
+  static final Set<String> knownAssetKeys = {
+    ...allAssets,
+    ...onDemandAudioAssets,
+  };
+
+  int get totalRequiredBytes => kTotalRequiredCloudBytes;
+
+  bool _isCached = false;
+  bool? isAssetsCachedOverride;
+  bool ignoreWorkspaceFiles = false;
+
+  bool get isAssetsCached {
+    if (kIsWeb) return true;
+    if (isAssetsCachedOverride != null) return isAssetsCachedOverride!;
+    if (_isCached) return true;
+    if (checkAllAssetsOnDisk()) {
+      _isCached = true;
+      return true;
+    }
+    return false;
+  }
+
+  /// True if the primary scripture corpus is already available in App Data or
+  /// workspace (safe to open Reader / Home offline).
+  bool get hasScriptureCorpusCached {
+    if (kIsWeb) return true;
+    return hasCachedFile(scriptureCorpusAssetKey) ||
+        hasCachedFile('assets/content/ui_fixture.json');
+  }
+
+  bool checkAllAssetsOnDisk() {
+    if (kIsWeb) return true;
+    for (final asset in allAssets) {
+      if (!hasCachedFile(asset)) return false;
+    }
+    return true;
+  }
+
+  static bool isKnownAsset(String pathOrUrl) {
+    if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
+      return true;
+    }
+    final key = instance.normalizeKey(pathOrUrl);
+    return knownAssetKeys.contains(key);
+  }
+
+  /// Initialize the manager. Safe to call multiple times.
+  Future<void> initialize({
+    http.Client? client,
+    SharedPreferencesAsync? prefs,
+    String? customCacheDirPath,
+  }) async {
+    if (client != null) _client = client;
+    if (prefs != null) _prefs = prefs;
+    if (customCacheDirPath != null) {
+      _cacheDirPath = customCacheDirPath;
+    } else if (!kIsWeb && _cacheDirPath == null) {
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        final dir = Directory(p.join(docs.path, 'atmadeepa_assets'));
+        if (!dir.existsSync()) {
+          dir.createSync(recursive: true);
+        }
+        _cacheDirPath = dir.path;
+      } catch (e) {
+        final tempDir = Directory(
+          p.join(Directory.systemTemp.path, 'atmadeepa_assets'),
+        );
+        if (!tempDir.existsSync()) {
+          tempDir.createSync(recursive: true);
+        }
+        _cacheDirPath = tempDir.path;
+      }
+    }
+    try {
+      _prefs ??= SharedPreferencesAsync();
+      _isCached = await _prefs!.getBool(cachePrefKey) ?? false;
+      if (_isCached && !checkAllAssetsOnDisk()) {
+        _isCached = false;
+        try {
+          await _prefs!.setBool(cachePrefKey, false);
+        } catch (_) {}
+      } else if (!_isCached) {
+        _isCached = checkAllAssetsOnDisk();
+        if (_isCached) {
+          try {
+            await _prefs!.setBool(cachePrefKey, true);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    _initialized = true;
+  }
+
+  /// Normalizes an asset path or URL to its canonical relative key
+  /// (e.g. 'assets/covers/gita.jpg' or 'assets/audio/tanpura_chant_bg.mp3').
+  String normalizeKey(String pathOrUrl) {
+    var clean = pathOrUrl.trim().replaceAll('\\', '/');
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      final uri = Uri.tryParse(clean);
+      if (uri != null && uri.pathSegments.isNotEmpty) {
+        final assetsIdx = uri.pathSegments.indexOf('assets');
+        final cloudIdx = uri.pathSegments.indexOf('cloud_data');
+        if (assetsIdx != -1) {
+          clean = uri.pathSegments.sublist(assetsIdx).join('/');
+        } else if (cloudIdx != -1 && cloudIdx + 1 < uri.pathSegments.length) {
+          clean = 'assets/${uri.pathSegments.sublist(cloudIdx + 1).join('/')}';
+        } else {
+          clean = 'assets/covers/${uri.pathSegments.last}';
+        }
+      }
+    } else if (clean.contains('atmadeepa/assets/')) {
+      clean = clean.substring(clean.indexOf('assets/'));
+    } else if (clean.contains('cloud_data/')) {
+      clean = 'assets/${clean.substring(clean.indexOf('cloud_data/') + 11)}';
+    }
+    while (clean.startsWith('/')) {
+      clean = clean.substring(1);
+    }
+    if (!clean.startsWith('assets/')) {
+      clean = 'assets/$clean';
+    }
+    return clean;
+  }
+
+  String _cloudRelativePath(String normalizedKey) {
+    return normalizedKey.startsWith('assets/')
+        ? normalizedKey.substring('assets/'.length)
+        : normalizedKey;
+  }
+
+  /// Converts any asset path or ID to its corresponding GitHub cloud URL.
+  String getCloudUrl(String pathOrUrl) {
+    if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
+      return pathOrUrl;
+    }
+    final key = normalizeKey(pathOrUrl);
+    return '$githubRawBaseUrl/${_cloudRelativePath(key)}';
+  }
+
+  String _legacyCloudUrl(String pathOrUrl) {
+    final key = normalizeKey(pathOrUrl);
+    return '$legacyGithubRawBaseUrl/$key';
+  }
+
+  File? _existingNonEmptyFile(String path) {
+    final file = File(path);
+    if (file.existsSync() && file.lengthSync() > 0) {
+      return file;
+    }
+    return null;
+  }
+
+  File? _lookupKeyOnDisk(String key) {
+    // 1. App Data directory (primary production location)
+    if (_cacheDirPath != null) {
+      final cached = _existingNonEmptyFile(p.join(_cacheDirPath!, key));
+      if (cached != null) return cached;
+    }
+
+    // 2. Local workspace fallback (for flutter test & dev workspace runs)
+    if (!ignoreWorkspaceFiles) {
+      final cloudRel = _cloudRelativePath(key);
+      for (final candidate in <String>[
+        'cloud_data/$cloudRel',
+        '../cloud_data/$cloudRel',
+        key,
+        'atmadeepa/$key',
+      ]) {
+        final found = _existingNonEmptyFile(candidate);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  }
+
+  /// Synchronously checks if an asset exists in App Data (or local dev workspace).
+  File? getCachedFile(String pathOrUrl) {
+    if (kIsWeb) return null;
+    final key = normalizeKey(pathOrUrl);
+    final exact = _lookupKeyOnDisk(key);
+    if (exact != null) return exact;
+
+    // Check with alternate image extension (.png vs .jpg)
+    final altKey = key.endsWith('.jpg') || key.endsWith('.jpeg')
+        ? key.replaceAll(RegExp(r'\.jpe?g$', caseSensitive: false), '.png')
+        : (key.endsWith('.png')
+              ? key.replaceAll(RegExp(r'\.png$', caseSensitive: false), '.jpg')
+              : null);
+    if (altKey != null) {
+      final alt = _lookupKeyOnDisk(altKey);
+      if (alt != null) return alt;
+    }
+
+    return null;
+  }
+
+  /// Returns true if the file is cached locally on device.
+  bool hasCachedFile(String pathOrUrl) {
+    return getCachedFile(pathOrUrl) != null;
+  }
+
+  /// Streams and caches an asset from GitHub cloud into App Data.
+  /// Deduplicates parallel requests for the same asset and avoids buffering
+  /// large files in RAM.
+  Future<File?> downloadAsset(
+    String pathOrUrl, {
+    void Function(int deltaBytes)? onBytesReceived,
+  }) async {
+    if (kIsWeb) return null;
+    final cached = getCachedFile(pathOrUrl);
+    if (cached != null) {
+      return cached;
+    }
+
+    final key = normalizeKey(pathOrUrl);
+    if (_activeDownloads.containsKey(key)) {
+      return _activeDownloads[key];
+    }
+
+    final completer = Completer<File?>();
+    _activeDownloads[key] = completer.future;
+
+    try {
+      if (!_initialized || _cacheDirPath == null) {
+        await initialize();
+      }
+      final dest = File(p.join(_cacheDirPath!, key));
+      final parent = dest.parent;
+      if (!parent.existsSync()) {
+        parent.createSync(recursive: true);
+      }
+
+      var downloaded = await _streamToFile(
+        Uri.parse(getCloudUrl(key)),
+        dest,
+        onBytesReceived: onBytesReceived,
+      );
+
+      // Fallback to legacy path if cloud_data returned 404 for older assets
+      if (downloaded == null && !key.endsWith('.gz')) {
+        final legacyUri = Uri.parse(_legacyCloudUrl(key));
+        if (legacyUri.toString() != getCloudUrl(key)) {
+          downloaded = await _streamToFile(
+            legacyUri,
+            dest,
+            onBytesReceived: onBytesReceived,
+          );
+        }
+      }
+
+      if (downloaded != null && downloaded.existsSync()) {
+        if (checkAllAssetsOnDisk()) {
+          _isCached = true;
+          try {
+            await _prefs?.setBool(cachePrefKey, true);
+          } catch (_) {}
+        }
+      }
+
+      completer.complete(downloaded);
+      return downloaded;
+    } catch (e) {
+      debugPrint('CloudAssetManager download notice for $pathOrUrl: $e');
+      completer.complete(null);
+      return null;
+    } finally {
+      _activeDownloads.remove(key);
+    }
+  }
+
+  Future<File?> _streamToFile(
+    Uri uri,
+    File dest, {
+    void Function(int deltaBytes)? onBytesReceived,
+  }) async {
+    final temp = File('${dest.path}.tmp');
+    IOSink? sink;
+    try {
+      final request = http.Request('GET', uri);
+      final response = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) {
+        await response.stream.drain<void>();
+        return null;
+      }
+
+      sink = temp.openWrite();
+      var bytesWritten = 0;
+      await for (final chunk in response.stream.timeout(
+        const Duration(seconds: 30),
+      )) {
+        if (chunk.isEmpty) continue;
+        sink.add(chunk);
+        bytesWritten += chunk.length;
+        onBytesReceived?.call(chunk.length);
+      }
+      await sink.flush();
+      await sink.close();
+      sink = null;
+
+      if (bytesWritten == 0 || !temp.existsSync() || temp.lengthSync() == 0) {
+        if (temp.existsSync()) temp.deleteSync();
+        return null;
+      }
+
+      if (dest.existsSync()) dest.deleteSync();
+      await temp.rename(dest.path);
+      return dest;
+    } catch (e) {
+      try {
+        await sink?.close();
+      } catch (_) {}
+      try {
+        if (temp.existsSync()) temp.deleteSync();
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  /// Reads a text/JSON asset from App Data (or workspace fallback),
+  /// transparently decompressing `.gz` files on a background isolate.
+  Future<String?> loadTextAsset(
+    String pathOrUrl, {
+    bool downloadIfMissing = false,
+  }) async {
+    if (kIsWeb) return null;
+    final key = normalizeKey(pathOrUrl);
+    File? file = getCachedFile(key);
+
+    if (file == null && !key.endsWith('.gz')) {
+      file = getCachedFile('$key.gz');
+    }
+    if (file == null && key.endsWith('.gz')) {
+      file = getCachedFile(key.substring(0, key.length - 3));
+    }
+
+    if (file == null && downloadIfMissing) {
+      file = await downloadAsset(key);
+      if (file == null && !key.endsWith('.gz')) {
+        file = await downloadAsset('$key.gz');
+      }
+    }
+
+    if (file == null) return null;
+    final filePath = file.path;
+    return Isolate.run(() => _readTextFileSync(filePath));
+  }
+
+  /// Ensures an audio asset is stored in App Data, downloading it on demand
+  /// if not yet cached.
+  Future<File?> ensureAudioFile(String assetPath) async {
+    if (kIsWeb) return null;
+    final key = normalizeKey(assetPath);
+    final cached = getCachedFile(key);
+    if (cached != null) return cached;
+    return downloadAsset(key);
+  }
+
+  /// Prefetches all required cloud assets (scripture corpus, quiz references,
+  /// covers, concepts, inner states, and core audio) into App Data with
+  /// real-time byte-accurate progress reporting.
+  Future<bool> prefetchAllAssets({
+    void Function(int completed, int total, String assetName)? onProgress,
+    void Function(CloudDownloadProgress progress)? onByteProgress,
+  }) async {
+    if (kIsWeb) {
+      _isCached = true;
+      return true;
+    }
+    try {
+      if (!_initialized) await initialize();
+      final totalFiles = allAssets.length;
+      var completedFiles = 0;
+      var totalBytes = kTotalRequiredCloudBytes;
+      if (totalBytes <= 0) {
+        totalBytes = allAssets.fold<int>(
+          0,
+          (sum, asset) => sum + (kCloudAssetByteSizes[asset] ?? 0),
+        );
+      }
+
+      var downloadedBytes = 0;
+      final missing = <String>[];
+      for (final asset in allAssets) {
+        final existing = getCachedFile(asset);
+        if (existing != null) {
+          completedFiles++;
+          final expected = kCloudAssetByteSizes[asset] ?? 0;
+          final actual = existing.lengthSync();
+          downloadedBytes += expected > 0 ? math.min(actual, expected) : actual;
+        } else {
+          missing.add(asset);
+        }
+      }
+
+      void emit(String label, {bool force = false}) {
+        if (downloadedBytes > totalBytes) {
+          totalBytes = downloadedBytes;
+        }
+        onProgress?.call(completedFiles, totalFiles, label);
+        onByteProgress?.call(
+          CloudDownloadProgress(
+            downloadedBytes: downloadedBytes,
+            totalBytes: totalBytes,
+            completedFiles: completedFiles,
+            totalFiles: totalFiles,
+            currentAssetLabel: label,
+          ),
+        );
+      }
+
+      emit('Preparing sacred scriptures...', force: true);
+
+      if (missing.isEmpty) {
+        downloadedBytes = totalBytes;
+        _isCached = true;
+        emit('Your sanctuary is ready', force: true);
+        try {
+          await _prefs?.setBool(cachePrefKey, true);
+        } catch (_) {}
+        return true;
+      }
+
+      var lastEmitMs = DateTime.now().millisecondsSinceEpoch;
+      const chunkSize = 3;
+      for (var i = 0; i < missing.length; i += chunkSize) {
+        final chunk = missing.sublist(
+          i,
+          (i + chunkSize > missing.length) ? missing.length : i + chunkSize,
+        );
+        await Future.wait(
+          chunk.map((asset) async {
+            final label = asset
+                .split('/')
+                .last
+                .split('.')
+                .first
+                .replaceAll('_', ' ');
+            var streamedForFile = 0;
+            try {
+              final file = await downloadAsset(
+                asset,
+                onBytesReceived: (delta) {
+                  streamedForFile += delta;
+                  downloadedBytes += delta;
+                  final nowMs = DateTime.now().millisecondsSinceEpoch;
+                  if (nowMs - lastEmitMs >= 60) {
+                    lastEmitMs = nowMs;
+                    emit(label);
+                  }
+                },
+              );
+              if (file != null && file.existsSync()) {
+                completedFiles++;
+                final expected = kCloudAssetByteSizes[asset] ?? 0;
+                if (streamedForFile == 0) {
+                  downloadedBytes += expected > 0
+                      ? expected
+                      : file.lengthSync();
+                } else if (expected > 0 && streamedForFile < expected) {
+                  // Align completed file with manifest total if HTTP compressed
+                  downloadedBytes += (expected - streamedForFile);
+                }
+              }
+            } catch (_) {}
+            lastEmitMs = DateTime.now().millisecondsSinceEpoch;
+            emit(label, force: true);
+          }),
+        );
+      }
+
+      final allOnDisk = checkAllAssetsOnDisk();
+      if (allOnDisk) {
+        downloadedBytes = totalBytes;
+        _isCached = true;
+        emit('Your sanctuary is ready', force: true);
+        try {
+          await _prefs?.setBool(cachePrefKey, true);
+        } catch (_) {}
+        return true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('CloudAssetManager prefetch notice: $e');
+      return false;
+    }
+  }
+
+  /// Backward-compatible alias
+  Future<void> prefetchOnFirstLaunch({
+    void Function(int completed, int total)? onProgress,
+  }) async {
+    await prefetchAllAssets(onProgress: (c, t, _) => onProgress?.call(c, t));
+  }
+
+  /// Builds a widget displaying the asset, checking local device cache first,
+  /// streaming from GitHub cloud if not yet cached, and falling back gracefully.
+  Widget buildImage({
+    required String assetPath,
+    BoxFit fit = BoxFit.cover,
+    Alignment alignment = Alignment.center,
+    double? width,
+    double? height,
+    int? cacheWidth,
+    int? cacheHeight,
+    Widget Function(BuildContext, Object, StackTrace?)? errorBuilder,
+    WidgetBuilder? placeholderBuilder,
+  }) {
+    final effectiveCacheWidth =
+        cacheWidth ??
+        (width != null && width.isFinite && width > 0
+            ? (width * 2.5).round().clamp(64, 1024)
+            : null);
+    final effectiveCacheHeight =
+        cacheHeight ??
+        (effectiveCacheWidth == null &&
+                height != null &&
+                height.isFinite &&
+                height > 0
+            ? (height * 2.5).round().clamp(64, 1024)
+            : null);
+
+    final cached = getCachedFile(assetPath);
+    if (cached != null) {
+      return Image.file(
+        cached,
+        width: width,
+        height: height,
+        fit: fit,
+        alignment: alignment,
+        cacheWidth: effectiveCacheWidth,
+        cacheHeight: effectiveCacheHeight,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        errorBuilder: errorBuilder,
+      );
+    }
+
+    final cloudUrl = getCloudUrl(assetPath);
+    return Image.network(
+      cloudUrl,
+      width: width,
+      height: height,
+      fit: fit,
+      alignment: alignment,
+      cacheWidth: effectiveCacheWidth,
+      cacheHeight: effectiveCacheHeight,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+      errorBuilder: (context, error, stackTrace) {
+        if (errorBuilder != null) {
+          return errorBuilder(context, error, stackTrace);
+        }
+        if (placeholderBuilder != null) {
+          return placeholderBuilder(context);
+        }
+        return SizedBox(width: width, height: height);
+      },
+    );
+  }
+}
+
+String _readTextFileSync(String path) {
+  final file = File(path);
+  final bytes = file.readAsBytesSync();
+  if (path.endsWith('.gz')) {
+    return utf8.decode(gzip.decode(bytes));
+  }
+  return utf8.decode(bytes);
+}
+
+/// A drop-in widget for loading cloud-hosted pictures that checks
+/// App Data storage first, then GitHub cloud.
+class CloudAssetImage extends StatelessWidget {
+  const CloudAssetImage({
+    super.key,
+    required this.assetPath,
+    this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
+    this.width,
+    this.height,
+    this.cacheWidth,
+    this.cacheHeight,
+    this.errorBuilder,
+    this.placeholderBuilder,
+  });
+
+  final String assetPath;
+  final BoxFit fit;
+  final Alignment alignment;
+  final double? width;
+  final double? height;
+  final int? cacheWidth;
+  final int? cacheHeight;
+  final Widget Function(BuildContext, Object, StackTrace?)? errorBuilder;
+  final WidgetBuilder? placeholderBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return CloudAssetManager.instance.buildImage(
+      assetPath: assetPath,
+      fit: fit,
+      alignment: alignment,
+      width: width,
+      height: height,
+      cacheWidth: cacheWidth,
+      cacheHeight: cacheHeight,
+      errorBuilder: errorBuilder,
+      placeholderBuilder: placeholderBuilder,
+    );
+  }
+}

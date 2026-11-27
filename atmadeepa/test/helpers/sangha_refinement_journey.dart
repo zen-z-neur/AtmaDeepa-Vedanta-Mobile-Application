@@ -5,6 +5,7 @@ import 'package:atmadeepa/main.dart';
 import 'package:atmadeepa/sangha/sangha_models.dart';
 import 'package:atmadeepa/screens/sangha_screens.dart';
 import 'package:atmadeepa/services/auth_service.dart';
+import 'package:atmadeepa/ui_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,13 +103,11 @@ void registerSanghaRefinementJourney({
             scrollable:
                 scrollable ??
                 find
-                    .byWidgetPredicate(
-                      (w) =>
-                          w is Scrollable &&
-                          w.axisDirection == AxisDirection.down &&
-                          w.physics is! NeverScrollableScrollPhysics,
+                    .descendant(
+                      of: find.byType(ContentList).last,
+                      matching: find.byType(Scrollable),
                     )
-                    .last,
+                    .first,
           );
         } else {
           await tester.ensureVisible(finder);
@@ -160,30 +159,9 @@ void registerSanghaRefinementJourney({
       await shot('01_verse_button');
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('sangha-identity-preview')),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<TextField>(
-              find.descendant(
-                of: find.byKey(const ValueKey('sangha-nickname-input')),
-                matching: find.byType(TextField),
-              ),
-            )
-            .controller!
-            .text,
-        isEmpty,
-      );
-      await shot('02_identity_prompt');
-      await reveal(find.byType(CheckboxListTile));
-      await tester.tap(find.byType(CheckboxListTile));
-      await reveal(find.text('Confirm community name'));
-      await tester.tap(find.text('Confirm community name'));
-      await tester.pumpAndSettle();
       expect(app.sangha.member!.nickname, 'Ananya Sharma');
       expect(app.sangha.member!.usesProfileName, isTrue);
+      expect(app.sangha.member!.joined, isEmpty);
       expect(find.byType(SanghaDiscussionFeed), findsOneWidget);
       expect(find.text('A small pause before the day begins'), findsNothing);
       await reveal(find.text('Where does care become attachment?'));
@@ -209,7 +187,6 @@ void registerSanghaRefinementJourney({
       final input = find.byKey(const ValueKey('sangha-reply-input'));
       await tester.enterText(input, '@');
       await tester.pumpAndSettle();
-      await reveal(find.byKey(const ValueKey('mention-viveka')));
       await shot('05_mention_picker');
       await tester.tap(find.byKey(const ValueKey('mention-viveka')));
       await tester.pumpAndSettle();
@@ -219,13 +196,13 @@ void registerSanghaRefinementJourney({
       );
       await hideKeyboard();
       await shot('06_reply_composer');
-      await reveal(find.text('Share reply'));
-      await tester.tap(find.text('Share reply'));
+      await tester.tap(find.byKey(const ValueKey('sangha-reply')));
       await tester.pumpAndSettle();
       final reply = repo.replies['verse_thread']!.last;
       expect(reply.parentReplyId, 'root');
       expect(reply.replyToId, 'child');
       expect(reply.mentions.single.uid, 'viveka');
+      expect(app.sangha.member!.joined, isEmpty);
       await reveal(find.byKey(ValueKey('reply-to-${reply.id}')));
       await shot('07_second_level_reply');
       app.go(Destination.sangha);

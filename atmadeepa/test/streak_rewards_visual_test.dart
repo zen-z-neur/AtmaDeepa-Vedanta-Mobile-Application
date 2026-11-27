@@ -121,7 +121,17 @@ void main() {
       await open(StreakScreen(app: app));
       expect(find.byType(StreakScreen), findsOneWidget);
       expect(find.text('30'), findsWidgets);
+      await tester.pump(const Duration(milliseconds: 100));
       await capture('02_streak_dark');
+      await tester.tap(find.byKey(const ValueKey('streak-open-calendar')));
+      await tester.pumpAndSettle();
+      await capture('03a_calendar_view');
+      // Tap the info pill to capture the modal bottom sheet
+      await tester.tap(find.byKey(const ValueKey('streak-info-rules-pill')));
+      await tester.pumpAndSettle();
+      await capture('03b_sadhana_rules_sheet');
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(
           ValueKey('streak-milestone-${seeded.streak.milestones.first.id}'),
@@ -135,6 +145,33 @@ void main() {
             .first,
       );
       await capture('03_milestones_dark');
+      await open(StreakScreen(app: app));
+      await tester.pumpAndSettle();
+      // Scroll horizontal choice chip row to Quizzes to test hexagon badges
+      final horizontalScroll = find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+      );
+      if (horizontalScroll.evaluate().isNotEmpty) {
+        await tester.scrollUntilVisible(
+          find.text('Quizzes'),
+          100,
+          scrollable: horizontalScroll,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Quizzes'));
+        await tester.pumpAndSettle();
+        await capture('08_quiz_badges_hexagons');
+
+        await tester.scrollUntilVisible(
+          find.text('Streaks'),
+          100,
+          scrollable: horizontalScroll,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Streaks'));
+        await tester.pumpAndSettle();
+        await capture('09_streak_badges_shields');
+      }
       await open(DipaHubScreen(app: app), dark: false);
       await capture('04_rewards_light');
       await open(StreakScreen(app: app), dark: false);

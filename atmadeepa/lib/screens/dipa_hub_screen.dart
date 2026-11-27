@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import '../widgets/access_notice.dart';
 import '../widgets/account_required.dart';
 
 import 'package:flutter/material.dart';
@@ -6,8 +9,10 @@ import 'package:share_plus/share_plus.dart';
 import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
+import '../services/dipa_payment_service.dart';
 import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
+import '../widgets/dipa_gpay_checkout_sheet.dart';
 import '../widgets/dipa_widgets.dart';
 import '../widgets/daily_check_in_card.dart';
 import '../widgets/daily_quiz_card.dart';
@@ -21,9 +26,15 @@ import 'login_screen.dart';
 /// Minimal, borderless, single-language UI with clean iconography and badges.
 /// Streak options are kept separate on the Home top bar (`StreakBalancePill`).
 class DipaHubScreen extends StatefulWidget {
-  const DipaHubScreen({super.key, required this.app, this.initialTab});
+  const DipaHubScreen({
+    super.key,
+    required this.app,
+    this.initialTab,
+    this.paymentService,
+  });
   final AppController app;
   final int? initialTab;
+  final DipaPaymentService? paymentService;
 
   @override
   State<DipaHubScreen> createState() => _DipaHubScreenState();
@@ -32,6 +43,10 @@ class DipaHubScreen extends StatefulWidget {
 class _DipaHubScreenState extends State<DipaHubScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  late int _selectedTab;
+  DipaPaymentService? _paymentServiceInstance;
+  DipaPaymentService get _paymentService =>
+      _paymentServiceInstance ??= widget.paymentService ?? DipaPaymentService();
   final TextEditingController _referralController = TextEditingController();
   final _ads = RewardedAdService();
   bool _loadingAd = false;
@@ -47,29 +62,52 @@ class _DipaHubScreenState extends State<DipaHubScreen>
     if (mounted) setState(() {});
   }
 
+  void _onTabChanged() {
+    if (_tabController.indexIsChanging) return;
+    if (_selectedTab != _tabController.index && mounted) {
+      setState(() => _selectedTab = _tabController.index);
+    }
+  }
+
+  void _onAppChanged() {
+    if (app.route.destination == Destination.dipaHub &&
+        app.dipaHubInitialTab != 0) {
+      final target = app.consumeDipaHubInitialTab().clamp(0, 1);
+      if (_selectedTab != target && mounted) {
+        _tabController.animateTo(target);
+        setState(() => _selectedTab = target);
+      }
+    }
+  }
+
   AppController get app => widget.app;
 
   @override
   void initState() {
     super.initState();
+    _paymentServiceInstance = widget.paymentService ?? DipaPaymentService();
     _owner = app.auth.currentUser?.id;
     app.auth.addListener(_identityChanged);
+    app.addListener(_onAppChanged);
     _ads.privacyOptionsRequired().then((required) {
       if (mounted) setState(() => _showAdPrivacy = required);
     });
     final initial = widget.initialTab ?? app.consumeDipaHubInitialTab();
-    final clamped = initial.clamp(0, 1);
+    _selectedTab = initial.clamp(0, 1);
     _tabController = TabController(
       length: 2,
       vsync: this,
-      initialIndex: clamped,
-    );
+      initialIndex: _selectedTab,
+    )..addListener(_onTabChanged);
   }
 
   @override
   void dispose() {
     app.auth.removeListener(_identityChanged);
-    _tabController.dispose();
+    app.removeListener(_onAppChanged);
+    _tabController
+      ..removeListener(_onTabChanged)
+      ..dispose();
     _referralController.dispose();
     super.dispose();
   }
@@ -86,9 +124,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
               AtmaText('Sign In Required'),
             ],
           ),
-          content: const AtmaText(
-            'Please sign in to offer or receive Dipas.',
-          ),
+          content: const AtmaText('Please sign in to offer or receive Dipas.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
@@ -111,14 +147,14 @@ class _DipaHubScreenState extends State<DipaHubScreen>
 
   void _openLogin() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AtmaPageRoute<void>(
         builder: (ctx) => LoginScreen(app: app, isPushed: true),
       ),
     );
   }
 
   void _openSankalpa() => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => SankalpaScreen(app: app)));
+      .push(AtmaPageRoute<void>(builder: (_) => SankalpaScreen(app: app)));
 
   Future<void> _watchAd() async {
     _requireAuthThen(() async {
@@ -226,104 +262,75 @@ class _DipaHubScreenState extends State<DipaHubScreen>
   }
 
   void _purchasePack(DipaPack pack) {
-    _requireAuthThen(() {
-      showGlassDialog<void>(
+    _requireAuthThen(() async {
+      final owner = app.auth.currentUser?.id;
+      if (owner == null || owner.isEmpty) return;
+
+      final result = await showDipaGpayCheckoutSheet(
         context: context,
-        builder: (dialogCtx) => AlertDialog(
-          title: Row(
-            children: [
-              const DipaIcon(size: 24),
-              const SizedBox(width: 10),
-              Flexible(
-                child: AtmaText(pack.name, overflow: TextOverflow.ellipsis),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const AtmaText('Dipas'),
-                  Row(
-                    children: [
-                      const DipaIcon(size: 16),
-                      const SizedBox(width: 4),
-                      AtmaText(
-                        '${pack.totalDipas}',
-                        translate: false,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const AtmaText('Price'),
-                  AtmaText(
-                    pack.formattedPrice,
-                    translate: false,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: const AtmaText('Cancel'),
-            ),
-            AtmaFilledButton(
-              onPressed: () {
-                Navigator.pop(dialogCtx);
-                app.dipti.purchasePack(pack);
-                setState(() {});
-              },
-              child: const AtmaText('Confirm Offering'),
-            ),
-          ],
-        ),
+        pack: pack,
+        userId: owner,
+        paymentService: _paymentService,
       );
+      if (!mounted || result == null) return;
+
+      if (result.status == DipaPaymentStatus.succeeded &&
+          result.receipt != null) {
+        if (!app.auth.isAuthenticated || app.auth.currentUser?.id != owner) {
+          return;
+        }
+        final receipt = result.receipt!;
+        final credited = app.dipti.purchasePackWithReceipt(
+          pack: pack,
+          transactionId: receipt.transactionId,
+          paymentSummary: receipt.paymentMethodLabel,
+          isTestMode: receipt.isTestMode,
+        );
+        if (credited) {
+          setState(() {});
+          unawaited(app.triggerCloudSync());
+          showMessage(
+            context,
+            'Added ${receipt.dipasCredited} Dipas via ${receipt.paymentMethodLabel}.',
+          );
+        }
+      } else if (result.status == DipaPaymentStatus.canceled) {
+        showMessage(
+          context,
+          result.errorMessage ?? 'Payment canceled. No Dipas were charged.',
+        );
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: app,
+    listenable: Listenable.merge([app, app.auth, app.connectivity]),
     builder: (context, _) => _buildHub(context),
   );
 
   Widget _buildHub(BuildContext context) {
-    if (!app.auth.isAuthenticated) {
-      return Scaffold(
-        appBar: AppBar(title: const AtmaText('Dipa Offerings')),
-        body: AccountRequired(app: app),
+    if (app.isLimitedAccessMode) {
+      return FeatureUnavailableScaffold(
+        app: app,
+        feature: RestrictedFeature.dipa,
+        onBack: () {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          } else {
+            app.back();
+          }
+        },
       );
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isAuthenticated = app.auth.isAuthenticated;
 
     final titleColor = isDark
-        ? const Color(0xFFF3ECE6)
-        : const Color(0xFF1A1A1A);
-    final subtitleColor = isDark
-        ? const Color(0xFFA5988E)
-        : const Color(0xFF6B6560);
-    final cardBg = isDark
-        ? AtmaColors.surfaceDark.withValues(alpha: 0.78)
-        : AtmaColors.surfaceLight.withValues(alpha: 0.88);
+        ? AtmaColors.textPrimaryDark
+        : AtmaColors.textPrimaryLight;
+    final subtitleColor = AtmaColors.muted(context);
+    final cardBg = isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight;
 
     return ListenableBuilder(
       listenable: Listenable.merge([app, app.dipti]),
@@ -332,7 +339,13 @@ class _DipaHubScreenState extends State<DipaHubScreen>
           leading: IconButton(
             icon: Icon(Icons.chevron_left_rounded, size: 28, color: titleColor),
             tooltip: context.tr('Back'),
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                app.back();
+              }
+            },
           ),
           title: AtmaText(
             'Dipa Offerings',
@@ -358,22 +371,33 @@ class _DipaHubScreenState extends State<DipaHubScreen>
                       subtitleColor: subtitleColor,
                     ),
                     Container(
-                      margin: const EdgeInsets.only(top: 2, bottom: 6),
+                      margin: const EdgeInsets.only(top: 6, bottom: 6),
                       height: 40,
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF19120E)
-                            : const Color(0xFFF2ECE5),
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF64483A).withValues(alpha: 0.25)
-                              : const Color(0xFFD9C6B8).withValues(alpha: 0.40),
-                          width: 0.8,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: isDark
+                              ? const [
+                                  AtmaColors.elevatedDark,
+                                  AtmaColors.surfaceDark,
+                                ]
+                              : [
+                                  AtmaColors.accentTintLight.withValues(
+                                    alpha: 0.90,
+                                  ),
+                                  const Color(0xFFF3DFD2),
+                                ],
                         ),
+                        borderRadius: BorderRadius.circular(22),
                       ),
                       child: TabBar(
                         controller: _tabController,
+                        onTap: (index) {
+                          if (_selectedTab != index) {
+                            setState(() => _selectedTab = index);
+                          }
+                        },
                         indicator: BoxDecoration(
                           gradient: AtmaColors.actionFill(context),
                           borderRadius: BorderRadius.circular(20),
@@ -400,27 +424,23 @@ class _DipaHubScreenState extends State<DipaHubScreen>
                 ),
               ),
               Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildRewardsTab(
-                      context,
-                      isDark,
-                      isAuthenticated,
-                      titleColor,
-                      subtitleColor,
-                      cardBg,
-                    ),
-                    _buildShopTab(
-                      context,
-                      isDark,
-                      isAuthenticated,
-                      titleColor,
-                      subtitleColor,
-                      cardBg,
-                    ),
-                  ],
-                ),
+                child: _selectedTab == 0
+                    ? _buildRewardsTab(
+                        context,
+                        isDark,
+                        isAuthenticated,
+                        titleColor,
+                        subtitleColor,
+                        cardBg,
+                      )
+                    : _buildShopTab(
+                        context,
+                        isDark,
+                        isAuthenticated,
+                        titleColor,
+                        subtitleColor,
+                        cardBg,
+                      ),
               ),
             ],
           ),
@@ -459,7 +479,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
         ),
         const SizedBox(height: 16),
 
-        // 4. Bonus Activities Header
+        // Bonus Activities Header
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Row(
@@ -473,7 +493,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
               AtmaText(
                 'Bonus Activities',
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
                   color: subtitleColor,
                   letterSpacing: 0.2,
@@ -483,11 +503,11 @@ class _DipaHubScreenState extends State<DipaHubScreen>
           ),
         ),
 
-        // Bonus Entries
+        // Bonus Entries (minimal: icon + heading + reward)
         RewardEntry(
           key: const ValueKey('watch-ad-entry'),
           title: 'Watch an ad',
-          subtitle: 'Receive 20 Dipas for watching a contemplative offering',
+          subtitle: '',
           icon: Icons.ondemand_video_rounded,
           reward: 20,
           busy: _loadingAd,
@@ -504,7 +524,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
         const SizedBox(height: 8),
         RewardEntry(
           title: 'Invite Friends',
-          subtitle: 'Share AtmaDeepa with fellow seekers for +50 Dipas',
+          subtitle: '',
           icon: Icons.group_add_rounded,
           reward: 50,
           onTap: () => _requireAuthThen(_shareAppWithFriends),
@@ -512,7 +532,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
         const SizedBox(height: 8),
         RewardEntry(
           title: 'Have an invite code?',
-          subtitle: 'Redeem a referral code for 50 welcome Dipas',
+          subtitle: '',
           icon: Icons.redeem_rounded,
           reward: 50,
           onTap: _showInviteCode,
@@ -539,51 +559,401 @@ class _DipaHubScreenState extends State<DipaHubScreen>
     Color subtitleColor,
     Color cardBg,
   ) {
+    final packs = DipaPack.standardPacks;
+    final rows = <List<DipaPack>>[];
+    for (var i = 0; i < packs.length; i += 2) {
+      rows.add(packs.sublist(i, (i + 2).clamp(0, packs.length)));
+    }
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AtmaColors.primaryCta.withValues(alpha: isDark ? 0.20 : 0.12),
-                  AtmaColors.gold.withValues(alpha: isDark ? 0.10 : 0.06),
+        for (var r = 0; r < rows.length; r++) ...[
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var c = 0; c < rows[r].length; c++) ...[
+                  if (c > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: KeyedSubtree(
+                      key: ValueKey('dipa_pack_${rows[r][c].id}'),
+                      child: _DipaPriceTagCard(
+                        pack: rows[r][c],
+                        isDark: isDark,
+                        titleColor: titleColor,
+                        onBuy: () => _purchasePack(rows[r][c]),
+                      ),
+                    ),
+                  ),
                 ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AtmaColors.primaryCta.withValues(alpha: isDark ? 0.30 : 0.20),
-                width: 0.8,
-              ),
+                if (rows[r].length == 1) ...[
+                  const SizedBox(width: 12),
+                  const Expanded(child: SizedBox.shrink()),
+                ],
+              ],
+            ),
+          ),
+          if (r < rows.length - 1) const SizedBox(height: 12),
+        ],
+        const SizedBox(height: 16),
+        _GoldMembershipCard(
+          isDark: isDark,
+          onTap: () {
+            showMessage(context, 'AtmaDeepa Gold: Coming soon.');
+          },
+        ),
+        if (_paymentService.isTestEnvironment) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const ValueKey('dipa-shop-gpay-test-banner'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.amber.withValues(alpha: isDark ? 0.14 : 0.10),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.amber.withValues(alpha: 0.32)),
             ),
             child: Row(
               children: [
-                const DipaIcon(size: 28, glow: true),
-                const SizedBox(width: 12),
+                Icon(
+                  Icons.verified_user_outlined,
+                  size: 18,
+                  color: isDark ? Colors.amber.shade200 : Colors.amber.shade900,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AtmaText(
-                        'Illuminate Your Contemplation',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: titleColor,
+                  child: AtmaText(
+                    'Google Pay TEST mode is active for Dipa purchases.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: subtitleColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PackStyle {
+  const _PackStyle({
+    required this.accent,
+    required this.tagTextColor,
+    required this.headingColor,
+    required this.gradientColors,
+    required this.emblemIcon,
+  });
+
+  final Color accent;
+  final Color tagTextColor;
+  final Color headingColor;
+  final List<Color> gradientColors;
+  final IconData emblemIcon;
+
+  static _PackStyle of(BuildContext context, DipaPack pack, bool isDark) {
+    switch (pack.id) {
+      case 'pack_pradipa':
+        final accent = isDark
+            ? const Color(0xFFF2AA52)
+            : const Color(0xFFB35414);
+        return _PackStyle(
+          accent: accent,
+          tagTextColor: isDark ? const Color(0xFF1B1006) : Colors.white,
+          headingColor: isDark
+              ? const Color(0xFFFFF5E8)
+              : const Color(0xFF211309),
+          gradientColors: isDark
+              ? const [Color(0xFF362416), Color(0xFF23170E)]
+              : const [Color(0xFFFCEFD9), Color(0xFFF6DEB8)],
+          emblemIcon: Icons.wb_twilight_rounded,
+        );
+      case 'pack_sadhana':
+        final accent = AtmaColors.accent(context);
+        return _PackStyle(
+          accent: accent,
+          tagTextColor: Colors.white,
+          headingColor: isDark
+              ? const Color(0xFFFFF2EC)
+              : const Color(0xFF240F08),
+          gradientColors: isDark
+              ? const [Color(0xFF422116), Color(0xFF28130C)]
+              : const [Color(0xFFFCE4D6), Color(0xFFF8CCB6)],
+          emblemIcon: Icons.local_fire_department_rounded,
+        );
+      case 'pack_maha_jnana':
+        final accent = isDark
+            ? const Color(0xFFADC496)
+            : const Color(0xFF3E5631);
+        return _PackStyle(
+          accent: accent,
+          tagTextColor: isDark ? const Color(0xFF11180D) : Colors.white,
+          headingColor: isDark
+              ? const Color(0xFFF1F7EC)
+              : const Color(0xFF121C0D),
+          gradientColors: isDark
+              ? const [Color(0xFF232F1E), Color(0xFF161E13)]
+              : const [Color(0xFFE7EFE0), Color(0xFFD5E3CA)],
+          emblemIcon: Icons.eco_outlined,
+        );
+      case 'pack_akhanda':
+      default:
+        final accent = isDark
+            ? const Color(0xFFE7C26B)
+            : const Color(0xFF8C5E10);
+        return _PackStyle(
+          accent: accent,
+          tagTextColor: isDark ? const Color(0xFF1A1205) : Colors.white,
+          headingColor: isDark
+              ? const Color(0xFFFFF7E2)
+              : const Color(0xFF1E1504),
+          gradientColors: isDark
+              ? const [Color(0xFF382A13), Color(0xFF22190B)]
+              : const [Color(0xFFF7EACC), Color(0xFFEDD6A4)],
+          emblemIcon: Icons.temple_hindu_rounded,
+        );
+    }
+  }
+}
+
+/// Minimal, jewel-toned borderless price-tag card for Dipa packs.
+class _DipaPriceTagCard extends StatelessWidget {
+  const _DipaPriceTagCard({
+    required this.pack,
+    required this.isDark,
+    required this.titleColor,
+    required this.onBuy,
+  });
+
+  final DipaPack pack;
+  final bool isDark;
+  final Color titleColor;
+  final VoidCallback onBuy;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _PackStyle.of(context, pack, isDark);
+    final isPopular = pack.isPopular;
+    final bonusColor = isDark
+        ? const Color(0xFF81C784)
+        : const Color(0xFF246928);
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: style.gradientColors,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: style.accent.withValues(alpha: isDark ? 0.16 : 0.10),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onBuy,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(13, 13, 13, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top row: Emblem + Bonus / Popular badge
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: style.accent.withValues(
+                          alpha: isDark ? 0.22 : 0.16,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      AtmaText(
-                        'Offerings fuel spiritual compute for in-depth AI Acharya guidance & chant synthesis.',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: subtitleColor,
+                      child: const Center(
+                        child: DipaIcon(size: 21, glow: true),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    if (isPopular)
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: AtmaColors.actionFill(context),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                style.emblemIcon,
+                                color: Colors.white,
+                                size: 11,
+                              ),
+                              const SizedBox(width: 3),
+                              const Flexible(
+                                child: AtmaText(
+                                  'Popular',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (pack.bonusDipas > 0)
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: bonusColor.withValues(
+                              alpha: isDark ? 0.22 : 0.15,
+                            ),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: AtmaText(
+                            '+${context.localizeNumbers('${pack.bonusDipas}')}',
+                            translate: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: bonusColor,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Icon(
+                        style.emblemIcon,
+                        size: 17,
+                        color: style.accent.withValues(alpha: 0.80),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Pack Heading
+                AtmaText(
+                  pack.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                    color: style.headingColor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+
+                // Hero Dipa Count + inline bonus for popular
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      context.localizeNumbers('${pack.dipaAmount}'),
+                      style: TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.6,
+                        height: 1.0,
+                        color: style.headingColor,
+                      ),
+                    ),
+                    AtmaText(
+                      'Dipas',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: style.accent,
+                      ),
+                    ),
+                    if (isPopular && pack.bonusDipas > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5.5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: bonusColor.withValues(
+                            alpha: isDark ? 0.22 : 0.16,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: AtmaText(
+                          '+${context.localizeNumbers('${pack.bonusDipas}')}',
+                          translate: false,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: bonusColor,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const Spacer(),
+                const SizedBox(height: 14),
+
+                // Bottom Price-Tag Pill
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: isPopular ? AtmaColors.actionFill(context) : null,
+                    color: isPopular ? null : style.accent,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.local_offer_rounded,
+                        size: 13,
+                        color: style.tagTextColor,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: AtmaText(
+                          pack.formattedPrice,
+                          translate: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                            color: style.tagTextColor,
+                          ),
                         ),
                       ),
                     ],
@@ -593,197 +963,6 @@ class _DipaHubScreenState extends State<DipaHubScreen>
             ),
           ),
         ),
-        for (final pack in DipaPack.standardPacks) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: KeyedSubtree(
-              key: ValueKey('dipa_pack_${pack.id}'),
-              child: _DipaOfferingTile(
-                pack: pack,
-                isDark: isDark,
-                titleColor: titleColor,
-                subtitleColor: subtitleColor,
-                cardBg: cardBg,
-                onBuy: () => _purchasePack(pack),
-              ),
-            ),
-          ),
-        ],
-        const SizedBox(height: 4),
-        _GoldMembershipCard(
-          isDark: isDark,
-          titleColor: titleColor,
-          subtitleColor: subtitleColor,
-          onTap: () {
-            showMessage(
-              context,
-              'AtmaDeepa Gold: Coming soon.',
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-/// Minimal borderless tile for Dipa offerings
-class _DipaOfferingTile extends StatelessWidget {
-  const _DipaOfferingTile({
-    required this.pack,
-    required this.isDark,
-    required this.titleColor,
-    required this.subtitleColor,
-    required this.cardBg,
-    required this.onBuy,
-  });
-
-  final DipaPack pack;
-  final bool isDark;
-  final Color titleColor;
-  final Color subtitleColor;
-  final Color cardBg;
-  final VoidCallback onBuy;
-
-  Color _accentColor(BuildContext context) {
-    switch (pack.id) {
-      case 'pack_pradipa':
-        return const Color(0xFFE89838);
-      case 'pack_sadhana':
-        return AtmaColors.accent(context);
-      case 'pack_maha_jnana':
-        return const Color(0xFF8E63DE);
-      case 'pack_akhanda':
-      default:
-        return const Color(0xFFD4AF37);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = _accentColor(context);
-    final isPopular = pack.isPopular;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: isPopular
-            ? (isDark ? const Color(0xFF281912) : const Color(0xFFFFF6EE))
-            : (isDark ? const Color(0xFF1E1612) : const Color(0xFFFFFFFF)),
-        border: isPopular
-            ? Border.all(
-                color: accent.withValues(alpha: isDark ? 0.45 : 0.35),
-                width: 1.2,
-              )
-            : Border.all(
-                color: isDark
-                    ? const Color(0xFF64483A).withValues(alpha: 0.35)
-                    : const Color(0xFFD9C6B8).withValues(alpha: 0.50),
-                width: 1,
-              ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.withValues(alpha: isDark ? 0.22 : 0.14),
-            ),
-            child: const Center(child: DipaIcon(size: 22, glow: true)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    AtmaText(
-                      pack.name,
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: titleColor,
-                      ),
-                    ),
-                    if (pack.isPopular)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accent,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Icon(
-                          Icons.local_fire_department_rounded,
-                          color: Colors.white,
-                          size: 11,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Wrap(
-                  spacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    AtmaText(
-                      '${pack.dipaAmount} Dipas',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: subtitleColor,
-                      ),
-                    ),
-                    if (pack.bonusDipas > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2E7D32).withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: AtmaText(
-                          '+${pack.bonusDipas}',
-                          translate: false,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF2E7D32),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          AtmaFilledButton(
-            onPressed: onBuy,
-            style: ElevatedButton.styleFrom(
-              elevation: 0,
-              backgroundColor: AtmaColors.primaryCta,
-              foregroundColor: AtmaColors.onAction,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            ),
-            child: AtmaText(
-              pack.formattedPrice,
-              translate: false,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -819,28 +998,26 @@ class _TopBalanceHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 1. Bigger Dipa at the top with radiant glow aura
               Container(
-                width: 148,
-                height: 148,
+                width: 116,
+                height: 116,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      accent.withValues(alpha: isDark ? 0.32 : 0.22),
-                      AtmaColors.gold.withValues(alpha: isDark ? 0.14 : 0.09),
+                      accent.withValues(alpha: isDark ? 0.30 : 0.20),
+                      AtmaColors.gold.withValues(alpha: isDark ? 0.12 : 0.08),
                       Colors.transparent,
                     ],
                     stops: const [0.0, 0.65, 1.0],
                   ),
                 ),
                 child: const Center(
-                  child: DipaIcon(size: 136, glow: true, animate: true),
+                  child: DipaIcon(size: 102, glow: true, animate: true),
                 ),
               ),
-              // 2. Centered balance number placed close to the Dipa
               Transform.translate(
-                offset: const Offset(0, -6),
+                offset: const Offset(0, -4),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -850,7 +1027,7 @@ class _TopBalanceHeader extends StatelessWidget {
                       translate: false,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 44,
+                        fontSize: 40,
                         fontWeight: FontWeight.w900,
                         color: titleColor,
                         letterSpacing: -1.0,
@@ -858,52 +1035,14 @@ class _TopBalanceHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    // 3. 'Dipas' text just below the balance
                     AtmaText(
                       'Dipas',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: subtitleColor,
                         letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 2),
-
-              // 4. Sacred Dipti indicator pill
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 3.5,
-                ),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: isDark ? 0.15 : 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: accent.withValues(alpha: isDark ? 0.28 : 0.18),
-                    width: 0.8,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 11.5,
-                      color: accent,
-                    ),
-                    const SizedBox(width: 4.5),
-                    AtmaText(
-                      'Sacred Dipti Offering Balance',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: accent,
-                        letterSpacing: 0.2,
                       ),
                     ),
                   ],
@@ -917,77 +1056,149 @@ class _TopBalanceHeader extends StatelessWidget {
   }
 }
 
-/// AtmaDeepa Gold card (Borderless)
+/// High-contrast AtmaDeepa Gold membership card with classical icons and Coming soon badge.
 class _GoldMembershipCard extends StatelessWidget {
-  const _GoldMembershipCard({
-    required this.isDark,
-    required this.titleColor,
-    required this.subtitleColor,
-    required this.onTap,
-  });
+  const _GoldMembershipCard({required this.isDark, required this.onTap});
 
   final bool isDark;
-  final Color titleColor;
-  final Color subtitleColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1D1612) : const Color(0xFFF6F1EA),
-          borderRadius: BorderRadius.circular(16),
+    const goldBright = Color(0xFFF5CE6E);
+    const goldDeep = Color(0xFFC48B28);
+    const inkOnGold = Color(0xFF1F1507);
+
+    return Container(
+      key: const ValueKey('atmadeepa-gold-card'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [Color(0xFF422E12), Color(0xFF241809)]
+              : const [Color(0xFF2E200E), Color(0xFF1B1208)],
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFE59828).withValues(alpha: 0.16),
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.stars_rounded,
-                  color: Color(0xFFE59828),
-                  size: 19,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: goldDeep.withValues(alpha: isDark ? 0.28 : 0.24),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [goldBright, goldDeep],
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.workspace_premium_rounded,
+                      color: inkOnGold,
+                      size: 24,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: AtmaText(
-                'AtmaDeepa Gold',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: titleColor,
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          const AtmaText(
+                            'AtmaDeepa Gold',
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFFFF7E2),
+                              letterSpacing: 0.15,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [goldBright, Color(0xFFE5B34B)],
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.schedule_rounded,
+                                  size: 12,
+                                  color: inkOnGold,
+                                ),
+                                SizedBox(width: 4),
+                                AtmaText(
+                                  'Coming soon',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: inkOnGold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.temple_hindu_rounded,
+                            size: 14,
+                            color: goldBright.withValues(alpha: 0.85),
+                          ),
+                          const SizedBox(width: 10),
+                          Icon(
+                            Icons.menu_book_rounded,
+                            size: 14,
+                            color: goldBright.withValues(alpha: 0.85),
+                          ),
+                          const SizedBox(width: 10),
+                          Icon(
+                            Icons.graphic_eq_rounded,
+                            size: 14,
+                            color: goldBright.withValues(alpha: 0.85),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE59828).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const AtmaText(
-                'Soon',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFE59828),
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_right_rounded, color: subtitleColor, size: 18),
-          ],
+          ),
         ),
       ),
     );
@@ -1189,16 +1400,15 @@ class _RecentHistorySection extends StatelessWidget {
                 style: TextStyle(color: subtitleColor, fontSize: 12),
               ),
             ),
-          for (final item in history.take(10)) transactionRow(item),
+          for (final item in history.take(5)) transactionRow(item),
         ],
       ),
     );
   }
 }
 
-/// Magnetic, intuitive Sankalpa preview hero card that does NOT display
-/// raw child sankalpas outside, but engages the seeker with a 3-tier dynamic
-/// progress indicator, reward highlight, and direct CTA to take vows.
+/// Minimal Sankalpa card matching the Rewards visual language:
+/// icon, heading, 3-step progress indicator, reward amount and chevron.
 class _SankalpaHubSectionCard extends StatelessWidget {
   const _SankalpaHubSectionCard({
     required this.app,
@@ -1230,277 +1440,143 @@ class _SankalpaHubSectionCard extends StatelessWidget {
         : const Color(0xFF2E7D32);
     final stateColor = onCooldown ? claimedGreen : accent;
 
-    final cardBg = onCooldown
-        ? (isDark ? const Color(0xFF14261B) : const Color(0xFFEAF7EE))
-        : (isDark ? const Color(0xFF1E1612) : const Color(0xFFFFFFFF));
-    final cardBorder = onCooldown
-        ? Border.all(
-            color: claimedGreen.withValues(alpha: isDark ? 0.35 : 0.25),
-            width: 1,
-          )
-        : Border.all(
-            color: isDark
-                ? const Color(0xFF64483A).withValues(alpha: 0.35)
-                : const Color(0xFFD9C6B8).withValues(alpha: 0.50),
-            width: 1,
-          );
+    final cardGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: onCooldown
+          ? (isDark
+                ? const [Color(0xFF182C1E), Color(0xFF111F15)]
+                : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)])
+          : (isDark
+                ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
+                : [
+                    AtmaColors.surfaceLight,
+                    AtmaColors.accentTintLight.withValues(alpha: 0.60),
+                  ]),
+    );
 
     return Container(
       key: const ValueKey('sankalpa-hub-entry'),
       decoration: BoxDecoration(
-        color: cardBg,
-        border: cardBorder,
-        borderRadius: BorderRadius.circular(20),
+        gradient: cardGradient,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           key: const ValueKey('open-sankalpa-screen'),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           onTap: onOpenDedicatedPage,
           child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(
               children: [
-                // Top Row: Sacred Icon + Title + Progress Pill + Reward Badge
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: stateColor.withValues(
-                          alpha: isDark ? 0.20 : 0.12,
-                        ),
-                      ),
-                      child: Icon(
-                        onCooldown
-                            ? Icons.verified_rounded
-                            : Icons.self_improvement_rounded,
-                        color: stateColor,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 11),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: AtmaText(
-                                  'Sankalpa',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    color: titleColor,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: stateColor.withValues(
-                                    alpha: isDark ? 0.20 : 0.12,
-                                  ),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: AtmaText(
-                                  context.localizeNumbers(
-                                    '${onCooldown ? 3 : completedCount}/3',
-                                  ),
-                                  translate: false,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: stateColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          AtmaText(
-                            onCooldown
-                                ? 'All 3 daily vows accomplished today'
-                                : '3 Sacred Daily Vows · Steady the Mind',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: subtitleColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: stateColor.withValues(
-                          alpha: isDark ? 0.18 : 0.12,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: stateColor.withValues(
-                            alpha: isDark ? 0.35 : 0.25,
-                          ),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const DipaIcon(size: 15),
-                          const SizedBox(width: 4),
-                          Text(
-                            '+${context.localizeNumbers('$triadReward')}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: stateColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Dynamic 3-Step Vows Progress Segments
-                Row(
-                  children: List.generate(3, (index) {
-                    final isDone = onCooldown ||
-                        (index < progressList.length &&
-                            progressList[index].isCompleted);
-                    final segColor = isDone
-                        ? (onCooldown ? claimedGreen : accent)
-                        : (isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : Colors.black.withValues(alpha: 0.06));
-
-                    return Expanded(
-                      child: Container(
-                        height: 5.5,
-                        margin: EdgeInsets.only(right: index < 2 ? 6 : 0),
-                        decoration: BoxDecoration(
-                          color: segColor,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 6),
-
-                // 3 Tier Markers (Easy · Medium · Hard)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _tierLabel(context, 'Easy', 0, progressList, onCooldown, isDark, claimedGreen, subtitleColor),
-                    _tierLabel(context, 'Medium', 1, progressList, onCooldown, isDark, claimedGreen, subtitleColor),
-                    _tierLabel(context, 'Hard', 2, progressList, onCooldown, isDark, claimedGreen, subtitleColor),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // Bottom Engaging CTA Banner
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8.5,
-                  ),
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: stateColor.withValues(alpha: isDark ? 0.12 : 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    shape: BoxShape.circle,
+                    color: stateColor.withValues(alpha: isDark ? 0.20 : 0.12),
                   ),
-                  child: Row(
+                  child: Icon(
+                    onCooldown
+                        ? Icons.verified_rounded
+                        : Icons.self_improvement_rounded,
+                    color: stateColor,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        onCooldown
-                            ? Icons.check_circle_rounded
-                            : Icons.bolt_rounded,
-                        size: 16,
-                        color: stateColor,
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: AtmaText(
-                          onCooldown
-                              ? 'Vows Complete · Tap to review dedicated vows'
-                              : 'Take Today\'s Vows · Earn +$triadReward Dipas',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: stateColor,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: AtmaText(
+                              'Sankalpa',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: titleColor,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 7),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: stateColor.withValues(
+                                alpha: isDark ? 0.20 : 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: AtmaText(
+                              context.localizeNumbers(
+                                '${onCooldown ? 3 : completedCount}/3',
+                              ),
+                              translate: false,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: stateColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: stateColor,
+                      const SizedBox(height: 8),
+                      Row(
+                        children: List.generate(3, (index) {
+                          final isDone =
+                              onCooldown ||
+                              (index < progressList.length &&
+                                  progressList[index].isCompleted);
+                          final segColor = isDone
+                              ? (onCooldown ? claimedGreen : accent)
+                              : (isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.black.withValues(alpha: 0.06));
+
+                          return Expanded(
+                            child: Container(
+                              height: 4.5,
+                              margin: EdgeInsets.only(right: index < 2 ? 5 : 0),
+                              decoration: BoxDecoration(
+                                color: segColor,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                          );
+                        }),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 10),
+                if (onCooldown)
+                  Icon(Icons.check_rounded, color: claimedGreen, size: 18)
+                else
+                  DipaRewardAmount(amount: triadReward),
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right_rounded, color: stateColor, size: 20),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _tierLabel(
-    BuildContext context,
-    String label,
-    int index,
-    List<SankalpaProgress> progressList,
-    bool onCooldown,
-    bool isDark,
-    Color claimedGreen,
-    Color subtitleColor,
-  ) {
-    final isDone = onCooldown ||
-        (index < progressList.length && progressList[index].isCompleted);
-    final color = isDone ? claimedGreen : subtitleColor;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          isDone
-              ? Icons.check_circle_rounded
-              : Icons.radio_button_unchecked_rounded,
-          size: 11,
-          color: color,
-        ),
-        const SizedBox(width: 3.5),
-        AtmaText(
-          label,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
-        ),
-      ],
     );
   }
 }

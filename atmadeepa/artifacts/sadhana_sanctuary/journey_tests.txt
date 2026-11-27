@@ -1,0 +1,10 @@
+00:00 +0: loading D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/test/sadhana_journey_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: familiar invitation uses valid local history and does not expose guest history
+00:00 +1: plain-language paths open the intended introduction with a visible Start action
+00:02 +2: time and search filters combine, and empty results can reset both
+00:02 +3: returning from completion carries the action into Home without losing history
+00:03 +4: the library remembers search and duration after reading a practice
+00:03 +5: new entrances and path picker work at 200% in all locales and themes
+00:05 +6: (tearDownAll)
+00:05 +6: All tests passed!

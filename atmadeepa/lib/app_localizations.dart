@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'ai_localizations.dart';
+import 'onboarding_localizations.dart';
 import 'rewards_localizations.dart';
+import 'notification_localizations.dart';
+import 'sadhana_localizations.dart';
 import 'sangha/sangha_localizations.dart';
 import 'services/nepali_date_service.dart';
 
@@ -83,10 +86,13 @@ abstract final class UiCopy {
       return _latinOnly(_englishPolish[source] ?? source);
     }
     final copy =
+        notificationCopy[source] ??
         rewardsCopy[source] ??
         sanghaCopy[source] ??
         aiCopy[source] ??
-        _copy[source];
+        _copy[source] ??
+        sadhanaCopy[source] ??
+        onboardingCopy[source];
     if (copy != null) {
       return language == AppLanguage.hindi ? copy.$1 : copy.$2;
     }
@@ -387,6 +393,8 @@ abstract final class UiCopy {
 
   // (Hindi, Nepali). Major product terms intentionally retain Sanskrit.
   static const _copy = <String, (String, String)>{
+    'Milestones': ('उपलब्धी', 'उपलब्धी'),
+    'Your streak': ('उपलब्धी', 'उपलब्धी'),
     'Daily quiz': ('दैनिक प्रश्नोत्तरी', 'दैनिक प्रश्नोत्तरी'),
     'My Notes': ('मेरी टिप्पणियाँ', 'मेरा टिप्पणीहरू'),
     'My Note': ('मेरी टिप्पणी', 'मेरो टिप्पणी'),
@@ -635,6 +643,19 @@ abstract final class UiCopy {
     'Canonical Scripture Verses': ('प्रमाण श्लोक', 'प्रमाण श्लोक'),
     'Enter Sanctuary · प्रवेशः': ('प्रवेशः', 'प्रवेशः'),
     'Enter Sanctuary': ('प्रवेशः', 'प्रवेशः'),
+    'Preparing your sanctuary...': (
+      'साधना स्थली तैयार की जा रही है...',
+      'साधना स्थल तयार गरिँदैछ...',
+    ),
+    'Storing scriptures and art for offline contemplation...': (
+      'निरंतर अध्ययन हेतु शास्त्र एवं कलाएं आपके उपकरण में संचित की जा रही हैं...',
+      'अविच्छिन्न अध्ययनका लागि शास्त्र तथा कलाहरू उपकरणमा संचित गरिँदैछ...',
+    ),
+    'Your sanctuary is ready': (
+      'साधना स्थली प्रस्तुत है',
+      'साधना स्थल तयार भयो',
+    ),
+    'Continue Offline': ('ऑफ़लाइन जारी रखें', 'अफलाइन जारी राख्नुहोस्'),
     'Continues automatically': ('स्वतः आगे बढ़ेगा', 'स्वतः अगाडि बढ्छ'),
     'All scriptures': ('समस्त ग्रन्थाः', 'समस्त ग्रन्थाः'),
     'All Scriptures': ('समस्त ग्रन्थाः', 'समस्त ग्रन्थाः'),
@@ -683,6 +704,10 @@ abstract final class UiCopy {
     'Deepen the inquiry': ('मनन गहन करें', 'मनन गहन गर्नुहोस्'),
     'Original Sanskrit Verse': ('मूल संस्कृत श्लोकः', 'मूल संस्कृत श्लोकः'),
     'Roman Transliteration': ('रोमन लिप्यन्तरणम्', 'रोमन लिप्यन्तरणम्'),
+    'Roman Transliteration (IAST)': (
+      'रोमन लिप्यन्तरणम् (IAST)',
+      'रोमन लिप्यन्तरण (IAST)',
+    ),
     'Meaning As It Is': ('यथार्थ भावार्थः', 'यथार्थ भावार्थः'),
     'Sanskrit shloka size': ('संस्कृत श्लोक आकार', 'संस्कृत श्लोक आकार'),
     'Only the original Sanskrit verse changes.': (
@@ -1279,6 +1304,55 @@ abstract final class UiCopy {
     ),
     'Gemini AI Voice': ('Gemini AI वाणी', 'Gemini AI वाणी'),
     'AI powered TTS': ('AI आधारित TTS', 'AI आधारित TTS'),
+    'Vagdhenu TTS': ('वाग्धेनु TTS', 'वाग्धेनु TTS'),
+    'Meter-aware Sanskrit chant synthesis (Vāgdhenu).': (
+      'छन्द-युक्त संस्कृत पाठ संश्लेषण (वाग्धेनु)।',
+      'छन्द-युक्त संस्कृत पाठ संश्लेषण (वाग्धेनु)।',
+    ),
+    'Local meter-aware Sanskrit chant server (Vāgdhenu).': (
+      'स्थानीय छन्द-युक्त संस्कृत पाठ सर्वर (वाग्धेनु)।',
+      'स्थानीय छन्द-युक्त संस्कृत पाठ सर्भर (वाग्धेनु)।',
+    ),
+    'Vāgdhenu Voice': ('वाग्धेनु स्वर', 'वाग्धेनु स्वर'),
+    'Vāgdhenu TTS Network Hosts': (
+      'वाग्धेनु TTS नेटवर्क होस्ट',
+      'वाग्धेनु TTS नेटवर्क होस्टहरू',
+    ),
+    'Scan Network': ('नेटवर्क स्क्यान', 'नेटवर्क स्क्यान'),
+    'Scanning...': ('स्क्यान जारी...', 'स्क्यान हुँदै...'),
+    'Custom Host URL': ('कस्टम होस्ट URL', 'कस्टम होस्ट URL'),
+    'Local Vāgdhenu Server URL': (
+      'स्थानीय वाग्धेनु सर्वर URL',
+      'स्थानीय वाग्धेनु सर्भर URL',
+    ),
+    'TTS Settings': ('TTS सेटिङ्स', 'TTS सेटिङहरू'),
+    'Chant Setting': ('पाठ सेटिंग्स', 'पाठ सेटिङहरू'),
+    'Tanpura Background': ('तानपुरा पृष्ठभूमि', 'तानपुरा पृष्ठभूमि'),
+    'Play tanpura drone during AI chanting.': (
+      'AI पाठ के दौरान तानपुरा ध्वनि चलाएँ।',
+      'AI पाठको समयमा तानपुरा ध्वनि बजाउनुहोस्।',
+    ),
+    'No internet connection. Please connect to the internet or switch TTS in settings.':
+        (
+          'इंटरनेट कनेक्शन नहीं है। कृपया इंटरनेट से जुड़ें या सेटिंग्स में TTS बदलें।',
+          'इन्टरनेट जडान छैन। कृपया इन्टरनेटमा जडान गर्नुहोस् वा सेटिङमा TTS बदल्नुहोस्।',
+        ),
+    'Vagdhenu TTS is not available. Please make sure the Vagdhenu server is running.':
+        (
+          'वाग्धेनु TTS उपलब्ध नहीं है। कृपया सुनिश्चित करें कि वाग्धेनु सर्वर चल रहा है।',
+          'वाग्धेनु TTS उपलब्ध छैन। कृपया वाग्धेनु सर्भर चलिरहेको छ भनी सुनिश्चित गर्नुहोस्।',
+        ),
+    'Vagdhenu TTS is not available right now. Please try again in a moment.': (
+      'वाग्धेनु TTS अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद पुनः प्रयास करें।',
+      'वाग्धेनु TTS अहिले उपलब्ध छैन। कृपया एकछिनपछि फेरि प्रयास गर्नुहोस्।',
+    ),
+    'Device TTS is not available on this device. Please install a Sanskrit or Hindi voice in device settings.':
+        (
+          'इस उपकरण पर Device TTS उपलब्ध नहीं है। कृपया उपकरण सेटिंग्स में संस्कृत या हिंदी वाणी इंस्टॉल करें।',
+          'यस उपकरणमा Device TTS उपलब्ध छैन। कृपया उपकरण सेटिङमा संस्कृत वा हिन्दी आवाज स्थापना गर्नुहोस्।',
+        ),
+    'Test': ('जाँचें', 'जाँच्नुहोस्'),
+    'Checking': ('जाँच जारी...', 'जाँचिँदै...'),
     'Generated recitation with a selected voice.': (
       'चुनी हुई वाणी से निर्मित पाठ।',
       'छानिएको वाणीबाट तयार गरिएको पाठ।',
@@ -1361,6 +1435,63 @@ abstract final class UiCopy {
       'खाता र क्लाउड समक्रमण',
     ),
     'Signed-in Account': ('साइन-इन खाता', 'साइन-इन गरिएको खाता'),
+    'Signed-in Account · Offline': (
+      'साइन-इन खाता · ऑफ़लाइन',
+      'साइन-इन गरिएको खाता · अफलाइन',
+    ),
+    'Guest Mode · Offline': ('अतिथि मोड · ऑफ़लाइन', 'अतिथि मोड · अफलाइन'),
+    'Not connected to cloud': (
+      'क्लाउड से कनेक्ट नहीं है',
+      'क्लाउडसँग जडान भएको छैन',
+    ),
+    'Checking internet connection…': (
+      'इंटरनेट कनेक्शन जाँचा जा रहा है…',
+      'इन्टरनेट जडान जाँचिँदैछ…',
+    ),
+    'No internet connection · Saved locally': (
+      'इंटरनेट नहीं · उपकरण में सुरक्षित',
+      'इन्टरनेट जडान छैन · उपकरणमा सुरक्षित',
+    ),
+    'Internet connected · Sign in to sync': (
+      'इंटरनेट सक्रिय · समन्वयन हेतु साइन इन करें',
+      'इन्टरनेट जोडिएको छ · समक्रमण गर्न साइन इन गर्नुहोस्',
+    ),
+    'Internet connected · Syncing…': (
+      'इंटरनेट सक्रिय · समन्वयन हो रहा है…',
+      'इन्टरनेट जोडिएको छ · समक्रमण हुँदैछ…',
+    ),
+    'Internet connected · Cloud sync retry needed': (
+      'इंटरनेट सक्रिय · क्लाउड पुनः समन्वयन आवश्यक',
+      'इन्टरनेट जोडिएको छ · क्लाउड पुनः समक्रमण आवश्यक',
+    ),
+    'Internet connected · Cloud synced': (
+      'इंटरनेट सक्रिय · क्लाउड समन्वित',
+      'इन्टरनेट जोडिएको छ · क्लाउड समक्रमित',
+    ),
+    'Check connection & sync': (
+      'कनेक्शन जाँचें व समन्वयन करें',
+      'जडान जाँच्नुहोस् र समक्रमण गर्नुहोस्',
+    ),
+    'Retry cloud sync': (
+      'क्लाउड पुनः समन्वयन करें',
+      'क्लाउड पुनः समक्रमण गर्नुहोस्',
+    ),
+    'No internet connection detected.': (
+      'इंटरनेट कनेक्शन उपलब्ध नहीं है।',
+      'इन्टरनेट जडान फेला परेन।',
+    ),
+    'Internet connected & cloud synced.': (
+      'इंटरनेट जुड़ा है और क्लाउड समन्वित हो गया।',
+      'इन्टरनेट जडान भयो र क्लाउड समक्रमित भयो।',
+    ),
+    'Internet connected, but cloud sync could not complete.': (
+      'इंटरनेट जुड़ा है, पर क्लाउड समन्वयन पूरा नहीं हो सका।',
+      'इन्टरनेट जोडिएको छ, तर क्लाउड समक्रमण पूरा हुन सकेन।',
+    ),
+    'Internet connection is active.': (
+      'इंटरनेट कनेक्शन सक्रिय है।',
+      'इन्टरनेट जडान सक्रिय छ।',
+    ),
     'Guest / Offline Only': ('अतिथि / केवल ऑफ़लाइन', 'अतिथि / अफलाइन मात्र'),
     'Guest Seeker': ('अतिथि साधक', 'अतिथि साधक'),
     'Sign In to Sync Data across devices': (
@@ -1843,6 +1974,8 @@ abstract final class UiCopy {
       'गहन भाष्य, निदिध्यासन र आचार्य संवादका लागि दीप प्रयोग गर्नुहोस्।',
     ),
     'AtmaDeepa Gold': ('आत्मदीप स्वर्ण (Gold)', 'आत्मदीप स्वर्ण (Gold)'),
+    'Coming soon': ('शीघ्र आ रहा है', 'चाँडै आउँदैछ'),
+    'Popular': ('लोकप्रिय', 'लोकप्रिय'),
     'Listen in your language + 100 Dipas weekly': (
       'अपनी भाषा में श्रवण + प्रति सप्ताह १०० दीप',
       'आफ्नो भाषामा श्रवण + प्रति हप्ता १०० दीप',
@@ -2210,5 +2343,249 @@ abstract final class UiCopy {
     ),
     'Inner Affirmation': ('आन्तरिक सङ्कल्प', 'आन्तरिक सङ्कल्प'),
     'Classical Analogy': ('वेदान्त दृष्टान्त', 'वेदान्त दृष्टान्त'),
+    'Offline mode detected. Bundled scriptures are ready to read without internet.':
+        (
+          'ऑफ़लाइन मोड सक्रिय है। संगृहीत शास्त्र बिना इंटरनेट पढ़ने के लिए तैयार हैं।',
+          'अफलाइन मोड सक्रिय छ। सङ्ग्रहीत शास्त्रहरू इन्टरनेट बिना नै पढ्न तयार छन्।',
+        ),
+    'Offline mode active. All bundled and cached scriptures are ready to read.':
+        (
+          'ऑफ़लाइन मोड सक्रिय है। सभी संगृहीत एवं कैश्ड शास्त्र पढ़ने के लिए तैयार हैं।',
+          'अफलाइन मोड सक्रिय छ। सबै सङ्ग्रहीत र क्यास गरिएका शास्त्र पढ्न तयार छन्।',
+        ),
+    'Offline & Guest Mode: Connect to the internet and sign in to join Sangha. Scripture reading works offline.':
+        (
+          'ऑफ़लाइन एवं अतिथि मोड: सङ्घ से जुड़ने के लिए इंटरनेट से जुड़ें और साइन इन करें। शास्त्र पठन ऑफ़लाइन चलता है।',
+          'अफलाइन र अतिथि मोड: सङ्घमा जोडिन इन्टरनेट जडान गरी साइन इन गर्नुहोस्। शास्त्र पठन अफलाइनमा चल्छ।',
+        ),
+    'Sangha requires an internet connection. You can continue reading scriptures offline.':
+        (
+          'सङ्घ के लिए इंटरनेट आवश्यक है। आप ऑफ़लाइन शास्त्र पठन जारी रख सकते हैं।',
+          'सङ्घका लागि इन्टरनेट आवश्यक छ। तपाईं अफलाइनमा शास्त्र पठन जारी राख्न सक्नुहुन्छ।',
+        ),
+    'NOTIFICATIONS & REMINDERS': ('सूचनाएँ एवं स्मरण', 'सूचना तथा स्मरण'),
+    'Mindful Reminders': ('सचेत स्मरण-सूचनाएँ', 'सचेत स्मरण-सूचना'),
+    'Only genuine contemplative cues — never spam.': (
+      'केवल सार्थक आध्यात्मिक संकेत — कभी अनावश्यक संदेश नहीं।',
+      'केवल सार्थक आध्यात्मिक संकेत — कहिल्यै अनावश्यक सन्देश होइन।',
+    ),
+    'Reminder Rhythm': ('स्मरण की गति', 'स्मरणको लय'),
+    'Sparse, unhurried reminders 3–4 days a week at varied moments.': (
+      'सप्ताह में ३–४ दिन सहज और अनियमित समय पर शान्त स्मरण।',
+      'हप्तामा ३–४ दिन सहज र फरक समयमा शान्त स्मरण।',
+    ),
+    'Rare quiet touches 1–2 days a week with long silent pauses.': (
+      'सप्ताह में १–२ दिन विरल और अत्यन्त शान्त स्मरण।',
+      'हप्तामा १–२ दिन विरल र अत्यन्त शान्त स्मरण।',
+    ),
+    'At most one gentle reminder a day when something genuine awaits.': (
+      'जब कोई वास्तविक साधना शेष हो, तब दिन में अधिकतम एक शान्त स्मरण।',
+      'जब कुनै वास्तविक साधना बाँकी हुन्छ, तब दिनमा बढीमा एक शान्त स्मरण।',
+    ),
+    'Minimal': ('न्यूनतम', 'न्यूनतम'),
+    'Calm': ('शान्त', 'शान्त'),
+    'Daily': ('दैनिक', 'दैनिक'),
+    'Preferred Time': ('अनुकूल समय', 'अनुकूल समय'),
+    'Varied Rhythm': ('सहज विविध', 'सहज विविध'),
+    'Morning Dawn': ('प्रातःकाल', 'प्रातःकाल'),
+    'Midday Pause': ('मध्याह्न विराम', 'मध्याह्न विश्राम'),
+    'Evening Dusk': ('सायंकाल', 'सायंकाल'),
+    'Quiet Hours': ('मौन अवधि', 'मौन अवधि'),
+    'Reminders will never arrive during your rest hours.': (
+      'आपके विश्राम के समय कोई स्मरण-सूचना नहीं आएगी।',
+      'तपाईंको विश्रामको समयमा कुनै पनि सूचना आउने छैन।',
+    ),
+    'Starts': ('प्रारम्भ', 'सुरु'),
+    'Ends': ('समाप्ति', 'अन्त्य'),
+    'Save': ('सहेजें', 'बचत गर्नुहोस्'),
+    'Daily Shloka Lamp': ('दैनिक श्लोक दीप', 'दैनिक श्लोक दीप'),
+    'Today’s verse & brief contemplation': (
+      'आज का श्लोक और संक्षिप्त मनन',
+      'आजको श्लोक र संक्षिप्त मनन',
+    ),
+    'Unfinished Scripture Thread': (
+      'अपूर्ण शास्त्र पठन-सूत्र',
+      'अधुरो शास्त्र पठन-क्रम',
+    ),
+    'Gentle nudge to resume a paused verse': (
+      'रुके हुए श्लोक को आगे पढ़ने का विनम्र संकेत',
+      'रोकिएको श्लोक अघि पढ्ने विनम्र संकेत',
+    ),
+    'Sādhana, Streak & Saṅkalpa': (
+      'साधना, निरन्तरता एवं सङ्कल्प',
+      'साधना, निरन्तरता र सङ्कल्प',
+    ),
+    'Active flame protection & evening practice': (
+      'दैनिक ज्योति रक्षा और सन्ध्या साधना',
+      'दैनिक ज्योति रक्षा र सन्ध्या साधना',
+    ),
+    'Daily Quiz & Vedānta Insights': (
+      'दैनिक प्रश्नोत्तरी एवं वेदान्त बोध',
+      'दैनिक प्रश्नोत्तरी र वेदान्त बोध',
+    ),
+    'Occasional analogies & 3-question quiz': (
+      'कदाचित् दृष्टान्त और ३-प्रश्नीय विवेक-परीक्षण',
+      'कहिलेकाहीँ दृष्टान्त र ३-प्रश्नीय विवेक-परीक्षण',
+    ),
+    'Next gentle cue': ('अगला शान्त संकेत', 'अर्को शान्त संकेत'),
+    'Resting quietly — no pending cue right now.': (
+      'अभी शान्त विश्राम — कोई लंबित संकेत नहीं।',
+      'अहिले शान्त विश्राम — कुनै संकेत बाँकी छैन।',
+    ),
+    'Preview': ('पूर्वावलोकन', 'पूर्वावलोकन'),
+    'System notifications are turned off for ĀtmaDīpa.': (
+      'आत्मदीप के लिए सिस्टम सूचनाएँ बंद हैं।',
+      'आत्मदीपका लागि सिस्टम सूचनाहरू बन्द छन्।',
+    ),
+    'Allow': ('अनुमति दें', 'अनुमति दिनुहोस्'),
+    'Enable notifications in system settings to receive reminders.': (
+      'स्मरण पाने के लिए सिस्टम सेटिंग्स में सूचनाएँ चालू करें।',
+      'स्मरण पाउन सिस्टम सेटिङमा सूचनाहरू सक्रिय गर्नुहोस्।',
+    ),
+    'A gentle reminder was sent to your notification panel.': (
+      'आपके सूचना पटल पर एक शान्त स्मरण भेजा गया।',
+      'तपाईंको सूचना प्यानलमा एक शान्त स्मरण पठाइयो।',
+    ),
+    'Notification permission is off in system settings.': (
+      'सिस्टम सेटिंग्स में सूचना अनुमति बंद है।',
+      'सिस्टम सेटिङमा सूचना अनुमति बन्द छ।',
+    ),
+    'Tomorrow': ('कल', 'भोलि'),
+    'Monday': ('सोमवार', 'सोमबार'),
+    'Tuesday': ('मंगलवार', 'मङ्गलबार'),
+    'Wednesday': ('बुधवार', 'बुधबार'),
+    'Thursday': ('गुरुवार', 'बिहीबार'),
+    'Friday': ('शुक्रवार', 'शुक्रबार'),
+    'Saturday': ('शनिवार', 'शनिबार'),
+    'Sunday': ('रविवार', 'आइतबार'),
+    'Reminders': ('स्मरण', 'सम्झनाहरू'),
+    'A little encouragement, on your terms.': (
+      'आपकी शर्तों पर, एक सौम्य प्रेरणा।',
+      'तपाईंको आफ्नै गतिमा, एक शान्त प्रेरणा।',
+    ),
+    'Sacred contemplation, on your terms.': (
+      'आपकी शर्तों पर, नित्य आत्म-चिन्तन।',
+      'तपाईंको आफ्नै गतिमा, नित्य आत्म-चिन्तन।',
+    ),
+    'On your device': ('आपके उपकरण पर', 'तपाईंको उपकरणमा'),
+    'Enabled — reminders can arrive while ĀtmaDīpa is closed.': (
+      'सक्रिय — आत्मदीप बन्द रहने पर भी स्मरण प्राप्त हो सकते हैं।',
+      'सक्रिय — आत्मदीप बन्द रहँदा पनि सम्झनाहरू आउन सक्छन्।',
+    ),
+    'Enable device notifications': (
+      'उपकरण सूचनाएं सक्रिय करें',
+      'उपकरण सूचनाहरू सक्रिय गर्नुहोस्',
+    ),
+    'Device notifications active': (
+      'उपकरण सूचनाएं सक्रिय हैं',
+      'उपकरण सूचनाहरू सक्रिय छन्',
+    ),
+    'Send test notification': (
+      'परीक्षण सूचना भेजें',
+      'परीक्षण सूचना पठाउनुहोस्',
+    ),
+    'Device notifications': ('उपकरण सूचनाएं', 'उपकरण सूचनाहरू'),
+    'Dawn contemplation': ('प्रातःकालीन मनन', 'बिहानी मनन'),
+    'Around 6:30 AM daily': (
+      'प्रतिदिन प्रातः लगभग ६:३० बजे',
+      'दैनिक बिहान करिब ६:३० बजे',
+    ),
+    'Midday Vedānta pause': (
+      'मध्याह्न वेदान्त विराम',
+      'मध्याह्न वेदान्त विराम',
+    ),
+    'Around 12:30 PM and 2:00 PM daily': (
+      'प्रतिदिन दोपहर लगभग १२:३० एवं २:०० बजे',
+      'दैनिक दिउँसो करिब १२:३० र २:०० बजे',
+    ),
+    'Evening Sādhana': ('सन्ध्या साधना', 'सन्ध्या साधना'),
+    'Around 6:30 PM and 8:00 PM daily': (
+      'प्रतिदिन सायंकाल लगभग ६:३० एवं ८:०० बजे',
+      'दैनिक साँझ करिब ६:३० र ८:०० बजे',
+    ),
+    'Weekly review': ('साप्ताहिक समीक्षा', 'साप्ताहिक समीक्षा'),
+    'Sundays around 6:00 PM': (
+      'रविवार सायंकाल लगभग ६:०० बजे',
+      'आइतबार साँझ करिब ६:०० बजे',
+    ),
+    'Sundays around 6 PM': (
+      'रविवार सायंकाल लगभग ६:०० बजे',
+      'आइतबार साँझ करिब ६:०० बजे',
+    ),
+    'Smart nudges': ('स्मार्ट सौम्य संकेत', 'स्मार्ट सौम्य संकेत'),
+    'Two varied, gentle check-ins each day between 9 AM and 7 PM': (
+      'प्रतिदिन प्रातः ९ से सायं ७ के मध्य दो स्वाभाविक स्मरण',
+      'दैनिक बिहान ९ देखि साँझ ७ बीच दुई स्वाभाविक स्मरण',
+    ),
+    'Milestone celebrations': ('उपलब्धि उत्सव', 'माइलस्टोन उत्सव'),
+    'A quiet cue when you earn a milestone or streak is at risk': (
+      'उपलब्धि प्राप्त होने या दीप की रक्षा हेतु शान्त संकेत',
+      'माइलस्टोन प्राप्त हुँदा वा दीपको सुरक्षाका लागि शान्त संकेत',
+    ),
+    'A compliment when you earn a new milestone': (
+      'जब आप नई उपलब्धि प्राप्त करते हैं तब एक सम्मान',
+      'जब तपाईं नयाँ माइलस्टोन प्राप्त गर्नुहुन्छ तब एक सम्मान',
+    ),
+    'quiet_hours_label': ('शान्त पहर', 'शान्त समय'),
+    '9 PM–8 AM; sacred silence, reminders wait until morning': (
+      'रात्रि ९ से प्रातः ८; शान्त काल, स्मरण प्रातःकाल तक प्रतीक्षा करेंगे',
+      'राति ९ देखि बिहान ८; शान्त समय, सम्झनाहरू बिहानसम्म पर्खनेछन्',
+    ),
+    '9 PM–8 AM; celebrations wait until morning': (
+      'रात्रि ९ से प्रातः ८; उत्सव प्रातःकाल तक प्रतीक्षा करेंगे',
+      'राति ९ देखि बिहान ८; उत्सव बिहानसम्म पर्खनेछन्',
+    ),
+    'Reminders & Notifications': ('स्मरण एवं सूचनाएं', 'सम्झना तथा सूचनाहरू'),
+    'Notifications': ('सूचनाएं', 'सूचनाहरू'),
+    'Notification settings': ('सूचना सेटिंग्स', 'सूचना सेटिङहरू'),
+    'No recent notifications': (
+      'कोई हालिया सूचना नहीं',
+      'हालका कुनै सूचना छैनन्',
+    ),
+    'Grantha Vaani': ('ग्रन्थ-वाणी', 'ग्रन्थ-वाणी'),
+    'Listen to Grantha Vaani': ('ग्रन्थ-वाणी सुनें', 'ग्रन्थ-वाणी सुन्नुहोस्'),
+    'Start Listening': ('श्रवण आरम्भ करें', 'श्रवण आरम्भ गर्नुहोस्'),
+    'Listening · Pause': ('श्रवण सक्रिय · विराम', 'श्रवण सक्रिय · विराम'),
+    'Listening Timer': ('श्रवण समय-सीमा', 'श्रवण समय-सीमा'),
+    'Number of Shlokas': ('श्लोक संख्या', 'श्लोक संख्या'),
+    'Voice, Pace & Tanpura': ('स्वर, गति एवं तानपूरा', 'स्वर, गति र तानपुरा'),
+    'Pause Between Shlokas': (
+      'श्लोकों के मध्य विराम',
+      'श्लोकहरू बीचको विश्राम',
+    ),
+    'Meaning & Language': ('अर्थ एवं भाषा', 'अर्थ र भाषा'),
+    'Until Scripture Ends': ('ग्रन्थ समाप्ति तक', 'ग्रन्थ समाप्त नभएसम्म'),
+    'All Shlokas': ('सभी श्लोक', 'सबै श्लोक'),
+    'Timer': ('समय', 'समय'),
+    'Shlokas': ('श्लोक', 'श्लोक'),
+    'Preparing...': ('प्रस्तुत हो रहा है...', 'तयार हुँदैछ...'),
+    'Chanting': ('पाठ सक्रिय', 'पाठ सक्रिय'),
+    'Grantha Vaani settings': ('ग्रन्थ-वाणी सेटिंग्स', 'ग्रन्थ-वाणी सेटिङ्स'),
+    'Show Meaning As It Is': (
+      'यथार्थ भावार्थ दिखाएँ',
+      'यथार्थ भावार्थ देखाउनुहोस्',
+    ),
+    'Off (Continuous)': ('बन्द (निरन्तर)', 'बन्द (निरन्तर)'),
+    'Custom duration': ('स्वनिर्धारित अवधि', 'आफूले चाहेको समय'),
+    'Custom shloka count': (
+      'स्वनिर्धारित श्लोक संख्या',
+      'आफूले चाहेको श्लोक संख्या',
+    ),
+    'Stop chanting gracefully when the timer finishes.': (
+      'समय समाप्त होने पर शान्त भाव से पाठ रुक जाएगा।',
+      'समय समाप्त भएपछि शान्त रूपमा पाठ रोकिनेछ।',
+    ),
+    'Chant a set number of shlokas starting from the active verse.': (
+      'सक्रिय श्लोक से आरम्भ कर निर्धारित संख्या में श्लोक सुनें।',
+      'सक्रिय श्लोकबाट सुरु गरी तोकिएको संख्यामा श्लोक सुन्नुहोस्।',
+    ),
+    'Silent breathing space while Tanpura continues before the next verse.': (
+      'अगले श्लोक से पहले तानपूरा के साथ शान्त विश्राम।',
+      'अर्को श्लोकअघि तानपुराका साथ शान्त विश्राम।',
+    ),
+    'Listening timer completed': (
+      'श्रवण समय-सीमा पूर्ण हुई',
+      'श्रवण समय-सीमा पूरा भयो',
+    ),
   };
 }

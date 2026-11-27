@@ -5,12 +5,16 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
+import '../services/atma_ai_config.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/ai_settings_panel.dart';
 import '../widgets/dipa_widgets.dart';
+import '../widgets/notification_settings_panel.dart';
 import '../widgets/scripture_sync_card.dart';
+import '../widgets/voice_engine_settings.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -40,6 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _languageKey = GlobalKey();
   final _aiKey = GlobalKey();
   final _audioKey = GlobalKey();
+  final _notificationsKey = GlobalKey();
   final _syncKey = GlobalKey();
   final _accountKey = GlobalKey();
   final _privacyKey = GlobalKey();
@@ -54,6 +59,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.app.connectivity.isMonitoring) {
+        unawaited(
+          widget.app.connectivity.checkConnection().then((online) {
+            if (!mounted) return;
+            if (online && widget.app.auth.isAuthenticated) {
+              unawaited(widget.app.triggerCloudSync(force: false));
+            }
+          }),
+        );
+      } else if (widget.app.isOnline &&
+          widget.app.auth.isAuthenticated &&
+          widget.app.syncService.status == SyncStatus.error) {
+        unawaited(widget.app.triggerCloudSync(force: false));
+      }
+    });
     widget.app.sangha.start();
     widget.app.addListener(_handleAppRouteTarget);
     final initial = widget.targetSection ?? widget.app.route.id;
@@ -166,6 +188,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       'sound' ||
       'pace' => _audioKey,
 
+      'notification' ||
+      'notifications' ||
+      'reminder' ||
+      'reminders' => _notificationsKey,
+
       'ai' ||
       'ai_settings' ||
       'ai_setup' ||
@@ -266,7 +293,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _openLogin() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AtmaPageRoute<void>(
         builder: (ctx) =>
             LoginScreen(app: app, isPushed: true, preserveRoute: true),
       ),
@@ -380,12 +407,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
         if (mounted) {
           setState(() {});
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: AtmaText('Profile picture updated successfully.'),
-              duration: Duration(seconds: 2),
-            ),
-          );
+          showMessage(context, 'Profile picture updated successfully.');
         }
       },
     );
@@ -402,12 +424,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onSaved: () {
           if (!mounted) return;
           setState(() {});
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: AtmaText('Profile updated successfully.'),
-              duration: Duration(seconds: 2),
-            ),
-          );
+          showMessage(context, 'Profile updated successfully.');
         },
       ),
     );
@@ -457,15 +474,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _leadingBadge(BuildContext context, IconData icon) {
-    final theme = Theme.of(context);
+    final accent = AtmaColors.actionGradient(context).first;
     return Container(
       width: 36,
       height: 36,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AtmaColors.badgeMass(context),
+        border: Border.all(color: accent.withValues(alpha: 0.18), width: 1),
       ),
-      child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+      child: Icon(icon, size: 18, color: accent),
     );
   }
 
@@ -505,10 +523,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         builder: (context, _) {
           final user = auth.currentUser;
           final isAuthenticated = auth.isAuthenticated;
-          final hasSyncIssue =
-              app.isOffline ||
-              syncService.status == SyncStatus.offline ||
-              syncService.status == SyncStatus.error;
+          final isOffline = app.isOffline;
+          final isCheckingConnection = app.connectivity.isChecking;
+          final isSyncing = syncService.status == SyncStatus.syncing;
+          final isBusy = isCheckingConnection || isSyncing;
+          final hasSyncError =
+              !isOffline && syncService.status == SyncStatus.error;
+          final hasSyncIssue = isOffline || hasSyncError;
+          final onlineColor = isDark ? Colors.greenAccent : Colors.green[800]!;
 
           return ListTileTheme.merge(
             titleTextStyle: titleStyle,
@@ -528,6 +550,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (app.isLimitedAccessMode) ...[
+                        AccessRestrictionBanner(
+                          app: app,
+                          showWhenOnlineGuest: false,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       // 1. MINIMAL SEEKER IDENTITY (Larger Circular Avatar, Name, Edit Icon)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -541,15 +570,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: AtmaColors.headingContrast(context)
-                                        .withValues(alpha: 0.38),
+                                    color: AtmaColors.actionGradient(context)
+                                        .first
+                                        .withValues(alpha: 0.55),
                                     width: 2.2,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AtmaColors.accent(
-                                        context,
-                                      ).withValues(alpha: isDark ? 0.22 : 0.10),
+                                      color: AtmaColors.actionGradient(context)
+                                          .first
+                                          .withValues(
+                                            alpha: isDark ? 0.24 : 0.14,
+                                          ),
                                       blurRadius: 18,
                                       offset: const Offset(0, 5),
                                     ),
@@ -564,8 +596,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   gender: user?.gender,
                                   size: 104,
                                   showEditBadge: true,
-                                  isOffline: hasSyncIssue,
-                                  showOfflineBadge: hasSyncIssue,
+                                  isOffline: isOffline,
+                                  showOfflineBadge: isOffline,
                                   fallbackToEmblem: false,
                                   onTap: _openAvatarPickerDirectly,
                                 ),
@@ -703,11 +735,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               ),
                                               child: Icon(
                                                 isAuthenticated
-                                                    ? (hasSyncIssue
+                                                    ? (isOffline
                                                           ? Icons
                                                                 .cloud_off_rounded
-                                                          : Icons
-                                                                .cloud_done_rounded)
+                                                          : (hasSyncError
+                                                                ? Icons
+                                                                      .sync_problem_rounded
+                                                                : (syncService.status ==
+                                                                          SyncStatus
+                                                                              .syncing
+                                                                      ? Icons
+                                                                            .cloud_sync_rounded
+                                                                      : Icons
+                                                                            .cloud_done_rounded)))
                                                     : Icons.cloud_off_outlined,
                                                 color: isAuthenticated
                                                     ? (hasSyncIssue
@@ -731,21 +771,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                 children: [
                                                   AtmaText(
                                                     isAuthenticated
-                                                        ? 'Signed-in Account'
-                                                        : 'Guest / Offline Only',
+                                                        ? (app.isOffline
+                                                              ? 'Signed-in Account · Offline'
+                                                              : 'Signed-in Account')
+                                                        : (app.isOffline
+                                                              ? 'Guest Mode · Offline'
+                                                              : 'Guest / Offline Only'),
                                                     style: titleStyle,
                                                   ),
                                                   const SizedBox(height: 2),
                                                   AtmaText(
-                                                    isAuthenticated
-                                                        ? (user?.email.isNotEmpty ??
-                                                                  false
-                                                              ? user!.email
-                                                              : context.tr(
-                                                                  'Cloud backup active',
-                                                                ))
-                                                        : 'Offline Mode',
+                                                    app.isOffline
+                                                        ? 'Not connected to cloud'
+                                                        : (isAuthenticated
+                                                              ? (user?.email.isNotEmpty ??
+                                                                        false
+                                                                    ? user!
+                                                                          .email
+                                                                    : context
+                                                                          .tr(
+                                                                            'Cloud backup active',
+                                                                          ))
+                                                              : 'Offline Mode'),
                                                     translate:
+                                                        app.isOffline ||
                                                         !isAuthenticated ||
                                                         !(user
                                                                 ?.email
@@ -756,8 +805,130 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                         TextOverflow.ellipsis,
                                                     style: subtitleStyle,
                                                   ),
+                                                  const SizedBox(height: 3),
+                                                  AtmaText(
+                                                    isCheckingConnection
+                                                        ? 'Checking internet connection…'
+                                                        : isOffline
+                                                        ? 'No internet connection · Saved locally'
+                                                        : !isAuthenticated
+                                                        ? 'Internet connected · Sign in to sync'
+                                                        : isSyncing
+                                                        ? 'Internet connected · Syncing…'
+                                                        : hasSyncError
+                                                        ? 'Internet connected · Cloud sync retry needed'
+                                                        : 'Internet connected · Cloud synced',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: subtitleStyle.copyWith(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: isOffline ||
+                                                              hasSyncError
+                                                          ? AtmaColors.gold
+                                                          : (isAuthenticated
+                                                                ? onlineColor
+                                                                : AtmaColors
+                                                                      .muted(
+                                                                        context,
+                                                                      )),
+                                                    ),
+                                                  ),
                                                 ],
                                               ),
+                                            ),
+                                            IconButton(
+                                              key: const ValueKey(
+                                                'profile_check_connection_button',
+                                              ),
+                                              tooltip: context.tr(
+                                                isAuthenticated
+                                                    ? 'Check connection & sync'
+                                                    : 'Check internet connection',
+                                              ),
+                                              onPressed: isBusy
+                                                  ? null
+                                                  : () async {
+                                                      final online = await app
+                                                          .connectivity
+                                                          .checkConnection();
+                                                      if (!context.mounted) {
+                                                        return;
+                                                      }
+                                                      if (!online) {
+                                                        showMessage(
+                                                          context,
+                                                          context.tr(
+                                                            'No internet connection detected.',
+                                                          ),
+                                                        );
+                                                        return;
+                                                      }
+                                                      if (app
+                                                          .auth
+                                                          .isAuthenticated) {
+                                                        await app
+                                                            .triggerCloudSync();
+                                                        if (!context.mounted) {
+                                                          return;
+                                                        }
+                                                        if (syncService
+                                                                .status ==
+                                                            SyncStatus.synced) {
+                                                          showMessage(
+                                                            context,
+                                                            context.tr(
+                                                              'Internet connected & cloud synced.',
+                                                            ),
+                                                          );
+                                                        } else {
+                                                          showMessage(
+                                                            context,
+                                                            context.tr(
+                                                              'Internet connected, but cloud sync could not complete.',
+                                                            ),
+                                                          );
+                                                        }
+                                                      } else {
+                                                        showMessage(
+                                                          context,
+                                                          context.tr(
+                                                            'Internet connection is active.',
+                                                          ),
+                                                        );
+                                                      }
+                                                    },
+                                              icon: isBusy
+                                                  ? SizedBox(
+                                                      width: 17,
+                                                      height: 17,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                            color: hasSyncIssue
+                                                                ? AtmaColors
+                                                                      .gold
+                                                                : onlineColor,
+                                                          ),
+                                                    )
+                                                  : Icon(
+                                                      isOffline
+                                                          ? Icons
+                                                                .wifi_find_rounded
+                                                          : Icons
+                                                                .refresh_rounded,
+                                                      size: 20,
+                                                      color: hasSyncIssue
+                                                          ? AtmaColors.gold
+                                                          : (isAuthenticated
+                                                                ? onlineColor
+                                                                : AtmaColors
+                                                                      .muted(
+                                                                        context,
+                                                                      )),
+                                                    ),
                                             ),
                                           ],
                                         ),
@@ -895,8 +1066,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     subtitle: const AtmaText(
                                       'Daily practice & offerings',
                                     ),
-                                    trailing: DipaBalancePill(app: app),
-                                    onTap: app.openDipaHub,
+                                    trailing: DipaBalancePill(
+                                      app: app,
+                                      showCount: true,
+                                    ),
+                                    onTap: () {
+                                      if (app.isLimitedAccessMode) {
+                                        showFeatureUnavailableSheet(
+                                          context: context,
+                                          app: app,
+                                          feature: RestrictedFeature.dipa,
+                                        );
+                                        return;
+                                      }
+                                      app.openDipaHub();
+                                    },
                                   ),
                                 ],
                               ),
@@ -1296,157 +1480,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ],
                                     ),
                                     const SizedBox(height: 12),
-                                    for (final engine in const [
-                                      (
-                                        'Device TTS',
-                                        'Offline device speech synthesizer',
-                                        Icons.phone_android_rounded,
-                                      ),
-                                      (
-                                        'AI powered TTS',
-                                        'Natural neural Sanskrit Acharya reciter',
-                                        Icons.auto_awesome_outlined,
-                                      ),
-                                    ])
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 8,
-                                        ),
-                                        child: ListTile(
-                                          dense: true,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                            side: BorderSide(
-                                              color:
-                                                  (engine.$1 == 'Device TTS' &&
-                                                          (app.speechEngine ==
-                                                                  'Device TTS' ||
-                                                              app.speechEngine ==
-                                                                  'Device Voice')) ||
-                                                      (engine.$1 ==
-                                                              'AI powered TTS' &&
-                                                          (app.speechEngine ==
-                                                                  'AI powered TTS' ||
-                                                              app.speechEngine ==
-                                                                  'Gemini AI Voice'))
-                                                  ? theme.colorScheme.primary
-                                                  : AtmaColors.line(
-                                                      context,
-                                                    ).withValues(alpha: 0.25),
-                                            ),
-                                          ),
-                                          leading: Icon(engine.$3, size: 19),
-                                          title: AtmaText(
-                                            engine.$1,
-                                            style: titleStyle,
-                                          ),
-                                          subtitle: AtmaText(
-                                            engine.$2,
-                                            style: subtitleStyle,
-                                          ),
-                                          trailing: Icon(
-                                            (engine.$1 == 'Device TTS' &&
-                                                        (app.speechEngine ==
-                                                                'Device TTS' ||
-                                                            app.speechEngine ==
-                                                                'Device Voice')) ||
-                                                    (engine.$1 ==
-                                                            'AI powered TTS' &&
-                                                        (app.speechEngine ==
-                                                                'AI powered TTS' ||
-                                                            app.speechEngine ==
-                                                                'Gemini AI Voice'))
-                                                ? Icons.radio_button_checked
-                                                : Icons.radio_button_off,
-                                            color: theme.colorScheme.primary,
-                                            size: 19,
-                                          ),
-                                          onTap: () {
-                                            app.speechEngine = engine.$1;
-                                            app.changed();
-                                          },
-                                        ),
-                                      ),
-                                    if (app.speechEngine == 'AI powered TTS' ||
-                                        app.speechEngine ==
-                                            'Gemini AI Voice') ...[
-                                      const SizedBox(height: 8),
-                                      AtmaText(
-                                        'Sanskrit Reciter',
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Wrap(
-                                        spacing: 7,
-                                        runSpacing: 5,
-                                        children: [
-                                          for (final reciter
-                                              in SanskritReciterVoice.all)
-                                            ChoiceChip(
-                                              label: AtmaText(
-                                                reciter.label,
-                                                translate: false,
-                                              ),
-                                              selected:
-                                                  SanskritReciterVoice.normalizeId(
-                                                    app.speechVoice,
-                                                  ) ==
-                                                  reciter.id,
-                                              onSelected: (_) {
-                                                app.speechVoice = reciter.id;
-                                                app.changed();
-                                              },
-                                            ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 5),
-                                      AtmaText(
-                                        SanskritReciterVoice.byId(
-                                          app.speechVoice,
-                                        ).subtitle,
-                                        translate: false,
-                                        style: subtitleStyle,
-                                      ),
-                                    ],
-                                    const SizedBox(height: 10),
-                                    AtmaText(
-                                      'Chanting Pace',
-                                      style: theme.textTheme.labelMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Wrap(
-                                      spacing: 7,
-                                      runSpacing: 5,
-                                      children: [
-                                        for (final pace in const [
-                                          'Slow',
-                                          'Balanced',
-                                          'Quick',
-                                        ])
-                                          ChoiceChip(
-                                            label: AtmaText(
-                                              pace == 'Quick'
-                                                  ? 'Quick (Default)'
-                                                  : pace,
-                                            ),
-                                            selected: app.pace == pace,
-                                            onSelected: (_) {
-                                              app.pace = pace;
-                                              app.changed();
-                                            },
-                                          ),
-                                      ],
+                                    VoiceEngineSettingsPanel(
+                                      app: app,
+                                      compact: true,
                                     ),
                                   ],
                                 ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // GROUP 5: NOTIFICATIONS & REMINDERS
+                      _highlightWrap(
+                        key: _notificationsKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SectionLabel('NOTIFICATIONS & REMINDERS'),
+                            Panel(
+                              padding: EdgeInsets.zero,
+                              child: ListTile(
+                                key: const ValueKey(
+                                  'profile_notification_option',
+                                ),
+                                leading: Icon(
+                                  Icons.notifications_none_rounded,
+                                  color: AtmaColors.accent(context),
+                                ),
+                                title: const AtmaText('Notification settings'),
+                                subtitle: AtmaText(
+                                  app.notificationSettings.enabled
+                                      ? 'Enabled'
+                                      : 'Paused',
+                                ),
+                                trailing: const Icon(
+                                  Icons.chevron_right_rounded,
+                                ),
+                                onTap: () =>
+                                    NotificationSettingsPanel.showModal(
+                                      context,
+                                      app: app,
+                                    ),
                               ),
                             ),
                           ],
@@ -1785,16 +1862,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 12),
 
                       // GROUP 9 (LAST): DEVELOPER OPTIONS & AI
-                      _highlightWrap(
-                        key: _aiKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SectionLabel('DEVELOPER OPTIONS & AI'),
-                            AiSettingsPanel(app: app),
-                          ],
+                      if (AtmaAiConfig.enableDeveloperSettings)
+                        _highlightWrap(
+                          key: _aiKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SectionLabel('DEVELOPER OPTIONS & AI'),
+                              AiSettingsPanel(app: app),
+                            ],
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -1824,8 +1902,6 @@ class _ThemeSelectionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primary = theme.colorScheme.primary;
 
     return Semantics(
       button: true,
@@ -1836,16 +1912,12 @@ class _ThemeSelectionButton extends StatelessWidget {
         curve: Curves.easeOutCubic,
         constraints: const BoxConstraints(minHeight: 48),
         decoration: BoxDecoration(
-          color: isSelected
-              ? primary.withValues(alpha: isDark ? .18 : .14)
-              : AtmaColors.glassFill(context),
+          gradient: isSelected ? AtmaColors.actionFill(context) : null,
+          color: isSelected ? null : AtmaColors.glassFill(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected
-                ? primary.withValues(alpha: .7)
-                : AtmaColors.glassEdge(context),
-            width: isSelected ? 1.5 : 1.0,
-          ),
+          border: isSelected
+              ? null
+              : Border.all(color: AtmaColors.glassEdge(context), width: 1.0),
         ),
         child: Material(
           color: Colors.transparent,
@@ -1860,7 +1932,9 @@ class _ThemeSelectionButton extends StatelessWidget {
                   Icon(
                     icon,
                     size: 18,
-                    color: isSelected ? primary : AtmaColors.muted(context),
+                    color: isSelected
+                        ? AtmaColors.onAction
+                        : AtmaColors.muted(context),
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -1874,7 +1948,7 @@ class _ThemeSelectionButton extends StatelessWidget {
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: isSelected
-                            ? primary
+                            ? AtmaColors.onAction
                             : theme.colorScheme.onSurface,
                       ),
                     ),
@@ -1989,7 +2063,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 
     return Container(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
         left: 20,
         right: 20,
         top: 16,

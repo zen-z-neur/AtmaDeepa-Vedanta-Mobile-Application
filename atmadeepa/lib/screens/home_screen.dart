@@ -10,10 +10,16 @@ import '../app_theme.dart';
 import '../content_catalog.dart';
 import '../services/daily_shloka_service.dart';
 import '../services/dipti_credit_service.dart';
+import '../services/sadhana_practices_data.dart';
+import '../services/sadhana_journey.dart';
 import '../services/vedantic_concepts_data.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/dipa_widgets.dart';
+import '../widgets/home_explore_section.dart';
+import '../widgets/home_sadhana_section.dart';
 import '../widgets/inner_state_guidance_section.dart';
+import '../widgets/notification_inbox_popup.dart';
 import '../widgets/scripture_sync_card.dart';
 import 'streak_screen.dart';
 import '../widgets/vedantic_concept_art.dart';
@@ -41,11 +47,18 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   AppController get app => widget.app;
-  final ScrollController _scrollController = ScrollController();
+  late final ScrollController _scrollController;
+  static final _scrollKey = const AppRoute(Destination.home).routeKey;
 
   @override
   void initState() {
     super.initState();
+    // Nested carousels can share a PageStorage ancestry with the Home list.
+    // Keep the vertical position in the existing session-only route storage.
+    _scrollController = ScrollController(
+      initialScrollOffset: app.getScrollOffset(_scrollKey),
+      keepScrollOffset: false,
+    )..addListener(_rememberScrollPosition);
     app.speechService.addListener(_onSpeechChange);
     unawaited(app.recordDailyAppOpen());
   }
@@ -59,6 +72,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onSpeechChange() {
     if (mounted) setState(() {});
+  }
+
+  void _rememberScrollPosition() {
+    if (_scrollController.hasClients) {
+      app.saveScrollOffset(_scrollKey, _scrollController.offset);
+    }
   }
 
   Passage? _randomVerse;
@@ -92,99 +111,147 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  SadhanaPractice? _randomPractice;
+
+  SadhanaPractice _getActivePractice() {
+    return _randomPractice ?? SadhanaJourney.todayPractice(app);
+  }
+
+  void _onRandomPractice() {
+    final active = _getActivePractice();
+    final next = SadhanaPracticesData.randomPractice(excludeId: active.id);
+    setState(() {
+      _randomPractice = next;
+    });
+  }
+
+  void _onResetPracticeToToday() {
+    setState(() {
+      _randomPractice = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final activeVerse = _getActiveVerse(app.catalog);
-    final isRandom = _randomVerse != null;
+    return ListenableBuilder(
+      listenable: Listenable.merge([app, app.auth, app.connectivity]),
+      builder: (context, _) {
+        final activeVerse = _getActiveVerse(app.catalog);
+        final isRandom = _randomVerse != null;
+        final restricted = app.isLimitedAccessMode;
 
-    return Scaffold(
-      appBar: PageHeader(
-        title: _homeCopy(
-          context,
-          english: 'Atmadeepa',
-          hindi: 'आत्मदीपः',
-          nepali: 'आत्मदीपः',
-        ),
-        actions: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              StreakBalancePill(
-                app: app,
-                compact: true,
-              ),
-              const SizedBox(width: 6),
-              DipaBalancePill(
-                app: app,
-                compact: true,
-                onTap: () => showDipaOfferingsSheet(context: context, app: app),
+        return Scaffold(
+          appBar: PageHeader(
+            title: _homeCopy(
+              context,
+              english: 'Atmadeepa',
+              hindi: 'आत्मदीपः',
+              nepali: 'आत्मदीपः',
+            ),
+            actions: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  StreakBalancePill(
+                    app: app,
+                    compact: true,
+                    showCount: false,
+                    onTap: restricted
+                        ? () => showFeatureUnavailableSheet(
+                            context: context,
+                            app: app,
+                            feature: RestrictedFeature.milestones,
+                          )
+                        : () => app.go(Destination.streak),
+                  ),
+                  const SizedBox(width: 2),
+                  DipaBalancePill(
+                    app: app,
+                    compact: true,
+                    showCount: false,
+                    onTap: restricted
+                        ? () => showFeatureUnavailableSheet(
+                            context: context,
+                            app: app,
+                            feature: RestrictedFeature.dipa,
+                          )
+                        : () => showDipaOfferingsSheet(
+                            context: context,
+                            app: app,
+                          ),
+                  ),
+                  const SizedBox(width: 2),
+                  TopNotificationBellButton(app: app),
+                  const SizedBox(width: 2),
+                  _TopProfileAvatarButton(app: app),
+                ],
               ),
               const SizedBox(width: 4),
-              _TopProfileAvatarButton(app: app),
             ],
           ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: ContentList(
-        controller: _scrollController,
-        cacheExtent: 1500,
-        padding: const EdgeInsets.fromLTRB(18, 6, 18, 130),
-        children: [
-          // 1. Warm Vedic Greeting & Rhythm Card
-          _SeekerGreetingBanner(app: app),
-          const SizedBox(height: 14),
+          body: ContentList(
+            pageStorageKey: const PageStorageKey('home-scroll'),
+            controller: _scrollController,
+            cacheExtent: 1500,
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 130),
+            children: [
+              // 1. Warm Vedic Greeting & Rhythm Card
+              _SeekerGreetingBanner(app: app),
+              if (restricted) ...[
+                const SizedBox(height: 6),
+                AccessRestrictionBanner(app: app),
+              ],
+              const SizedBox(height: 14),
 
-          // 2. Today's Sadhana (Shloka of the Day Hero)
-          _KeepAliveSection(
-            child: _TodaysSadhanaCard(
-              app: app,
-              verse: activeVerse,
-              isRandom: isRandom,
-              onRandomPressed: _onRandomShloka,
-              onResetPressed: _onResetToToday,
-            ),
+              // 2. Today's Sadhana (Shloka of the Day Hero)
+              _KeepAliveSection(
+                child: _TodaysSadhanaCard(
+                  app: app,
+                  verse: activeVerse,
+                  isRandom: isRandom,
+                  onRandomPressed: _onRandomShloka,
+                  onResetPressed: _onResetToToday,
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // 3. Continue Reading (Pick up where you left off)
+              _KeepAliveSection(child: _ResumeCard(app: app)),
+              const SizedBox(height: 10),
+
+              // A daily practice near the reading entrance, before the longer discoveries.
+              HomeSadhanaSection(
+                app: app,
+                practice: _getActivePractice(),
+                isRandom: _randomPractice != null,
+                onShuffle: _onRandomPractice,
+                onResetToToday: _onResetPracticeToToday,
+              ),
+
+              // 4. "What is Present?" — Vedantic Inner State & Guidance
+              InnerStateWheelSection(app: app),
+              const SizedBox(height: 10),
+
+              // 5. Sacred Scriptures Bookshelf (Horizontal Carousel)
+              _KeepAliveSection(child: _SacredBookshelfSection(app: app)),
+              const SizedBox(height: 10),
+
+              // 6. Classical Analogy of the Day (Vedanta Nyaya)
+              _AnalogyOfTheDayCard(app: app),
+              const SizedBox(height: 10),
+
+              // 8. Library entrance and everyday study shortcuts.
+              HomeExploreSection(app: app),
+              const SizedBox(height: 24),
+
+              // 10. Scripture Content Updates / Sync Status
+              ScriptureSyncCard(app: app),
+              const SizedBox(height: 16),
+            ],
           ),
-          const SizedBox(height: 14),
-
-          // 3. Continue Reading (Pick up where you left off)
-          _KeepAliveSection(child: _ResumeCard(app: app)),
-          const SizedBox(height: 10),
-
-          // 4. "What is Present?" — Vedantic Inner State & Guidance
-          InnerStateWheelSection(app: app),
-          const SizedBox(height: 10),
-
-          // 5. Sacred Scriptures Bookshelf (Horizontal Carousel)
-          _KeepAliveSection(child: _SacredBookshelfSection(app: app)),
-          const SizedBox(height: 10),
-
-          // 6. Classical Analogy of the Day (Vedanta Nyaya)
-          _AnalogyOfTheDayCard(app: app),
-          const SizedBox(height: 10),
-
-          // 7. Daily Practice Prompt (Silent Inquiry / Meditation)
-          _NididhyasanaPromptCard(app: app, verse: activeVerse),
-
-          // 8. Core Portals Grid (EXPLORE - required for workflow tests)
-          const SectionLabel('EXPLORE'),
-          _PortalsGrid(app: app, todayVerse: activeVerse),
-          const SizedBox(height: 16),
-
-          // 9. Vedantic Concepts Link
-          _QuietLink(
-            icon: Icons.lightbulb_outline_rounded,
-            label: 'Vedantic concepts & classical analogies',
-            onTap: () => app.go(Destination.concepts),
-          ),
-          const SizedBox(height: 12),
-
-          // 10. Scripture Content Updates / Sync Status
-          ScriptureSyncCard(app: app),
-          const SizedBox(height: 16),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -589,9 +656,9 @@ class _TodaysSadhanaCard extends StatelessWidget {
                         tooltip: isCurrentlyChanting
                             ? context.tr('Stop recitation')
                             : context.tr('Listen to recitation'),
-                        onPressed: () {
+                        onPressed: () async {
                           if (isCurrentlyChanting) {
-                            app.stopChant();
+                            await app.stopChant();
                           } else {
                             if (app.requiresDipaForChant &&
                                 !app.canPlayAiChant) {
@@ -599,13 +666,29 @@ class _TodaysSadhanaCard extends StatelessWidget {
                                 context: context,
                                 app: app,
                                 action: DiptiAction.shlokaRecitation,
-                                onContinueWithDeviceTts: () {
-                                  app.playVerseWithDeviceTts(verse);
+                                onContinueWithDeviceTts: () async {
+                                  final err = await app.playVerseWithDeviceTts(
+                                    verse,
+                                  );
+                                  if (err != null && context.mounted) {
+                                    showMessage(
+                                      context,
+                                      err,
+                                      icon: Icons.volume_off_rounded,
+                                    );
+                                  }
                                 },
                               );
                               return;
                             }
-                            app.playVerseChant(verse);
+                            final err = await app.playVerseChant(verse);
+                            if (err != null && context.mounted) {
+                              showMessage(
+                                context,
+                                err,
+                                icon: Icons.volume_off_rounded,
+                              );
+                            }
                           }
                         },
                         icon: Icon(
@@ -626,8 +709,17 @@ class _TodaysSadhanaCard extends StatelessWidget {
                           shape: const StadiumBorder(),
                         ),
                         tooltip: context.tr('Inquire with Acharya'),
-                        onPressed: () =>
-                            app.go(Destination.acharya, id: verse.id),
+                        onPressed: () {
+                          if (app.isLimitedAccessMode) {
+                            showFeatureUnavailableSheet(
+                              context: context,
+                              app: app,
+                              feature: RestrictedFeature.acharya,
+                            );
+                            return;
+                          }
+                          app.go(Destination.acharya, id: verse.id);
+                        },
                         icon: const Icon(Icons.auto_awesome, size: 20),
                       ),
                       const SizedBox(width: 8),
@@ -866,6 +958,41 @@ class _ResumeCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
+                      Tooltip(
+                        message: context.tr('Listen to Grantha Vaani'),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            key: const ValueKey('home_resume_grantha_vaani'),
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => app.openGranthaVaani(
+                              scriptureId: app.currentScripture.id,
+                              verseId: app.current.id,
+                            ),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isDark
+                                    ? AtmaColors.elevatedDark
+                                    : AtmaColors.elevatedLight,
+                                border: Border.all(
+                                  color: AtmaColors.accent(context)
+                                      .withValues(alpha: 0.3),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.headphones_rounded,
+                                color: scheme.primary,
+                                size: 19,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Container(
                         width: 38,
                         height: 38,
@@ -1107,10 +1234,17 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                     final concept = _concepts[index];
 
                     return InkWell(
-                      onTap: () => widget.app.go(
-                        Destination.concept,
-                        id: concept.id,
-                      ),
+                      onTap: () {
+                        if (widget.app.isLimitedAccessMode) {
+                          showFeatureUnavailableSheet(
+                            context: context,
+                            app: widget.app,
+                            feature: RestrictedFeature.concepts,
+                          );
+                          return;
+                        }
+                        widget.app.go(Destination.concept, id: concept.id);
+                      },
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 12, 14, 4),
                         child: Row(
@@ -1172,12 +1306,15 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                                         : concept.sanskritTitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontSize: 16.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.2,
-                                      color: isDark ? Colors.white : Colors.black,
-                                    ),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          fontSize: 16.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.2,
+                                          color: isDark
+                                              ? Colors.white
+                                              : Colors.black,
+                                        ),
                                   ),
                                   const SizedBox(height: 2),
 
@@ -1227,7 +1364,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                             color: active
                                 ? accent
                                 : AtmaColors.muted(context)
-                                    .withValues(alpha: 0.28),
+                                      .withValues(alpha: 0.28),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         );
@@ -1235,7 +1372,17 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                     ),
                     const Spacer(),
                     TextButton.icon(
-                      onPressed: () => widget.app.go(Destination.concepts),
+                      onPressed: () {
+                        if (widget.app.isLimitedAccessMode) {
+                          showFeatureUnavailableSheet(
+                            context: context,
+                            app: widget.app,
+                            feature: RestrictedFeature.concepts,
+                          );
+                          return;
+                        }
+                        widget.app.go(Destination.concepts);
+                      },
                       icon: Icon(
                         Icons.arrow_forward_rounded,
                         size: 14,
@@ -1273,313 +1420,6 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
       ],
     );
   }
-}
-
-/// 7. Daily Practice Prompt (Silent Inquiry / Meditation)
-class _NididhyasanaPromptCard extends StatelessWidget {
-  const _NididhyasanaPromptCard({required this.app, required this.verse});
-  final AppController app;
-  final Passage verse;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionLabel(
-          _homeCopy(
-            context,
-            english: 'DAILY PRACTICE',
-            hindi: 'दैनिक साधना',
-            nepali: 'दैनिक साधना',
-          ),
-        ),
-        Panel(
-          tone: AtmaTone.contemplation,
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Tag(
-                    _homeCopy(
-                      context,
-                      english: 'SILENT INQUIRY',
-                      hindi: 'आत्मविचार',
-                      nepali: 'आत्मविचार',
-                    ),
-                    icon: Icons.self_improvement_rounded,
-                    tone: AtmaTone.contemplation,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const AtmaText(
-                '3-Minute Silent Self-Inquiry',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              AtmaText(
-                _homeCopy(
-                  context,
-                  english: 'Turn attention inward from perceived thoughts and sensations to the Perceiving Witness. Notice that which is ever silent, still, and untouched.',
-                  hindi: 'विचारों और संवेदनाओं से ध्यान हटाकर साक्षी भाव में स्थित हों। उस मौन, स्थिर और अछूते सत्य को देखें।',
-                  nepali: 'विचार र संवेदनाबाट ध्यान हटाएर साक्षी भावमा स्थित हुनुहोस्। सधैं मौन, स्थिर र अस्पर्शित सत्यलाई हेर्नुहोस्।',
-                ),
-                translate: false,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.55,
-                  color: AtmaColors.muted(context),
-                ),
-              ),
-              const SizedBox(height: 14),
-              AtmaFilledButton.icon(
-                onPressed: () => app.openPassage(verse.id),
-                icon: const Icon(Icons.self_improvement_rounded, size: 18),
-                label: const AtmaText('Begin Contemplation'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PortalData {
-  const _PortalData({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.onTap,
-    required this.lightGradient,
-    required this.darkGradient,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color accent;
-  final VoidCallback onTap;
-  final List<Color> lightGradient;
-  final List<Color> darkGradient;
-}
-
-/// 8. Core Portals Grid (EXPLORE — preserves tests and delivers clean layout)
-class _PortalsGrid extends StatelessWidget {
-  const _PortalsGrid({required this.app, required this.todayVerse});
-  final AppController app;
-  final Passage todayVerse;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 650 ? 3 : 2;
-        final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
-
-        final portals = [
-          _PortalData(
-            icon: Icons.menu_book_rounded,
-            title: 'Reader',
-            subtitle: 'Sanskrit & layers',
-            accent: const Color(0xFFD97706), // Saffron gold
-            onTap: app.resumeReading,
-            lightGradient: const [Color(0xFFFFF7ED), Color(0xFFFFEDD5)],
-            darkGradient: const [Color(0xFF2E1C14), Color(0xFF1E120D)],
-          ),
-          _PortalData(
-            icon: Icons.auto_stories_rounded,
-            title: 'Vedānta',
-            subtitle: 'Canonical library',
-            accent: const Color(0xFFEA580C), // Terracotta flame
-            onTap: () => app.go(Destination.darshanam),
-            lightGradient: const [Color(0xFFFFF3ED), Color(0xFFFFE4D6)],
-            darkGradient: const [Color(0xFF331C13), Color(0xFF22110B)],
-          ),
-          _PortalData(
-            icon: Icons.auto_awesome_rounded,
-            title: 'AI Acharya',
-            subtitle: 'Preceptor dialogue',
-            accent: const Color(0xFF8B5CF6), // Royal Amethyst
-            onTap: () => app.go(Destination.acharya),
-            lightGradient: const [Color(0xFFF5F3FF), Color(0xFFEDE9FE)],
-            darkGradient: const [Color(0xFF271C38), Color(0xFF191225)],
-          ),
-          _PortalData(
-            icon: Icons.translate_rounded,
-            title: 'Vocabulary',
-            subtitle: 'Metaphysical terms',
-            accent: const Color(0xFF0284C7), // Luminous Azure
-            onTap: () => app.go(Destination.dictionary),
-            lightGradient: const [Color(0xFFF0F9FF), Color(0xFFE0F2FE)],
-            darkGradient: const [Color(0xFF162534), Color(0xFF0F1B27)],
-          ),
-          _PortalData(
-            icon: Icons.bookmark_rounded,
-            title: 'Saved',
-            subtitle: '${app.savedIds.length} verses',
-            accent: const Color(0xFF059669), // Serene Emerald
-            onTap: () => app.go(Destination.saved),
-            lightGradient: const [Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
-            darkGradient: const [Color(0xFF152A20), Color(0xFF0D1C15)],
-          ),
-          _PortalData(
-            icon: Icons.self_improvement_rounded,
-            title: 'Nididhyāsana',
-            subtitle: 'Quiet meditation',
-            accent: const Color(0xFF0D9488), // Ocean Teal
-            onTap: () => app.openPassage(todayVerse.id),
-            lightGradient: const [Color(0xFFF0FDFA), Color(0xFFCCFBF1)],
-            darkGradient: const [Color(0xFF142928), Color(0xFF0C1B1A)],
-          ),
-        ];
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final portal in portals)
-              SizedBox(
-                width: width,
-                child: _Portal(data: portal),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _Portal extends StatelessWidget {
-  const _Portal({required this.data});
-
-  final _PortalData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gradientColors = isDark ? data.darkGradient : data.lightGradient;
-    final iconColor = isDark
-        ? Color.lerp(data.accent, Colors.white, 0.25)!
-        : data.accent;
-
-    return AtmaPressable(
-      radius: 20,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: gradientColors,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: data.onTap,
-            borderRadius: BorderRadius.circular(20),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Minimal, elegant image-like icon medallion with no border
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: isDark
-                            ? [
-                                data.accent.withValues(alpha: 0.35),
-                                data.accent.withValues(alpha: 0.15),
-                              ]
-                            : [
-                                Colors.white.withValues(alpha: 0.95),
-                                Colors.white.withValues(alpha: 0.65),
-                              ],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: data.accent.withValues(
-                            alpha: isDark ? 0.30 : 0.16,
-                          ),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Icon(data.icon, color: iconColor, size: 24),
-                    ),
-                  ),
-                  const SizedBox(height: 11),
-                  AtmaText(
-                    data.title,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
-                      color: isDark ? Colors.white : Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  AtmaText(
-                    data.subtitle,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AtmaColors.muted(context),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuietLink extends StatelessWidget {
-  const _QuietLink({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-    leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-    title: AtmaText(label, style: Theme.of(context).textTheme.titleSmall),
-    trailing: const Icon(Icons.arrow_forward_rounded, size: 18),
-    onTap: onTap,
-  );
 }
 
 class _KeepAliveSection extends StatefulWidget {

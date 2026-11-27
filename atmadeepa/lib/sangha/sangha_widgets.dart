@@ -1,24 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
+import '../content_catalog.dart';
 import '../screens/login_screen.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import 'sangha_models.dart';
 import 'sangha_service.dart';
 
 Future<bool> ensureSanghaMember(BuildContext context, AppController app) async {
+  if (app.isOffline) {
+    await showFeatureUnavailableSheet(
+      context: context,
+      app: app,
+      feature: RestrictedFeature.sangha,
+    );
+    return false;
+  }
   app.sangha.start();
   if (!app.auth.isAuthenticated) {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: const AtmaText('Join Sangha'),
-        content: const AtmaText(
-          'Sign in to read and take part. Your nickname, name and profile photo appear in Sangha. Your email stays private.',
-        ),
+        content: const AtmaText('Sign in to join and discuss.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
@@ -33,29 +44,32 @@ Future<bool> ensureSanghaMember(BuildContext context, AppController app) async {
     );
     if (proceed != true || !context.mounted) return false;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AtmaPageRoute<void>(
         builder: (_) =>
             LoginScreen(app: app, isPushed: true, preserveRoute: true),
       ),
     );
     if (!context.mounted || !app.auth.isAuthenticated) return false;
   }
-  // Wait for the authenticated member snapshot rather than overwriting a
-  // returning seeker's nickname/preferences during the initial read.
   if (app.sangha.loading) {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialog) => _MemberWait(service: app.sangha),
+      builder: (_) => _MemberWait(service: app.sangha),
     );
   }
   if (!context.mounted || app.sangha.loading) return false;
-  if (app.sangha.error != null) {
-    showMessage(context, app.sangha.error!);
-    return false;
-  }
   if (!app.sangha.ready) {
-    await showSanghaNicknameEditor(context, app);
+    try {
+      await app.sangha.ensureMemberReady();
+    } catch (e) {
+      if (context.mounted) showMessage(context, SanghaService.message(e));
+      return false;
+    }
+  }
+  if (app.sangha.error != null && !app.sangha.ready) {
+    if (context.mounted) showMessage(context, app.sangha.error!);
+    return false;
   }
   return context.mounted && app.sangha.ready;
 }
@@ -93,15 +107,15 @@ class _MemberWaitState extends State<_MemberWait> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    content: Row(
+    content: const Row(
       children: [
-        const SizedBox(
+        SizedBox(
           width: 22,
           height: 22,
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
-        const SizedBox(width: 18),
-        const Expanded(child: AtmaText('Opening Sangha…')),
+        SizedBox(width: 18),
+        Expanded(child: AtmaText('Opening Sangha…')),
       ],
     ),
     actions: [
@@ -110,201 +124,6 @@ class _MemberWaitState extends State<_MemberWait> {
         child: const AtmaText('Cancel'),
       ),
     ],
-  );
-}
-
-Future<void> showSanghaNicknameEditor(
-  BuildContext context,
-  AppController app,
-) async {
-  if (!app.auth.isAuthenticated) {
-    await ensureSanghaMember(context, app);
-    return;
-  }
-  await showGlassBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => _NicknameEditor(app: app),
-  );
-}
-
-class _NicknameEditor extends StatefulWidget {
-  const _NicknameEditor({required this.app});
-  final AppController app;
-  @override
-  State<_NicknameEditor> createState() => _NicknameEditorState();
-}
-
-class _NicknameEditorState extends State<_NicknameEditor> {
-  late final controller = TextEditingController(
-    text: widget.app.sangha.member?.usesProfileName == true
-        ? ''
-        : widget.app.sangha.member?.nickname ?? '',
-  );
-  final form = GlobalKey<FormState>();
-  bool agreed = false, busy = false;
-  String? error;
-  @override
-  void initState() {
-    super.initState();
-    agreed = widget.app.sangha.ready;
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (busy || !form.currentState!.validate() || !agreed) return;
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      await widget.app.sangha.saveNickname(controller.text);
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) setState(() => error = SanghaService.message(e));
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !busy,
-    child: SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          24,
-          8,
-          24,
-          24 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Form(
-          key: form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AtmaText(
-                'Your Sangha nickname',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 10),
-              const AtmaText(
-                'Choose a nickname, or leave it blank to use your profile name. This name and your profile photo will be visible in community discussions. Your email stays private.',
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                key: const ValueKey('sangha-nickname-input'),
-                controller: controller,
-                maxLength: 32,
-                enabled: !busy,
-                onChanged: (_) => setState(() {}),
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: context.tr('Nickname (optional)'),
-                  hintText: context.tr('Choose a name for your journey'),
-                ),
-                validator: (value) {
-                  final issue = (value?.trim().isEmpty ?? true)
-                      ? validateSanghaProfileName(
-                          widget.app.auth.currentUser?.displayName ?? '',
-                        )
-                      : validateSanghaNickname(value!);
-                  return issue == null ? null : context.tr(issue);
-                },
-              ),
-              const SizedBox(height: 8),
-              const AtmaText(
-                'You will appear as',
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 4),
-              AtmaText(
-                controller.text.trim().isEmpty
-                    ? widget.app.auth.currentUser?.displayName ?? ''
-                    : controller.text.trim(),
-                key: const ValueKey('sangha-identity-preview'),
-                translate: false,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AtmaColors.accent(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              const AtmaText('A little inspiration'),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final suggestion in sanghaNicknames)
-                    Tooltip(
-                      message: context.tr(suggestion.$2),
-                      child: ActionChip(
-                        label: Text(suggestion.$1),
-                        onPressed: busy
-                            ? null
-                            : () {
-                                controller.text = suggestion.$1;
-                                setState(() {});
-                              },
-                      ),
-                    ),
-                ],
-              ),
-              if (sanghaNicknames.any((n) => n.$1 == controller.text))
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: AtmaText(
-                    sanghaNicknames
-                        .firstWhere((n) => n.$1 == controller.text)
-                        .$2,
-                    style: TextStyle(color: AtmaColors.muted(context)),
-                  ),
-                ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => showSanghaGuidelines(context),
-                child: const AtmaText('Read community guidelines'),
-              ),
-              Material(
-                type: MaterialType.transparency,
-                child: CheckboxListTile(
-                  value: agreed,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: const AtmaText(
-                    'I agree to be respectful, protect privacy and follow the community guidelines.',
-                  ),
-                  onChanged: busy
-                      ? null
-                      : (value) => setState(() => agreed = value == true),
-                ),
-              ),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: AtmaText(
-                    error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
-              AtmaFilledButton(
-                onPressed: busy || !agreed ? null : _save,
-                child: AtmaText(busy ? 'Saving…' : 'Confirm community name'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
   );
 }
 
@@ -319,39 +138,22 @@ void showSanghaGuidelines(BuildContext context) => showGlassBottomSheet<void>(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AtmaText(
-            'A space for sincere enquiry',
+            'Community guidelines',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           for (final item in const [
-            (
-              'Speak with care',
-              'Discuss ideas without insulting people, traditions or identities. Harassment, hate and threats are not welcome.',
-            ),
-            (
-              'Keep the source clear',
-              'Name your source when quoting a teaching. Personal reflections are not published scripture or an Acharya’s instruction.',
-            ),
-            (
-              'Protect one another',
-              'Do not share private details, harmful material, promotions or spam. Use Report or Block when needed.',
-            ),
-            (
-              'Leave room to listen',
-              'A thoughtful question is enough. There are no public popularity scores or pressure to post every day.',
-            ),
-            (
-              'Care for this space',
-              'Moderators may remove contributions or close discussions that break these guidelines. Reports are private.',
-            ),
+            ('Speak with care', 'Be kind and respectful to all seekers.'),
+            ('Keep the source clear', 'Name the scripture when quoting.'),
+            ('Protect privacy', 'Do not share private details or spam.'),
           ]) ...[
             AtmaText(
               item.$1,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             AtmaText(item.$2),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
           ],
           AtmaFilledButton(
             onPressed: () => Navigator.pop(sheet),
@@ -363,84 +165,773 @@ void showSanghaGuidelines(BuildContext context) => showGlassBottomSheet<void>(
   ),
 );
 
-Future<void> inviteToSangha(BuildContext context, SanghaCircle circle) async {
-  final box = context.findRenderObject() as RenderBox?;
-  try {
-    await SharePlus.instance.share(
-      ShareParams(
-        text:
-            '$sanghaName\n\n${context.tr(circle.title)}\n${context.tr('Join me for thoughtful study and conversation.')}\n\n${context.tr('In AtmaDeepa, open Sangha → Join with invitation and enter:')}\n${circle.code}',
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
+Future<bool> showSanghaConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmLabel = 'Continue',
+  bool destructive = false,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: AtmaText(title),
+        content: AtmaText(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const AtmaText('Cancel'),
+          ),
+          destructive
+              ? TextButton(
+                  onPressed: () => Navigator.pop(dialog, true),
+                  child: Text(
+                    context.tr(confirmLabel),
+                    style: TextStyle(
+                      color: Theme.of(dialog).colorScheme.error,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                )
+              : AtmaFilledButton(
+                  onPressed: () => Navigator.pop(dialog, true),
+                  child: AtmaText(confirmLabel),
+                ),
+        ],
       ),
-    );
-  } catch (_) {
-    if (context.mounted) {
-      showMessage(context, 'Could not open sharing. Please try again.');
+    ) ==
+    true;
+
+Future<void> showSanghaInvitePass(
+  BuildContext context, {
+  required String title,
+  required String subtitle,
+  required String code,
+  required String Function(String code) shareText,
+  Future<String> Function()? onRegenerate,
+}) async {
+  var activeCode = code;
+  var renewing = false;
+  await showGlassBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (context, setSheetState) {
+        final displayCode = formatSanghaInviteCode(activeCode);
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final accent = AtmaColors.accent(context);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(Icons.qr_code_2_rounded, color: accent),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AtmaText(
+                            title,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 2),
+                          AtmaText(
+                            subtitle,
+                            translate: false,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AtmaColors.muted(context),
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(context)
+                          .closeButtonLabel,
+                      onPressed: renewing ? null : () => Navigator.pop(sheet),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? AtmaColors.accentTintDark
+                        : AtmaColors.accentTintLight,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: accent.withValues(alpha: dark ? .32 : .22),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            color: accent,
+                            size: 15,
+                          ),
+                          const SizedBox(width: 6),
+                          AtmaText(
+                            'PRIVATE INVITE',
+                            translate: false,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 11,
+                              letterSpacing: 1.8,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: .06),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: QrImageView(
+                          data: buildSanghaQrPayload(activeCode),
+                          version: QrVersions.auto,
+                          size: 200,
+                          padding: EdgeInsets.zero,
+                          backgroundColor: Colors.white,
+                          semanticsLabel: context.tr('Invitation QR code'),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const AtmaText(
+                        'Scan invitation code',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15.5,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      AtmaText(
+                        'or enter the invitation code below',
+                        style: TextStyle(
+                          color: AtmaColors.muted(context),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 5, 5, 5),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Theme.of(context).dividerColor
+                          .withValues(alpha: .28),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SelectableText(
+                          displayCode,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: context.tr('Copy code'),
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: displayCode),
+                          );
+                          if (context.mounted) {
+                            showMessage(context, 'Invitation code copied.');
+                          }
+                        },
+                        icon: const Icon(Icons.copy_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                AtmaFilledButton(
+                  onPressed: renewing
+                      ? null
+                      : () => SharePlus.instance.share(
+                          ShareParams(text: shareText(displayCode)),
+                        ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.ios_share_rounded),
+                      SizedBox(width: 8),
+                      AtmaText('Share invitation'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                AtmaText(
+                  'Only share this with someone you trust.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AtmaColors.muted(context),
+                  ),
+                ),
+                if (onRegenerate != null)
+                  TextButton.icon(
+                    onPressed: renewing
+                        ? null
+                        : () async {
+                            setSheetState(() => renewing = true);
+                            try {
+                              final fresh = await onRegenerate();
+                              if (context.mounted) {
+                                setSheetState(() => activeCode = fresh);
+                                showMessage(
+                                  context,
+                                  'Code updated. Previous code no longer works.',
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                showMessage(context, SanghaService.message(e));
+                              }
+                            } finally {
+                              if (context.mounted) {
+                                setSheetState(() => renewing = false);
+                              }
+                            }
+                          },
+                    icon: renewing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.refresh_rounded),
+                    label: const AtmaText('Create a new code'),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class SanghaQrScannerScreen extends StatefulWidget {
+  const SanghaQrScannerScreen({super.key});
+
+  @override
+  State<SanghaQrScannerScreen> createState() => _SanghaQrScannerScreenState();
+}
+
+class _SanghaQrScannerScreenState extends State<SanghaQrScannerScreen> {
+  final MobileScannerController _controller = MobileScannerController(
+    detectionSpeed: DetectionSpeed.normal,
+    facing: CameraFacing.back,
+    formats: const [BarcodeFormat.qrCode],
+  );
+  bool _handled = false;
+  bool _torchOn = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onDetect(BarcodeCapture capture) {
+    if (_handled) return;
+    for (final barcode in capture.barcodes) {
+      final raw = barcode.rawValue?.trim() ?? '';
+      if (raw.isEmpty) continue;
+      final parsed = parseSanghaInviteInput(raw);
+      if (parsed.isEmpty) continue;
+      _handled = true;
+      if (mounted) Navigator.pop(context, parsed);
+      return;
     }
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AtmaColors.accent(context);
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: const AtmaText(
+          'Scan QR code',
+          style: TextStyle(color: Colors.white),
+        ),
+        actions: [
+          IconButton(
+            tooltip: context.tr('Toggle flash'),
+            onPressed: () async {
+              await _controller.toggleTorch();
+              if (mounted) setState(() => _torchOn = !_torchOn);
+            },
+            icon: Icon(
+              _torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          MobileScanner(
+            controller: _controller,
+            onDetect: _onDetect,
+            errorBuilder: (context, error) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.videocam_off_outlined,
+                      size: 46,
+                      color: Colors.white70,
+                    ),
+                    const SizedBox(height: 14),
+                    const AtmaText(
+                      'Camera unavailable. Enter the invitation code below.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontSize: 15),
+                    ),
+                    const SizedBox(height: 18),
+                    AtmaFilledButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const AtmaText('Enter code manually'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          IgnorePointer(
+            child: Center(
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: accent, width: 3),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 40,
+            child: SafeArea(
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: .68),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const AtmaText(
+                    'Point camera at a Sangha QR code',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class SanghaNicknameCard extends StatefulWidget {
-  const SanghaNicknameCard({super.key, required this.app});
+Future<Passage?> showSanghaVersePicker(
+  BuildContext context,
+  AppController app,
+) => showGlassBottomSheet<Passage>(
+  context: context,
+  isScrollControlled: true,
+  builder: (_) => _SanghaVersePicker(app: app),
+);
+
+enum _VersePickerMenu { none, scriptures, references }
+
+class _SanghaVersePicker extends StatefulWidget {
+  const _SanghaVersePicker({required this.app});
   final AppController app;
   @override
-  State<SanghaNicknameCard> createState() => _SanghaNicknameCardState();
+  State<_SanghaVersePicker> createState() => _SanghaVersePickerState();
 }
 
-class _SanghaNicknameCardState extends State<SanghaNicknameCard> {
+class _SanghaVersePickerState extends State<_SanghaVersePicker> {
+  final scriptureQuery = TextEditingController();
+  final referenceQuery = TextEditingController();
+  Scripture? scripture;
+  Passage? verse;
+  _VersePickerMenu openMenu = _VersePickerMenu.scriptures;
+
   @override
-  void initState() {
-    super.initState();
-    widget.app.sangha.start();
+  void dispose() {
+    scriptureQuery.dispose();
+    referenceQuery.dispose();
+    super.dispose();
+  }
+
+  List<Scripture> get _scriptures {
+    final query = scriptureQuery.text.trim().toLowerCase();
+    return widget.app.catalog.scriptures.where((item) {
+      return query.isEmpty ||
+          '${item.title} ${item.sanskrit} ${item.id}'.toLowerCase().contains(
+            query,
+          );
+    }).toList();
+  }
+
+  List<Passage> get _verses {
+    final selected = scripture;
+    if (selected == null) return const [];
+    final query = referenceQuery.text.trim().toLowerCase();
+    return widget.app.catalog
+        .versesFor(selected.id)
+        .where((item) {
+          return query.isEmpty ||
+              '${item.location} ${item.reference} ${item.id}'
+                  .toLowerCase()
+                  .contains(query);
+        })
+        .take(60)
+        .toList();
+  }
+
+  void _selectScripture(Scripture selected) {
+    setState(() {
+      scripture = selected;
+      verse = null;
+      scriptureQuery.text = selected.titleFor(widget.app.uiLanguage);
+      referenceQuery.clear();
+      openMenu = _VersePickerMenu.references;
+    });
+  }
+
+  void _selectVerse(Passage selected) {
+    setState(() {
+      verse = selected;
+      referenceQuery.text = selected.location;
+      openMenu = _VersePickerMenu.none;
+    });
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.app.sangha,
-    builder: (context, _) => GlassCard(
-      child: ListTile(
-        key: const ValueKey('profile-sangha-nickname'),
-        leading: const Icon(Icons.groups_outlined),
-        title: const AtmaText('Sangha nickname'),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.app.sangha.member != null)
-              AtmaText(
-                widget.app.sangha.member!.nickname,
-                translate: false,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) {
+    final scriptures = _scriptures;
+    final verses = _verses;
+    final showScriptures = openMenu == _VersePickerMenu.scriptures;
+    final showReferences = openMenu == _VersePickerMenu.references;
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .76,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AtmaText(
+                  'Attach a verse',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
-            const AtmaText(
-              'Sangha shows your nickname, name and profile photo. Your email stays private.',
-            ),
-          ],
+              const SizedBox(height: 12),
+              _VersePickerCombo(
+                fieldKey: const ValueKey('sangha-scripture-combo'),
+                controller: scriptureQuery,
+                label: 'Scripture',
+                hint: 'Search or choose scripture',
+                enabled: true,
+                open: showScriptures,
+                onTap: () =>
+                    setState(() => openMenu = _VersePickerMenu.scriptures),
+                onMenuToggle: () => setState(
+                  () => openMenu = showScriptures
+                      ? _VersePickerMenu.none
+                      : _VersePickerMenu.scriptures,
+                ),
+                onChanged: (_) => setState(() {
+                  scripture = null;
+                  verse = null;
+                  referenceQuery.clear();
+                  openMenu = _VersePickerMenu.scriptures;
+                }),
+              ),
+              const SizedBox(height: 10),
+              _VersePickerCombo(
+                fieldKey: const ValueKey('sangha-verse-reference-combo'),
+                controller: referenceQuery,
+                label: 'Verse reference',
+                hint: scripture == null
+                    ? 'Choose a scripture first'
+                    : 'Type 1.2 or choose a verse',
+                enabled: scripture != null,
+                open: showReferences,
+                onTap: () {
+                  if (scripture != null) {
+                    setState(() => openMenu = _VersePickerMenu.references);
+                  }
+                },
+                onMenuToggle: () {
+                  if (scripture != null) {
+                    setState(
+                      () => openMenu = showReferences
+                          ? _VersePickerMenu.none
+                          : _VersePickerMenu.references,
+                    );
+                  }
+                },
+                onChanged: (_) => setState(() {
+                  verse = null;
+                  openMenu = _VersePickerMenu.references;
+                }),
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: showScriptures
+                    ? _VersePickerList<Scripture>(
+                        items: scriptures,
+                        emptyTitle: 'No matching scriptures',
+                        emptyBody: 'Try a different word.',
+                        itemBuilder: (item) => ListTile(
+                          key: ValueKey('sangha-scripture-option-${item.id}'),
+                          leading: const Icon(Icons.menu_book_outlined),
+                          title: AtmaText(
+                            item.titleFor(widget.app.uiLanguage),
+                            translate: false,
+                          ),
+                          trailing: item.id == scripture?.id
+                              ? const Icon(Icons.check_rounded)
+                              : null,
+                          onTap: () => _selectScripture(item),
+                        ),
+                      )
+                    : showReferences && scripture == null
+                    ? const _PickerEmpty(
+                        'Choose a scripture first',
+                        'Select or search for the scripture above.',
+                      )
+                    : showReferences
+                    ? _VersePickerList<Passage>(
+                        items: verses,
+                        emptyTitle: 'No matching verses',
+                        emptyBody: 'Try 1.2 or another reference.',
+                        itemBuilder: (item) => ListTile(
+                          key: ValueKey('sangha-verse-option-${item.id}'),
+                          title: AtmaText(item.location, translate: false),
+                          subtitle: AtmaText(
+                            item.reference,
+                            translate: false,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: item.id == verse?.id
+                              ? const Icon(Icons.check_rounded)
+                              : null,
+                          onTap: () => _selectVerse(item),
+                        ),
+                      )
+                    : verse == null
+                    ? const _PickerEmpty(
+                        'Choose a verse reference',
+                        'Type 1.2 or open the reference list.',
+                      )
+                    : ListView(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.menu_book_outlined),
+                            title: AtmaText(verse!.reference, translate: false),
+                            subtitle: AtmaText(
+                              verse!.original,
+                              translate: false,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 12),
+              AtmaFilledButton(
+                key: const ValueKey('sangha-attach-selected-verse'),
+                onPressed: verse == null
+                    ? null
+                    : () => Navigator.pop(context, verse),
+                child: const AtmaText('Attach selected verse'),
+              ),
+            ],
+          ),
         ),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () async {
-          if (widget.app.sangha.ready) {
-            await showSanghaNicknameEditor(context, widget.app);
-          } else {
-            await ensureSanghaMember(context, widget.app);
-          }
-        },
+      ),
+    );
+  }
+}
+
+class _VersePickerCombo extends StatelessWidget {
+  const _VersePickerCombo({
+    required this.fieldKey,
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.enabled,
+    required this.open,
+    required this.onTap,
+    required this.onMenuToggle,
+    required this.onChanged,
+  });
+  final Key fieldKey;
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final bool enabled;
+  final bool open;
+  final VoidCallback onTap;
+  final VoidCallback onMenuToggle;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    key: fieldKey,
+    controller: controller,
+    enabled: enabled,
+    onTap: onTap,
+    onChanged: onChanged,
+    textInputAction: TextInputAction.done,
+    decoration: InputDecoration(
+      labelText: context.tr(label),
+      hintText: context.tr(hint),
+      prefixIcon: const Icon(Icons.search_rounded),
+      isDense: true,
+      suffixIcon: IconButton(
+        tooltip: context.tr(open ? 'Close' : 'Open'),
+        onPressed: enabled ? onMenuToggle : null,
+        icon: Icon(
+          open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+        ),
       ),
     ),
   );
 }
 
-/// Content and nicknames opt out of interface translation/script filtering.
+class _VersePickerList<T> extends StatelessWidget {
+  const _VersePickerList({
+    required this.items,
+    required this.emptyTitle,
+    required this.emptyBody,
+    required this.itemBuilder,
+  });
+  final List<T> items;
+  final String emptyTitle;
+  final String emptyBody;
+  final Widget Function(T item) itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return _PickerEmpty(emptyTitle, emptyBody);
+    return ListView.builder(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      itemCount: items.length,
+      itemBuilder: (context, index) => itemBuilder(items[index]),
+    );
+  }
+}
+
+class _PickerEmpty extends StatelessWidget {
+  const _PickerEmpty(this.title, this.message);
+  final String title, message;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 8),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AtmaText(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        AtmaText(
+          message,
+          style: TextStyle(
+            color: AtmaColors.muted(context),
+            height: 1.5,
+            fontSize: 13,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    ),
+  );
+}
+
 class SanghaAuthor extends StatefulWidget {
   const SanghaAuthor({
     super.key,
     required this.app,
     required this.uid,
     required this.fallback,
+    this.alignRight = false,
   });
   final AppController app;
   final String uid, fallback;
+  final bool alignRight;
   @override
   State<SanghaAuthor> createState() => _SanghaAuthorState();
 }
@@ -472,45 +963,36 @@ class _SanghaAuthorState extends State<SanghaAuthor> {
     stream: stream,
     builder: (context, snapshot) {
       final profile = snapshot.data;
-      final nickname = profile?.nickname ?? widget.fallback;
+      final displayName = profile?.displayName.trim().isNotEmpty == true
+          ? profile!.displayName
+          : widget.fallback;
       return Row(
+        textDirection: widget.alignRight ? TextDirection.rtl : null,
         children: [
           SeekerAvatar(
             avatarUrl: profile?.avatarUrl,
-            displayName: nickname,
-            size: 32,
+            displayName: displayName,
+            size: 30,
             fallbackToEmblem: false,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: widget.alignRight
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 AtmaText(
-                  nickname,
+                  displayName,
                   translate: false,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (profile?.displayName.isNotEmpty == true &&
-                    profile!.displayName != nickname) ...[
-                  const SizedBox(height: 2),
-                  AtmaText(
-                    profile.displayName,
-                    translate: false,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: AtmaColors.muted(context),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

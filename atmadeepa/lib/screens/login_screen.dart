@@ -5,6 +5,7 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../services/auth_service.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -35,7 +36,9 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _selectedAvatar;
   bool _isSignUp = false;
   bool _obscurePassword = true;
-  bool _isLoading = false;
+  bool _isEmailLoading = false;
+  bool _isGoogleLoading = false;
+  bool get _isBusy => _isEmailLoading || _isGoogleLoading;
   String? _errorMessage;
 
   @override
@@ -53,7 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
-      _isLoading = true;
+      _isEmailLoading = true;
       _errorMessage = null;
     });
 
@@ -107,14 +110,14 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() => _isEmailLoading = false);
       }
     }
   }
 
   Future<void> _submitGoogle() async {
     setState(() {
-      _isLoading = true;
+      _isGoogleLoading = true;
       _errorMessage = null;
     });
 
@@ -137,24 +140,12 @@ class _LoginScreenState extends State<LoginScreen> {
           final notice =
               result.errorMessage ??
               'Google sign-in was canceled or unable to connect.';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.info_outline, color: Colors.white, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      notice,
-                      style: const TextStyle(fontSize: 13, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: const Color(0xFF2C241D),
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 5),
-            ),
+          showMessage(
+            context,
+            notice,
+            translate: false,
+            icon: Icons.info_outline_rounded,
+            duration: const Duration(milliseconds: 3500),
           );
         }
       } else {
@@ -171,70 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
-
-  Future<void> _submitFacebook() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final auth = widget.app.auth;
-      final result = await auth.signInWithFacebook();
-
-      if (!mounted) return;
-
-      if (result.success && result.user != null) {
-        widget.app.completeAuth(
-          result.user!,
-          preserveRoute: widget.preserveRoute || widget.isPushed,
-        );
-        if (widget.isPushed) {
-          Navigator.of(context).pop();
-        }
-      } else if (result.isCanceled) {
-        if (mounted) {
-          final notice =
-              result.errorMessage ?? 'Facebook sign-in was canceled.';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.info_outline, color: Colors.white, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      notice,
-                      style: const TextStyle(fontSize: 13, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: const Color(0xFF2C241D),
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 5),
-            ),
-          );
-        }
-      } else {
-        setState(() {
-          _errorMessage = result.errorMessage ?? 'Facebook sign-in failed.';
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage =
-              'An unexpected error occurred with Facebook Sign-In: $e';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() => _isGoogleLoading = false);
       }
     }
   }
@@ -289,6 +217,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 22),
+                    AccessRestrictionBanner(
+                      app: widget.app,
+                      compact: true,
+                      showWhenOnlineGuest: false,
+                    ),
+                    if (widget.app.isOffline) const SizedBox(height: 16),
 
                     // Mode switcher (Sign In vs Create Account)
                     SegmentedButton<bool>(
@@ -658,7 +592,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: AtmaFilledButton(
-                              onPressed: _isLoading ? null : _submit,
+                              onPressed: _isBusy ? null : _submit,
                               style: FilledButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,
@@ -667,7 +601,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              child: _isLoading
+                              child: _isEmailLoading
                                   ? const SizedBox(
                                       height: 20,
                                       width: 20,
@@ -724,7 +658,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton(
-                        onPressed: _isLoading ? null : _submitGoogle,
+                        onPressed: _isBusy ? null : _submitGoogle,
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             vertical: 13,
@@ -742,66 +676,35 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const GoogleLogoIcon(size: 20),
-                            const SizedBox(width: 12),
-                            AtmaText(
-                              'Sign in with Google',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.black87,
+                        child: _isGoogleLoading
+                            ? SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: isDark
+                                      ? Colors.white
+                                      : AtmaColors.actionGradient(context)
+                                            .first,
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const GoogleLogoIcon(size: 20),
+                                  const SizedBox(width: 12),
+                                  AtmaText(
+                                    'Sign in with Google',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Facebook Sign-In Button
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: _isLoading ? null : _submitFacebook,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 13,
-                            horizontal: 16,
-                          ),
-                          backgroundColor: isDark
-                              ? const Color(0xFF1877F2).withValues(alpha: 0.10)
-                              : const Color(0xFF1877F2).withValues(alpha: 0.05),
-                          side: BorderSide(
-                            color: isDark
-                                ? const Color(0xFF1877F2)
-                                      .withValues(alpha: 0.35)
-                                : const Color(0xFF1877F2)
-                                      .withValues(alpha: 0.3),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const FacebookLogoIcon(size: 20),
-                            const SizedBox(width: 12),
-                            AtmaText(
-                              'Sign in with Facebook',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF1877F2),
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -810,7 +713,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
-                        onPressed: _isLoading ? null : _skip,
+                        onPressed: _isBusy ? null : _skip,
                         icon: const Icon(Icons.offline_bolt_outlined, size: 18),
                         label: const AtmaText('Continue without login'),
                         style: OutlinedButton.styleFrom(
@@ -1010,18 +913,60 @@ class _OfficialFacebookLogoPainter extends CustomPainter {
       ..lineTo(s * 0.7239, s * 0.5000)
       ..lineTo(s * 0.5606, s * 0.5000)
       ..lineTo(s * 0.5606, s * 0.4460)
-      ..cubicTo(s * 0.5606, s * 0.3652, s * 0.5923, s * 0.3342, s * 0.6742, s * 0.3342)
-      ..cubicTo(s * 0.6997, s * 0.3342, s * 0.7202, s * 0.3348, s * 0.7320, s * 0.3360)
+      ..cubicTo(
+        s * 0.5606,
+        s * 0.3652,
+        s * 0.5923,
+        s * 0.3342,
+        s * 0.6742,
+        s * 0.3342,
+      )
+      ..cubicTo(
+        s * 0.6997,
+        s * 0.3342,
+        s * 0.7202,
+        s * 0.3348,
+        s * 0.7320,
+        s * 0.3360,
+      )
       ..lineTo(s * 0.7320, s * 0.1975)
-      ..cubicTo(s * 0.7096, s * 0.1913, s * 0.6550, s * 0.1851, s * 0.6233, s * 0.1851)
-      ..cubicTo(s * 0.4562, s * 0.1851, s * 0.3792, s * 0.2640, s * 0.3792, s * 0.4342)
+      ..cubicTo(
+        s * 0.7096,
+        s * 0.1913,
+        s * 0.6550,
+        s * 0.1851,
+        s * 0.6233,
+        s * 0.1851,
+      )
+      ..cubicTo(
+        s * 0.4562,
+        s * 0.1851,
+        s * 0.3792,
+        s * 0.2640,
+        s * 0.3792,
+        s * 0.4342,
+      )
       ..lineTo(s * 0.3792, s * 0.5000)
       ..lineTo(s * 0.2761, s * 0.5000)
       ..lineTo(s * 0.2761, s * 0.6528)
       ..lineTo(s * 0.3792, s * 0.6528)
       ..lineTo(s * 0.3792, s * 0.9853)
-      ..cubicTo(s * 0.4179, s * 0.9949, s * 0.4583, s * 1.0000, s * 0.5000, s * 1.0000)
-      ..cubicTo(s * 0.5205, s * 1.0000, s * 0.5407, s * 0.9987, s * 0.5606, s * 0.9963)
+      ..cubicTo(
+        s * 0.4179,
+        s * 0.9949,
+        s * 0.4583,
+        s * 1.0000,
+        s * 0.5000,
+        s * 1.0000,
+      )
+      ..cubicTo(
+        s * 0.5205,
+        s * 1.0000,
+        s * 0.5407,
+        s * 0.9987,
+        s * 0.5606,
+        s * 0.9963,
+      )
       ..lineTo(s * 0.5606, s * 0.6528)
       ..close();
 

@@ -21,7 +21,7 @@ test('corpus audit finds duplicate addresses and orphan parents without changing
 test('bundled corpus validates structurally and reports completeness issues', () => {
   const report = auditCorpus(require('../../atmadeepa/assets/content/ui_fixture.json'));
   assert.equal(report.errors.length, 0, report.errors.join('\n'));
-  assert.equal(report.counts.verses, 1970);
+  assert.equal(report.counts.verses, 4321);
   assert.ok(report.warnings.some(s => s.includes('unresolved verse reference')));
 });
 test('canonical checksum serialization is stable for Unicode nested maps', () => {

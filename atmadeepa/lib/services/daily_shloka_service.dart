@@ -3,8 +3,8 @@ import 'dart:math';
 import '../content_catalog.dart';
 import '../database/database.dart';
 
-/// Service managing the curated pool of 365 unique celebrated verse IDs
-/// across scriptures, supporting date-specific mapping and weighted random selection.
+/// Scripture-balanced daily and random selections from the available catalog.
+/// The legacy ID pool remains for saved references, never as a content filter.
 class DailyShlokaService {
   DailyShlokaService._();
 
@@ -381,99 +381,97 @@ class DailyShlokaService {
     'gita_11_32',
   ];
 
-  /// Get the unique verse ID for any date in the year (1 to 365).
+  static int _dayNumber(DateTime date) => DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+  ).difference(DateTime.utc(2026, 1, 1)).inDays;
+
+  static String _legacyScripture(String id) =>
+      id.replaceFirst(RegExp(r'(_\d+)+$'), '');
+
+  /// Compatibility for callers without a catalog; balances the legacy books.
   static String getVerseIdForDate(DateTime date) {
-    final dayOfYear = date.difference(DateTime(date.year, 1, 1)).inDays + 1;
-    final index = (dayOfYear - 1) % pool.length;
-    return pool[index];
+    final groups = <String, List<String>>{};
+    for (final id in pool) {
+      groups.putIfAbsent(_legacyScripture(id), () => []).add(id);
+    }
+    final books = groups.keys.toList()..sort();
+    books.shuffle(Random(20261121));
+    final day = _dayNumber(date);
+    final verses = groups[books[day % books.length]]!;
+    return verses[Random(day).nextInt(verses.length)];
   }
 
-  /// Returns the selection weight for a given verse ID.
-  /// Popular scriptures receive higher weights.
-  /// Brihadaranyaka long verses or uncurated verses are suppressed (weight 0).
-  static int getWeightForVerseId(String id) {
-    if (id.startsWith('brihadaranyaka_')) return 0;
-    if (id.startsWith('gita_')) return 10;
-    if (id.startsWith('vivekachudamani_') ||
-        id.startsWith('bhaja_govindam_') ||
-        id.startsWith('nirvana_shatkam_')) {
-      return 8;
-    }
-    if (id.startsWith('isha_') ||
-        id.startsWith('katha_') ||
-        id.startsWith('mundaka_') ||
-        id.startsWith('mandukya_')) {
-      return 7;
-    }
-    if (id.startsWith('atmabodha_') || id.startsWith('ashtavakra_')) {
-      return 6;
-    }
-    if (id.startsWith('kena_') ||
-        id.startsWith('shvetashvatara_') ||
-        id.startsWith('kaivalya_') ||
-        id.startsWith('tattvabodha_') ||
-        id.startsWith('aparokshanubhuti_') ||
-        id.startsWith('drik_drishya_')) {
-      return 3;
-    }
-    return 1;
-  }
+  static int getWeightForVerseId(String id) => 1;
 
-  /// Randomly select a verse ID from the pool using weighted random selection
-  /// favoring popular scriptures (Bhagavad Gita, Vivekachudamani, Upanishads, etc.).
   static String getRandomVerseId({String? excludeId}) {
-    if (pool.length <= 1) return pool.first;
-
-    int totalWeight = 0;
+    final groups = <String, List<String>>{};
     for (final id in pool) {
-      if (id == excludeId) continue;
-      totalWeight += getWeightForVerseId(id);
-    }
-
-    if (totalWeight <= 0) {
-      for (final id in pool) {
-        if (id != excludeId) return id;
-      }
-      return pool.first;
-    }
-
-    final target = _random.nextInt(totalWeight);
-    var running = 0;
-    for (final id in pool) {
-      if (id == excludeId) continue;
-      final w = getWeightForVerseId(id);
-      if (w <= 0) continue;
-      running += w;
-      if (running > target) {
-        return id;
+      if (id != excludeId) {
+        groups.putIfAbsent(_legacyScripture(id), () => []).add(id);
       }
     }
-    return pool.first;
+    final books = groups.keys.toList();
+    final verses = groups[books[_random.nextInt(books.length)]]!;
+    return verses[_random.nextInt(verses.length)];
   }
 
-  /// Fetch the Passage from ContentCatalog using the unique verse key.
-  static Passage getPassageForId(ContentCatalog catalog, String verseId) {
-    final match = catalog.findPassage(verseId);
-    if (match != null) return match;
-    return catalog.passages.first;
+  static final Expando<({int count, Map<String, List<Passage>> groups})>
+  _availableCache = Expando<({int count, Map<String, List<Passage>> groups})>(
+    'dailyShlokaAvailable',
+  );
+
+  static Map<String, List<Passage>> _available(ContentCatalog catalog) {
+    final passageCount = catalog.passages.length;
+    final cached = _availableCache[catalog];
+    if (cached != null && cached.count == passageCount) {
+      return cached.groups;
+    }
+    final books = catalog.scriptures.map((s) => s.id).toSet();
+    final groups = <String, List<Passage>>{};
+    for (final passage in catalog.passages) {
+      if (passage.original.trim().isNotEmpty &&
+          books.contains(passage.scriptureId)) {
+        groups.putIfAbsent(passage.scriptureId, () => []).add(passage);
+      }
+    }
+    if (groups.isEmpty) throw StateError('Catalog has no readable passages.');
+    for (final list in groups.values) {
+      list.sort((a, b) => a.id.compareTo(b.id));
+    }
+    _availableCache[catalog] = (count: passageCount, groups: groups);
+    return groups;
   }
 
-  /// Fetch today's date-specific verse from the catalog.
+  static Passage getPassageForId(ContentCatalog catalog, String verseId) =>
+      catalog.findPassage(verseId) ?? getTodaysPassage(catalog);
+
+  /// Every available scripture appears once per cycle in a shuffled order.
+  /// Selection is stable throughout the local day, including notifications.
+  /// Equal book weighting prevents larger books from dominating the home card.
   static Passage getTodaysPassage(ContentCatalog catalog, {DateTime? date}) {
-    if (catalog.passages.isEmpty) {
-      throw StateError('Catalog has no passages.');
-    }
-    final id = getVerseIdForDate(date ?? DateTime.now());
-    return getPassageForId(catalog, id);
+    final groups = _available(catalog);
+    final books = groups.keys.toList()..sort();
+    books.shuffle(Random(20261121));
+    final day = _dayNumber(date ?? DateTime.now());
+    final verses = groups[books[day % books.length]]!;
+    return verses[Random(day).nextInt(verses.length)];
   }
 
-  /// Randomly select and fetch a passage from the 365 pool using weighted randomization.
+  /// Pick a scripture first, then a verse. Shuffle changes scripture whenever
+  /// another book is available and never silently falls back to the first verse.
   static Passage getRandomPassage(ContentCatalog catalog, {String? excludeId}) {
-    if (catalog.passages.isEmpty) {
-      throw StateError('Catalog has no passages.');
-    }
-    final id = getRandomVerseId(excludeId: excludeId);
-    return getPassageForId(catalog, id);
+    final groups = _available(catalog);
+    final previousBook = catalog.findPassage(excludeId ?? '')?.scriptureId;
+    final books = groups.keys
+        .where((id) => groups.length == 1 || id != previousBook)
+        .toList();
+    final verses = groups[books[_random.nextInt(books.length)]]!;
+    final candidates = verses.where((v) => v.id != excludeId).toList();
+    return candidates.isEmpty
+        ? verses.first
+        : candidates[_random.nextInt(candidates.length)];
   }
 
   /// Fetch directly from Drift/SQLite database using the unique verse key.

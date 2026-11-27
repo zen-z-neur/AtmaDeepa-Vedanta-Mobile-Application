@@ -5,6 +5,21 @@ import 'package:atmadeepa/services/auth_service.dart';
 import 'package:atmadeepa/services/cloud_sync_service.dart';
 
 // Explicit test doubles only. Production never imports this file.
+AuthService signedInTestAuth({
+  String id = 'test_seeker',
+  String email = 'seeker@example.com',
+  String displayName = 'Seeker',
+}) {
+  final identity = TestIdentity()
+    ..currentUser = UserModel(
+      id: id,
+      email: email,
+      displayName: displayName,
+      createdAt: DateTime.utc(2026),
+    );
+  return AuthService(identity: identity);
+}
+
 class TestIdentity implements IdentityProvider {
   final users = <String, ({String password, UserModel user})>{};
   @override

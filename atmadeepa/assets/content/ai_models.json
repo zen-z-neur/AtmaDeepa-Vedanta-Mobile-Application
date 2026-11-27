@@ -72,13 +72,13 @@
   "providers": {
     "Gemini": [
       {
-        "id": "gemini-3.6-flash",
-        "name": "Gemini 3.6 Flash (Recommended)",
+        "id": "gemini-3.8-flash",
+        "name": "Gemini 3.8 Flash (Recommended)",
         "cost": "Free tier available · Paid"
       },
       {
-        "id": "gemini-3.8-flash",
-        "name": "Gemini 3.8 Flash",
+        "id": "gemini-3.6-flash",
+        "name": "Gemini 3.6 Flash",
         "cost": "Free tier available · Paid"
       },
       {

@@ -1,0 +1,13 @@
+
+added 10 packages, removed 45 packages, changed 57 packages, and audited 222 packages in 18s
+
+52 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm warn allow-scripts 3 packages have install scripts not yet covered by allowScripts:
+npm warn allow-scripts   @firebase/util@1.15.3 (install: (install scripts present))
+npm warn allow-scripts   @google/genai@2.31.0 (install: (install scripts present))
+npm warn allow-scripts   protobufjs@7.6.6 (install: (install scripts present))
+npm warn allow-scripts
+npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.

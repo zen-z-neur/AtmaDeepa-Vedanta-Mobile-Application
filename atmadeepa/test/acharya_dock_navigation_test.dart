@@ -1,8 +1,13 @@
 import 'package:atmadeepa/app_controller.dart';
 import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/main.dart';
+import 'package:atmadeepa/services/acharya_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'helpers/backend_fakes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,7 +18,8 @@ void main() {
   testWidgets(
     'Acharya AI logo is concentric with the smooth cradle and remains independently interactive',
     (tester) async {
-      final app = AppController(catalog)..enterPreview();
+      final app = AppController(catalog, auth: signedInTestAuth())
+        ..enterPreview();
       await tester.pumpWidget(AtmadipaApp(controller: app));
       await tester.pumpAndSettle();
 
@@ -90,7 +96,8 @@ void main() {
   testWidgets(
     'Opening Acharya AI from bottom dock always opens to Satsang tab, while back button restores previous state',
     (tester) async {
-      final app = AppController(catalog)..enterPreview();
+      final app = AppController(catalog, auth: signedInTestAuth())
+        ..enterPreview();
       await tester.pumpWidget(AtmadipaApp(controller: app));
       await tester.pumpAndSettle();
 
@@ -121,8 +128,28 @@ void main() {
       expect(app.route.destination, Destination.acharya);
 
       // Must open to Scripture Satsang tab even though activeInnerStateTopicId was set
-      final satsangInputFinder = find.byKey(const ValueKey('satsang-chat-input'));
+      final satsangInputFinder = find.byKey(
+        const ValueKey('satsang-chat-input'),
+      );
       expect(satsangInputFinder, findsOneWidget);
+      expect(tester.widget<TextField>(satsangInputFinder).minLines, 2);
+      expect(
+        tester.widget<TextField>(satsangInputFinder).textInputAction,
+        TextInputAction.newline,
+      );
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 170 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(satsangInputFinder).dy,
+        lessThanOrEqualTo(
+          tester.view.physicalSize.height / tester.view.devicePixelRatio - 170,
+        ),
+      );
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
 
       // Type unsent text and scroll down on Satsang tab
       await tester.enterText(satsangInputFinder, 'How to maintain equanimity?');
@@ -176,7 +203,8 @@ void main() {
   testWidgets(
     'Satsang user bubble has contrasting gradient, Stop button replaces Send while processing and cancels response',
     (tester) async {
-      final app = AppController(catalog)..enterPreview();
+      final app = AppController(catalog, auth: signedInTestAuth())
+        ..enterPreview();
       app.satsangSending = true;
       app.conversation.add({
         'id': 'satsang_user_test_1',
@@ -207,10 +235,7 @@ void main() {
         const ValueKey('acharya-stop-button'),
       );
       expect(stopButtonFinder, findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('acharya-send-button')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('acharya-send-button')), findsNothing);
 
       // 3. Tapping Stop button cancels the inquiry, removes pending user bubble, and restores text to input
       await tester.tap(stopButtonFinder);
@@ -222,14 +247,65 @@ void main() {
         find.byKey(const ValueKey('acharya-contemplation-card')),
         findsNothing,
       );
-      expect(
-        find.byKey(const ValueKey('acharya-send-button')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('acharya-send-button')), findsOneWidget);
       final inputField = tester.widget<TextField>(
         find.byKey(const ValueKey('satsang-chat-input')),
       );
       expect(inputField.controller?.text, 'What is Brahman?');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      app.dispose();
+    },
+  );
+
+  testWidgets(
+    'When AI is unavailable or fails, Inner Guidance and Satsang do not generate offline response, cancel processing, and show proper status',
+    (tester) async {
+      final failingClient = MockClient((request) async {
+        return http.Response('{"error": "Service Unavailable"}', 503);
+      });
+      final app = AppController(
+        catalog,
+        auth: signedInTestAuth(),
+        acharya: AcharyaService(client: failingClient),
+      )..enterPreview();
+      app.aiAccessMode = AiAccessMode.customKey;
+      app.apiKeyDraft = 'test-key';
+      app.provider = 'Groq';
+      app.model = 'llama-3.3-70b-versatile';
+
+      await tester.pumpWidget(AtmadipaApp(controller: app));
+      await tester.pump();
+      app.openInnerStateGuidance(
+        topicId: 'restless',
+        topicTitle: 'Restless & Disturbed',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Initially only the greeting bubble is in innerStateConversation
+      expect(app.innerStateConversation.length, 1);
+
+      // Send an inner guidance inquiry when AI returns 503
+      final success = await app.sendInnerStateInquiry(
+        'I feel overwhelmed today',
+        topicTitle: 'Restless & Disturbed',
+      );
+      await tester.pump();
+
+      // Must fail cleanly without generating a synthetic offline response
+      expect(success, isFalse);
+      expect(app.innerSending, isFalse);
+      expect(app.innerStateConversation.length, 1);
+      expect(app.innerChatError, isNotNull);
+      expect(
+        find.byKey(const ValueKey('acharya-error-status-banner')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('acharya-contemplation-card')),
+        findsNothing,
+      );
 
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();

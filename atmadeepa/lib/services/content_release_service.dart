@@ -358,7 +358,8 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     }
     final bundled = await _bundledCatalog();
     final remoteVerseCount = counts['verses'] as int? ?? 0;
-    if (remoteVerseCount < bundled.passages.length) {
+    if (bundled.passages.isNotEmpty &&
+        remoteVerseCount < bundled.passages.length) {
       debugPrint(
         'Ignoring remote manifest ($remoteVerseCount verses) because bundled has ${bundled.passages.length}.',
       );

@@ -26,7 +26,8 @@ class DailyCheckInCard extends StatefulWidget {
 
 class _DailyCheckInCardState extends State<DailyCheckInCard> {
   late final PageController _pageController;
-  int _pageIndex = 1; // 0 = past week (-7..-1), 1 = current (-3..+3), 2 = next (+1..+7)
+  int _pageIndex =
+      1; // 0 = past week (-7..-1), 1 = current (-3..+3), 2 = next (+1..+7)
 
   static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _months = [
@@ -109,26 +110,24 @@ class _DailyCheckInCardState extends State<DailyCheckInCard> {
         final claimedGreen = isDark
             ? const Color(0xFF66BB6A)
             : const Color(0xFF2E7D32);
-        final surfaceColor = claimedToday
-            ? (isDark ? const Color(0xFF132218) : const Color(0xFFEEF7F0))
-            : (isDark ? const Color(0xFF1E1612) : const Color(0xFFF8F2EA));
-        final surfaceBorder = claimedToday
-            ? Border.all(
-                color: claimedGreen.withValues(alpha: isDark ? 0.35 : 0.25),
-                width: 1,
-              )
-            : Border.all(
-                color: isDark
-                    ? const Color(0xFF64483A).withValues(alpha: 0.35)
-                    : const Color(0xFFD9C6B8).withValues(alpha: 0.50),
-                width: 1,
-              );
+        final cardGradient = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: claimedToday
+              ? (isDark
+                    ? const [Color(0xFF182C1E), Color(0xFF111F15)]
+                    : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)])
+              : (isDark
+                    ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
+                    : [
+                        AtmaColors.surfaceLight,
+                        AtmaColors.accentTintLight.withValues(alpha: 0.65),
+                      ]),
+        );
         final titleColor = isDark
-            ? const Color(0xFFF3ECE6)
-            : const Color(0xFF1A1A1A);
-        final subtitleColor = isDark
-            ? const Color(0xFFA5988E)
-            : const Color(0xFF756A60);
+            ? AtmaColors.textPrimaryDark
+            : AtmaColors.textPrimaryLight;
+        final subtitleColor = AtmaColors.muted(context);
 
         void handleClaim() {
           if (widget.onClaim != null) {
@@ -151,9 +150,15 @@ class _DailyCheckInCardState extends State<DailyCheckInCard> {
           key: const ValueKey('daily-check-in-entry'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: surfaceColor,
-            border: surfaceBorder,
+            gradient: cardGradient,
             borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,8 +171,9 @@ class _DailyCheckInCardState extends State<DailyCheckInCard> {
                     height: 36,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: (claimedToday ? claimedGreen : accent)
-                          .withValues(alpha: isDark ? 0.20 : 0.12),
+                      color: (claimedToday ? claimedGreen : accent).withValues(
+                        alpha: isDark ? 0.20 : 0.12,
+                      ),
                     ),
                     child: Icon(
                       Icons.event_available_outlined,
@@ -273,12 +279,6 @@ class _DailyCheckInCardState extends State<DailyCheckInCard> {
                           alpha: isDark ? 0.22 : 0.14,
                         ),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: claimedGreen.withValues(
-                            alpha: isDark ? 0.35 : 0.25,
-                          ),
-                          width: 1,
-                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -440,41 +440,23 @@ class _CalendarCheckInTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isTodayActive = isToday && !isClaimed;
     final bg = isClaimed
         ? claimedGreen.withValues(alpha: isDark ? 0.22 : 0.14)
-        : isToday
-        ? accent.withValues(alpha: isDark ? 0.24 : 0.14)
         : (isDark
-              ? Colors.white.withValues(alpha: 0.04)
-              : Colors.black.withValues(alpha: 0.03));
+              ? Colors.white.withValues(alpha: 0.05)
+              : Colors.black.withValues(alpha: 0.04));
 
-    final border = isClaimed
-        ? Border.all(
-            color: claimedGreen.withValues(alpha: isDark ? 0.45 : 0.35),
-            width: 1,
-          )
-        : isToday
-        ? Border.all(
-            color: AtmaColors.primaryCta,
-            width: 1.6,
-          )
-        : Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.06),
-            width: 0.8,
-          );
-
-    final dayColor = isClaimed
+    final dayColor = isTodayActive
+        ? Colors.white
+        : isClaimed
         ? claimedGreen
-        : isToday
-        ? (isDark ? Colors.white : AtmaColors.primaryLight)
         : (isDark ? const Color(0xFFE6DDD5) : const Color(0xFF2B241F));
 
-    final subColor = isClaimed
+    final subColor = isTodayActive
+        ? Colors.white.withValues(alpha: 0.88)
+        : isClaimed
         ? claimedGreen
-        : isToday
-        ? accent
         : (isDark ? const Color(0xFF8C7E73) : const Color(0xFF8D8177));
 
     return Material(
@@ -486,8 +468,8 @@ class _CalendarCheckInTile extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
           decoration: BoxDecoration(
-            color: bg,
-            border: border,
+            gradient: isTodayActive ? AtmaColors.actionFill(context) : null,
+            color: isTodayActive ? null : bg,
             borderRadius: BorderRadius.circular(14),
           ),
           child: FittedBox(

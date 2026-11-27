@@ -1,4 +1,8 @@
-# Credentials must be supplied outside source control.
+# Credentials and environment secrets must be supplied outside source control.
+.env
+.env.*
+.env*.local
+!.env.example
 **/serviceAccountKey*.json
 **/*service-account*.json
 **/node_modules/

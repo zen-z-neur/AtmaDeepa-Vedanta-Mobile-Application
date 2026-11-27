@@ -10,15 +10,23 @@ function createContentStore(db, admin) {
   const metaRef = db.doc(META);
   async function readCorpus() {
     const corpus = {};
-    for (const name of COLLECTIONS) {
-      const snap = await db.collection(name).orderBy(FieldPath.documentId()).limit(MAX_CORPUS + 1).get();
-      if (snap.size > MAX_CORPUS) throw new DomainError(413, `${name} exceeds the snapshot limit; use an export pipeline.`);
-      corpus[name] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    let totalBytes = 0;
+    // Three concurrent reads reduce round trips without fetching every collection at once.
+    for (let offset = 0; offset < COLLECTIONS.length; offset += 3) {
+      await Promise.all(COLLECTIONS.slice(offset, offset + 3).map(async name => {
+        const snap = await db.collection(name).orderBy(FieldPath.documentId()).limit(MAX_CORPUS + 1).get();
+        if (snap.size > MAX_CORPUS) throw new DomainError(413, `${name} exceeds the snapshot limit; use an export pipeline.`);
+        corpus[name] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        totalBytes += Buffer.byteLength(JSON.stringify(corpus[name]));
+        if (totalBytes > 40 * 1024 * 1024) throw new DomainError(413, 'Corpus exceeds the 40 MiB server snapshot limit.');
+      }));
     }
     return corpus;
   }
   async function mutate(collection, id, input, expectedRevision, actor, remove = false, review = false) {
+    if (!COLLECTIONS.includes(collection)) throw new DomainError(400, 'Unknown content collection.');
     validId(id);
+    remove = remove || input?.isDeleted === true;
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new DomainError(428, 'Load the record before saving; expectedRevision is required (0 for a new record).');
     const ref = db.collection(collection).doc(id);
     return db.runTransaction(async tx => {
@@ -48,14 +56,14 @@ function createContentStore(db, admin) {
         const parent = await tx.get(db.collection('scriptures').doc(merged.scriptureId));
         if (!parent.exists || parent.data().isDeleted) throw new DomainError(400, 'Parent scripture does not exist or is deleted.');
         if (collection === 'verses') {
-          const chapters = await tx.get(db.collection('chapters').where('scriptureId', '==', merged.scriptureId).where('chapterNumber', '==', merged.chapterNumber).limit(2));
-          if (chapters.size !== 1 || chapters.docs[0].data().isDeleted) throw new DomainError(400, 'Exactly one active parent chapter is required.');
+          const chapters = await tx.get(db.collection('chapters').where('scriptureId', '==', merged.scriptureId).where('chapterNumber', '==', merged.chapterNumber).limit(MAX_CORPUS + 1));
+          if (chapters.size > MAX_CORPUS || chapters.docs.filter(d => !d.data().isDeleted).length !== 1) throw new DomainError(400, 'Exactly one active parent chapter is required.');
         }
         // Composite address uniqueness is checked inside the same transaction.
         let query = db.collection(collection).where('scriptureId', '==', merged.scriptureId).where('chapterNumber', '==', merged.chapterNumber);
         if (collection === 'verses') query = query.where('verseNumber', '==', merged.verseNumber);
-        const duplicates = await tx.get(query.limit(2));
-        if (duplicates.docs.some(d => d.id !== id && !d.data().isDeleted)) throw new DomainError(409, 'This chapter/verse address already exists.');
+        const duplicates = await tx.get(query.limit(MAX_CORPUS + 1));
+        if (duplicates.size > MAX_CORPUS || duplicates.docs.some(d => d.id !== id && !d.data().isDeleted)) throw new DomainError(409, 'This chapter/verse address already exists.');
       }
       if (remove && ['scriptures', 'chapters'].includes(collection)) {
         for (const child of collection === 'scriptures' ? ['chapters', 'verses'] : ['verses']) {
@@ -66,7 +74,7 @@ function createContentStore(db, admin) {
         }
       }
       const revision = expectedRevision + 1;
-      const after = { ...merged, revision, isDeleted: remove || patch.isDeleted === true, updatedAt: stamp(), updatedBy: actor.uid, schemaVersion: 1 };
+      const after = { ...merged, revision, isDeleted: remove || (patch.isDeleted === undefined ? before?.isDeleted === true : patch.isDeleted === true), updatedAt: stamp(), updatedBy: actor.uid, schemaVersion: 1 };
       if (!before) after.createdAt = stamp();
       tx.set(ref, after, { merge: true });
       tx.set(metaRef, { revision: (meta.data()?.revision || 0) + 1 }, { merge: true });
@@ -136,11 +144,15 @@ function createContentStore(db, admin) {
       });
       return { success: true, version, counts: report.counts, hashes, warnings: report.warnings };
     } catch (error) {
-      await releaseRef.update({ status: 'failed', failedAt: stamp() });
-      await db.runTransaction(async tx => {
-        const meta = await tx.get(metaRef);
-        if (meta.data()?.lockToken === token) tx.set(metaRef, { lockToken: null, lockUntil: null }, { merge: true });
-      });
+      // A committed activation can lose its response. Never downgrade a published
+      // release or strand the lease because a separate cleanup write failed.
+      try {
+        await db.runTransaction(async tx => {
+          const [meta, release] = await Promise.all([tx.get(metaRef), tx.get(releaseRef)]);
+          if (release.exists && release.data().status !== 'published') tx.update(releaseRef, { status: 'failed', failedAt: stamp() });
+          if (meta.data()?.lockToken === token) tx.set(metaRef, { lockToken: null, lockUntil: null }, { merge: true });
+        });
+      } catch { /* Keep the original failure; the bounded lease expires automatically. */ }
       throw error;
     }
   }

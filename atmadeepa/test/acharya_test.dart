@@ -5,7 +5,9 @@ import 'package:atmadeepa/app_controller.dart';
 import 'package:atmadeepa/app_localizations.dart';
 import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/services/acharya_service.dart';
+import 'package:atmadeepa/services/gemini_key_pool.dart';
 import 'package:atmadeepa/screens/acharya_screen.dart';
+import 'package:atmadeepa/widgets/ai_request_feedback.dart';
 import 'package:atmadeepa/widgets/ai_verse_study.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -461,6 +463,51 @@ void main() {
     },
   );
 
+  test('Satsang parses JSON with unescaped newlines in strings and resolves hyphenated catalog IDs', () {
+    final kenaVerse = catalog.passages.firstWhere(
+      (p) => p.scriptureId == 'kena',
+    );
+    final hyphenatedId = kenaVerse.id.replaceAll('_', '-');
+    final rawWithLiteralNewlines =
+        '''
+{
+  "satsangOpening": "ॐ सह नाववतु।",
+  "discourse": "केनोपनिषद्ले स्पष्ट रूपमा बताउँछ।
+
+आत्म-चैतन्य नै वास्तविक द्रष्टा हो।",
+  "drishtanta": "जसरी पर्दा स्थिर रहन्छ।",
+  "referencedVerses": [
+    {
+      "verseId": "$hyphenatedId",
+      "scriptureId": "kena-upanishad",
+      "scriptureName": "केनोपनिषद्",
+      "chapter": 1,
+      "verse": 1,
+      "reference": "केनोपनिषद् १.१",
+      "sanskrit": "श्रोत्रस्य श्रोत्रं
+मनसो मनो यद्",
+      "meaning": "अर्थ",
+      "relevance": "सार"
+    }
+  ],
+  "sadhanaPointer": "साक्षी भावमा स्थिर रहनुहोस्।"
+}
+''';
+    final parsed = SatsangStructuredResponse.parse(
+      rawWithLiteralNewlines,
+      catalog,
+      'ne',
+      allowedVerseIds: {kenaVerse.id},
+    );
+    expect(parsed.satsangOpening, 'ॐ सह नाववतु।');
+    expect(parsed.discourse, isNot(contains('"satsangOpening"')));
+    expect(parsed.drishtanta, 'जसरी पर्दा स्थिर रहन्छ।');
+    expect(parsed.sadhanaPointer, 'साक्षी भावमा स्थिर रहनुहोस्।');
+    expect(parsed.referencedVerses.length, 1);
+    expect(parsed.referencedVerses.single.verseId, kenaVerse.id);
+    expect(parsed.referencedVerses.single.sanskrit, kenaVerse.original);
+  });
+
   Widget host(
     AppController app, {
     Passage? verse,
@@ -577,11 +624,11 @@ void main() {
       await tester.pumpAndSettle();
       final instruction = request!['messages'][0]['content'] as String;
       expect(instruction, contains('hindi'));
-      expect(instruction, contains('genuine traditional Acharya methods'));
-      expect(instruction, contains('Direct Contemplation Technique'));
-      expect(instruction, contains('Brief Seed'));
-      expect(instruction, contains('In-Action Living'));
-      expect(instruction, contains('around 120–160 words'));
+      expect(instruction, contains('Do NOT explain the verse'));
+      expect(instruction, contains('**1. Anchor**'));
+      expect(instruction, contains('**2. Practice**'));
+      expect(instruction, contains('**3. Abidance**'));
+      expect(instruction, contains('90–120 words'));
       expect(find.text('Clear answer'), findsOneWidget);
     },
   );
@@ -804,6 +851,231 @@ void main() {
 
         expect(capturedGroq!.method, 'POST');
         expect(capturedGroq!.url.path, contains('/chat/completions'));
+      },
+    );
+  });
+
+  group('Gemini retry & fallback priority', () {
+    test('uses 20s initial timeout and 21s retry timeout', () {
+      expect(AcharyaService.responseTimeout, const Duration(seconds: 20));
+      expect(AcharyaService.retryResponseTimeout, const Duration(seconds: 21));
+    });
+
+    test('retries 3 times with priority fallback models when primary model times out', () async {
+      final requestedModels = <String>[];
+      final retryEvents = <(int, int)>[];
+
+      final service = AcharyaService(
+        client: MockClient((request) async {
+          final match = RegExp(r'/models/([^:]+):generateContent')
+              .firstMatch(request.url.path);
+          final modelId = Uri.decodeComponent(match?.group(1) ?? '');
+          requestedModels.add(modelId);
+
+          if (requestedModels.length < 4) {
+            return jsonResponse({'error': 'timeout'}, 504);
+          }
+          return jsonResponse({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {'text': 'Recovered answer'},
+                  ],
+                },
+                'finishReason': 'STOP',
+              },
+            ],
+          });
+        }),
+      );
+      addTearDown(service.dispose);
+
+      final answer = await service.generate(
+        provider: AiProvider.named('Gemini'),
+        model: 'gemini-3.6-flash',
+        key: 'test-key',
+        instruction: 'teacher',
+        messages: const [
+          {'role': 'user', 'content': 'hello'},
+        ],
+        onRetry: (attempt, maxRetries) {
+          retryEvents.add((attempt, maxRetries));
+        },
+      );
+
+      expect(answer, 'Recovered answer');
+      expect(requestedModels, [
+        'gemini-3.6-flash',
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-3-flash-preview',
+      ]);
+      expect(retryEvents, [(1, 3), (2, 3), (3, 3)]);
+    });
+
+    test('503 high demand skips hammering key pool and advances straight to fallback models', () async {
+      GeminiKeyPool.instance.setKeys(['pool_k1', 'pool_k2', 'pool_k3']);
+      addTearDown(() => GeminiKeyPool.instance.setKeys(const []));
+
+      final requestedModels = <String>[];
+      final retryEvents = <(int, int)>[];
+      final service = AcharyaService(
+        client: MockClient((request) async {
+          final match = RegExp(r'/models/([^:]+):generateContent')
+              .firstMatch(request.url.path);
+          final modelId = Uri.decodeComponent(match?.group(1) ?? '');
+          requestedModels.add(modelId);
+          if (modelId == 'gemini-3.6-flash' || modelId == 'gemini-3.8-flash') {
+            return jsonResponse({'error': 'high demand'}, 503);
+          }
+          return jsonResponse({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {'text': 'Fallback ok'},
+                  ],
+                },
+                'finishReason': 'STOP',
+              },
+            ],
+          });
+        }),
+      );
+      addTearDown(service.dispose);
+
+      final answer = await service.generate(
+        provider: AiProvider.named('Gemini'),
+        model: 'gemini-3.6-flash',
+        key: 'pool_k1',
+        instruction: 'teacher',
+        messages: const [
+          {'role': 'user', 'content': 'hello'},
+        ],
+        onRetry: (attempt, maxRetries) {
+          retryEvents.add((attempt, maxRetries));
+        },
+      );
+
+      expect(answer, 'Fallback ok');
+      expect(requestedModels, [
+        'gemini-3.6-flash',
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+      ]);
+      expect(retryEvents, isEmpty);
+      expect(GeminiKeyPool.instance.isInCooldown('pool_k1'), isFalse);
+      expect(GeminiKeyPool.instance.isInCooldown('pool_k2'), isFalse);
+    });
+
+    test('throws after 3 failed retries (4 total attempts)', () async {
+      final requestedModels = <String>[];
+      final retryEvents = <(int, int)>[];
+
+      final service = AcharyaService(
+        client: MockClient((request) async {
+          final match = RegExp(r'/models/([^:]+):generateContent')
+              .firstMatch(request.url.path);
+          requestedModels.add(Uri.decodeComponent(match?.group(1) ?? ''));
+          return jsonResponse({'error': 'timeout'}, 504);
+        }),
+      );
+      addTearDown(service.dispose);
+
+      await expectLater(
+        service.generate(
+          provider: AiProvider.named('Gemini'),
+          model: 'gemini-3.6-flash',
+          key: 'test-key',
+          instruction: 'teacher',
+          messages: const [
+            {'role': 'user', 'content': 'hello'},
+          ],
+          onRetry: (attempt, maxRetries) {
+            retryEvents.add((attempt, maxRetries));
+          },
+        ),
+        throwsA(
+          isA<AcharyaException>().having(
+            (e) => e.kind,
+            'kind',
+            AcharyaFailureKind.timeout,
+          ),
+        ),
+      );
+
+      expect(requestedModels, [
+        'gemini-3.6-flash',
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-3-flash-preview',
+      ]);
+      expect(retryEvents, [(1, 3), (2, 3), (3, 3)]);
+    });
+
+    testWidgets(
+      'AcharyaContemplationCard keeps main status and total seconds above while showing Retrying X/3 and retry seconds below',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 400,
+                child: AcharyaContemplationCard(
+                  mode: AcharyaContemplationMode.satsang,
+                  language: AppLanguage.english,
+                  margin: EdgeInsets.zero,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Acharya-AI is responding…'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('acharya-total-elapsed')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('acharya-retry-elapsed')),
+          findsNothing,
+        );
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('acharya-contemplation-card')))
+              .width,
+          400,
+        );
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 400,
+                child: AcharyaContemplationCard(
+                  mode: AcharyaContemplationMode.satsang,
+                  language: AppLanguage.english,
+                  retryAttempt: 2,
+                  maxRetries: 3,
+                  margin: EdgeInsets.zero,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(find.text('Acharya-AI is responding…'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('acharya-total-elapsed')),
+          findsOneWidget,
+        );
+        expect(find.text('Retrying 2/3'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('acharya-retry-elapsed')),
+          findsOneWidget,
+        );
       },
     );
   });

@@ -34,7 +34,10 @@ void main() {
 
     test('Consuming Dīpti deducts balance and records transaction history', () {
       final dipti = DiptiCreditService(initialBalance: 10);
-      final consumed = dipti.consume(DiptiAction.acharyaChat, note: 'Sadhana query');
+      final consumed = dipti.consume(
+        DiptiAction.acharyaChat,
+        note: 'Sadhana query',
+      );
       expect(consumed, isTrue);
       expect(dipti.balance, equals(5));
       expect(dipti.history.length, equals(1));
@@ -44,7 +47,9 @@ void main() {
 
     test('Insufficient Dīpti returns false and protects balance', () {
       final dipti = DiptiCreditService(initialBalance: 1);
-      final consumed = dipti.consume(DiptiAction.shlokaRecitation); // requires 7
+      final consumed = dipti.consume(
+        DiptiAction.shlokaRecitation,
+      ); // requires 7
       expect(consumed, isFalse);
       expect(dipti.balance, equals(1));
       expect(dipti.history, isEmpty);
@@ -67,7 +72,10 @@ void main() {
       restored.loadFromJson(json);
       expect(restored.balance, equals(25));
       expect(restored.history.length, equals(1));
-      expect(restored.history.first.actionName, equals(DiptiAction.acharyaChat.label));
+      expect(
+        restored.history.first.actionName,
+        equals(DiptiAction.acharyaChat.label),
+      );
     });
   });
 
@@ -96,7 +104,9 @@ void main() {
   });
 
   group('Modern Acharya Screen UI', () {
-    testWidgets('Acharya screen displays Dīpti pill indicator in header', (tester) async {
+    testWidgets('Acharya screen displays Dīpti pill indicator in header', (
+      tester,
+    ) async {
       final app = AppController(catalog)..enterPreview();
       addTearDown(app.dispose);
 
@@ -112,48 +122,52 @@ void main() {
       expect(find.text('${app.diptiBalance}'), findsWidgets);
 
       // Verify composer contains modern indicators and buttons
-      expect(find.byKey(const ValueKey('acharya-rounded-composer')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('acharya-rounded-composer')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('acharya-send-button')), findsOneWidget);
       expect(find.text('45 Dipa'), findsOneWidget);
     });
 
-    testWidgets('AI Settings Panel allows 1-tap switching between Dīpti and Manual Key', (tester) async {
-      final app = AppController(catalog)..enterPreview();
-      addTearDown(app.dispose);
+    testWidgets(
+      'AI Settings Panel allows 1-tap switching between Dīpti and Manual Key',
+      (tester) async {
+        final app = AppController(catalog)..enterPreview();
+        addTearDown(app.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: atmaTheme(Brightness.dark),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: AiSettingsPanel(app: app),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: atmaTheme(Brightness.dark),
+            home: Scaffold(
+              body: SingleChildScrollView(child: AiSettingsPanel(app: app)),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Verify Dīpti Credits tab is visible and active by default
-      expect(find.text('Dīpti Credits'), findsOneWidget);
-      expect(find.text('Manual API Key'), findsOneWidget);
-      expect(find.text('Ātma-Dīpti Balance'), findsOneWidget);
-      expect(find.text('Top Up +50 Dīpti'), findsOneWidget);
+        // Verify Dīpti Credits tab is visible and active by default
+        expect(find.text('Dīpti Credits'), findsOneWidget);
+        expect(find.text('Manual API Key'), findsOneWidget);
+        expect(find.text('Ātma-Dīpti Balance'), findsOneWidget);
+        expect(find.text('Top Up +50 Dīpti'), findsOneWidget);
 
-      // Switch to Manual API Key tab
-      await tester.tap(find.text('Manual API Key'));
-      await tester.pumpAndSettle();
+        // Switch to Manual API Key tab
+        await tester.tap(find.text('Manual API Key'));
+        await tester.pumpAndSettle();
 
-      expect(app.aiAccessMode, equals(AiAccessMode.customKey));
-      expect(find.text('AI Provider'), findsOneWidget);
-      expect(find.text('Test connection'), findsOneWidget);
+        expect(app.aiAccessMode, equals(AiAccessMode.customKey));
+        expect(find.text('AI Provider'), findsOneWidget);
+        expect(find.text('Test connection'), findsOneWidget);
 
-      // Switch back to Dīpti Credits tab
-      await tester.tap(find.text('Dīpti Credits'));
-      await tester.pumpAndSettle();
+        // Switch back to Dīpti Credits tab
+        await tester.tap(find.text('Dīpti Credits'));
+        await tester.pumpAndSettle();
 
-      expect(app.aiAccessMode, equals(AiAccessMode.diptiCredits));
-      expect(find.text('Ātma-Dīpti Balance'), findsOneWidget);
-    });
+        expect(app.aiAccessMode, equals(AiAccessMode.diptiCredits));
+        expect(find.text('Ātma-Dīpti Balance'), findsOneWidget);
+      },
+    );
   });
 
   group('Dipa Offering System & Daily Check-in Mechanics', () {
@@ -200,7 +214,9 @@ void main() {
 
     test('Purchasing Dipa offerings pack awards base + bonus Dipas', () {
       final dipti = DiptiCreditService(initialBalance: 10);
-      final pack = DipaPack.standardPacks.firstWhere((p) => p.id == 'pack_sadhana');
+      final pack = DipaPack.standardPacks.firstWhere(
+        (p) => p.id == 'pack_sadhana',
+      );
       dipti.purchasePack(pack);
       expect(dipti.balance, equals(10 + pack.totalDipas));
       expect(dipti.history.first.actionName, contains(pack.name));
@@ -208,186 +224,199 @@ void main() {
   });
 
   group('Dipa Hub Screen UI & Interactions', () {
-    testWidgets('Dipa Hub displays balance, 7-day daily check-in row, and shop tabs', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 2.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      'Dipa Hub displays balance, 7-day daily check-in row, and shop tabs',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      final app = AppController(catalog)..enterPreview();
-      addTearDown(app.dispose);
+        final app = AppController(catalog)..enterPreview();
+        addTearDown(app.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: atmaTheme(Brightness.dark),
-          home: Scaffold(body: DipaHubScreen(app: app)),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: atmaTheme(Brightness.dark),
+            home: Scaffold(body: DipaHubScreen(app: app)),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Verify title & balance pill
-      expect(find.text('Dipa Offerings'), findsOneWidget);
-      expect(find.byKey(const ValueKey('dipa-balance-pill')), findsOneWidget);
+        // Verify title & balance pill
+        expect(find.text('Dipa Offerings'), findsOneWidget);
+        expect(find.byKey(const ValueKey('dipa-balance-pill')), findsOneWidget);
 
-      // Verify tabs & default Rewards tab
-      expect(find.byType(TabBar), findsOneWidget);
-      expect(find.text('Daily Check-in'), findsOneWidget);
-      expect(find.text('Sankalpa Challenge'), findsOneWidget);
+        // Verify tabs & default Rewards tab
+        expect(find.byType(TabBar), findsOneWidget);
+        expect(find.text('Daily Check-in'), findsOneWidget);
+        expect(find.text('Sankalpa Challenge'), findsOneWidget);
 
-      // Switch to Shop tab
-      await tester.tap(find.text('🪔 Shop & Offer'));
-      await tester.pumpAndSettle();
+        // Switch to Shop tab
+        await tester.tap(find.text('🪔 Shop & Offer'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Sādhana Light'), findsWidgets);
-      expect(find.text('Akhaṇḍa Dīpa Patron', skipOffstage: false), findsWidgets);
-    });
+        expect(find.text('Sādhana Light'), findsWidgets);
+        expect(
+          find.text('Akhaṇḍa Dīpa Patron', skipOffstage: false),
+          findsWidgets,
+        );
+      },
+    );
   });
 
   group('AI Commentary & Guided Nididhyasana Dipa Cost Display', () {
-    testWidgets('AiVerseStudy displays Dipa cost badge on commentary and contemplation buttons', (tester) async {
-      final app = AppController(catalog)..enterPreview();
-      addTearDown(app.dispose);
+    testWidgets(
+      'AiVerseStudy displays Dipa cost badge on commentary and contemplation buttons',
+      (tester) async {
+        final app = AppController(catalog)..enterPreview();
+        addTearDown(app.dispose);
 
-      final verse = catalog.passages.first;
+        final verse = catalog.passages.first;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: atmaTheme(Brightness.dark),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: AiVerseStudy(app: app, verse: verse, contemplation: false),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Verify commentary action button exists with Dipa cost badge
-      expect(find.byKey(const ValueKey('commentary_ai_action')), findsOneWidget);
-      expect(find.byType(DipaCostBadge), findsWidgets);
-      expect(find.text('5'), findsOneWidget);
-    });
-  });
-
-  group('Minimal Insufficient Dipa Dialog Redesign', () {
-    testWidgets('InsufficientDipaDialog renders minimal UI with Get Dipa Credits and Device TTS options', (tester) async {
-      final app = AppController(catalog)..enterPreview();
-      addTearDown(app.dispose);
-
-      bool continuedWithDeviceTts = false;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: atmaTheme(Brightness.dark),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () {
-                  showInsufficientDipaDialog(
-                    context: context,
-                    app: app,
-                    action: DiptiAction.shlokaRecitation,
-                    onContinueWithDeviceTts: () {
-                      continuedWithDeviceTts = true;
-                    },
-                  );
-                },
-                child: const Text('Show Dialog'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Tap to open dialog
-      await tester.tap(find.text('Show Dialog'));
-      await tester.pumpAndSettle();
-
-      // Verify minimal dialog components
-      expect(find.byType(InsufficientDipaDialog), findsOneWidget);
-      expect(find.text('Dipa Offering Needed'), findsOneWidget);
-      expect(find.text('Required: 7 Dipas'), findsOneWidget);
-      expect(find.text('Get Dipa Credits'), findsOneWidget);
-      expect(find.text('Continue with Device TTS'), findsOneWidget);
-
-      // Tap "Continue with Device TTS"
-      await tester.tap(find.text('Continue with Device TTS'));
-      await tester.pumpAndSettle();
-
-      // Dialog is dismissed and callback executed
-      expect(find.byType(InsufficientDipaDialog), findsNothing);
-      expect(continuedWithDeviceTts, isTrue);
-    });
-
-    testWidgets('showDipaOfferingsSheet renders minimal, borderless, high-contrast UI', (tester) async {
-      final app = AppController(catalog)..enterPreview();
-      addTearDown(app.dispose);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: atmaTheme(Brightness.light),
-          home: Scaffold(
-            body: Builder(
-              builder: (ctx) => Center(
-                child: ElevatedButton(
-                  onPressed: () => showDipaOfferingsSheet(context: ctx, app: app),
-                  child: const Text('Open Dipa Sheet'),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: atmaTheme(Brightness.dark),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: AiVerseStudy(
+                  app: app,
+                  verse: verse,
+                  contemplation: false,
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open Dipa Sheet'));
-      await tester.pumpAndSettle();
+        // Verify commentary action button exists without inline Dipa cost badge
+        expect(
+          find.byKey(const ValueKey('commentary_ai_action')),
+          findsOneWidget,
+        );
+        expect(find.byType(DipaCostBadge), findsNothing);
+        expect(find.byType(DipaOfferingStatusBadge), findsNothing);
+      },
+    );
+  });
 
-      // 1. Predominantly black / onSurface typography with subtle muted contrast
-      expect(find.text('Dipa Offering'), findsOneWidget);
-      final titleText = tester.widget<Text>(find.text('Dipa Offering'));
-      // In light theme, onSurface is black / dark charcoal, NOT orange
-      expect(titleText.style?.color, isNot(const Color(0xFFE86A35)));
-      expect(titleText.style?.color, isNot(const Color(0xFFE9783D)));
+  group('Minimal Insufficient Dipa Dialog Redesign', () {
+    testWidgets(
+      'InsufficientDipaDialog renders minimal UI with Get Dipa Credits and Device TTS options',
+      (tester) async {
+        final app = AppController(catalog)..enterPreview();
+        addTearDown(app.dispose);
 
-      expect(
-        find.text('Sacred exchange for contemplation & Vedic inquiry'),
-        findsOneWidget,
-      );
+        bool continuedWithDeviceTts = false;
 
-      // 2. Open balance display without container box or borders
-      expect(find.text('Available Dipa Balance'), findsOneWidget);
-      expect(find.text('${app.diptiBalance}'), findsWidgets);
-      final balanceFinder = find.ancestor(
-        of: find.text('Available Dipa Balance'),
-        matching: find.byType(Container),
-      );
-      for (final element in balanceFinder.evaluate()) {
-        final container = element.widget as Container;
-        final decoration = container.decoration;
-        if (decoration is BoxDecoration) {
-          expect(decoration.border, isNull);
-        }
-      }
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: atmaTheme(Brightness.dark),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    showInsufficientDipaDialog(
+                      context: context,
+                      app: app,
+                      action: DiptiAction.shlokaRecitation,
+                      onContinueWithDeviceTts: () {
+                        continuedWithDeviceTts = true;
+                      },
+                    );
+                  },
+                  child: const Text('Show Dialog'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // 3. Section header and 4 offering items
-      expect(find.text('Dipa Offerings'), findsWidgets);
-      expect(find.text('Acharya Dialogue'), findsOneWidget);
-      expect(find.text('Divine AI Chanting'), findsOneWidget);
-      expect(find.text('Vedantic Commentary'), findsOneWidget);
-      expect(find.text('Guided Nididhyasana'), findsOneWidget);
+        // Tap to open dialog
+        await tester.tap(find.text('Show Dialog'));
+        await tester.pumpAndSettle();
 
-      // Verify item title typography is not orange
-      final itemTitleText = tester.widget<Text>(find.text('Acharya Dialogue'));
-      expect(itemTitleText.style?.color, isNot(const Color(0xFFE86A35)));
+        // Verify minimal dialog components
+        expect(find.byType(InsufficientDipaDialog), findsOneWidget);
+        expect(find.text('Dipa Offering Needed'), findsOneWidget);
+        expect(find.text('Required: 7 Dipas'), findsOneWidget);
+        expect(find.text('Get Dipa Credits'), findsOneWidget);
+        expect(find.text('Continue with Device TTS'), findsOneWidget);
 
-      // 4. Borderless actions and standardized button sizing
-      expect(find.text('AI Settings'), findsOneWidget);
-      expect(find.text('Rewards & Store'), findsOneWidget);
-    });
+        // Tap "Continue with Device TTS"
+        await tester.tap(find.text('Continue with Device TTS'));
+        await tester.pumpAndSettle();
+
+        // Dialog is dismissed and callback executed
+        expect(find.byType(InsufficientDipaDialog), findsNothing);
+        expect(continuedWithDeviceTts, isTrue);
+      },
+    );
+
+    testWidgets(
+      'showDipaOfferingsSheet renders minimal, borderless, high-contrast UI',
+      (tester) async {
+        final app = AppController(catalog)..enterPreview();
+        addTearDown(app.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: atmaTheme(Brightness.light),
+            home: Scaffold(
+              body: Builder(
+                builder: (ctx) => Center(
+                  child: ElevatedButton(
+                    onPressed: () =>
+                        showDipaOfferingsSheet(context: ctx, app: app),
+                    child: const Text('Open Dipa Sheet'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Dipa Sheet'));
+        await tester.pumpAndSettle();
+
+        // 1. Minimal header & open balance with onSurface typography (NOT orange)
+        expect(find.text('Dipa Offering'), findsOneWidget);
+        final titleText = tester.widget<Text>(find.text('Dipa Offering'));
+        expect(titleText.style?.color, isNot(const Color(0xFFE86A35)));
+        expect(titleText.style?.color, isNot(const Color(0xFFE9783D)));
+
+        expect(
+          find.text('Sacred exchange for contemplation & Vedic inquiry'),
+          findsNothing,
+        );
+        expect(find.text('Available Dipa Balance'), findsNothing);
+        expect(find.text('${app.diptiBalance}'), findsWidgets);
+        expect(find.text('Dipas'), findsOneWidget);
+
+        // 2. 4 offering items (headings & icons only, no descriptions)
+        expect(find.text('Acharya Dialogue'), findsOneWidget);
+        expect(find.text('Divine AI Chanting'), findsOneWidget);
+        expect(find.text('Vedantic Commentary'), findsOneWidget);
+        expect(find.text('Guided Nididhyasana'), findsOneWidget);
+        expect(find.textContaining('per inquiry'), findsNothing);
+        expect(find.textContaining('per shloka recitation'), findsNothing);
+        expect(find.textContaining('per meditation guide'), findsNothing);
+
+        // Verify item title typography is not orange
+        final itemTitleText = tester.widget<Text>(
+          find.text('Acharya Dialogue'),
+        );
+        expect(itemTitleText.style?.color, isNot(const Color(0xFFE86A35)));
+
+        // 3. Single pair of bottom actions
+        expect(find.text('AI Settings'), findsOneWidget);
+        expect(find.text('Dipa Offerings'), findsOneWidget);
+      },
+    );
   });
 }
-

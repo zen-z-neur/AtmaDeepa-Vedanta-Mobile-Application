@@ -10,10 +10,12 @@ void main() {
       addTearDown(wallet.dispose);
       for (var i = 0; i < 8; i++) {
         final reward = wallet.claimDailyGift();
-        expect(reward, [15, 20, 25, 30, 35, 40, 95, 5][i]);
+        expect(reward, [15, 20, 25, 30, 35, 40, 45, 5][i]);
         expect(wallet.claimDailyGift(), 0);
         day = DateTime(day.year, day.month, day.day + 1, 23, 59);
       }
+      expect(wallet.balance, 215);
+      expect(wallet.claimMilestone('streak_7'), 50);
       expect(wallet.balance, 265);
       expect(wallet.streak.count, 8);
       expect(wallet.streak.milestones.single.days, 7);
@@ -99,8 +101,9 @@ void main() {
     expect(wallet.streak.count, 7);
     expect(wallet.balance, 0);
     expect(wallet.canClaimDailyCheckIn, isTrue);
-    // Pending weekly milestone is paid with the next manual claim.
-    expect(wallet.claimDailyCheckIn(), 45 + 50);
+    expect(wallet.claimDailyCheckIn(), 45);
+    expect(wallet.balance, 45);
+    expect(wallet.claimMilestone('streak_7'), 50);
     expect(wallet.balance, 95);
     expect(wallet.claimDailyCheckIn(), 0);
     expect(wallet.canClaimDailyCheckIn, isFalse);

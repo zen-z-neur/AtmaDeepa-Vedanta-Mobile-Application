@@ -1,3 +1,5 @@
+import 'dart:io' as io;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
@@ -6,7 +8,9 @@ import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../content_catalog.dart';
+import '../services/cloud_asset_manager.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/dipa_widgets.dart';
 
 /// The twelve principal Upanishads (Daśopaniṣad + Śvetāśvatara & Kaivalya).
@@ -103,20 +107,14 @@ class _DarshanamScreenState extends State<DarshanamScreen> {
     if (!mounted) return;
     setState(() {});
     final title = app.catalog.scripture(scriptureId).titleEnglish;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          duration: const Duration(milliseconds: 1600),
-          content: AtmaText(
-            wasFavorite
-                ? '$title removed from your favourites'
-                : '$title added to your favourites',
-            translate: false,
-          ),
-        ),
-      );
+    showMessage(
+      context,
+      wasFavorite
+          ? '$title removed from your favourites'
+          : '$title added to your favourites',
+      translate: false,
+      duration: const Duration(milliseconds: 1600),
+    );
   }
 
   @override
@@ -149,6 +147,14 @@ class _DarshanamScreenState extends State<DarshanamScreen> {
   }
 
   void _askAcharya(String topicPrompt) {
+    if (app.isLimitedAccessMode) {
+      showFeatureUnavailableSheet(
+        context: context,
+        app: app,
+        feature: RestrictedFeature.acharya,
+      );
+      return;
+    }
     app.go(Destination.acharya);
   }
 
@@ -212,7 +218,17 @@ class _DarshanamScreenState extends State<DarshanamScreen> {
             child: DipaBalancePill(
               app: app,
               compact: true,
-              onTap: app.openDipaHub,
+              onTap: () {
+                if (app.isLimitedAccessMode) {
+                  showFeatureUnavailableSheet(
+                    context: context,
+                    app: app,
+                    feature: RestrictedFeature.dipa,
+                  );
+                  return;
+                }
+                app.openDipaHub();
+              },
             ),
           ),
           _TopProfileAvatar(app: app),
@@ -280,6 +296,8 @@ class _DarshanamScreenState extends State<DarshanamScreen> {
               ),
               const SizedBox(height: 14),
               _BookmarksAndNotesTile(app: app),
+              const SizedBox(height: 10),
+              _GranthaVaaniLibraryTile(app: app),
               const SizedBox(height: 24),
             ],
 
@@ -880,8 +898,19 @@ class _ScriptureThumbnailCard extends StatelessWidget {
     final cHeight = (targetH * dpr).round();
 
     final resolvedThumb = BookCoverRegistry.resolveCoverPath(thumb);
+    final cached = CloudAssetManager.instance.getCachedFile(thumb);
     Widget imageWidget;
-    if (thumb.startsWith('http://') || thumb.startsWith('https://')) {
+    if (cached != null && cached.existsSync()) {
+      imageWidget = Image.file(
+        cached,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        cacheWidth: cWidth,
+        cacheHeight: cHeight,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
+      );
+    } else if (thumb.startsWith('http://') || thumb.startsWith('https://')) {
       imageWidget = Image.network(
         thumb,
         fit: BoxFit.cover,
@@ -892,35 +921,40 @@ class _ScriptureThumbnailCard extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
       );
     } else if (BookCoverRegistry.isAssetAvailable(resolvedThumb)) {
-      imageWidget = Image.asset(
-        resolvedThumb,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        cacheWidth: cWidth,
-        cacheHeight: cHeight,
-        gaplessPlayback: true,
-        errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
-      );
-    } else if (scripture != null &&
-        BookCoverRegistry.isAssetAvailable(
-          BookCoverRegistry.resolveCoverPath(
-            scripture!.category.coverAssetPath,
-          ),
-        )) {
-      final categoryPath = BookCoverRegistry.resolveCoverPath(
-        scripture!.category.coverAssetPath,
-      );
-      imageWidget = Image.asset(
-        categoryPath,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        cacheWidth: cWidth,
-        cacheHeight: cHeight,
-        gaplessPlayback: true,
-        errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
-      );
+      final diskFile = io.File(resolvedThumb);
+      if (diskFile.existsSync()) {
+        imageWidget = Image.file(
+          diskFile,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          cacheWidth: cWidth,
+          cacheHeight: cHeight,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
+        );
+      } else {
+        final cloudUrl = CloudAssetManager.instance.getCloudUrl(thumb);
+        imageWidget = Image.network(
+          cloudUrl,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          cacheWidth: cWidth,
+          cacheHeight: cHeight,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
+        );
+      }
     } else {
-      imageWidget = _fallbackCover(context);
+      final cloudUrl = CloudAssetManager.instance.getCloudUrl(thumb);
+      imageWidget = Image.network(
+        cloudUrl,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        cacheWidth: cWidth,
+        cacheHeight: cHeight,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
+      );
     }
 
     final card = Container(
@@ -1211,11 +1245,45 @@ class _ScriptureArtwork extends StatelessWidget {
         }
         return placeholder();
       }
-      return Image.asset(
-        resolved,
+      final diskFile = io.File(resolved);
+      if (diskFile.existsSync()) {
+        return Image.file(
+          diskFile,
+          fit: fit,
+          alignment: alignment,
+          cacheWidth: cacheWidth,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+          errorBuilder: (context, error, stackTrace) => categoryFallback
+              ? asset(
+                  scripture.category.coverAssetPath,
+                  categoryFallback: false,
+                )
+              : placeholder(),
+        );
+      }
+      final cached = CloudAssetManager.instance.getCachedFile(path);
+      if (cached != null && cached.existsSync()) {
+        return Image.file(
+          cached,
+          fit: fit,
+          alignment: alignment,
+          cacheWidth: cacheWidth,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+          errorBuilder: (context, error, stackTrace) => categoryFallback
+              ? asset(
+                  scripture.category.coverAssetPath,
+                  categoryFallback: false,
+                )
+              : placeholder(),
+        );
+      }
+      final cloudUrl = CloudAssetManager.instance.getCloudUrl(path);
+      return Image.network(
+        cloudUrl,
         fit: fit,
         alignment: alignment,
-        // A second decode dimension would stretch portrait covers to the frame.
         cacheWidth: cacheWidth,
         gaplessPlayback: true,
         excludeFromSemantics: true,
@@ -1230,6 +1298,19 @@ class _ScriptureArtwork extends StatelessWidget {
           ? scripture.coverAssetPath
           : scripture.category.coverAssetPath,
     );
+
+    final cachedThumb = CloudAssetManager.instance.getCachedFile(thumbnail);
+    if (cachedThumb != null && cachedThumb.existsSync()) {
+      return Image.file(
+        cachedThumb,
+        fit: fit,
+        alignment: alignment,
+        cacheWidth: cacheWidth,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        errorBuilder: (context, error, stackTrace) => bundledCover(),
+      );
+    }
 
     if (thumbnail.startsWith('https://') || thumbnail.startsWith('http://')) {
       return Image.network(
@@ -1367,7 +1448,17 @@ class _BookmarksAndNotesTile extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => app.go(Destination.saved),
+          onTap: () {
+            if (app.isGuest) {
+              showFeatureUnavailableSheet(
+                context: context,
+                app: app,
+                feature: RestrictedFeature.saved,
+              );
+              return;
+            }
+            app.go(Destination.saved);
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
@@ -1402,6 +1493,87 @@ class _BookmarksAndNotesTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       AtmaText(
                         '$savedCount ${savedCount == 1 ? 'verse' : 'verses'} saved',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AtmaColors.muted(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: AtmaColors.muted(context),
+                  size: 22,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Grantha Vaani continuous chant listening pill tile on Scriptures tab
+class _GranthaVaaniLibraryTile extends StatelessWidget {
+  const _GranthaVaaniLibraryTile({required this.app});
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scriptureTitle = app.currentScripture.titleFor(context.appLanguage);
+    return AtmaGlass(
+      radius: 16,
+      dense: true,
+      shadow: false,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('library_grantha_vaani_tile'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => app.openGranthaVaani(
+            scriptureId: app.currentScripture.id,
+            verseId: app.current.id,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AtmaColors.accent(context)
+                        .withValues(alpha: dark ? 0.25 : 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.headphones_rounded,
+                    color: AtmaColors.accent(context),
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AtmaText(
+                        'Listen to Grantha Vaani',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      AtmaText(
+                        '$scriptureTitle · ${app.current.location}',
+                        translate: false,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.5,
                           color: AtmaColors.muted(context),
@@ -2012,6 +2184,17 @@ class _ScriptureDescriptionScreenState
                           minimumSize: const Size.fromHeight(54),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      AtmaFilledButton.tonalIcon(
+                        key: const ValueKey('scripture_grantha_vaani_action'),
+                        onPressed: () =>
+                            app.openGranthaVaani(scriptureId: scripture.id),
+                        icon: const Icon(Icons.headphones_rounded),
+                        label: const AtmaText('Start Listening'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(54),
+                        ),
+                      ),
                       const SizedBox(height: 24),
                       if (scripture.summary.isNotEmpty)
                         Panel(
@@ -2082,7 +2265,27 @@ class _ScriptureDescriptionScreenState
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (c.verses.isNotEmpty)
+                                  IconButton(
+                                    tooltip: context.tr(
+                                      'Listen to Grantha Vaani',
+                                    ),
+                                    onPressed: () => app.openGranthaVaani(
+                                      scriptureId: scripture.id,
+                                      verseId: c.verses.first.id,
+                                    ),
+                                    icon: Icon(
+                                      Icons.headphones_rounded,
+                                      size: 20,
+                                      color: AtmaColors.accent(context),
+                                    ),
+                                  ),
+                                const Icon(Icons.chevron_right_rounded),
+                              ],
+                            ),
                             onTap: c.verses.isEmpty
                                 ? null
                                 : () => app.openPassage(c.verses.first.id),
@@ -2140,22 +2343,22 @@ class _ScriptureFavoriteButton extends StatelessWidget {
         final backgroundColor = isFavorite
             ? (dark ? const Color(0xFF261D12) : const Color(0xFFFFF9ED))
             : (dark
-                ? Colors.white.withValues(alpha: 0.04)
-                : Colors.black.withValues(alpha: 0.035));
+                  ? Colors.white.withValues(alpha: 0.04)
+                  : Colors.black.withValues(alpha: 0.035));
 
         final borderColor = isFavorite
             ? (dark
-                ? gold.withValues(alpha: 0.45)
-                : gold.withValues(alpha: 0.40))
+                  ? gold.withValues(alpha: 0.45)
+                  : gold.withValues(alpha: 0.40))
             : (dark
-                ? Colors.white.withValues(alpha: 0.10)
-                : Colors.black.withValues(alpha: 0.08));
+                  ? Colors.white.withValues(alpha: 0.10)
+                  : Colors.black.withValues(alpha: 0.08));
 
         final textColor = isFavorite
             ? (dark ? const Color(0xFFFDE68A) : const Color(0xFFB45309))
             : (dark
-                ? Colors.white.withValues(alpha: 0.85)
-                : Colors.black.withValues(alpha: 0.75));
+                  ? Colors.white.withValues(alpha: 0.85)
+                  : Colors.black.withValues(alpha: 0.75));
 
         final iconColor = isFavorite ? gold : AtmaColors.muted(context);
 
@@ -2185,21 +2388,14 @@ class _ScriptureFavoriteButton extends StatelessWidget {
                 HapticFeedback.lightImpact();
                 final wasFavorite = app.isFavoriteScripture(scripture.id);
                 app.toggleFavoriteScripture(scripture.id);
-                final messenger = ScaffoldMessenger.maybeOf(context);
-                messenger
-                  ?..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      behavior: SnackBarBehavior.floating,
-                      duration: const Duration(milliseconds: 1600),
-                      content: AtmaText(
-                        wasFavorite
-                            ? context.tr('Removed from your favourites')
-                            : context.tr('Added to your favourites'),
-                        translate: false,
-                      ),
-                    ),
-                  );
+                showMessage(
+                  context,
+                  wasFavorite
+                      ? context.tr('Removed from your favourites')
+                      : context.tr('Added to your favourites'),
+                  translate: false,
+                  duration: const Duration(milliseconds: 1600),
+                );
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -2232,8 +2428,9 @@ class _ScriptureFavoriteButton extends StatelessWidget {
                         translate: false,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight:
-                              isFavorite ? FontWeight.w700 : FontWeight.w600,
+                          fontWeight: isFavorite
+                              ? FontWeight.w700
+                              : FontWeight.w600,
                           color: textColor,
                           letterSpacing: 0.1,
                         ),

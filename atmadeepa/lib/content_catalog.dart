@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'app_localizations.dart';
+import 'services/cloud_asset_manager.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -234,9 +235,12 @@ class Scripture {
 
   String get effectiveThumbnail {
     if (thumbnailUrl != null && thumbnailUrl!.trim().isNotEmpty) {
-      return thumbnailUrl!.trim();
+      final t = thumbnailUrl!.trim();
+      if (t.startsWith('http://') || t.startsWith('https://')) {
+        return t;
+      }
     }
-    return coverAssetPath;
+    return CloudAssetManager.instance.getCloudUrl(coverAssetPath);
   }
 
   /// Canonical Veda name for Vedic scriptures / Upanishads
@@ -414,6 +418,8 @@ class BookCoverRegistry {
   /// Resolves an asset path to whichever extension exists (.jpg or .png).
   static String resolveCoverPath(String path) {
     if (path.isEmpty) return path;
+    final cached = CloudAssetManager.instance.getCachedFile(path);
+    if (cached != null) return cached.path;
     if (isAssetAvailable(path)) {
       if (_availableAssets != null) {
         if (_availableAssets!.contains(path)) return path;
@@ -459,6 +465,9 @@ class BookCoverRegistry {
   /// Synchronously checks if an asset path exists in the bundle or on disk.
   static bool isAssetAvailable(String path) {
     if (path.isEmpty) return false;
+    if (CloudAssetManager.instance.hasCachedFile(path)) return true;
+    if (CloudAssetManager.isKnownAsset(path)) return true;
+    if (path.startsWith('http://') || path.startsWith('https://')) return true;
     if (_availableAssets != null) {
       if (_availableAssets!.contains(path)) return true;
       final alt = path.endsWith('.jpg') || path.endsWith('.jpeg')
@@ -515,13 +524,17 @@ class Passage {
       meaning = j['asItIsMeaning'] as String? ?? '',
       commentary = j['vedanticExplanation'] as String? ?? '',
       contemplation = j['contemplationQuestion'] as String? ?? '',
-      translations = Map<String, dynamic>.from(
-        j['translations'] as Map? ?? const {},
-      ),
-      words = (j['wordBreakdown'] as List? ?? j['words'] as List? ?? [])
-          .map((v) => Map<String, dynamic>.from(v as Map))
-          .toList(),
-      concepts = List<String>.from(j['keyConcepts'] as List? ?? []),
+      translations = j['translations'] is Map<String, dynamic>
+          ? j['translations'] as Map<String, dynamic>
+          : Map<String, dynamic>.from(j['translations'] as Map? ?? const {}),
+      words = (j['wordBreakdown'] as List? ?? j['words'] as List? ?? const [])
+          .map(
+            (v) => v is Map<String, dynamic>
+                ? v
+                : Map<String, dynamic>.from(v as Map),
+          )
+          .toList(growable: false),
+      concepts = List<String>.from(j['keyConcepts'] as List? ?? const []),
       isMahavakya = j['isMahavakya'] == true || j['ismahavakyam'] == true,
       mahavakya = j['mahavakyaText'] as String? ?? '';
   final String id,
@@ -541,6 +554,12 @@ class Passage {
   final List<String> concepts;
   final bool isMahavakya;
   String get location => '$chapter.$number';
+
+  static Expando<String> _searchIndexCache = Expando<String>('passageSearch');
+
+  static void clearSearchIndexCache() {
+    _searchIndexCache = Expando<String>('passageSearch');
+  }
 
   Iterable<Object?> searchFields({Scripture? scripture}) => [
     if (scripture != null) ...scripture.searchFields,
@@ -562,7 +581,8 @@ class Passage {
     _flattenSearchValue(translations),
   ];
 
-  late final String searchIndex = buildSearchIndex(searchFields());
+  String get searchIndex =>
+      _searchIndexCache[this] ??= buildSearchIndex(searchFields());
 
   bool matchesSearch(String query, {Scripture? scripture}) =>
       matchesSearchIndex(
@@ -871,12 +891,32 @@ abstract interface class ContentCatalog {
 }
 
 class LocalCatalog implements ContentCatalog {
+  LocalCatalog.empty()
+    : scriptures = [],
+      passages = [],
+      _chapterMetadata = [],
+      dictionary = [],
+      concepts = [],
+      faqs = [],
+      canon = [];
+
   LocalCatalog.fromJson(Json json) {
     scriptures = (json['scriptures'] as List)
-        .map((v) => Scripture(Map<String, dynamic>.from(v as Map)))
+        .map(
+          (v) => Scripture(
+            v is Map<String, dynamic> ? v : Map<String, dynamic>.from(v as Map),
+          ),
+        )
         .toList();
+    for (final s in scriptures) {
+      _scripturesById[s.id] = s;
+    }
     passages = (json['verses'] as List)
-        .map((v) => Passage(Map<String, dynamic>.from(v as Map)))
+        .map(
+          (v) => Passage(
+            v is Map<String, dynamic> ? v : Map<String, dynamic>.from(v as Map),
+          ),
+        )
         .toList();
     for (final v in passages) {
       _byId[v.id] = v;
@@ -897,15 +937,36 @@ class LocalCatalog implements ContentCatalog {
   }
 
   static Future<LocalCatalog> load() async {
-    final source = await rootBundle.loadString(
-      'assets/content/ui_fixture.json',
-    );
-    if (kIsWeb) return _decodeLocalCatalog(source);
-    return Isolate.run(() => _decodeLocalCatalog(source));
+    if (!kIsWeb) {
+      final cachedFile =
+          CloudAssetManager.instance.getCachedFile(
+            CloudAssetManager.scriptureCorpusAssetKey,
+          ) ??
+          CloudAssetManager.instance.getCachedFile(
+            'assets/content/ui_fixture.json',
+          );
+      if (cachedFile != null) {
+        final filePath = cachedFile.path;
+        return Isolate.run(() => _loadCatalogFromFile(filePath));
+      }
+      // On first launch before PreparingSanctuaryScreen downloads App Data,
+      // return an empty catalog instead of crashing on a missing bundle asset.
+      return LocalCatalog.empty();
+    }
+    try {
+      final source = await rootBundle.loadString(
+        'assets/content/ui_fixture.json',
+      );
+      return _decodeLocalCatalog(source);
+    } catch (_) {
+      return LocalCatalog.empty();
+    }
   }
 
   static List<Json> _records(Json j, String key) => (j[key] as List? ?? [])
-      .map((v) => Map<String, dynamic>.from(v as Map))
+      .map(
+        (v) => v is Map<String, dynamic> ? v : Map<String, dynamic>.from(v as Map),
+      )
       .toList();
 
   @override
@@ -915,6 +976,7 @@ class LocalCatalog implements ContentCatalog {
   @override
   late List<Json> dictionary, concepts, faqs, canon;
   late List<Json> _chapterMetadata;
+  final Map<String, Scripture> _scripturesById = {};
   final Map<String, Passage> _byId = {};
   final Map<String, List<Passage>> _byScripture = {};
   final Map<String, List<ChapterInfo>> _chapters = {};
@@ -924,6 +986,7 @@ class LocalCatalog implements ContentCatalog {
       for (var i = 0; i < scriptures.length; i++) scriptures[i].id: i,
     };
     for (final s in newScriptures) {
+      _scripturesById[s.id] = s;
       final idx = indexes[s.id];
       if (idx != null) {
         scriptures[idx] = s;
@@ -1022,7 +1085,8 @@ class LocalCatalog implements ContentCatalog {
   }
 
   @override
-  Scripture scripture(String id) => scriptures.firstWhere((v) => v.id == id);
+  Scripture scripture(String id) =>
+      _scripturesById[id] ?? scriptures.firstWhere((v) => v.id == id);
   @override
   Passage? findPassage(String id) => _byId[id];
   @override
@@ -1057,6 +1121,14 @@ class LocalCatalog implements ContentCatalog {
 
 LocalCatalog _decodeLocalCatalog(String source) =>
     LocalCatalog.fromJson(jsonDecode(source) as Json);
+
+LocalCatalog _loadCatalogFromFile(String filePath) {
+  final bytes = io.File(filePath).readAsBytesSync();
+  final source = filePath.endsWith('.gz')
+      ? utf8.decode(io.gzip.decode(bytes))
+      : utf8.decode(bytes);
+  return _decodeLocalCatalog(source);
+}
 
 enum VerseLayer {
   original('Original Sanskrit Verse', 'मूलसंस्कृतम्', 'original_verse'),

@@ -10,6 +10,7 @@ import '../screens/login_screen.dart';
 import '../services/acharya_service.dart';
 import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
+import 'access_notice.dart';
 import 'ai_request_feedback.dart';
 import 'dipa_widgets.dart';
 
@@ -30,6 +31,8 @@ class AiVerseStudy extends StatefulWidget {
 class _AiVerseStudyState extends State<AiVerseStudy> {
   CommentaryLength length = CommentaryLength.medium;
   bool busy = false;
+  int _retryAttempt = 0;
+  int _maxRetries = 3;
   String? error;
   int _generationSeq = 0;
   int? _activeGenerationId;
@@ -94,42 +97,48 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
     final targetKey = cacheKey;
     final language = app.readingLanguage;
     final task = widget.contemplation
-        ? 'Provide a direct, practical, and authentic Nididhyasana (contemplative meditation) guide for this exact verse, rooted in genuine traditional Acharya methods (such as Adi Shankaracharya, Swami Paramarthananda, Swami Dayananda, Ramana Maharshi). '
-              'Keep it concise, tight, and directly practical (around 120–160 words). Strictly avoid lengthy philosophical lectures, wordy intros, or generic modern relaxation advice. '
-              'Structure strictly into three short parts:\n'
-              '1) **Brief Seed (संक्षिप्त पृष्ठभूमि)**: Exactly 1 to 2 short sentences anchoring the core verse truth to contemplate.\n'
-              '2) **Direct Contemplation Technique (प्रत्यक्ष साधना विधि)**: Teach an authentic, practical contemplation technique step-by-step as taught by genuine Acharyas (such as Drg-Drsya-Viveka / Seer vs. Seen, Sakshi-Bhava / Witness consciousness, Neti-Neti, or Atma-Vichara self-inquiry). Give experiential, practical steps: how to sit and turn inward, how to observe and discriminate thoughts/sensations as seen objects (drsya), and the exact inquiry question/pointer to abide as the changeless witness (Sakshi).\n'
-              '3) **In-Action Living (दैनिक व्यवहारमा प्रयोग)**: A crisp 1 to 2-sentence practical trigger for daily life—a quick real-world trigger to recall and rest in the witness presence during work or stress.\n'
-              'Distinguish preparation through karma yoga from assimilation of self-knowledge; do not promise enlightenment or prescribe suppression of feelings.'
+        ? 'Provide ONLY a direct, structured Nididhyasana (contemplative meditation) guidance rooted directly in this specific shloka\'s teaching and key insight (never generic meditation). '
+              'Do NOT explain the verse, give background commentary, or write any greeting/introduction—start immediately with the practice. '
+              'Keep it crisp, immersive, and concise (90–120 words total) using this exact clean structure:\n'
+              '**1. Anchor** (1 short sentence): The single non-dual truth of this shloka to hold in awareness.\n'
+              '**2. Practice** (3–4 short, actionable steps): Step-by-step inward Nididhyasana guidance (such as Sakshi-Bhava, Drg-Drsya-Viveka, Neti-Neti, or Atma-Vichara) to gently disidentify from passing thoughts/feelings and rest as the silent Witness.\n'
+              '**3. Abidance** (1–2 crisp lines): A memorable, grounded pointer for staying anchored in this awareness during daily life.'
         : switch (length) {
             CommentaryLength.short =>
-              'Write an original commentary and Vedantic purport for this exact verse in ${length.target}. '
+              'Write a direct, lucid Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
+                  'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
                   'It must be strictly ONE single concise paragraph without any headings, sub-headings, or bullet points. '
-                  'Directly distill the core Advaita Vedantic truth and its immediate significance in lucid, elegant language. '
+                  'Directly unpack the shloka\'s key Sanskrit terms and core non-dual truth in clear, elegant language. '
                   'Remain faithful to the supplied verse and do not invent surrounding verses.',
             CommentaryLength.medium =>
-              'Write an original commentary and Vedantic purport for this exact verse in ${length.target}. '
-                  'Keep it reasonably sized and not excessively long (2 clear, balanced paragraphs). '
-                  'Paragraph 1 explains the immediate context, central non-dual teaching, and essential Sanskrit concepts in plain language. '
-                  'Paragraph 2 provides a fresh everyday analogy and addresses a common misunderstanding with practical spiritual insight. '
+              'Write a direct, insightful Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
+                  'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
+                  'Keep it well-proportioned (2 clear, balanced paragraphs). '
+                  'Paragraph 1 directly unfolds what this exact shloka teaches, weaving in its key Sanskrit words and context in clear, accessible language. '
+                  'Paragraph 2 illuminates that insight with a vivid everyday analogy (drstanta) and resolves a common practical misunderstanding. '
                   'Remain faithful to the supplied verse, distinguish interpretation from literal meaning, and avoid filler.',
             CommentaryLength.long =>
-              'Write an original, in-depth commentary and Vedantic purport for this exact verse in ${length.target}. '
-                  'Provide detailed reasoning and philosophical depth while keeping the length disciplined and not overly long (3 to 4 focused paragraphs). '
-                  'Carefully develop: 1) Immediate context and central non-dual vision; 2) Key Sanskrit terms and subtle philosophical distinctions; '
-                  '3) A clarifying everyday analogy and resolution of a common misunderstanding; 4) A practical self-inquiry (Atma-Vichara) contemplation. '
+              'Write a direct, in-depth Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
+                  'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
+                  'Provide philosophical depth and clear reasoning while keeping the length disciplined (3 to 4 focused paragraphs). '
+                  'Carefully develop: 1) Direct verse-aligned exposition and immediate context; 2) Unpacking key Sanskrit words from the verse and subtle Advaitic distinctions; '
+                  '3) A clarifying everyday analogy (drstanta) and resolution of a common misunderstanding; 4) A grounded self-inquiry (Atma-Vichara) takeaway. '
                   'Remain faithful to the supplied verse and distinguish interpretation from literal meaning.',
           };
     final thisId = ++_generationSeq;
     _activeGenerationId = thisId;
     setState(() {
+      app.aiStudyResults.remove(targetKey);
       busy = true;
+      _retryAttempt = 0;
       error = null;
     });
     try {
       final answer = await app.generateAcharyaResponse(
         instruction:
-            '${AcharyaService.teacherInstruction(language.name)}\n$task\n'
+            '${AcharyaService.teacherInstruction(language.name)}\n'
+            'CRITICAL OPENING RULE: You are writing an embedded scripture-page note, NOT a chat greeting. Never greet, welcome, or introduce yourself (no "Hari Om", "Namaskaram", "Welcome from Acharya-AI", "आचार्य-AI को तर्फबाट स्वागत छ"). Start immediately with the substance of the shloka.\n'
+            '$task\n'
             'The entire answer, including headings, must be in ${language.name}. '
             'Use Devanagari for Hindi and Nepali. This is the verse-page language, independent of the interface language.',
         messages: [
@@ -139,7 +148,14 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                 'Study this verse: ${AcharyaService.verseContext(widget.verse, language.code)}',
           },
         ],
-        maxTokens: 2048,
+        maxTokens: widget.contemplation ? 512 : 2048,
+        onRetry: (attempt, maxRetries) {
+          if (!mounted || _activeGenerationId != thisId) return;
+          setState(() {
+            _retryAttempt = attempt;
+            _maxRetries = maxRetries;
+          });
+        },
       );
       if (!mounted || _activeGenerationId != thisId) return;
       app.aiStudyResults[targetKey] = answer;
@@ -187,6 +203,8 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                 ? AcharyaContemplationMode.nididhyasana
                 : AcharyaContemplationMode.verseCommentary,
             language: app.readingLanguage,
+            retryAttempt: _retryAttempt,
+            maxRetries: _maxRetries,
             onCancel: _cancelGeneration,
             margin: const EdgeInsets.only(bottom: 12),
           ),
@@ -222,19 +240,6 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
           const Tag('AI-generated guidance'),
           const SizedBox(height: 10),
           CleanCommentaryView(text: answer, fontSize: 16, lineHeight: 1.6),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: DipaOfferingStatusBadge(
-              app: app,
-              dipaOffered:
-                  (widget.contemplation
-                          ? DiptiAction.nididhyasana
-                          : DiptiAction.verseCommentary)
-                      .cost,
-              isCustomApiKey: app.aiAccessMode != AiAccessMode.diptiCredits,
-            ),
-          ),
           const SizedBox(height: 18),
         ],
         Align(
@@ -248,6 +253,14 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                 onTap: app.aiReady
                     ? null
                     : () {
+                        if (app.isLimitedAccessMode) {
+                          showFeatureUnavailableSheet(
+                            context: context,
+                            app: app,
+                            feature: RestrictedFeature.aiStudy,
+                          );
+                          return;
+                        }
                         final action = widget.contemplation
                             ? DiptiAction.nididhyasana
                             : DiptiAction.verseCommentary;
@@ -334,15 +347,6 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              DipaCostBadge(
-                cost:
-                    (widget.contemplation
-                            ? DiptiAction.nididhyasana
-                            : DiptiAction.verseCommentary)
-                        .cost,
-                size: 13,
               ),
             ],
           ),
@@ -450,7 +454,7 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
             onPressed: () {
               Navigator.pop(ctx);
               Navigator.of(context).push(
-                MaterialPageRoute(
+                AtmaPageRoute(
                   builder: (_) => LoginScreen(app: widget.app, isPushed: true),
                 ),
               );

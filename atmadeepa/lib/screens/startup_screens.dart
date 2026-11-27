@@ -11,10 +11,13 @@ import '../ui_components.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
+    this.app,
     this.revealAnimation,
     this.settingsReady,
     this.onRevealComplete,
   });
+
+  final AppController? app;
 
   // An external timeline permits deterministic visual review of the handoff.
   // Normal launches always use the internal continuous animation.
@@ -33,6 +36,7 @@ class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
   late final AnimationController _entrance;
   late final AnimationController _ambient;
+  bool _retrying = false;
 
   @override
   void initState() {
@@ -370,6 +374,119 @@ class _SplashScreenState extends State<SplashScreen>
                     );
                   },
                 ),
+                if (widget.app?.firstLaunchOfflineBlocked == true)
+                  Positioned(
+                    left: 20,
+                    right: 20,
+                    bottom: 24,
+                    child: SafeArea(
+                      top: false,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Material(
+                            color: isDark
+                                ? AtmaColors.surfaceDark.withValues(alpha: 0.96)
+                                : AtmaColors.surfaceLight.withValues(
+                                    alpha: 0.96,
+                                  ),
+                            elevation: 6,
+                            borderRadius: BorderRadius.circular(20),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                18,
+                                16,
+                                18,
+                                16,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.wifi_off_rounded,
+                                    color: turmericCta,
+                                    size: 28,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  AtmaText(
+                                    switch (context.appLanguage) {
+                                      AppLanguage.english =>
+                                        'Internet Required for First Setup',
+                                      AppLanguage.hindi =>
+                                        'प्रथम सेटअप के लिए इंटरनेट आवश्यक है',
+                                      AppLanguage.nepali =>
+                                        'पहिलो सेटअपका लागि इन्टरनेट आवश्यक छ',
+                                    },
+                                    translate: false,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: primaryInk,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  AtmaText(
+                                    switch (context.appLanguage) {
+                                      AppLanguage.english => 'Please connect to the internet to complete your first-time setup. After initial setup, scripture reading and guest mode work offline.',
+                                      AppLanguage.hindi => 'प्रथम सेटअप पूरा करने के लिए इंटरनेट से जुड़ें। इसके बाद शास्त्र पठन और अतिथि मोड ऑफ़लाइन भी काम करेंगे।',
+                                      AppLanguage.nepali => 'पहिलो सेटअप पूरा गर्न इन्टरनेटमा जोडिनुहोस्। त्यसपछि शास्त्र पठन र अतिथि मोड अफलाइनमा पनि चल्नेछन्।',
+                                    },
+                                    translate: false,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12.8,
+                                      height: 1.45,
+                                      color: secondaryText,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: FilledButton.icon(
+                                      onPressed: _retrying
+                                          ? null
+                                          : () async {
+                                              setState(() => _retrying = true);
+                                              await widget.app!
+                                                  .retryFirstLaunchConnection();
+                                              if (mounted) {
+                                                setState(
+                                                  () => _retrying = false,
+                                                );
+                                              }
+                                            },
+                                      icon: _retrying
+                                          ? const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : const Icon(
+                                              Icons.refresh_rounded,
+                                              size: 18,
+                                            ),
+                                      label: AtmaText(switch (context
+                                          .appLanguage) {
+                                        AppLanguage.english =>
+                                          'Retry Connection',
+                                        AppLanguage.hindi => 'पुनः प्रयास करें',
+                                        AppLanguage.nepali =>
+                                          'पुनः प्रयास गर्नुहोस्',
+                                      }, translate: false),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             );
           },
@@ -644,21 +761,6 @@ class _ConcentricGlowPainter extends CustomPainter {
           stops: const [0, .55, .80, 1],
         ).createShader(Rect.fromCircle(center: center, radius: radius)),
     );
-    for (var i = 0; i < 3; i++) {
-      final wave = Curves.easeOutCubic.transform(
-        ((growth - i * .13) / (1 - i * .13)).clamp(0.0, 1.0),
-      );
-      canvas.drawCircle(
-        center,
-        100 + wave * (22 + i * 16),
-        Paint()
-          ..isAntiAlias = true
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0 + (i * 1.2)
-          ..color = const Color(0xFFD95D39)
-              .withValues(alpha: wave * (.07 - i * .015)),
-      );
-    }
   }
 
   @override
@@ -1175,198 +1277,6 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
       ),
     );
   }
-}
-
-class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key, required this.app});
-  final AppController app;
-  @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
-}
-
-class _OnboardingScreenState extends State<OnboardingScreen> {
-  final pages = PageController();
-  int selected = 0;
-  static const steps = [
-    (
-      Icons.account_balance_outlined,
-      'श्रुति · स्मृति · न्याय',
-      'प्रस्थानत्रयी प्रवेशः',
-      'The Three Pillars of Vedanta',
-      'Explore the Upanishads, the Bhagavad Gita and the Brahma Sutras—the threefold foundation of Vedanta.',
-    ),
-    (
-      Icons.menu_book_outlined,
-      'पदच्छेद · अन्वय · सरलार्थ',
-      'ग्रन्थ-वाचनम्',
-      'Read Like a Sacred Book',
-      'Open chapters and verses from the reading drawer. Study the original Sanskrit, transliteration, word meanings and commentary in your preferred layout.',
-    ),
-    (
-      Icons.auto_awesome_outlined,
-      'शब्दावली · AI आचार्य',
-      'अनुसन्धानम् एवं ज्ञानम्',
-      'Research, Vocabulary & Acharya',
-      'Find a verse by reference or idea, explore Sanskrit roots, save passages and continue your inquiry with Acharya.',
-    ),
-  ];
-  @override
-  void dispose() {
-    pages.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 14, 14, 0),
-            child: Row(
-              children: [
-                const BrandLogo(size: 36),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: AtmaText(
-                    'Vedanta · ĀtmaDīpa',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                TextButton(
-                  onPressed: widget.app.completeOnboarding,
-                  child: const AtmaText('Skip'),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: PageView.builder(
-              controller: pages,
-              itemCount: steps.length,
-              onPageChanged: (i) => setState(() => selected = i),
-              itemBuilder: (context, i) {
-                final step = steps[i];
-                return Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 30,
-                      vertical: 25,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 520),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 112,
-                            height: 112,
-                            decoration: BoxDecoration(
-                              color: AtmaColors.badgeMass(context),
-                              borderRadius: BorderRadius.circular(30),
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.primary
-                                    .withValues(
-                                      alpha:
-                                          Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? .32
-                                          : .22,
-                                    ),
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Icon(
-                              step.$1,
-                              size: 48,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          AtmaText(
-                            '${i + 1} / ${steps.length}',
-                            translate: false,
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  letterSpacing: 1.1,
-                                ),
-                          ),
-                          const SizedBox(height: 16),
-                          AtmaText(
-                            step.$4,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 18),
-                          AtmaText(
-                            step.$5,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 15,
-                              height: 1.7,
-                              color: AtmaColors.muted(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < 3; i++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        margin: const EdgeInsets.all(4),
-                        width: i == selected ? 24 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: i == selected
-                              ? Theme.of(context).colorScheme.primary
-                              : AtmaColors.line(context),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: AtmaFilledButton.icon(
-                    onPressed: () {
-                      if (selected < 2) {
-                        pages.nextPage(
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOut,
-                        );
-                      } else {
-                        widget.app.completeOnboarding();
-                      }
-                    },
-                    iconAlignment: IconAlignment.end,
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    label: AtmaText(
-                      selected < 2 ? 'Continue' : 'Begin your journey',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 class WelcomeScreen extends StatelessWidget {

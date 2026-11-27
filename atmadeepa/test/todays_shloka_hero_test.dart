@@ -36,7 +36,10 @@ void main() {
 
       // 1. Initial State: Today's Shloka
       expect(find.text("TODAY'S SHLOKA"), findsOneWidget);
-      expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget); // Exchange button icon
+      expect(
+        find.byIcon(Icons.shuffle_rounded),
+        findsOneWidget,
+      ); // Exchange button icon
 
       // Reload icon is in the action row
       final reloadButtonFinder = find.byWidgetPredicate(

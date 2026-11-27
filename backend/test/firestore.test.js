@@ -107,3 +107,83 @@ test('HTTP cursor advances across tombstones and never trusts the stored ID fiel
   assert.equal((await second.json())[0].id, 'b');
   assert.equal((await fetch(`${base}/api/dictionary?limit=-1`)).status, 400);
 });
+
+for (const [name, factory] of [['website', createContentStore], ['admin', require('../../admin_portal/lib/content_store').createContentStore]]) {
+  test(`${name}: save cannot bypass parent deletion guards or silently restore tombstones`, async t => {
+    let storeDb = db;
+    if (name === 'admin') {
+      // Each independently installed server owns its SDK types and sentinels.
+      const portalRequire = require('node:module').createRequire(require.resolve('../../admin_portal/package.json'));
+      const portalApp = portalRequire('firebase-admin/app');
+      const instance = portalApp.initializeApp({ projectId }, 'admin-regression');
+      storeDb = portalRequire('firebase-admin/firestore').getFirestore(instance);
+      t.after(async () => { await storeDb.terminate(); await portalApp.deleteApp(instance); });
+    }
+    const content = factory(storeDb, admin), actor = { uid: 'qa' }, id = `${name}_book`;
+    await content.mutate('scriptures', id, { titleEnglish: 'Book', titleSanskrit: 'ग्रन्थ', category: 'UPANISHADS' }, 0, actor);
+    await content.mutate('chapters', `${id}_chapter`, { scriptureId: id, chapterNumber: 1, titleEnglish: 'One', titleSanskrit: 'एक' }, 0, actor);
+    await assert.rejects(content.mutate('scriptures', id, { isDeleted: true }, 1, actor), /child records/);
+    const verse = { scriptureId: id, chapterNumber: 1, verseNumber: 1, sanskritVerse: 'ॐ' };
+    // Multiple old tombstones must not hide a later active duplicate address.
+    for (const suffix of ['a', 'b', 'c']) {
+      await content.mutate('verses', `${id}_${suffix}`, verse, 0, actor);
+      if (suffix !== 'c') await content.mutate('verses', `${id}_${suffix}`, {}, 1, actor, true);
+    }
+    await assert.rejects(content.mutate('verses', `${id}_d`, verse, 0, actor), /already exists/);
+    await content.mutate('verses', `${id}_c`, {}, 1, actor, true);
+    await content.mutate('verses', `${id}_c`, { asItIsMeaning: 'Still deleted' }, 2, actor);
+    assert.equal((await db.doc(`verses/${id}_c`).get()).data().isDeleted, true);
+    await content.mutate('verses', `${id}_c`, { isDeleted: false }, 3, actor);
+    assert.equal((await db.doc(`verses/${id}_c`).get()).data().isDeleted, false);
+    await assert.rejects(content.mutate('users', 'intruder', {}, 0, actor), /Unknown content/);
+  });
+}
+
+test('publication cleanup never invalidates a successfully activated release after a lost response', async () => {
+  await environment.clearFirestore();
+  const actor = { uid: 'qa' };
+  await store.mutate('scriptures', 'book', { titleEnglish: 'Book', titleSanskrit: 'ग्रन्थ', category: 'UPANISHADS' }, 0, actor);
+  await store.mutate('chapters', 'chapter', { scriptureId: 'book', chapterNumber: 1, titleEnglish: 'One', titleSanskrit: 'एक' }, 0, actor);
+  await store.mutate('verses', 'verse', { scriptureId: 'book', chapterNumber: 1, verseNumber: 1, sanskritVerse: 'ॐ' }, 0, actor);
+  let transactions = 0;
+  const interrupted = Object.create(db);
+  interrupted.runTransaction = async fn => {
+    const outcome = await db.runTransaction(fn);
+    if (++transactions === 2) throw new Error('Commit response lost');
+    return outcome;
+  };
+  await assert.rejects(createContentStore(interrupted, admin).publish({ version: '9.0.0' }, actor), /Commit response lost/);
+  assert.equal((await db.doc('content_releases/9.0.0').get()).data().status, 'published');
+  assert.equal((await db.doc('content_releases/latest').get()).data().status, 'published');
+  assert.equal((await db.doc('_system/content').get()).data().lockToken, null);
+});
+
+test('payment reservation survives ambiguous processor failure and reuses the same gateway key', async () => {
+  const { createVerifyDipaGpayHandler } = require('../functions/dipa_payments');
+  const processorKeys = []; let first = true;
+  const handler = createVerifyDipaGpayHandler({ getFirestore: () => db, verifyIdToken: async () => ({ uid: 'payment_user' }),
+    chargeProductionToken: async args => {
+      processorKeys.push(args.idempotencyKey);
+      if (first) { first = false; throw new Error('Connection lost after charge'); }
+      return { ok: true, chargeId: 'same_gateway_charge' };
+    },
+  });
+  const response = () => ({ status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } });
+  const request = { method: 'POST', headers: { authorization: 'Bearer fake' }, body: { packId: 'pack_sadhana', idempotencyKey: 'payment_123', environment: 'PRODUCTION', currencyCode: 'INR', amount: '149.00', paymentData: { paymentMethodData: { tokenizationData: { token: 'fake-gateway-token' } } } } };
+  const failed = response(); await handler(request, failed); assert.equal(failed.code, 503);
+  const pending = response(); await handler(request, pending); assert.equal(pending.code, 409); assert.equal(processorKeys.length, 1);
+  await db.doc('users/payment_user/dipaPurchases/payment_123').update({ leaseUntil: 0 });
+  const retried = response(); await handler(request, retried); assert.equal(retried.code, 200);
+  assert.equal(processorKeys[0], processorKeys[1]);
+  const saved = (await db.doc('users/payment_user/dipaPurchases/payment_123').get()).data();
+  assert.equal(saved.status, 'verified'); assert.equal(saved.processorChargeId, 'same_gateway_charge');
+  assert.ok(!JSON.stringify(saved).includes('fake-gateway-token'));
+});
+
+test('AI quota is shared across concurrent requests through real Firestore transactions', async () => {
+  const { createQuotaLimiter } = require('../functions/ai_handler');
+  const limit = createQuotaLimiter(() => db, { limit: 2 });
+  const results = await Promise.allSettled(Array.from({ length: 5 }, () => limit('quota_user')));
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 2);
+  for (const result of results.filter(result => result.status === 'rejected')) assert.equal(result.reason.status, 429);
+});

@@ -89,8 +89,12 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIBackgroundModes</key>
+	<array><string>fetch</string></array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array><string>com.atmadeep.atmadeep.reminders</string></array>
 	<key>NSCameraUsageDescription</key>
-	<string>AtmaDeepa allows you to capture a sacred profile photo using your camera.</string>
+	<string>AtmaDeepa uses your camera to capture a profile photo and scan Sangha invitation QR codes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>AtmaDeepa allows you to select a sacred profile photo from your library.</string>
 	<key>NSMicrophoneUsageDescription</key>

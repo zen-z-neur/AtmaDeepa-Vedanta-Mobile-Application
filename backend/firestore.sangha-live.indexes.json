@@ -51,6 +51,52 @@
       ]
     },
     {
+      "collectionGroup": "chapters",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "scriptureId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "chapterNumber",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "verses",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "scriptureId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "chapterNumber",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "verseNumber",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "verses",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "scriptureId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "chapterNumber",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "sanghaPosts",
       "queryScope": "COLLECTION",
       "fields": [
@@ -97,6 +143,24 @@
         {
           "fieldPath": "searchTokens",
           "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "sadhanaExperiences",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "practiceId",
+          "order": "ASCENDING"
         },
         {
           "fieldPath": "createdAt",
@@ -109,5 +173,41 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "verses",
+      "fieldPath": "wordBreakdown",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "verses",
+      "fieldPath": "translations",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "verses",
+      "fieldPath": "vedanticExplanation",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "audit_logs",
+      "fieldPath": "before",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "audit_logs",
+      "fieldPath": "after",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "userData",
+      "fieldPath": "settings",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "userData",
+      "fieldPath": "bookmarks",
+      "indexes": []
+    }
+  ]
 }

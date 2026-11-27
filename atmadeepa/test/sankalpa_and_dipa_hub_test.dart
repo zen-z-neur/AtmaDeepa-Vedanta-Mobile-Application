@@ -24,220 +24,256 @@ void main() {
   });
 
   group('Dipa Lamp PNG & Animated Streak Flame GIF Assets', () {
-    test('dipa_lamp.png and streak_flame.gif exist in bundle with valid headers', () async {
-      final dipaBytes = await rootBundle.load(DipaIcon.lampAssetPath);
-      final streakBytes = await rootBundle.load(StreakFlame.gifAssetPath);
-      expect(dipaBytes.lengthInBytes, greaterThan(1000));
-      expect(streakBytes.lengthInBytes, greaterThan(1000));
-      // Verify PNG signature (0x89 'P' 'N' 'G')
-      final dipaSig = dipaBytes.buffer.asUint8List(0, 4);
-      expect(dipaSig, [0x89, 0x50, 0x4E, 0x47]);
-      // Verify GIF89a signature
-      final streakHeader = String.fromCharCodes(
-        streakBytes.buffer.asUint8List(0, 6),
-      );
-      expect(streakHeader, 'GIF89a');
-    });
+    test(
+      'dipa_lamp.png and streak_flame.gif exist in bundle with valid headers',
+      () async {
+        final dipaBytes = await rootBundle.load(DipaIcon.lampAssetPath);
+        final streakBytes = await rootBundle.load(StreakFlame.gifAssetPath);
+        expect(dipaBytes.lengthInBytes, greaterThan(1000));
+        expect(streakBytes.lengthInBytes, greaterThan(1000));
+        // Verify PNG signature (0x89 'P' 'N' 'G')
+        final dipaSig = dipaBytes.buffer.asUint8List(0, 4);
+        expect(dipaSig, [0x89, 0x50, 0x4E, 0x47]);
+        // Verify GIF89a signature
+        final streakHeader = String.fromCharCodes(
+          streakBytes.buffer.asUint8List(0, 6),
+        );
+        expect(streakHeader, 'GIF89a');
+      },
+    );
   });
 
-  group('Sankalpa Pool, Easy/Medium/Hard Triad, Locked Pool & Auto-Tracking', () {
-    test('pool contains Easy, Medium, and Hard challenges with scaled rewards', () {
-      expect(SankalpaChallenge.dailyPool.length, greaterThanOrEqualTo(50));
-      expect(SankalpaChallenge.parayanaPool.length, greaterThanOrEqualTo(16));
-      expect(SankalpaChallenge.easyPool, isNotEmpty);
-      expect(SankalpaChallenge.mediumPool, isNotEmpty);
-      expect(SankalpaChallenge.hardPool, isNotEmpty);
-      expect(
-        SankalpaChallenge.byId('read_any_20')?.title,
-        'Read 20 Verses',
-      );
-      expect(
-        SankalpaChallenge.byId('ai_chant_10')?.title,
-        '10 AI Shloka Chants',
-      );
-      expect(
-        SankalpaChallenge.byId('parayana_nirvana_shatkam')?.isParayana,
-        isTrue,
-      );
-    });
-
-    test('each day provides 1 Easy, 1 Medium, and 1 Hard challenge, locks non-today pool items, and rotates daily', () {
-      var now = DateTime(2026, 11, 4, 10, 0);
-      final wallet = DiptiCreditService(initialBalance: 50, clock: () => now);
-      addTearDown(wallet.dispose);
-
-      final day1Triad = wallet.sankalpa.todayChallenges;
-      expect(day1Triad, hasLength(3));
-      expect(day1Triad[0].difficulty, SankalpaDifficulty.easy);
-      expect(day1Triad[1].difficulty, SankalpaDifficulty.medium);
-      expect(day1Triad[2].difficulty, SankalpaDifficulty.hard);
-      expect(wallet.sankalpa.isOnCooldownToday, isFalse);
-
-      // Non-active pool challenges and unstarted Parayanas are locked
-      final nonTodayPoolItem = SankalpaChallenge.dailyPool.firstWhere(
-        (c) => !day1Triad.any((t) => t.id == c.id),
-      );
-      expect(
-        wallet.sankalpa
-            .progressFor(
-              nonTodayPoolItem,
-              completedChallengeIds: wallet.completedChallenges,
-            )
-            .isLocked,
-        isTrue,
-      );
-      final gitaParayana = SankalpaChallenge.byId('parayana_gita')!;
-      expect(
-        wallet.sankalpa
-            .progressFor(
-              gitaParayana,
-              completedChallengeIds: wallet.completedChallenges,
-            )
-            .isLocked,
-        isTrue,
+  group(
+    'Sankalpa Pool, Easy/Medium/Hard Triad, Locked Pool & Auto-Tracking',
+    () {
+      test(
+        'pool contains Easy, Medium, and Hard challenges with scaled rewards',
+        () {
+          expect(SankalpaChallenge.dailyPool.length, greaterThanOrEqualTo(50));
+          expect(
+            SankalpaChallenge.parayanaPool.length,
+            greaterThanOrEqualTo(16),
+          );
+          expect(SankalpaChallenge.easyPool, isNotEmpty);
+          expect(SankalpaChallenge.mediumPool, isNotEmpty);
+          expect(SankalpaChallenge.hardPool, isNotEmpty);
+          expect(
+            SankalpaChallenge.byId('read_any_20')?.title,
+            'Read 20 Verses',
+          );
+          expect(
+            SankalpaChallenge.byId('ai_chant_10')?.title,
+            '10 AI Shloka Chants',
+          );
+          expect(
+            SankalpaChallenge.byId('parayana_nirvana_shatkam')?.isParayana,
+            isTrue,
+          );
+        },
       );
 
-      final expectedReward = wallet.sankalpa.todayTriadReward;
-      expect(expectedReward, greaterThan(0));
+      test('each day provides 1 Easy, 1 Medium, and 1 Hard challenge, locks non-today pool items, and rotates daily', () {
+        var now = DateTime(2026, 11, 4, 10, 0);
+        final wallet = DiptiCreditService(initialBalance: 50, clock: () => now);
+        addTearDown(wallet.dispose);
 
-      // Satisfy every requirement for today's 3 active challenges
-      for (final challenge in day1Triad) {
-        for (final req in challenge.requirements) {
-          switch (req.type) {
-            case SankalpaMetricType.versesReadAny:
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordVerseRead(
-                  verseId: 'any_v_$i',
-                  scriptureId: 'gita',
-                  categoryName: 'gita',
-                );
-              }
-            case SankalpaMetricType.versesReadScripture:
-              final sid = req.targetId ?? 'gita';
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordVerseRead(
-                  verseId: '${sid}_v_$i',
-                  scriptureId: sid,
-                );
-              }
-            case SankalpaMetricType.versesReadCategory:
-              final cat = req.targetId ?? 'upanishads';
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordVerseRead(
-                  verseId: '${cat}_v_$i',
-                  scriptureId: 'isha',
-                  categoryName: cat,
-                );
-              }
-            case SankalpaMetricType.aiChantsPlayed:
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordAiChantPlayed();
-              }
-            case SankalpaMetricType.nididhyasanaCompleted:
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordNididhyasana();
-              }
-            case SankalpaMetricType.acharyaStudyCompleted:
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordAcharyaStudy();
-              }
-            case SankalpaMetricType.sanghaDiscussionsCreated:
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordSanghaDiscussionCreated();
-              }
-            case SankalpaMetricType.sanghaRepliesCreated:
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordSanghaReplyCreated();
-              }
-            case SankalpaMetricType.sanghaInteractionsTotal:
-              for (var i = 0; i < req.target; i++) {
-                wallet.recordSanghaReplyCreated();
-              }
-            case SankalpaMetricType.wholeScriptureCompleted:
-              break;
+        final day1Triad = wallet.sankalpa.todayChallenges;
+        expect(day1Triad, hasLength(3));
+        expect(day1Triad[0].difficulty, SankalpaDifficulty.easy);
+        expect(day1Triad[1].difficulty, SankalpaDifficulty.medium);
+        expect(day1Triad[2].difficulty, SankalpaDifficulty.hard);
+        expect(wallet.sankalpa.isOnCooldownToday, isFalse);
+
+        // Non-active pool challenges and unstarted Parayanas are locked
+        final nonTodayPoolItem = SankalpaChallenge.dailyPool.firstWhere(
+          (c) => !day1Triad.any((t) => t.id == c.id),
+        );
+        expect(
+          wallet.sankalpa
+              .progressFor(
+                nonTodayPoolItem,
+                completedChallengeIds: wallet.completedChallenges,
+              )
+              .isLocked,
+          isTrue,
+        );
+        final gitaParayana = SankalpaChallenge.byId('parayana_gita')!;
+        expect(
+          wallet.sankalpa
+              .progressFor(
+                gitaParayana,
+                completedChallengeIds: wallet.completedChallenges,
+              )
+              .isLocked,
+          isTrue,
+        );
+
+        final expectedReward = wallet.sankalpa.todayTriadReward;
+        expect(expectedReward, greaterThan(0));
+
+        // Satisfy every requirement for today's 3 active challenges
+        for (final challenge in day1Triad) {
+          for (final req in challenge.requirements) {
+            switch (req.type) {
+              case SankalpaMetricType.versesReadAny:
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordVerseRead(
+                    verseId: 'any_v_$i',
+                    scriptureId: 'gita',
+                    categoryName: 'gita',
+                  );
+                }
+              case SankalpaMetricType.versesReadScripture:
+                final sid = req.targetId ?? 'gita';
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordVerseRead(
+                    verseId: '${sid}_v_$i',
+                    scriptureId: sid,
+                  );
+                }
+              case SankalpaMetricType.versesReadCategory:
+                final cat = req.targetId ?? 'upanishads';
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordVerseRead(
+                    verseId: '${cat}_v_$i',
+                    scriptureId: 'isha',
+                    categoryName: cat,
+                  );
+                }
+              case SankalpaMetricType.aiChantsPlayed:
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordAiChantPlayed();
+                }
+              case SankalpaMetricType.nididhyasanaCompleted:
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordNididhyasana();
+                }
+              case SankalpaMetricType.acharyaStudyCompleted:
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordAcharyaStudy();
+                }
+              case SankalpaMetricType.sanghaDiscussionsCreated:
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordSanghaDiscussionCreated();
+                }
+              case SankalpaMetricType.sanghaRepliesCreated:
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordSanghaReplyCreated();
+                }
+              case SankalpaMetricType.sanghaInteractionsTotal:
+                for (var i = 0; i < req.target; i++) {
+                  wallet.recordSanghaReplyCreated();
+                }
+              case SankalpaMetricType.wholeScriptureCompleted:
+                break;
+            }
           }
         }
-      }
 
-      // Verify all 3 challenges are completed, award is granted, and cooldown is active for today
-      expect(wallet.sankalpa.isOnCooldownToday, isTrue);
-      expect(wallet.balance, 50 + expectedReward);
-      expect(
-        wallet.history.any((tx) => tx.actionName == 'Daily Sankalpa Triad'),
-        isTrue,
-      );
-      expect(wallet.claimDailySankalpaTriad(), 0);
-
-      // Advance to next day: cooldown ends and newest 3 challenges appear
-      now = DateTime(2026, 11, 5, 9, 0);
-      expect(wallet.sankalpa.isOnCooldownToday, isFalse);
-      final day2Triad = wallet.sankalpa.todayChallenges;
-      expect(day2Triad, hasLength(3));
-      expect(day2Triad[0].difficulty, SankalpaDifficulty.easy);
-      expect(day2Triad[1].difficulty, SankalpaDifficulty.medium);
-      expect(day2Triad[2].difficulty, SankalpaDifficulty.hard);
-      expect(
-        day2Triad.map((c) => c.id).toList(),
-        isNot(equals(day1Triad.map((c) => c.id).toList())),
-      );
-      expect(wallet.sankalpa.completedTodayCount(wallet.completedChallenges), 0);
-    });
-
-    test('Whole-scripture Parayana tracks cumulative opened verses across days and awards Dipas on completion', () {
-      var now = DateTime(2026, 11, 4);
-      final wallet = DiptiCreditService(initialBalance: 10, clock: () => now);
-      addTearDown(wallet.dispose);
-
-      // Open 3 verses of Nirvana Shatkam (total 6 verses) on Day 1
-      for (var i = 1; i <= 3; i++) {
-        wallet.recordVerseRead(
-          verseId: 'nirvana_shatkam_$i',
-          scriptureId: 'nirvana_shatkam',
-          categoryName: 'prakarana',
-          totalScriptureVerses: 6,
+        // Verify all 3 challenges are completed, award is granted, and cooldown is active for today
+        expect(wallet.sankalpa.isOnCooldownToday, isTrue);
+        final collectionRewards = wallet.history
+            .where((tx) => tx.id.startsWith('milestone_'))
+            .fold<int>(0, (sum, tx) => sum + tx.amount);
+        expect(wallet.balance, 50 + expectedReward + collectionRewards);
+        expect(
+          wallet.history.any((tx) => tx.actionName == 'Daily Sankalpa Triad'),
+          isTrue,
         );
-      }
-      expect(wallet.sankalpa.readVersesCountForScripture('nirvana_shatkam'), 3);
-      expect(wallet.sankalpa.isScriptureCompleted('nirvana_shatkam'), isFalse);
-      expect(wallet.balance, 10);
+        expect(wallet.claimDailySankalpaTriad(), 0);
 
-      // Open remaining 3 verses on Day 2
-      now = DateTime(2026, 11, 5);
-      for (var i = 4; i <= 6; i++) {
-        wallet.recordVerseRead(
-          verseId: 'nirvana_shatkam_$i',
-          scriptureId: 'nirvana_shatkam',
-          categoryName: 'prakarana',
-          totalScriptureVerses: 6,
+        // Advance to next day: cooldown ends and newest 3 challenges appear
+        now = DateTime(2026, 11, 5, 9, 0);
+        expect(wallet.sankalpa.isOnCooldownToday, isFalse);
+        final day2Triad = wallet.sankalpa.todayChallenges;
+        expect(day2Triad, hasLength(3));
+        expect(day2Triad[0].difficulty, SankalpaDifficulty.easy);
+        expect(day2Triad[1].difficulty, SankalpaDifficulty.medium);
+        expect(day2Triad[2].difficulty, SankalpaDifficulty.hard);
+        expect(
+          day2Triad.map((c) => c.id).toList(),
+          isNot(equals(day1Triad.map((c) => c.id).toList())),
         );
-      }
-      expect(wallet.sankalpa.readVersesCountForScripture('nirvana_shatkam'), 6);
-      expect(wallet.sankalpa.isScriptureCompleted('nirvana_shatkam'), isTrue);
-      // Nirvana Shatkam Parayana awards +30 Dipas
-      expect(wallet.balance, 40);
-      expect(
-        wallet.completedChallenges.contains('parayana_nirvana_shatkam'),
-        isTrue,
-      );
-    });
+        expect(
+          wallet.sankalpa.completedTodayCount(wallet.completedChallenges),
+          0,
+        );
+      });
 
-    test('Opening a passage in AppController automatically marks the verse as read', () {
-      final auth = AuthService(identity: TestIdentity());
-      final app = AppController(
-        catalog,
-        auth: auth,
-        syncService: CloudSyncService(store: TestStore()),
-      )..enterPreview();
-      addTearDown(app.dispose);
+      test('Whole-scripture Parayana tracks cumulative opened verses across days and awards Dipas on completion', () {
+        var now = DateTime(2026, 11, 4);
+        final wallet = DiptiCreditService(initialBalance: 10, clock: () => now);
+        addTearDown(wallet.dispose);
 
-      final firstPassage = catalog.passages.first;
-      app.openPassage(firstPassage.id);
-      expect(
-        app.dipti.sankalpa.readVersesCountForScripture(firstPassage.scriptureId),
-        greaterThanOrEqualTo(1),
-      );
-    });
-  });
+        // Open 3 verses of Nirvana Shatkam (total 6 verses) on Day 1
+        for (var i = 1; i <= 3; i++) {
+          wallet.recordVerseRead(
+            verseId: 'nirvana_shatkam_$i',
+            scriptureId: 'nirvana_shatkam',
+            categoryName: 'prakarana',
+            totalScriptureVerses: 6,
+          );
+        }
+        expect(
+          wallet.sankalpa.readVersesCountForScripture('nirvana_shatkam'),
+          3,
+        );
+        expect(
+          wallet.sankalpa.isScriptureCompleted('nirvana_shatkam'),
+          isFalse,
+        );
+        expect(wallet.balance, 10 + 5 + 8);
+
+        // Open remaining 3 verses on Day 2
+        now = DateTime(2026, 11, 5);
+        for (var i = 4; i <= 6; i++) {
+          wallet.recordVerseRead(
+            verseId: 'nirvana_shatkam_$i',
+            scriptureId: 'nirvana_shatkam',
+            categoryName: 'prakarana',
+            totalScriptureVerses: 6,
+          );
+        }
+        expect(
+          wallet.sankalpa.readVersesCountForScripture('nirvana_shatkam'),
+          6,
+        );
+        expect(wallet.sankalpa.isScriptureCompleted('nirvana_shatkam'), isTrue);
+        // Nirvana Shatkam Parayana awards +30 Dipas
+        expect(wallet.balance, 10 + 5 + 8 + 10 + 30);
+        expect(
+          wallet.completedChallenges.contains('parayana_nirvana_shatkam'),
+          isTrue,
+        );
+      });
+
+      test('Opening a passage in AppController does not mark the verse as read until completed', () {
+        final auth = AuthService(identity: TestIdentity());
+        final app = AppController(
+          catalog,
+          auth: auth,
+          syncService: CloudSyncService(store: TestStore()),
+        )..enterPreview();
+        addTearDown(app.dispose);
+
+        final firstPassage = catalog.passages.first;
+        app.openPassage(firstPassage.id);
+        expect(
+          app.dipti.sankalpa.readVersesCountForScripture(
+            firstPassage.scriptureId,
+          ),
+          0,
+        );
+        app.markVerseRead(firstPassage);
+        expect(
+          app.dipti.sankalpa.readVersesCountForScripture(
+            firstPassage.scriptureId,
+          ),
+          greaterThanOrEqualTo(1),
+        );
+      });
+    },
+  );
 
   group('Independent Streak, Slidable Daily Check-in & Locked Sankalpa UI', () {
     testWidgets(

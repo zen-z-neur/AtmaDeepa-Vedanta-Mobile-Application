@@ -56,7 +56,7 @@ test('draft builder covers every pinned Sanskrit unit without touching locale re
   );
   assert.equal(
     corpus.scriptures.find(scripture => scripture.id === 'isha').thumbnailUrl,
-    'assets/covers/isha.jpg',
+    fixture.scriptures.find(scripture => scripture.id === 'isha').thumbnailUrl,
     'concurrent cover metadata must be preserved',
   );
   assert.deepEqual(auditCorpus(corpus).errors, []);
@@ -64,8 +64,8 @@ test('draft builder covers every pinned Sanskrit unit without touching locale re
   assert.equal(summary.find(item => item.id === 'mandukya').retained, 12);
   assert.equal(summary.find(item => item.id === 'aitareya').retained, 33);
   assert.equal(summary.find(item => item.id === 'tattvabodha').retained, 38);
-  assert.equal(summary.find(item => item.id === 'atmabodha').retained, 26);
-  assert.equal(summary.find(item => item.id === 'drik_drishya_viveka').retained, 26);
+  assert.equal(summary.find(item => item.id === 'atmabodha').retained, 68);
+  assert.equal(summary.find(item => item.id === 'drik_drishya_viveka').retained, 46);
   assert.equal(summary.find(item => item.id === 'bhaja_govindam').retained, 31);
   assert.ok(corpus.verses.some(verse => verse.id === 'isha_1'));
   assert.ok(corpus.verses.some(verse => verse.id === 'drik_drishya_2_14'));

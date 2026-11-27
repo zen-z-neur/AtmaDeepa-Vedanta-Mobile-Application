@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
-  "totalRequiredBytes": 67395379,
-  "totalOnDemandBytes": 34810284,
+  "totalRequiredBytes": 67461187,
+  "totalOnDemandBytes": 30729760,
   "requiredAssets": [
     {
       "key": "assets/content/ui_fixture.json.gz",
@@ -426,64 +426,82 @@
     {
       "key": "assets/audio/sadhana/music/sources.json",
       "cloudPath": "audio/sadhana/music/sources.json",
-      "bytes": 7328,
-      "sha256": "bc8fa3a2bf6bb553b88dfb44e7bd14c9058a8043cb7e165911f75adead523e8e"
+      "bytes": 9188,
+      "sha256": "7c94a14a1af2bd5c1aa101f4e91c30c77fa84e67d5f7190276c28d37100282b7"
     },
     {
-      "key": "assets/audio/sadhana/music/veena.mp3",
-      "cloudPath": "audio/sadhana/music/veena.mp3",
-      "bytes": 2817087,
-      "sha256": "b1651fd0c2bf31ad191a264bfaff5528c43083526a0fd20508492bd61b30681d"
+      "key": "assets/audio/sadhana/music/classical_indian/raag_bhairav.mp3",
+      "cloudPath": "audio/sadhana/music/classical_indian/raag_bhairav.mp3",
+      "bytes": 2881035,
+      "sha256": "ee98e8b1d64079f3470f8e717f9c08b09d8d63c1f3eefc2e694608e7c467915d"
     }
   ],
   "onDemandAssets": [
     {
-      "key": "assets/audio/sadhana/music/calmant.mp3",
-      "cloudPath": "audio/sadhana/music/calmant.mp3",
-      "bytes": 8164945,
-      "sha256": "145d51e68117d5dc47b68cd2ac0577fd3c9d8c7464b49c32b3c25ad882c106c5"
+      "key": "assets/audio/sadhana/music/classical_indian/bansuri_peace.mp3",
+      "cloudPath": "audio/sadhana/music/classical_indian/bansuri_peace.mp3",
+      "bytes": 2881035,
+      "sha256": "39b8c478e953fa8f29e3bdf4813b3152be9c4c0660b51addafe5e3f1832393e1"
     },
     {
-      "key": "assets/audio/sadhana/music/dikshitar.mp3",
-      "cloudPath": "audio/sadhana/music/dikshitar.mp3",
-      "bytes": 2145009,
-      "sha256": "3ad83623ac2506da1ee74c06a2d05f3555b9d36f991685e5c79d9729e84076c2"
+      "key": "assets/audio/sadhana/music/classical_indian/raag_bhoopali.mp3",
+      "cloudPath": "audio/sadhana/music/classical_indian/raag_bhoopali.mp3",
+      "bytes": 2881035,
+      "sha256": "0c3b8b88908e9c12ce2d528c3305ede891d8a74e624a171c1e1d244eefbe3ba6"
     },
     {
-      "key": "assets/audio/sadhana/music/first_light.mp3",
-      "cloudPath": "audio/sadhana/music/first_light.mp3",
-      "bytes": 1857035,
-      "sha256": "a40d10335a78fdc94a1d741f96a13d8cd5ab56dbbfdd1ebf3843abf604b4956d"
+      "key": "assets/audio/sadhana/music/classical_indian/santoor_bairagi.mp3",
+      "cloudPath": "audio/sadhana/music/classical_indian/santoor_bairagi.mp3",
+      "bytes": 2881035,
+      "sha256": "c2a86451e403f6421ff12460430269fd12b4134184b6b99844a17d4a139434fe"
     },
     {
-      "key": "assets/audio/sadhana/music/harp.mp3",
-      "cloudPath": "audio/sadhana/music/harp.mp3",
-      "bytes": 1793087,
-      "sha256": "7cb908deab42903bd1ad45c5ec3f023e80f08b2a0e2225235ce5541f5060fbda"
+      "key": "assets/audio/sadhana/music/classical_indian/sitar_jaijaiwanti.mp3",
+      "cloudPath": "audio/sadhana/music/classical_indian/sitar_jaijaiwanti.mp3",
+      "bytes": 2881035,
+      "sha256": "4cd3c6b19e24f2e48fbd5ea107e6d251ad96f2e63d3639b059a4f9e926a8ce4e"
     },
     {
-      "key": "assets/audio/sadhana/music/himalayan_atmosphere.mp3",
-      "cloudPath": "audio/sadhana/music/himalayan_atmosphere.mp3",
-      "bytes": 9322392,
-      "sha256": "84aaaa61119066c3dba3d6881df3671910e30cb4aabe0b47a6cefde33f5eb14b"
+      "key": "assets/audio/sadhana/music/classical_indian/tanpura_drone.mp3",
+      "cloudPath": "audio/sadhana/music/classical_indian/tanpura_drone.mp3",
+      "bytes": 1919410,
+      "sha256": "37c6b25bc4445fb9de780fa803d62e928c7b4a0895cb112769fd8a5154cab1c7"
     },
     {
-      "key": "assets/audio/sadhana/music/meditation_impromptu.mp3",
-      "cloudPath": "audio/sadhana/music/meditation_impromptu.mp3",
-      "bytes": 8261798,
-      "sha256": "4e7ead76cfdda0979ff7d771fbbc3dbb312ca80ce25b78f3cdcaef07fcc7c2da"
+      "key": "assets/audio/sadhana/music/modern_ambient/ambient_432hz.mp3",
+      "cloudPath": "audio/sadhana/music/modern_ambient/ambient_432hz.mp3",
+      "bytes": 2881035,
+      "sha256": "1f272b0cf65c711a5dcbbfaa67fd96c22c7cfe052320c29494b0b63db0f3e1ae"
     },
     {
-      "key": "assets/audio/sadhana/music/morning.mp3",
-      "cloudPath": "audio/sadhana/music/morning.mp3",
-      "bytes": 2305087,
-      "sha256": "941e149e8ced880d7933930427e17877a16675995140010e25c32d2d1ee9f0c0"
+      "key": "assets/audio/sadhana/music/modern_ambient/tibetan_bowls.mp3",
+      "cloudPath": "audio/sadhana/music/modern_ambient/tibetan_bowls.mp3",
+      "bytes": 2881035,
+      "sha256": "a2f90d04f9344e4802d171c745ee36dd94298eff96b7e58529ee57b18d1a8e1c"
     },
     {
-      "key": "assets/audio/sadhana/music/tanpura.mp3",
-      "cloudPath": "audio/sadhana/music/tanpura.mp3",
-      "bytes": 960931,
-      "sha256": "0915a3928c5f0da94ce64c6740245cf6d05bc9e3bf27dd156f14496c2f85403e"
+      "key": "assets/audio/sadhana/music/modern_ambient/tranquil_reflections.mp3",
+      "cloudPath": "audio/sadhana/music/modern_ambient/tranquil_reflections.mp3",
+      "bytes": 2881035,
+      "sha256": "d24299ad9da444970047a6adc14b44007f66aa756d0e76f8ec64976c0729167d"
+    },
+    {
+      "key": "assets/audio/sadhana/music/modern_instrumental/moonlight.mp3",
+      "cloudPath": "audio/sadhana/music/modern_instrumental/moonlight.mp3",
+      "bytes": 2881035,
+      "sha256": "6ca77879770a62ff7d6b46efd5f744b1ad873891731e31900bc412c35a07f40e"
+    },
+    {
+      "key": "assets/audio/sadhana/music/modern_instrumental/search_of_solitude.mp3",
+      "cloudPath": "audio/sadhana/music/modern_instrumental/search_of_solitude.mp3",
+      "bytes": 2881035,
+      "sha256": "f700e449f4e9dd6ecbaa5ecb3b4ebe345642fa13272c27828da146b30429074f"
+    },
+    {
+      "key": "assets/audio/sadhana/music/modern_instrumental/solace.mp3",
+      "cloudPath": "audio/sadhana/music/modern_instrumental/solace.mp3",
+      "bytes": 2881035,
+      "sha256": "a19e0d78c98eb14b28021da96515b4eb219c7e8ec4cdfdb17a297db135e7001f"
     }
   ]
 }

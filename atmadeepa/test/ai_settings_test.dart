@@ -8,6 +8,8 @@ import 'package:atmadeepa/screens/settings_screen.dart';
 import 'package:atmadeepa/services/acharya_service.dart';
 import 'package:atmadeepa/widgets/ai_settings_panel.dart';
 
+import 'helpers/backend_fakes.dart';
+
 class FakeKeyStore implements AiKeyStore {
   final keys = <String, String>{};
   @override
@@ -46,7 +48,7 @@ void main() {
     });
     await tester.runAsync(() async {
       app.setAiAccessMode(AiAccessMode.customKey);
-    await app.acharya.bundledModels(app.selectedAiProvider);
+      await app.acharya.bundledModels(app.selectedAiProvider);
     });
     await tester.pumpWidget(buildPanel(app));
     await tester.pump();
@@ -219,8 +221,11 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final app = AppController(catalog, aiKeyStore: FakeKeyStore())
-        ..enterPreview();
+      final app = AppController(
+        catalog,
+        aiKeyStore: FakeKeyStore(),
+        auth: signedInTestAuth(),
+      )..enterPreview();
       addTearDown(app.dispose);
 
       app.go(Destination.acharya);

@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../quiz/daily_quiz_service.dart';
 import 'daily_streak.dart';
+import 'practice_milestone.dart';
 export 'daily_streak.dart' show StreakMilestone;
 import 'sankalpa_service.dart';
 export 'sankalpa_service.dart'
@@ -222,9 +225,93 @@ class DiptiCreditService with ChangeNotifier {
   final SankalpaState sankalpa;
   bool quizRewardsEnabled;
 
+  final _badgeDates = <String, String>{};
+  Map<String, String> get badgeDates => Map.unmodifiable(_badgeDates);
+  final _claimedBadges = <String>{};
+  bool isMilestoneClaimed(String id) => _claimedBadges.contains(id);
+  int get unclaimedMilestoneCount =>
+      _badgeDates.keys.where((id) => !_claimedBadges.contains(id)).length;
+
+  int claimMilestone(String id) {
+    final badge = PracticeMilestone.byId[id];
+    if (!quizRewardsEnabled ||
+        badge == null ||
+        !_badgeDates.containsKey(id) ||
+        !_claimedBadges.add(id)) {
+      return 0;
+    }
+    if (badge.challengeId != null) _completedChallenges.add(badge.challengeId!);
+    _balance += badge.reward;
+    _record(
+      actionName: badge.name,
+      amount: badge.reward,
+      note: badge.id,
+      id: 'milestone_${badge.id}',
+    );
+    notifyListeners();
+    return badge.reward;
+  }
+
+  String? _latestBadgeId;
+  String? get latestBadgeId => _latestBadgeId;
+  void _saveBadgeDate(String id, String day) {
+    _badgeDates[id] = day;
+    final previous = _badgeDates[_latestBadgeId];
+    if (previous == null || day.compareTo(previous) >= 0) _latestBadgeId = id;
+  }
+
+  int _reflectionCount = 0;
+  int _chantsListened = 0;
+  int _acharyaExchanges = 0;
+  int _innerGuidanceExchanges = 0;
+  int _sadhanaCompletions = 0;
+  int _deepestAcharyaDialogue = 0;
+  final Set<String> _completedInnerGuidancePractices = {};
+
+  int practiceProgress(PracticeMilestone badge) => switch (badge.metric) {
+    PracticeMetric.acharyaDialogueDepth => _deepestAcharyaDialogue,
+    PracticeMetric.innerGuidancePractices =>
+      _completedInnerGuidancePractices.length,
+    PracticeMetric.pathTotal => switch (badge.path) {
+      PracticePath.parayana => sankalpa.readVersesCountForScripture(
+        badge.scriptureId!,
+      ),
+      PracticePath.shloka => sankalpa.distinctVerses,
+      PracticePath.scripture => sankalpa.exploredScriptures,
+      PracticePath.reflection => _reflectionCount,
+      PracticePath.quiz => quiz.completedDays,
+      PracticePath.sankalpa => sankalpa.completedTriads,
+      PracticePath.chanting => _chantsListened,
+      PracticePath.acharya => _acharyaExchanges,
+      PracticePath.innerGuidance => _innerGuidanceExchanges,
+      PracticePath.sadhana => _sadhanaCompletions,
+      PracticePath.streak => streak.best,
+    },
+  };
+
+  void recordReflectionCount(int count) {
+    if (_reflectionCount == count) return;
+    _reflectionCount = count;
+    _awardPracticeMilestones();
+    notifyListeners();
+  }
+
+  void _awardPracticeMilestones() {
+    if (!quizRewardsEnabled) return;
+
+    for (final badge in PracticeMilestone.all) {
+      if (_badgeDates.containsKey(badge.id) ||
+          practiceProgress(badge) < badge.target) {
+        continue;
+      }
+      _saveBadgeDate(badge.id, dateKey(streak.now));
+    }
+  }
+
   bool _loadingWallet = false;
   void _onQuizChanged() {
     if (_loadingWallet) return;
+    _awardPracticeMilestones();
     notifyListeners();
   }
 
@@ -273,6 +360,12 @@ class DiptiCreditService with ChangeNotifier {
   final Set<String> _completedChallenges = {};
   Set<String> get completedChallenges => Set.unmodifiable(_completedChallenges);
 
+  final Set<String> _processedPurchaseIds = {};
+  Set<String> get processedPurchaseIds =>
+      Set.unmodifiable(_processedPurchaseIds);
+  bool hasProcessedPurchase(String transactionId) =>
+      _processedPurchaseIds.contains(transactionId);
+
   Set<String> get claimedDates => streak.dates;
   static String dateKey(DateTime dt) => DailyStreak.key(dt);
   bool hasEnough(DiptiAction action) => _balance >= action.cost;
@@ -285,6 +378,7 @@ class DiptiCreditService with ChangeNotifier {
   bool recordStreakPresence() {
     if (!quizRewardsEnabled) return false;
     if (!streak.recordPresence()) return false;
+    _awardPracticeMilestones();
     notifyListeners();
     return true;
   }
@@ -294,13 +388,16 @@ class DiptiCreditService with ChangeNotifier {
     if (!quizRewardsEnabled) return 0;
     final result = streak.visit();
     if (result.daily == 0) return 0;
+    _awardPracticeMilestones();
     _balance += result.daily;
     _record(
       actionName: 'Daily Check-in',
       amount: result.daily,
       note: 'Day ${streak.count} · ${dateKey(streak.now)}',
     );
-    for (final award in result.awards) {
+    for (final award in result.awards.where(
+      (award) => award.days != 7 && award.days != 30,
+    )) {
       _balance += award.reward;
       _record(
         actionName: award.isMonthly
@@ -312,7 +409,9 @@ class DiptiCreditService with ChangeNotifier {
     }
     notifyListeners();
     return result.daily +
-        result.awards.fold<int>(0, (total, award) => total + award.reward);
+        result.awards
+            .where((award) => award.days != 7 && award.days != 30)
+            .fold<int>(0, (total, award) => total + award.reward);
   }
 
   /// Completes a Sankalpa challenge and awards Dipas.
@@ -359,6 +458,7 @@ class DiptiCreditService with ChangeNotifier {
       amount: reward,
       note: 'Completed all 3 daily Sankalpas · $day',
     );
+    _awardPracticeMilestones();
     notifyListeners();
     return reward;
   }
@@ -385,24 +485,9 @@ class DiptiCreditService with ChangeNotifier {
       awarded += triadReward;
     }
 
-    // 2. Check if any whole-scripture Pārāyaṇa challenge was just completed
-    for (final parayana in SankalpaChallenge.parayanaPool) {
-      if (_completedChallenges.contains(parayana.id)) continue;
-      final progress = sankalpa.progressFor(
-        parayana,
-        completedChallengeIds: _completedChallenges,
-      );
-      if (progress.isCompleted) {
-        _completedChallenges.add(parayana.id);
-        _balance += parayana.reward;
-        _record(
-          actionName: 'Pārāyaṇa: ${parayana.title}',
-          amount: parayana.reward,
-          note: 'Completed whole scripture · ${parayana.id}',
-        );
-        awarded += parayana.reward;
-      }
-    }
+    // Full-scripture achievements are collected from their milestone sheet.
+    _awardPracticeMilestones();
+
     return awarded;
   }
 
@@ -419,36 +504,73 @@ class DiptiCreditService with ChangeNotifier {
       totalScriptureVerses: totalScriptureVerses,
     );
     _evaluateAutoSankalpaAwards();
+    _awardPracticeMilestones();
     notifyListeners();
   }
 
   void recordAiChantPlayed() {
     sankalpa.recordAiChantPlayed();
+    _chantsListened++;
     _evaluateAutoSankalpaAwards();
+    _awardPracticeMilestones();
     notifyListeners();
   }
 
   void recordNididhyasana() {
     sankalpa.recordNididhyasana();
     _evaluateAutoSankalpaAwards();
+    _awardPracticeMilestones();
     notifyListeners();
   }
 
-  void recordAcharyaStudy() {
+  void recordAcharyaStudy({bool innerGuidance = false, int dialogueDepth = 1}) {
     sankalpa.recordAcharyaStudy();
+    if (innerGuidance) {
+      _innerGuidanceExchanges++;
+    } else {
+      _acharyaExchanges++;
+      _deepestAcharyaDialogue = math.max(
+        _deepestAcharyaDialogue,
+        dialogueDepth,
+      );
+    }
     _evaluateAutoSankalpaAwards();
+    _awardPracticeMilestones();
+    notifyListeners();
+  }
+
+  void recordInnerGuidancePractice(String stateId) {
+    if (stateId.isEmpty || !_completedInnerGuidancePractices.add(stateId)) {
+      return;
+    }
+    _awardPracticeMilestones();
+    notifyListeners();
+  }
+
+  void recordSadhanaCompleted() {
+    _sadhanaCompletions++;
+    _awardPracticeMilestones();
+    notifyListeners();
+  }
+
+  void syncSadhanaCompletions(int totalFromLog) {
+    if (totalFromLog <= _sadhanaCompletions) return;
+    _sadhanaCompletions = totalFromLog;
+    _awardPracticeMilestones();
     notifyListeners();
   }
 
   void recordSanghaDiscussionCreated() {
     sankalpa.recordSanghaDiscussionCreated();
     _evaluateAutoSankalpaAwards();
+    _awardPracticeMilestones();
     notifyListeners();
   }
 
   void recordSanghaReplyCreated() {
     sankalpa.recordSanghaReplyCreated();
     _evaluateAutoSankalpaAwards();
+    _awardPracticeMilestones();
     notifyListeners();
   }
 
@@ -482,6 +604,36 @@ class DiptiCreditService with ChangeNotifier {
       note: 'Acquired ${pack.formattedPrice}',
     );
     notifyListeners();
+  }
+
+  /// Credits a verified Google Pay (or Test GPay) Dipa pack purchase once per [transactionId].
+  ///
+  /// Returns `false` if rewards are disabled or [transactionId] was already processed.
+  bool purchasePackWithReceipt({
+    required DipaPack pack,
+    required String transactionId,
+    required String paymentSummary,
+    bool isTestMode = false,
+  }) {
+    if (!quizRewardsEnabled) return false;
+    final cleanId = transactionId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    if (cleanId.isEmpty ||
+        !_processedPurchaseIds.add(cleanId) ||
+        _history.any((tx) => tx.id == cleanId)) {
+      return false;
+    }
+    final total = pack.totalDipas;
+    _balance += total;
+    final prefix = isTestMode ? 'GPay Test' : 'Google Pay';
+    final cleanSummary = paymentSummary.trim();
+    _record(
+      id: cleanId,
+      actionName: 'Offering: ${pack.name}',
+      amount: total,
+      note: cleanSummary.isEmpty ? prefix : '$prefix · $cleanSummary',
+    );
+    notifyListeners();
+    return true;
   }
 
   /// Alias for [hasEnough]
@@ -529,7 +681,11 @@ class DiptiCreditService with ChangeNotifier {
   void adjustBalance(int delta, {String? reason}) {
     if (delta == 0) return;
     if (delta > 0) {
-      replenish(delta, reason: reason ?? 'Developer Dipa +$delta', forceDeveloper: true);
+      replenish(
+        delta,
+        reason: reason ?? 'Developer Dipa +$delta',
+        forceDeveloper: true,
+      );
     } else {
       decrease(-delta, reason: reason ?? 'Developer Dipa $delta');
     }
@@ -563,12 +719,13 @@ class DiptiCreditService with ChangeNotifier {
     required int amount,
     String? note,
     bool earned = true,
+    String? id,
   }) {
     if (earned && amount > 0) _earnedSinceTaken += amount;
     _history.insert(
       0,
       DiptiTransaction(
-        id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+        id: id ?? 'tx_${DateTime.now().microsecondsSinceEpoch}',
         actionName: actionName,
         amount: amount,
         balanceAfter: _balance,
@@ -585,6 +742,19 @@ class DiptiCreditService with ChangeNotifier {
   Map<String, dynamic> toJson() => {
     'balance': _balance,
     'dailyQuiz': quiz.toJson(),
+    'practiceBadges': Map.of(_badgeDates),
+    'claimedMilestones': _claimedBadges.toList()..sort(),
+    if (_latestBadgeId != null) 'latestBadgeId': _latestBadgeId,
+    'reflectionCount': _reflectionCount,
+    'practiceActivity': {
+      'chantsListened': _chantsListened,
+      'acharyaExchanges': _acharyaExchanges,
+      'innerGuidanceExchanges': _innerGuidanceExchanges,
+      'sadhanaCompletions': _sadhanaCompletions,
+      'deepestAcharyaDialogue': _deepestAcharyaDialogue,
+      'completedInnerGuidancePractices':
+          _completedInnerGuidancePractices.toList()..sort(),
+    },
     'history': _history.map((tx) => tx.toJson()).toList(),
     'streakV2': streak.toJson(),
     'sankalpaV2': sankalpa.toJson(),
@@ -592,6 +762,7 @@ class DiptiCreditService with ChangeNotifier {
       'lastCheckInDate': lastCheckInDate!.toIso8601String(),
     'checkInStreak': checkInStreak,
     'completedChallenges': _completedChallenges.toList(),
+    'processedPurchaseIds': _processedPurchaseIds.toList()..sort(),
     'claimedDates': claimedDates.toList(),
   };
 
@@ -618,6 +789,14 @@ class DiptiCreditService with ChangeNotifier {
     for (final c in rawChallenges) {
       if (c is String) _completedChallenges.add(c);
     }
+    _processedPurchaseIds
+      ..clear()
+      ..addAll(
+        (json['processedPurchaseIds'] as List? ?? []).whereType<String>(),
+      )
+      ..addAll(
+        _history.map((tx) => tx.id).where((id) => id.startsWith('gpay_')),
+      );
     final legacy = (json['claimedDates'] as List? ?? [])
         .whereType<String>()
         .toSet();
@@ -634,6 +813,56 @@ class DiptiCreditService with ChangeNotifier {
           ? Map<String, dynamic>.from(json['sankalpaV2'] as Map)
           : null,
     );
+    _badgeDates.clear();
+    _latestBadgeId = null;
+    final savedBadges = json['practiceBadges'];
+    if (savedBadges is Map) {
+      for (final e in savedBadges.entries) {
+        if (PracticeMilestone.byId.containsKey(e.key) &&
+            e.value is String &&
+            DateTime.tryParse(e.value) != null) {
+          _saveBadgeDate(e.key as String, e.value as String);
+        }
+      }
+    }
+    _claimedBadges
+      ..clear()
+      ..addAll(
+        json['claimedMilestones'] is List
+            ? (json['claimedMilestones'] as List).whereType<String>().where(
+                _badgeDates.containsKey,
+              )
+            : _badgeDates.keys,
+      );
+    if (_badgeDates.containsKey(json['latestBadgeId'])) {
+      _latestBadgeId = json['latestBadgeId'] as String;
+    }
+    _reflectionCount = json['reflectionCount'] as int? ?? 0;
+    final activity = json['practiceActivity'];
+    if (activity is Map) {
+      _chantsListened = (activity['chantsListened'] as num?)?.toInt() ?? 0;
+      _acharyaExchanges = (activity['acharyaExchanges'] as num?)?.toInt() ?? 0;
+      _innerGuidanceExchanges =
+          (activity['innerGuidanceExchanges'] as num?)?.toInt() ?? 0;
+      _sadhanaCompletions =
+          (activity['sadhanaCompletions'] as num?)?.toInt() ?? 0;
+      _deepestAcharyaDialogue =
+          (activity['deepestAcharyaDialogue'] as num?)?.toInt() ?? 0;
+      _completedInnerGuidancePractices
+        ..clear()
+        ..addAll(
+          (activity['completedInnerGuidancePractices'] as List? ?? [])
+              .whereType<String>(),
+        );
+    } else {
+      _chantsListened = 0;
+      _acharyaExchanges = 0;
+      _innerGuidanceExchanges = 0;
+      _sadhanaCompletions = 0;
+      _deepestAcharyaDialogue = 0;
+      _completedInnerGuidancePractices.clear();
+    }
+    _awardPracticeMilestones();
     _loadingWallet = false;
     _earnedSinceTaken = 0;
     notifyListeners();

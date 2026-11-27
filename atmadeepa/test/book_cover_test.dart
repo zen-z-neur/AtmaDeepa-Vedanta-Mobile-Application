@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:atmadeepa/app_controller.dart';
 import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/main.dart';
 import 'package:atmadeepa/screens/library_screens.dart';
+import 'package:atmadeepa/services/cloud_asset_manager.dart';
 import 'package:atmadeepa/ui_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,17 +15,19 @@ void main() {
     catalog = await LocalCatalog.load();
   });
 
-  test('every scripture and category has a generated book cover on disk', () {
+  test('every scripture and category has a generated book cover in cloud_data', () {
     for (final category in ScriptureCategory.values) {
       expect(category.coverAssetPath, endsWith('.jpg'));
-      final file = File(category.coverAssetPath);
+      final file = CloudAssetManager.instance.getCachedFile(
+        category.coverAssetPath,
+      );
       expect(
-        file.existsSync(),
+        file != null && file.existsSync(),
         isTrue,
         reason: 'Missing cover for ${category.code}',
       );
       expect(
-        file.lengthSync(),
+        file!.lengthSync(),
         greaterThan(10000),
         reason: 'Corrupt or empty cover for ${category.code}',
       );
@@ -35,14 +36,16 @@ void main() {
     for (final scripture in catalog.scriptures) {
       expect(scripture.coverAssetPath, endsWith('.jpg'));
       expect(scripture.coverAssetPath, 'assets/covers/${scripture.id}.jpg');
-      final file = File(scripture.coverAssetPath);
+      final file = CloudAssetManager.instance.getCachedFile(
+        scripture.coverAssetPath,
+      );
       expect(
-        file.existsSync(),
+        file != null && file.existsSync(),
         isTrue,
         reason: 'Missing cover for ${scripture.id}',
       );
       expect(
-        file.lengthSync(),
+        file!.lengthSync(),
         greaterThan(10000),
         reason: 'Corrupt or empty cover for ${scripture.id}',
       );

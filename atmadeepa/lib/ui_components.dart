@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io' as io;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -12,7 +14,12 @@ import 'app_controller.dart';
 import 'app_localizations.dart';
 import 'app_theme.dart';
 import 'content_catalog.dart';
+import 'services/cloud_asset_manager.dart';
+import 'services/sanskrit_speech_service.dart';
+import 'widgets/access_notice.dart';
+import 'widgets/atma_toast.dart';
 
+export 'widgets/atma_toast.dart' show AtmaToastInset;
 export 'widgets/seeker_avatar.dart';
 
 class GlassOverlayObserver extends NavigatorObserver {
@@ -193,8 +200,9 @@ class AtmaGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final media = MediaQuery.of(context);
-    final solid = media.highContrast || media.accessibleNavigation;
+    final solid =
+        MediaQuery.highContrastOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
     final fill =
         tint ?? (dark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight);
     final corners = BorderRadius.circular(radius);
@@ -749,6 +757,38 @@ class GlassCard extends StatelessWidget {
   }
 }
 
+/// A full page owns its backdrop while it enters and leaves the Navigator.
+/// Transparent Scaffolds must not expose the previous page or the platform
+/// transition's canvas/scrim in place of the app background.
+class AtmaPageRoute<T> extends MaterialPageRoute<T> {
+  AtmaPageRoute({required super.builder, super.settings})
+    : super(allowSnapshotting: false);
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 200);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 180);
+
+  @override
+  Widget buildContent(BuildContext context) =>
+      AtmaBackdrop(child: super.buildContent(context));
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return FadeTransition(
+      opacity: animation.drive(CurveTween(curve: Curves.easeOutCubic)),
+      child: child,
+    );
+  }
+}
+
 /// Layered light and quiet, deterministic twinkles behind every route.
 class AtmaBackdrop extends StatefulWidget {
   const AtmaBackdrop({super.key, required this.child});
@@ -976,7 +1016,17 @@ class AtmaNavigationDock extends StatelessWidget {
         Icons.auto_awesome_outlined,
         Icons.auto_awesome_rounded,
         context.tr('AI Acharya\nआचार्यः'),
-        () => app.go(Destination.acharya),
+        () {
+          if (app.isLimitedAccessMode) {
+            showFeatureUnavailableSheet(
+              context: context,
+              app: app,
+              feature: RestrictedFeature.acharya,
+            );
+            return;
+          }
+          app.go(Destination.acharya);
+        },
       ),
       (
         Icons.translate_outlined,
@@ -1054,7 +1104,7 @@ class AtmaNavigationDock extends StatelessWidget {
                             radius: 0,
                             border: false,
                             tint: dark ? null : Colors.white,
-                            fillOpacity: 0.20,
+                            fillOpacity: 0.40,
                             blurBackground: true,
                             blurSigma: 3,
                             shadow: false,
@@ -1119,12 +1169,18 @@ TextStyle _dockLabelStyle(
   BuildContext context, {
   required bool large,
   required bool selected,
-}) => TextStyle(
-  fontSize: large ? 10 : 10.5,
-  height: 1.05,
-  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-  color: Theme.of(context).colorScheme.onSurfaceVariant,
-);
+}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final foreground = dark ? Colors.white : const Color(0xFF140E0C);
+  return TextStyle(
+    fontSize: large ? 10 : 10.5,
+    height: 1.05,
+    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+    color: selected
+        ? foreground
+        : foreground.withValues(alpha: dark ? 0.72 : 0.65),
+  );
+}
 
 /// Matches a bottom-app-bar cradle: gently eased shoulders flow tangentially
 /// into the circular opening instead of meeting it at sharp intersection
@@ -1193,7 +1249,8 @@ class _DockDestination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = dark ? Colors.white : const Color(0xFF140E0C);
     final displayLabel = label.split('\n').first;
     return Semantics(
       button: true,
@@ -1215,7 +1272,9 @@ class _DockDestination extends StatelessWidget {
             customBorder: const StadiumBorder(),
             overlayColor: centerAction
                 ? const WidgetStatePropertyAll(Colors.transparent)
-                : WidgetStatePropertyAll(scheme.primary.withValues(alpha: .13)),
+                : WidgetStatePropertyAll(
+                    foreground.withValues(alpha: dark ? .16 : .10),
+                  ),
             splashColor: centerAction ? Colors.transparent : null,
             highlightColor: centerAction ? Colors.transparent : null,
             child: Column(
@@ -1245,8 +1304,10 @@ class _DockDestination extends StatelessWidget {
                             key: ValueKey(selected),
                             size: large ? 23 : 22,
                             color: selected
-                                ? AtmaColors.headingContrast(context)
-                                : scheme.onSurfaceVariant,
+                                ? foreground
+                                : foreground.withValues(
+                                    alpha: dark ? 0.72 : 0.65,
+                                  ),
                           ),
                         ),
                         if (notificationCount > 0)
@@ -1576,7 +1637,9 @@ class ContentList extends StatefulWidget {
     this.cacheExtent = 1000.0,
     this.physics,
     this.pageStorageKey,
+    this.reverse = false,
   });
+  final bool reverse;
   final List<Widget> children;
   final ScrollController? controller;
   final EdgeInsets padding;
@@ -1606,13 +1669,16 @@ class _ContentListState extends State<ContentList> {
       constraints: const BoxConstraints(maxWidth: 780),
       child: ListView(
         key: widget.pageStorageKey,
+        reverse: widget.reverse,
         controller: _effectiveController,
         physics: widget.physics ?? AtmaScrollPhysics.elastic,
         padding: widget.padding,
         scrollCacheExtent: widget.cacheExtent != null
             ? ScrollCacheExtent.pixels(widget.cacheExtent!)
             : const ScrollCacheExtent.pixels(1000),
-        children: widget.children,
+        children: widget.reverse
+            ? widget.children.reversed.toList()
+            : widget.children,
       ),
     ),
   );
@@ -1890,31 +1956,70 @@ class BookThumbnail extends StatelessWidget {
   }
 
   Widget _buildCoverContent(BuildContext context, double w, double h) {
-    if (assetPath.startsWith('http://') || assetPath.startsWith('https://')) {
-      return Image.network(
-        assetPath,
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cWidth = (w * dpr).round();
+    final cHeight = (h * dpr).round();
+
+    // 1. Check local device cache filesystem
+    final cached = CloudAssetManager.instance.getCachedFile(assetPath);
+    if (cached != null && cached.existsSync()) {
+      return Image.file(
+        cached,
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
-        cacheWidth: (w * MediaQuery.devicePixelRatioOf(context)).round(),
-        cacheHeight: (h * MediaQuery.devicePixelRatioOf(context)).round(),
+        cacheWidth: cWidth,
+        cacheHeight: cHeight,
         gaplessPlayback: true,
         errorBuilder: (context, error, stackTrace) =>
             _buildPlaceholder(context, w, h),
       );
     }
 
+    // 2. Network URL
+    if (assetPath.startsWith('http://') || assetPath.startsWith('https://')) {
+      return Image.network(
+        assetPath,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        cacheWidth: cWidth,
+        cacheHeight: cHeight,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) =>
+            _buildPlaceholder(context, w, h),
+      );
+    }
+
+    // 3. Bundled or local workspace asset
     final resolvedPath = BookCoverRegistry.resolveCoverPath(assetPath);
-    if (resolvedPath.isEmpty ||
+    if (!BookCoverRegistry.isAssetAvailable(assetPath) &&
         !BookCoverRegistry.isAssetAvailable(resolvedPath)) {
       return _buildPlaceholder(context, w, h);
     }
+    if (resolvedPath.isNotEmpty &&
+        BookCoverRegistry.isAssetAvailable(resolvedPath)) {
+      final diskFile = io.File(resolvedPath);
+      if (diskFile.existsSync()) {
+        return Image.file(
+          diskFile,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          cacheWidth: cWidth,
+          cacheHeight: cHeight,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stackTrace) =>
+              _buildPlaceholder(context, w, h),
+        );
+      }
+    }
 
-    return Image.asset(
-      resolvedPath,
+    // 4. Remote cloud asset fallback
+    final cloudUrl = CloudAssetManager.instance.getCloudUrl(assetPath);
+    return Image.network(
+      cloudUrl,
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
-      cacheWidth: (w * MediaQuery.devicePixelRatioOf(context)).round(),
-      cacheHeight: (h * MediaQuery.devicePixelRatioOf(context)).round(),
+      cacheWidth: cWidth,
+      cacheHeight: cHeight,
       gaplessPlayback: true,
       errorBuilder: (context, error, stackTrace) =>
           _buildPlaceholder(context, w, h),
@@ -2297,10 +2402,25 @@ class PassageTile extends StatelessWidget {
   );
 }
 
-void showMessage(BuildContext context, String message) =>
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: AtmaText(message), behavior: SnackBarBehavior.floating),
-    );
+void showMessage(
+  BuildContext context,
+  String message, {
+  bool translate = true,
+  IconData? icon,
+  String? actionLabel,
+  VoidCallback? onAction,
+  Duration? duration,
+}) => AtmaToastController.instance.show(
+  context,
+  message,
+  translate: translate,
+  icon: icon,
+  actionLabel: actionLabel,
+  onAction: onAction,
+  duration: duration,
+);
+
+void dismissMessage() => AtmaToastController.instance.dismiss();
 
 Future<void> sharePassage(
   BuildContext context,
@@ -3106,7 +3226,11 @@ Future<void> showAudioPreview(
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       AtmaText(
-                        '${SanskritReciterVoice.byId(app.speechVoice).label} · ${app.pace}',
+                        app.isVagdhenuSelected
+                            ? '${VagdhenuVoice.byId(app.vagdhenuVoice).label} · ${app.pace}'
+                            : app.isAiVoiceSelected
+                            ? '${SanskritReciterVoice.byId(app.speechVoice).label} · ${app.pace}'
+                            : 'Device Voice · ${app.pace}',
                         translate: false,
                         style: TextStyle(color: AtmaColors.muted(context)),
                       ),

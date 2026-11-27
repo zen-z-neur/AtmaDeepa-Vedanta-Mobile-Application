@@ -132,7 +132,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(star, findsOneWidget);
     expect(
-      find.descendant(of: star, matching: find.byIcon(Icons.star_border_rounded)),
+      find.descendant(
+        of: star,
+        matching: find.byIcon(Icons.star_border_rounded),
+      ),
       findsOneWidget,
     );
 

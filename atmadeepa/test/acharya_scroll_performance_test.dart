@@ -40,9 +40,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final firstMessage = find.byKey(
-        const ValueKey('satsang_msg_history-0'),
-      );
+      final firstMessage = find.byKey(const ValueKey('satsang_msg_history-0'));
       expect(firstMessage, findsOneWidget);
       expect(
         find.descendant(

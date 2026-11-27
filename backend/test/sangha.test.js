@@ -38,7 +38,8 @@ async function reply(db, uid, postId, id, overrides = {}) {
   return batch.commit();
 }
 before(async () => {
-  environment = await initializeTestEnvironment({ projectId: 'demo-atmadeepa', firestore: { rules: fs.readFileSync(process.env.SANGHA_RULES_FILE || require.resolve('../firestore.rules'), 'utf8') } });
+  environment = await initializeTestEnvironment({ projectId: process.env.SANGHA_TEST_PROJECT || 'demo-sangha', firestore: { rules: fs.readFileSync(process.env.SANGHA_RULES_FILE || require.resolve('../firestore.rules'), 'utf8') } });
+  await environment.clearFirestore();
 });
 after(async () => environment?.cleanup());
 
@@ -128,11 +129,17 @@ test('guest and anonymous principals cannot read community content or participat
   }
 });
 
-test('posts require membership, genuine author/nickname, timestamps and transactional cooldown', async () => {
+test('open discussions work without joining circles while preserving author/nickname, timestamps and cooldown', async () => {
   const uid = 'sg_writer', db = client(uid);
   await register(db, uid);
   await assertFails(setDoc(doc(db, 'sanghaPosts/sg_no_clock'), post(uid)));
-  await assertFails(publish(db, uid, 'sg_other_circle', { circleId: 'sadhana' }));
+  const unjoinedUid = 'sg_open_poster', unjoinedDb = client(unjoinedUid);
+  const setupBatch = writeBatch(unjoinedDb);
+  setupBatch.set(doc(unjoinedDb, member(unjoinedUid)), { nickname: 'Jijnasu', joined: [], saved: [], blocked: [], agreementVersion: 1, updatedAt: serverTimestamp() });
+  setupBatch.set(doc(unjoinedDb, `sanghaProfiles/${unjoinedUid}`), { nickname: 'Jijnasu', displayName: 'Open Seeker', avatarUrl: 'preset:om', updatedAt: serverTimestamp() });
+  await assertSucceeds(setupBatch.commit());
+  await assertSucceeds(publish(unjoinedDb, unjoinedUid, 'sg_open_sadhana', { circleId: 'sadhana' }));
+  await assertSucceeds(reply(unjoinedDb, unjoinedUid, 'sg_open_sadhana', 'sg_open_reply'));
   await assertFails(publish(db, uid, 'sg_spoof', { authorId: 'somebody_else' }));
   await assertFails(publish(db, uid, 'sg_spoof_name', { nickname: 'Another' }));
   await assertFails(publish(db, uid, 'sg_pin_forged', { pinned: true }));
@@ -226,4 +233,89 @@ test('reports are private, verified against target authors, throttled and action
   await assertFails(updateDoc(doc(db, 'sanghaReports/sg_report'), { status: 'resolved', updatedAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(mod, 'sanghaPosts/sg_post'), { title: '', body: '', verseId: '', verseReference: '', removed: true, updatedAt: serverTimestamp() }));
   await assertFails(reply(client('sg_writer'), 'sg_writer', 'sg_post', 'sg_removed_reply'));
+});
+
+test('private earned receipts back member-visible streaks and shared badge cards', async () => {
+  const uid = 'practice_owner', other = 'practice_peer', db = client(uid), peer = client(other);
+  await register(db, uid);
+  await register(peer, other);
+  const day = '2026-11-17', badge = 'shloka_1';
+  const path = 'sanghaPractice/gita/members/' + uid;
+  const receipt = 'users/' + uid + '/milestones/' + badge;
+  const saved = {badgeId: badge, earnedDay: day, path: 'shloka', target: 1, reward: 5};
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users/' + uid + '/userData/sync'), {
+    schemaVersion: 1, userId: uid, bookmarks: [], positions: {}, revision: 1, updatedAt: serverTimestamp(),
+    settings: {dipa: {practiceBadges: {[badge]: day}, streakV2: {last: day, count: 1, best: 1, milestones: []}}}
+  });
+  batch.set(doc(db, receipt), saved);
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(db, receipt)));
+  await assertFails(getDoc(doc(peer, receipt)));
+  await assertFails(updateDoc(doc(db, receipt), {reward: 999}));
+  const summary = {lastDay: day, streak: 1, best: 1, badges: 1, latest: badge, updatedAt: serverTimestamp()};
+  await assertSucceeds(setDoc(doc(db, path), summary));
+  const share = {sharedKey: badge, shared: {[badge]: {date: day, target: 1}}, updatedAt: serverTimestamp()};
+  await assertSucceeds(setDoc(doc(db, path), share, {merge:true}));
+  await assertSucceeds(setDoc(doc(db, path), share, {merge:true}));
+  await assertFails(updateDoc(doc(db, path), {best: 30, updatedAt: serverTimestamp()}));
+  await assertFails(setDoc(doc(db, path), {sharedKey:'shloka_3', shared:{shloka_3:{date:day,target:3}},updatedAt:serverTimestamp()}, {merge:true}));
+  await assertFails(setDoc(doc(peer, path), summary));
+  await assertFails(getDoc(doc(client('practice_outsider'), path)));
+  await assertSucceeds(getDocs(query(collection(peer,'sanghaPractice/gita/members'), orderBy('updatedAt','desc'), limit(100))));
+  await assertFails(getDocs(collection(peer,'sanghaPractice/gita/members')));
+  const leave = writeBatch(db);
+  leave.update(doc(db, member(uid)), {joined:[],updatedAt:serverTimestamp()});
+  leave.delete(doc(db,path));
+  await assertSucceeds(leave.commit());
+  await assertFails(setDoc(doc(db,path),summary));
+});
+
+test('private milestone receipts accept the new practice paths', async () => {
+  const uid = 'new_path_owner', db = client(uid), day = '2026-11-18';
+  await register(db, uid);
+  const badges = {
+    chanting_1: day,
+    acharya_1: day,
+    innerGuidance_1: day,
+  };
+  await assertSucceeds(setDoc(doc(db, 'users/' + uid + '/userData/sync'), {
+    schemaVersion: 1, userId: uid, bookmarks: [], positions: {}, revision: 1,
+    updatedAt: serverTimestamp(), settings: {dipa: {practiceBadges: badges}},
+  }));
+  for (const [badgeId, path] of [
+    ['chanting_1', 'chanting'],
+    ['acharya_1', 'acharya'],
+    ['innerGuidance_1', 'innerGuidance'],
+  ]) {
+    await assertSucceeds(setDoc(doc(db, 'users/' + uid + '/milestones/' + badgeId), {
+      badgeId, earnedDay: day, path, target: 1, reward: 5,
+    }));
+  }
+  await assertFails(setDoc(doc(db, 'users/' + uid + '/milestones/invalid_path'), {
+    badgeId: 'invalid_path', earnedDay: day, path: 'screenVisit', target: 1, reward: 5,
+  }));
+});
+
+test('public circle chats enforce membership, rapid messaging without cooldown, and delete rules', async () => {
+  const joinedUid = 'cc_joined', unjoinedUid = 'cc_unjoined', modUid = 'cc_mod';
+  const joinedDb = client(joinedUid);
+  const unjoinedDb = client(unjoinedUid);
+  const modDb = client(modUid, { sanghaModerator: true });
+  await register(joinedDb, joinedUid, 'JoinedSeeker');
+  await register(unjoinedDb, unjoinedUid, 'OpenSeeker');
+  await updateDoc(doc(unjoinedDb, member(unjoinedUid)), { joined: [], updatedAt: serverTimestamp() });
+  await register(modDb, modUid, 'ModSeeker');
+
+  const msg = (uid, nickname, body) => ({
+    uid, nickname, body, quote: '', verseId: '', verseReference: '', createdAt: serverTimestamp(),
+  });
+  await assertSucceeds(setDoc(doc(joinedDb, 'sanghaCircleChats/gita/messages/m1'), msg(joinedUid, 'JoinedSeeker', 'Namaste!')));
+  await assertSucceeds(setDoc(doc(joinedDb, 'sanghaCircleChats/gita/messages/m2'), msg(joinedUid, 'JoinedSeeker', 'Quick follow-up!')));
+  await assertFails(setDoc(doc(unjoinedDb, 'sanghaCircleChats/gita/messages/m3'), msg(unjoinedUid, 'OpenSeeker', 'Not joined')));
+  await assertSucceeds(getDocs(query(collection(unjoinedDb, 'sanghaCircleChats/gita/messages'), orderBy('createdAt', 'desc'), limit(40))));
+  await assertFails(updateDoc(doc(joinedDb, 'sanghaCircleChats/gita/messages/m1'), { body: 'Edited' }));
+  await assertFails(deleteDoc(doc(unjoinedDb, 'sanghaCircleChats/gita/messages/m1')));
+  await assertSucceeds(deleteDoc(doc(joinedDb, 'sanghaCircleChats/gita/messages/m1')));
+  await assertSucceeds(deleteDoc(doc(modDb, 'sanghaCircleChats/gita/messages/m2')));
 });

@@ -1,0 +1,11 @@
+{
+  "title": "Gong, sweet",
+  "artist": "Joseph SARDIN / BigSoundBank",
+  "source": "https://bigsoundbank.com/gong-sweet-s1482.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1482.mp3",
+  "license": "CC0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "seconds": 8.2,
+  "modifications": "Single soft strike with its decay, trimmed to 8.2 seconds. 100 Hz high-pass, 4.2 kHz low-pass, -12 dB gain, and 1.4-second tail fade.",
+  "assetSha256": "17c552567eacc76a7bd7f0981fc3c5f2574d3b264078feee4bcf53633eeefbba"
+}

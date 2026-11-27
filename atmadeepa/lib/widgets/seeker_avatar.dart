@@ -474,7 +474,8 @@ Future<void> showAvatarPickerSheet(
                   ),
                   const SizedBox(height: 16),
                 ],
-                if (facebookPhotoUrl != null && facebookPhotoUrl.isNotEmpty) ...[
+                if (facebookPhotoUrl != null &&
+                    facebookPhotoUrl.isNotEmpty) ...[
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -711,11 +712,12 @@ Future<void> _pickFromSource(
   } catch (e) {
     debugPrint('Profile photo pick error: $e');
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: AtmaText('Could not access device photos: $e'),
-          duration: const Duration(seconds: 3),
-        ),
+      showMessage(
+        context,
+        'Could not access device photos: $e',
+        translate: false,
+        icon: Icons.info_outline_rounded,
+        duration: const Duration(milliseconds: 3000),
       );
     }
   }

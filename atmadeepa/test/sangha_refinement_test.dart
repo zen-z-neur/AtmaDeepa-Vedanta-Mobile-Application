@@ -26,28 +26,31 @@ void main() {
     },
   );
   registerSanghaRefinementJourney();
-  test('a confirmed profile-name preference follows profile edits and survives list changes', () async {
-    final identity = TestIdentity();
-    await identity.signUp('name@example.com', 'password', 'Ananya Sharma');
-    final auth = AuthService(identity: identity);
-    final repo = TestSanghaRepository();
-    final service = SanghaService(auth, repo)..start();
-    await Future<void>.delayed(Duration.zero);
-    await service.saveNickname('');
-    await service.changeList('joined', 'gita', true);
-    expect(service.member!.usesProfileName, isTrue);
-    await auth.updateProfile(displayName: 'Ananya Rai');
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
-    expect(service.member!.nickname, 'Ananya Rai');
-    expect(repo.profiles[service.uid]!.nickname, 'Ananya Rai');
-    await service.saveNickname('Viveka');
-    await auth.updateProfile(displayName: 'Ananya Sharma');
-    await Future<void>.delayed(Duration.zero);
-    expect(service.member!.nickname, 'Viveka');
-    expect(service.member!.usesProfileName, isFalse);
-    service.dispose();
-    auth.dispose();
-    await repo.close();
-  });
+  test(
+    'Sangha identity always follows profile edits and survives list changes',
+    () async {
+      final identity = TestIdentity();
+      await identity.signUp('name@example.com', 'password', 'Ananya Sharma');
+      final auth = AuthService(identity: identity);
+      final repo = TestSanghaRepository();
+      final service = SanghaService(auth, repo)..start();
+      await Future<void>.delayed(Duration.zero);
+      await service.ensureMemberReady();
+      await service.changeList('joined', 'gita', true);
+      expect(service.member!.usesProfileName, isTrue);
+      await auth.updateProfile(displayName: 'Ananya Rai');
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(service.member!.nickname, 'Ananya Rai');
+      expect(repo.profiles[service.uid]!.nickname, 'Ananya Rai');
+      await auth.updateProfile(displayName: 'Ananya Sharma');
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(service.member!.nickname, 'Ananya Sharma');
+      expect(service.member!.usesProfileName, isTrue);
+      service.dispose();
+      auth.dispose();
+      await repo.close();
+    },
+  );
 }

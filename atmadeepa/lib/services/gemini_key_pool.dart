@@ -1,3 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+
 import 'atma_ai_config.dart';
 
 /// Manages a round-robin pool of Gemini API keys with intelligent
@@ -20,6 +23,37 @@ class GeminiKeyPool {
   final Map<String, int> _requests = {};
   final Map<String, int> _rateLimits = {};
   final Map<String, int> _successes = {};
+
+  /// Asynchronously fetches active keys from Firestore config (system_config/ai_keys)
+  /// so that no API keys are hardcoded in source code or exposed on GitHub.
+  Future<void> syncFromFirestore([FirebaseFirestore? firestore]) async {
+    try {
+      final db = firestore ?? FirebaseFirestore.instance;
+      final doc = await db
+          .collection('system_config')
+          .doc('ai_keys')
+          .get()
+          .timeout(const Duration(seconds: 4));
+      if (doc.exists) {
+        final data = doc.data();
+        final rawKeys = data?['keys'] as List?;
+        if (rawKeys != null && rawKeys.isNotEmpty) {
+          final loadedKeys = rawKeys
+              .map((k) => k.toString().trim())
+              .where((k) => k.isNotEmpty)
+              .toList();
+          if (loadedKeys.isNotEmpty) {
+            setKeys(loadedKeys);
+            debugPrint(
+              '[GeminiKeyPool] Synchronized ${loadedKeys.length} managed keys from Cloud Firestore.',
+            );
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[GeminiKeyPool] Firestore key sync notice: $e');
+    }
+  }
 
   /// Total number of keys registered in the pool.
   int get keyCount => _keys.length;

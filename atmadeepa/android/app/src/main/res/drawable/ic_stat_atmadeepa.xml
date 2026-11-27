@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- One clear flame, a shallow diya and a quiet base. White alpha only:
+         Android supplies the status-bar tint at every display size. -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12.6,2C12.9,5.2 16,6.1 16,9C16,11.2 14.2,13 12,13C9.8,13 8,11.2 8,9C8,6.8 10,5 10,5C9.8,7.2 11,7.8 11.5,8.2C12.6,6.4 11.7,4.4 12.6,2Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M3,14L21,14C19.5,18 16.4,20 12,20C7.6,20 4.5,18 3,14Z M8,21L16,21L16,22L8,22Z" />
+</vector>

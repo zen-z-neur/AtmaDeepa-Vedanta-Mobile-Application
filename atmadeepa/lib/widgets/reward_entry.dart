@@ -29,87 +29,98 @@ class RewardEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AtmaColors.accent(context);
-    final cardBg = isDark ? const Color(0xFF1E1612) : const Color(0xFFFFFFFF);
-    final cardBorder = Border.all(
-      color: isDark
-          ? const Color(0xFF64483A).withValues(alpha: 0.35)
-          : const Color(0xFFD9C6B8).withValues(alpha: 0.50),
-      width: 1,
+    final cardGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: isDark
+          ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
+          : [
+              AtmaColors.surfaceLight,
+              AtmaColors.accentTintLight.withValues(alpha: 0.55),
+            ],
     );
 
     return Container(
       decoration: BoxDecoration(
-        color: cardBg,
-        border: cardBorder,
-        borderRadius: BorderRadius.circular(16),
+        gradient: cardGradient,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           onTap: busy ? null : onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: isDark ? 0.20 : 0.12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent.withValues(alpha: isDark ? 0.20 : 0.12),
+                  ),
+                  child: Icon(icon, color: accent, size: 19),
                 ),
-                child: Icon(icon, color: accent, size: 19),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AtmaText(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       AtmaText(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        title,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
+                      if (subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        AtmaText(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (busy)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else ...[
-                if (reward != null) DipaRewardAmount(amount: reward!),
-                if (completed)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Icon(Icons.check_rounded, color: accent, size: 17),
                   ),
-                const SizedBox(width: 2),
-                Icon(Icons.chevron_right_rounded, color: accent, size: 20),
+                ),
+                const SizedBox(width: 8),
+                if (busy)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else ...[
+                  if (reward != null) DipaRewardAmount(amount: reward!),
+                  if (completed)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Icon(Icons.check_rounded, color: accent, size: 17),
+                    ),
+                  const SizedBox(width: 2),
+                  Icon(Icons.chevron_right_rounded, color: accent, size: 20),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 class DipaRewardAmount extends StatelessWidget {

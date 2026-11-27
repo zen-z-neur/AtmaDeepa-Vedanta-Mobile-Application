@@ -4,10 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../content_catalog.dart';
+import '../services/cloud_asset_manager.dart';
 import 'quiz_question.dart';
 
 /// Exact app passages, including offline source text for references absent from
-/// older reader fixtures. The asset is drawn from the app's existing corpus.
+/// older reader fixtures. The asset is cached in App Data from GitHub cloud.
 class QuizReferences {
   QuizReferences._(this.references, this.passages);
 
@@ -22,9 +23,22 @@ class QuizReferences {
       });
 
   static Future<QuizReferences> _load() async {
-    final raw = await rootBundle.loadString(
-      'assets/content/quiz_references.json',
-    );
+    String? raw;
+    if (!kIsWeb) {
+      raw =
+          await CloudAssetManager.instance.loadTextAsset(
+            CloudAssetManager.quizReferencesAssetKey,
+            downloadIfMissing: true,
+          ) ??
+          await CloudAssetManager.instance.loadTextAsset(
+            'assets/content/quiz_references.json',
+          );
+    } else {
+      raw = await rootBundle.loadString('assets/content/quiz_references.json');
+    }
+    if (raw == null || raw.isEmpty) {
+      throw StateError('Quiz reference archive is unavailable offline.');
+    }
     final data = await compute(_decodeReferences, raw);
     return QuizReferences._(
       Map<String, dynamic>.from(data['references'] as Map),

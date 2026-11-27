@@ -170,17 +170,24 @@ class DatabaseContentService {
     String scriptureId,
     LocalCatalog catalog, {
     VoidCallback? onUpdated,
+    bool offlineOnly = false,
   }) async {
     final firestore = db;
     if (firestore == null) return;
+
+    final getOptions = GetOptions(
+      source: offlineOnly ? Source.cache : Source.serverAndCache,
+    );
+    final chapterTimeout = Duration(seconds: offlineOnly ? 2 : 8);
+    final verseTimeout = Duration(seconds: offlineOnly ? 2 : 10);
 
     try {
       // 1. Fetch Chapters
       final chSnap = await firestore
           .collection('chapters')
           .where('scriptureId', isEqualTo: scriptureId)
-          .get(const GetOptions(source: Source.serverAndCache))
-          .timeout(const Duration(seconds: 8));
+          .get(getOptions)
+          .timeout(chapterTimeout);
 
       final chDocs = chSnap.docs
           .where((d) => d.data()['isDeleted'] != true)
@@ -202,8 +209,8 @@ class DatabaseContentService {
       final vSnap = await firestore
           .collection('verses')
           .where('scriptureId', isEqualTo: scriptureId)
-          .get(const GetOptions(source: Source.serverAndCache))
-          .timeout(const Duration(seconds: 10));
+          .get(getOptions)
+          .timeout(verseTimeout);
 
       final vDocs = vSnap.docs
           .where((d) => d.data()['isDeleted'] != true)
@@ -237,6 +244,7 @@ class DatabaseContentService {
     String languageCode,
     LocalCatalog catalog, {
     VoidCallback? onUpdated,
+    bool offlineOnly = false,
   }) async {
     // 1. RAM Cache check
     final ramPassage = _verseRamCache[verseId] ?? catalog.findPassage(verseId);
@@ -254,8 +262,12 @@ class DatabaseContentService {
       final doc = await firestore
           .collection('verses')
           .doc(verseId)
-          .get(const GetOptions(source: Source.serverAndCache))
-          .timeout(const Duration(seconds: 8));
+          .get(
+            GetOptions(
+              source: offlineOnly ? Source.cache : Source.serverAndCache,
+            ),
+          )
+          .timeout(Duration(seconds: offlineOnly ? 2 : 8));
 
       if (!doc.exists) return catalog.findPassage(verseId);
       final data = Map<String, dynamic>.from(doc.data()!);

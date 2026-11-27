@@ -1,0 +1,171 @@
+{
+  "auditDate": "2026-11-22",
+  "timezone": "Asia/Katmandu",
+  "scope": {
+    "changed": [
+      "Node backend functions",
+      "server-side API and content stores",
+      "database index configuration",
+      "dependency locks",
+      "backend tests and diagnostic tools"
+    ],
+    "unchanged": [
+      "Flutter/mobile source",
+      "web frontend source",
+      "deployed cloud resources",
+      "production records",
+      "existing mobile AI connection"
+    ]
+  },
+  "result": "Verified backend source fixes completed; production readiness is not established and remaining findings are listed explicitly.",
+  "fixed": [
+    {
+      "issue": "AI requests could exhaust the function deadline across retries; Promise.race did not cancel provider work.",
+      "change": "Single 25-second deadline includes authentication, quota and generation; AbortSignal cancels provider work; SDK internal retries disabled; each distinct key attempted once."
+    },
+    {
+      "issue": "AI HTTP proxy was unauthenticated, unbounded and returned provider diagnostics.",
+      "change": "Firebase authentication with revocation checks; Firestore-backed per-user quota; bounded message/body validation; safe error responses; reused SDK clients; invalid-key failover."
+    },
+    {
+      "issue": "Website AI forwarding omitted authentication and mishandled upstream errors, invalid JSON and empty answers.",
+      "change": "Forward verified Firebase bearer token; explicit 502/504 handling and response validation."
+    },
+    {
+      "issue": "Payment side effects occurred inside automatically retried Firestore transactions.",
+      "change": "Transactional reservation followed by charge outside the transaction; stable account-scoped processor idempotency; pending leases; payment-token reuse protection; transactional receipt completion."
+    },
+    {
+      "issue": "Test payment crediting was enabled by default and requests accepted colliding IDs and rounded amounts.",
+      "change": "Explicit test opt-in; exact bounded IDs, own-property pack lookup, strict price validation, request fingerprint conflicts, bounded token input, safe connection failures."
+    },
+    {
+      "issue": "Content saves could bypass parent deletion checks and silently restore deleted documents.",
+      "change": "Apply deletion guards to save requests with isDeleted=true; preserve tombstones unless explicitly restored; exclude tombstones correctly in address checks."
+    },
+    {
+      "issue": "Publication cleanup could mark an already-published version failed after a lost commit response.",
+      "change": "Transactional cleanup checks committed release status and releases only its own lease; preserve original errors if cleanup fails."
+    },
+    {
+      "issue": "Backend schema copies diverged and legacy admin schema metadata was not exported.",
+      "change": "Preserve scripture thumbnail/image URL fields consistently; export FIELDS and REQUIRED; parity checks."
+    },
+    {
+      "issue": "Content reads were sequential; database readiness was not observable.",
+      "change": "Read up to three collections concurrently under record and byte limits; add bounded, coalesced /ready database probe while retaining /health liveness."
+    },
+    {
+      "issue": "Live and website index catalogs omitted configured content indexes or large-field exemptions.",
+      "change": "Align checked-in index catalogs with the canonical backend catalog; no cloud index mutation."
+    },
+    {
+      "issue": "Runtime dependencies had security advisories and functions used old Admin SDK APIs/runtime configuration.",
+      "change": "Upgrade function SDKs, use modular Admin imports and Node 22 runtime; refresh patched locks and glob/minimatch overrides; audit every package tree."
+    },
+    {
+      "issue": "Tests duplicated key-pool logic, required real secrets, had stale fixture counts and shared emulator data.",
+      "change": "Test production pool implementation without secrets; isolate emulator datasets; update reviewed fixture expectations; add full backend scripts."
+    }
+  ],
+  "verification": {
+    "unitApiAndContent": {
+      "command": "npm test",
+      "passed": 55,
+      "failed": 0,
+      "log": "artifacts/backend_audit/all-backend-tests.log"
+    },
+    "firestoreIntegration": {
+      "command": "npm run test:backend:integration",
+      "runtime": "Java 21+ required; tested with Android Studio JBR",
+      "passed": 44,
+      "failed": 0,
+      "log": "artifacts/backend_audit/emulator-tests.log"
+    },
+    "dependencyAudit": {
+      "rootIncludingDev": 0,
+      "adminIncludingDev": 0,
+      "websiteIncludingDev": 0,
+      "functions": 0,
+      "meaning": "Known vulnerabilities reported by npm audit at audit time."
+    },
+    "cloud": {
+      "project": "atmadipa-1b2a1",
+      "mode": "read-only",
+      "firestoreReachable": true,
+      "deployedRulesMatchLocal": true,
+      "compositeIndexesReady": 10,
+      "deployedFunctions": 0,
+      "privateGuestProbesDenied": true,
+      "manifestPublicReadStatus": 200,
+      "metadata": "artifacts/backend_audit/cloud-health.json"
+    },
+    "provider": {
+      "keysChecked": 5,
+      "model": "gemini-3.6-flash",
+      "metadataHttp200": 5,
+      "generationExecuted": false,
+      "metadata": "artifacts/backend_audit/provider-health.json"
+    },
+    "performance": "Reduced content-read network waves from seven sequential collection reads to three bounded waves. No end-user or production load benchmark was performed."
+  },
+  "remaining": [
+    {
+      "severity": "critical",
+      "issue": "system_config/ai_keys is publicly readable in the deployed project.",
+      "status": "Left unchanged at the user's explicit request to preserve the current mobile AI connection.",
+      "next": "Coordinate a non-visual mobile proxy migration, restrict the key document, and rotate exposed keys. Server proxy protections do not protect current direct provider calls."
+    },
+    {
+      "severity": "high",
+      "issue": "The mobile DatabaseContentService still reads/listens to top-level scriptures, chapters and verses while deployed rules deny those draft collections.",
+      "evidence": [
+        "app_controller.dart still invokes databaseContent.watchScriptures and syncScriptures",
+        "database_content_service.dart catches permission failures and returns cached catalog data",
+        "unauthenticated live scriptures/gita read returned HTTP 403; deployed rules match local deny rules",
+        "content_releases/latest returned HTTP 200"
+      ],
+      "status": "Mobile service code and cloud access rules left unchanged. Published-release access remains available, but the legacy direct listener cannot update content.",
+      "next": "Migrate or retire legacy direct reads in favor of ContentReleaseService and published snapshots. Do not expose private drafts to make the legacy listener pass."
+    },
+    {
+      "severity": "high",
+      "issue": "No Cloud Functions are deployed in the inspected Firebase project.",
+      "status": "Source fixes are local and not deployed.",
+      "next": "Deploy and smoke-test configured functions and website server in staging, then production; configure callers explicitly. Existing mobile direct AI remains unchanged."
+    },
+    {
+      "severity": "high",
+      "issue": "Production payment processor is not configured in the function entry point.",
+      "status": "Production requests correctly fail closed; test mode is not real payment verification.",
+      "next": "Implement and configure a real gateway adapter that honors idempotency keys and AbortSignal; reconcile pending purchases; exercise real sandbox receipts before release."
+    },
+    {
+      "severity": "high",
+      "issue": "Wallet balances and reward data remain client-authored under owner-scoped rules.",
+      "status": "Owner privacy is tested, but this is not a server-authoritative monetary ledger.",
+      "next": "A separate coordinated service/ledger migration is needed before treating Dipa balances as tamper-resistant paid entitlements."
+    },
+    {
+      "severity": "high",
+      "issue": "Firestore point-in-time recovery and deletion protection are disabled.",
+      "status": "Verified read-only; no billing, recovery or cloud configuration changes made.",
+      "next": "Configure recovery/retention and deletion protection, verify scheduled backups separately, and perform a restore drill."
+    },
+    {
+      "severity": "medium",
+      "issue": "Production publishing still uses synchronous bounded release builds and a finite lease.",
+      "status": "Current 15000-record-per-collection and 40 MiB limits retained.",
+      "next": "Use a durable worker/object-storage pipeline before substantially larger corpora or hosting timeouts require it."
+    },
+    {
+      "severity": "medium",
+      "issue": "Live OAuth flows, production gateway charges, all media endpoints, IAM grants, alerting, backup restoration and load behavior are not proven by this audit.",
+      "status": "Not represented as verified or bug-free."
+    }
+  ],
+  "primaryReferences": [
+    "https://firebase.google.com/docs/firestore/manage-data/transactions",
+    "https://googleapis.github.io/js-genai/release_docs/interfaces/types.GenerateContentConfig.html"
+  ]
+}

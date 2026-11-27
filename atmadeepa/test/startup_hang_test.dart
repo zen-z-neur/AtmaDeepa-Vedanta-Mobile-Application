@@ -5,12 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('AtmadipaApp transitions past splash when launched naturally', (tester) async {
-    await tester.pumpWidget(
-      const AtmadipaApp(
-        initialSettingsReady: true,
-      ),
-    );
+  testWidgets('AtmadipaApp transitions past splash when launched naturally', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const AtmadipaApp(initialSettingsReady: true));
     await tester.pump();
 
     // Pump forward through splash reveal and display duration
@@ -19,6 +17,10 @@ void main() {
     }
 
     await tester.pumpAndSettle();
-    expect(find.byType(SplashScreen), findsNothing, reason: 'Splash screen should have finished and transitioned');
+    expect(
+      find.byType(SplashScreen),
+      findsNothing,
+      reason: 'Splash screen should have finished and transitioned',
+    );
   });
 }

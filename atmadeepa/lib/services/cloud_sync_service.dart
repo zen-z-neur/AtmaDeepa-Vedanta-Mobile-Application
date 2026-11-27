@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth_service.dart';
+import 'practice_milestone.dart';
 
 enum SyncStatus { idle, syncing, synced, offline, error }
 
@@ -52,6 +53,50 @@ Set<String> mergeBookmarks(
     {...remote, ...local.difference(baseline)}
       ..removeAll(baseline.difference(local));
 
+/// Key-order-independent equality for decoded JSON-like structures.
+bool _deepEquals(Object? a, Object? b) {
+  if (identical(a, b)) return true;
+  if (a is Map && b is Map) {
+    if (a.length != b.length) return false;
+    for (final key in a.keys) {
+      if (!b.containsKey(key) || !_deepEquals(a[key], b[key])) return false;
+    }
+    return true;
+  }
+  if (a is List && b is List) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_deepEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return a == b;
+}
+
+/// Recursively sanitizes JSON-like structures before writing to Cloud Firestore,
+/// converting any nested List-within-List into an indexed Map (`{'0': ...}`) so
+/// Firestore never rejects a document with `Nested arrays are not supported`.
+dynamic _sanitizeForFirestore(dynamic value) {
+  if (value is Map) {
+    return <String, dynamic>{
+      for (final entry in value.entries)
+        entry.key.toString(): _sanitizeForFirestore(entry.value),
+    };
+  }
+  if (value is List) {
+    return value.map((item) {
+      if (item is List) {
+        return <String, dynamic>{
+          for (var i = 0; i < item.length; i++)
+            '$i': _sanitizeForFirestore(item[i]),
+        };
+      }
+      return _sanitizeForFirestore(item);
+    }).toList();
+  }
+  return value;
+}
+
 /// Merge note edits individually, including deletions, across devices.
 Map<String, dynamic> mergePrivateSettings(
   Map<String, dynamic> remote,
@@ -76,6 +121,29 @@ Map<String, dynamic> mergePrivateSettings(
         throw StateError('Note storage limit reached.');
       }
       result['verseNotes'] = notes;
+    } else if (entry.key == 'sadhanaLog') {
+      final mergedLog = Map<String, dynamic>.from(
+        remote['sadhanaLog'] as Map? ?? {},
+      );
+      if (entry.value is Map) {
+        for (final item in (entry.value as Map).entries) {
+          final id = item.key.toString();
+          if (item.value is! Map) continue;
+          final localEntry = item.value as Map;
+          final remoteEntry = mergedLog[id] is Map ? mergedLog[id] as Map : {};
+          final localCount = (localEntry['count'] as num?)?.toInt() ?? 0;
+          final remoteCount = (remoteEntry['count'] as num?)?.toInt() ?? 0;
+          final localDay = localEntry['lastDay'] as String? ?? '';
+          final remoteDay = remoteEntry['lastDay'] as String? ?? '';
+          mergedLog[id] = {
+            'count': localCount > remoteCount ? localCount : remoteCount,
+            'lastDay': localDay.compareTo(remoteDay) >= 0
+                ? localDay
+                : remoteDay,
+          };
+        }
+      }
+      result['sadhanaLog'] = mergedLog;
     } else if (entry.key == 'chatHistory') {
       final items = <String, dynamic>{};
       for (final record in [
@@ -101,8 +169,7 @@ Map<String, dynamic> mergePrivateSettings(
       }
       if (entry.key == 'dipa' &&
           remote.containsKey('dipa') &&
-          jsonEncode(remote['dipa']) !=
-              jsonEncode(changes['_walletBaseline'])) {
+          !_deepEquals(remote['dipa'], changes['_walletBaseline'])) {
         throw StateError(
           'Wallet changed on another device. Sync conflict; local data retained.',
         );
@@ -125,6 +192,10 @@ abstract interface class PrivateDataStore {
 }
 
 class FirestorePrivateDataStore implements PrivateDataStore {
+  FirestorePrivateDataStore([this._firestore, this._auth]);
+  final FirebaseFirestore? _firestore;
+  final FirebaseAuth? _auth;
+
   @override
   Future<Map<String, dynamic>> merge(
     String uid,
@@ -134,21 +205,20 @@ class FirestorePrivateDataStore implements PrivateDataStore {
     Map<String, dynamic> settings, {
     bool firstSync = false,
   }) async {
-    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+    final db = _firestore ?? FirebaseFirestore.instance;
+    if ((_auth ?? FirebaseAuth.instance).currentUser?.uid != uid) {
       throw StateError('Authentication changed. Sign in again.');
     }
-    final ref = FirebaseFirestore.instance
+    final ref = db
         .collection('users')
         .doc(uid)
         .collection('userData')
         .doc('sync');
-    return FirebaseFirestore.instance.runTransaction((tx) async {
+    return db.runTransaction((tx) async {
       final snapshot = await tx.get(ref);
       final remote = snapshot.data() ?? <String, dynamic>{};
       if ((remote['settings'] as Map? ?? {})['dipa'] == null) {
-        final legacy = await tx.get(
-          FirebaseFirestore.instance.collection('users').doc(uid),
-        );
+        final legacy = await tx.get(db.collection('users').doc(uid));
         final data = legacy.data();
         final wallet = data?['dipaData'];
         if (wallet is Map) {
@@ -179,16 +249,33 @@ class FirestorePrivateDataStore implements PrivateDataStore {
           ...Map<String, dynamic>.from(remote['positions'] as Map? ?? {}),
           ...positions,
         },
-        'settings': mergePrivateSettings(
-          Map<String, dynamic>.from(remote['settings'] as Map? ?? {}),
-          settings,
-          firstSync,
+        'settings': _sanitizeForFirestore(
+          mergePrivateSettings(
+            Map<String, dynamic>.from(remote['settings'] as Map? ?? {}),
+            settings,
+            firstSync,
+          ),
         ),
         'revision': (remote['revision'] as int? ?? 0) + 1,
         'updatedAt': FieldValue.serverTimestamp(),
       };
       final wallet = (payload['settings'] as Map)['dipa'];
       if (wallet is Map) {
+        final previousWallet =
+            (snapshot.data()?['settings'] as Map?)?['dipa'] as Map?;
+        final previousBadges = previousWallet?['practiceBadges'] as Map? ?? {};
+        final badges = wallet['practiceBadges'] as Map? ?? {};
+        for (final earned in badges.entries) {
+          final badge = PracticeMilestone.byId[earned.key];
+          if (badge == null || previousBadges.containsKey(earned.key)) continue;
+          tx.set(ref.parent.parent!.collection('milestones').doc(badge.id), {
+            'badgeId': badge.id,
+            'earnedDay': earned.value,
+            'path': badge.path.name,
+            'target': badge.target,
+            'reward': badge.reward,
+          });
+        }
         final previous =
             ((snapshot.data()?['settings'] as Map?)?['dipa']
                     as Map?)?['history']
@@ -205,7 +292,7 @@ class FirestorePrivateDataStore implements PrivateDataStore {
               RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id) &&
               !known.contains(id)) {
             tx.set(
-              FirebaseFirestore.instance
+              db
                   .collection('users')
                   .doc(uid)
                   .collection('dipaTransactions')
@@ -332,8 +419,7 @@ class CloudSyncService extends ChangeNotifier {
       final dirtySettings = Map<String, dynamic>.fromEntries(
         settings.entries.where(
           (entry) =>
-              jsonEncode(_settingBaselines[uid]![entry.key]) !=
-              jsonEncode(entry.value),
+              !_deepEquals(_settingBaselines[uid]![entry.key], entry.value),
         ),
       );
       final localNotes = Map<String, dynamic>.from(
@@ -401,12 +487,14 @@ class CloudSyncService extends ChangeNotifier {
       notifyListeners();
       return SyncResult.success(count: count, at: _lastSyncedAt!);
     } catch (e) {
+      debugPrint('CloudSyncService._sync error: $e');
       if (generation == _generation) {
         final isOffline =
             e is SocketException ||
             e is TimeoutException ||
             e.toString().contains('network-request-failed') ||
-            (e is FirebaseException && e.code == 'unavailable');
+            (e is FirebaseException &&
+                (e.code == 'unavailable' || e.code == 'deadline-exceeded'));
         _status = isOffline ? SyncStatus.offline : SyncStatus.error;
         _lastMessage = isOffline
             ? 'Offline: your data is safely preserved on this device.'

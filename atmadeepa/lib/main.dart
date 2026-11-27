@@ -9,21 +9,30 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_controller.dart';
+import 'screens/explore_screen.dart';
 import 'app_localizations.dart';
 import 'app_theme.dart';
 import 'content_catalog.dart';
+import 'services/cloud_asset_manager.dart';
+import 'services/gemini_key_pool.dart';
 import 'screens/acharya_screen.dart';
 import 'screens/dipa_hub_screen.dart';
 import 'screens/daily_quiz_screen.dart';
+import 'screens/grantha_vaani_screen.dart';
 import 'screens/sankalpa_screen.dart';
 import 'quiz/quiz_ai_context.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screens.dart';
 import 'screens/login_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'screens/preparing_sanctuary_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/reader_screen.dart';
+import 'screens/guided_sadhana_screen.dart';
+import 'screens/sadhana_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/startup_screens.dart';
+import 'screens/streak_screen.dart';
 import 'screens/study_screens.dart';
 import 'screens/sangha_screens.dart';
 import 'ui_components.dart';
@@ -75,6 +84,9 @@ loadInitialUiSettings() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  PaintingBinding.instance.imageCache.maximumSize = 80;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 48 << 20;
+  await CloudAssetManager.instance.initialize();
   await BookCoverRegistry.initialize();
   // Resolve the persisted appearance before the first Flutter frame. Otherwise
   // a returning Light/System user briefly sees the dark splash default before
@@ -85,6 +97,7 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    unawaited(GeminiKeyPool.instance.syncFromFirestore());
   } catch (e) {
     debugPrint('Firebase initialization notice: $e');
   }
@@ -117,6 +130,7 @@ class AtmadipaApp extends StatefulWidget {
 
 class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
   Timer? _dailyMidnight;
+  Timer? _notificationTick;
   void _scheduleDailyVisit() {
     _dailyMidnight?.cancel();
     final now = DateTime.now();
@@ -126,6 +140,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
         if (WidgetsBinding.instance.lifecycleState ==
             AppLifecycleState.resumed) {
           unawaited(app?.recordDailyAppOpen());
+          unawaited(app?.refreshNotificationSchedule());
           _scheduleDailyVisit();
         }
       },
@@ -135,11 +150,34 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (app != null && app!.connectivity.isMonitoring) {
+        unawaited(
+          app!.connectivity.checkConnection().then((online) {
+            if (online && app!.auth.isAuthenticated) {
+              unawaited(app!.triggerCloudSync(force: false));
+            }
+          }),
+        );
+      }
       unawaited(app?.recordDailyAppOpen());
+      unawaited(app?.refreshNotificationSchedule());
       _scheduleDailyVisit();
     } else {
       _dailyMidnight?.cancel();
+      if (state == AppLifecycleState.paused) {
+        unawaited(app?.refreshNotificationSchedule());
+      } else if (state == AppLifecycleState.detached) {
+        unawaited(app?.speechService.clearChantCache());
+      }
     }
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    super.didHaveMemoryPressure();
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+    Passage.clearSearchIndexCache();
   }
 
   final overlayObserver = GlassOverlayObserver();
@@ -149,6 +187,8 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
   AppController? _listeningController;
   late AppLanguage _materialLanguage;
   late ThemeMode _materialThemeMode;
+  bool _materialReady = false;
+  String _materialOwner = 'guest';
   Timer? timer;
   Object? error;
   @override
@@ -156,6 +196,11 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleDailyVisit();
+    _notificationTick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        app?.notifyContentUpdated();
+      }
+    });
     _materialLanguage = widget.initialLanguage;
     _materialThemeMode = widget.initialThemeMode;
     if (widget.controller != null) {
@@ -180,6 +225,8 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     if (controller != null) {
       _materialLanguage = controller.uiLanguage;
       _materialThemeMode = controller.themeMode;
+      _materialReady = controller.stage == StartupStage.ready;
+      _materialOwner = controller.auth.currentUser?.id ?? 'guest';
       controller.addListener(_onControllerChanged);
     }
   }
@@ -188,16 +235,21 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     final controller = _listeningController;
     if (!mounted || controller == null) return;
     final themeChanged = _materialThemeMode != controller.themeMode;
-    if (_materialLanguage != controller.uiLanguage || themeChanged) {
+    final nextReady = controller.stage == StartupStage.ready;
+    final nextOwner = controller.auth.currentUser?.id ?? 'guest';
+    if (_materialLanguage != controller.uiLanguage ||
+        themeChanged ||
+        _materialReady != nextReady ||
+        _materialOwner != nextOwner) {
       setState(() {
         _materialLanguage = controller.uiLanguage;
         _materialThemeMode = controller.themeMode;
+        _materialReady = nextReady;
+        _materialOwner = nextOwner;
       });
       if (themeChanged) {
         unawaited(syncNativeLaunchTheme(controller.themeMode));
       }
-    } else {
-      setState(() {});
     }
   }
 
@@ -242,7 +294,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
       }
       app = loaded;
       _attachController(loaded);
-      loaded.finishSplash();
+      await loaded.checkFirstLaunchAndFinishSplash();
       if (mounted) setState(() {});
     } catch (e) {
       if (mounted) setState(() => error = e);
@@ -268,6 +320,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _dailyMidnight?.cancel();
     timer?.cancel();
+    _notificationTick?.cancel();
     _listeningController?.removeListener(_onControllerChanged);
     overlayObserver.dispose();
     if (widget.controller == null) app?.dispose();
@@ -339,6 +392,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
                       ? _loadError()
                       : switch (app?.stage ?? StartupStage.splash) {
                           StartupStage.splash => SplashScreen(
+                            app: app,
                             settingsReady: _settingsReady.future,
                             onRevealComplete: () {
                               if (!_splashRevealDone.isCompleted) {
@@ -354,6 +408,8 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
                           ),
                           StartupStage.welcome => WelcomeScreen(app: app!),
                           StartupStage.auth => LoginScreen(app: app!),
+                          StartupStage.preparingSanctuary =>
+                            PreparingSanctuaryScreen(app: app!),
                           StartupStage.ready => ApplicationShell(app: app!),
                         },
                 ),
@@ -460,78 +516,110 @@ class _ApplicationShellState extends State<ApplicationShell> {
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         extendBody: true,
-        body: NotificationListener<ScrollNotification>(
-          onNotification: _trackPageScroll,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : destination == Destination.acharya
-                    ? const Duration(milliseconds: 320)
-                    : const Duration(milliseconds: 200),
-                reverseDuration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                layoutBuilder: (currentChild, previousChildren) => Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[...previousChildren, ?currentChild],
-                ),
-                transitionBuilder: (child, animation) {
-                  final key = child.key;
-                  final isAcharya =
-                      destination == Destination.acharya ||
-                      (key is ValueKey<AppRoute> &&
-                          key.value.destination == Destination.acharya);
+        body: AtmaToastInset(
+          extraBottom: showNav
+              ? (MediaQuery.textScalerOf(context).scale(11) > 16 ? 112.0 : 92.0)
+              : 0.0,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _trackPageScroll,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : destination == Destination.sadhanaGuided
+                      ? const Duration(milliseconds: 480)
+                      : destination == Destination.acharya
+                      ? const Duration(milliseconds: 320)
+                      : const Duration(milliseconds: 200),
+                  reverseDuration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : destination == Destination.sadhanaGuided
+                      ? const Duration(milliseconds: 340)
+                      : const Duration(milliseconds: 180),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  layoutBuilder: (currentChild, previousChildren) => Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[...previousChildren, ?currentChild],
+                  ),
+                  transitionBuilder: (child, animation) {
+                    final key = child.key;
+                    final isAcharya =
+                        destination == Destination.acharya ||
+                        (key is ValueKey<AppRoute> &&
+                            key.value.destination == Destination.acharya);
+                    final isSadhanaGuided =
+                        destination == Destination.sadhanaGuided ||
+                        (key is ValueKey<AppRoute> &&
+                            key.value.destination == Destination.sadhanaGuided);
 
-                  if (isAcharya) {
-                    final slideAnimation =
-                        Tween<Offset>(
-                          begin: const Offset(0, 0.95),
-                          end: Offset.zero,
-                        ).animate(
-                          CurvedAnimation(
-                            parent: animation,
-                            curve: Curves.easeOutCubic,
-                            reverseCurve: Curves.easeInCubic,
+                    if (isSadhanaGuided) {
+                      return FadeTransition(
+                        opacity: CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutCubic,
+                        ),
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.96, end: 1.0).animate(
+                            CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutQuart,
+                            ),
                           ),
-                        );
-                    return SlideTransition(
-                      position: slideAnimation,
-                      child: FadeTransition(
-                        opacity: animation,
-                        child: RepaintBoundary(child: child),
-                      ),
-                    );
-                  }
+                          child: RepaintBoundary(child: child),
+                        ),
+                      );
+                    }
 
-                  // All other destinations (bottom tabs, scriptures, verse reader, library, etc.):
-                  // Pure smooth fade on empty canvas with zero sliding/flying animations.
-                  return FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: animation,
-                      curve: Curves.easeOutQuad,
-                    ),
-                    child: RepaintBoundary(child: child),
-                  );
-                },
-                child: KeyedSubtree(
-                  key: ValueKey(app.route),
-                  child: RepaintBoundary(child: _page(app.route)),
+                    if (isAcharya) {
+                      final slideAnimation =
+                          Tween<Offset>(
+                            begin: const Offset(0, 0.95),
+                            end: Offset.zero,
+                          ).animate(
+                            CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutCubic,
+                              reverseCurve: Curves.easeInCubic,
+                            ),
+                          );
+                      return SlideTransition(
+                        position: slideAnimation,
+                        child: FadeTransition(
+                          opacity: animation,
+                          child: RepaintBoundary(child: child),
+                        ),
+                      );
+                    }
+
+                    // All other destinations (bottom tabs, scriptures, verse reader, library, etc.):
+                    // Pure smooth fade on empty canvas with zero sliding/flying animations.
+                    return FadeTransition(
+                      opacity: CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeOutQuad,
+                      ),
+                      child: RepaintBoundary(child: child),
+                    );
+                  },
+                  child: KeyedSubtree(
+                    key: ValueKey(app.route),
+                    child: RepaintBoundary(child: _page(app.route)),
+                  ),
                 ),
-              ),
-              if (pageIsLoading) const AtmaPageLoadingOverlay(),
-              // Global minimal chant status bar when playing outside the active verse reader
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: _GlobalChantStatusBar(app: app),
-              ),
-            ],
+                if (pageIsLoading) const AtmaPageLoadingOverlay(),
+                // Global minimal chant status bar when playing outside the active verse reader
+                if (destination != Destination.sadhanaGuided)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: _GlobalChantStatusBar(app: app),
+                  ),
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: showNav
@@ -553,6 +641,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
   }
 
   bool _pageIsLoading(AppRoute route) {
+    if (app.isOffline) return false;
     if (route.destination == Destination.scripture && route.id != null) {
       return app.isScriptureLoading(route.id!);
     }
@@ -566,6 +655,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
   Widget _page(AppRoute route) {
     final pageWidget = switch (route.destination) {
       Destination.home => HomeScreen(app: app),
+      Destination.explore => ExploreScreen(app: app),
       Destination.darshanam => DarshanamScreen(app: app),
       Destination.category => CategoryScreen(
         app: app,
@@ -576,6 +666,10 @@ class _ApplicationShellState extends State<ApplicationShell> {
         scripture: app.catalog.scripture(route.id!),
       ),
       Destination.reader || Destination.verseDetail => ReaderScreen(app: app),
+      Destination.granthaVaani => GranthaVaaniScreen(
+        app: app,
+        scriptureId: route.id,
+      ),
       Destination.dictionary => DictionaryScreen(app: app),
       Destination.wordDetail => WordDetailScreen(
         app: app,
@@ -615,6 +709,19 @@ class _ApplicationShellState extends State<ApplicationShell> {
       Destination.dipaHub => DipaHubScreen(app: app),
       Destination.dailyQuiz => DailyQuizScreen(app: app),
       Destination.sankalpa => SankalpaScreen(app: app),
+      Destination.sadhana => SadhanaScreen(
+        app: app,
+        initialPracticeId: route.id,
+      ),
+      Destination.sadhanaGuided => GuidedSadhanaScreen(
+        app: app,
+        practiceId: route.id ?? '',
+      ),
+      Destination.sadhanaExperiences => SadhanaAllExperiencesScreen(
+        app: app,
+        practiceId: route.id ?? '',
+      ),
+      Destination.streak => StreakScreen(app: app, onBack: app.back),
     };
     return PageStorage(
       bucket: _bucket,
@@ -724,9 +831,10 @@ class _GlobalChantStatusBar extends StatelessWidget {
         // Also if currently on Reader screen viewing the exact verse being chanted,
         // the reader screen already has prominent controls and indicators.
         final isViewingCurrentChantingVerse =
-            (app.route.destination == Destination.reader ||
-                app.route.destination == Destination.verseDetail) &&
-            app.currentId == activeVerseId;
+            ((app.route.destination == Destination.reader ||
+                    app.route.destination == Destination.verseDetail) &&
+                app.currentId == activeVerseId) ||
+            app.route.destination == Destination.granthaVaani;
 
         final shouldShow = isActive && !isViewingCurrentChantingVerse;
 

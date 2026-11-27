@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
+import '../services/atma_ai_config.dart';
 import '../ui_components.dart';
+import '../widgets/notification_settings_panel.dart';
 import '../widgets/scripture_sync_card.dart';
 import '../widgets/ai_settings_panel.dart';
+import '../widgets/voice_engine_settings.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.app, this.targetSection});
@@ -35,6 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _sanskritFontKey = GlobalKey();
   final _keepAwakeKey = GlobalKey();
   final _audioKey = GlobalKey();
+  final _notificationsKey = GlobalKey();
   final _aiKey = GlobalKey();
   final _privacyKey = GlobalKey();
   final _actionsKey = GlobalKey();
@@ -160,8 +164,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'speech' ||
       'recitation' ||
       'tts' ||
+      'vagdhenu' ||
       'sound' ||
       'pace' => _audioKey,
+
+      'notification' ||
+      'notifications' ||
+      'reminder' ||
+      'reminders' => _notificationsKey,
 
       'ai' ||
       'ai_settings' ||
@@ -609,135 +619,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(color: AtmaColors.muted(context)),
                           ),
                           const SizedBox(height: 12),
-                          for (final engine in const [
-                            (
-                              'Device TTS',
-                              'Offline recitation using an installed device voice.',
-                              Icons.phone_android_rounded,
-                            ),
-                            (
-                              'AI powered TTS',
-                              'Generated recitation with a Sanskrit Acharya reciter.',
-                              Icons.auto_awesome_outlined,
-                            ),
-                          ])
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: ListTile(
-                                dense: true,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(13),
-                                  side: BorderSide(
-                                    color:
-                                        (engine.$1 == 'Device TTS' &&
-                                                (app.speechEngine ==
-                                                        'Device TTS' ||
-                                                    app.speechEngine ==
-                                                        'Device Voice')) ||
-                                            (engine.$1 == 'AI powered TTS' &&
-                                                (app.speechEngine ==
-                                                        'AI powered TTS' ||
-                                                    app.speechEngine ==
-                                                        'Gemini AI Voice'))
-                                        ? Theme.of(context).colorScheme.primary
-                                        : AtmaColors.line(context),
-                                  ),
-                                ),
-                                leading: Icon(engine.$3),
-                                title: AtmaText(engine.$1),
-                                subtitle: AtmaText(
-                                  engine.$2,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                                trailing: Icon(
-                                  (engine.$1 == 'Device TTS' &&
-                                              (app.speechEngine ==
-                                                      'Device TTS' ||
-                                                  app.speechEngine ==
-                                                      'Device Voice')) ||
-                                          (engine.$1 == 'AI powered TTS' &&
-                                              (app.speechEngine ==
-                                                      'AI powered TTS' ||
-                                                  app.speechEngine ==
-                                                      'Gemini AI Voice'))
-                                      ? Icons.radio_button_checked
-                                      : Icons.radio_button_off,
-                                ),
-                                onTap: () {
-                                  app.speechEngine = engine.$1;
-                                  app.changed();
-                                },
-                              ),
-                            ),
-                          if (app.speechEngine == 'AI powered TTS' ||
-                              app.speechEngine == 'Gemini AI Voice') ...[
-                            const SizedBox(height: 12),
-                            AtmaText(
-                              'Sanskrit Reciter',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                for (final reciter in SanskritReciterVoice.all)
-                                  ChoiceChip(
-                                    label: AtmaText(
-                                      reciter.label,
-                                      translate: false,
-                                    ),
-                                    selected:
-                                        SanskritReciterVoice.normalizeId(
-                                          app.speechVoice,
-                                        ) ==
-                                        reciter.id,
-                                    onSelected: (_) {
-                                      app.speechVoice = reciter.id;
-                                      app.changed();
-                                    },
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            AtmaText(
-                              SanskritReciterVoice.byId(app.speechVoice)
-                                  .subtitle,
-                              translate: false,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AtmaColors.muted(context),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 14),
-                          AtmaText(
-                            'Chanting Pace',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              for (final pace in const [
-                                'Slow',
-                                'Balanced',
-                                'Quick',
-                              ])
-                                ChoiceChip(
-                                  label: AtmaText(
-                                    pace == 'Quick' ? 'Quick (Default)' : pace,
-                                  ),
-                                  selected: app.pace == pace,
-                                  onSelected: (_) {
-                                    app.pace = pace;
-                                    app.changed();
-                                  },
-                                ),
-                            ],
-                          ),
+                          VoiceEngineSettingsPanel(app: app),
                         ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _highlightWrap(
+                key: _notificationsKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionLabel('NOTIFICATIONS & REMINDERS'),
+                    Panel(
+                      padding: EdgeInsets.zero,
+                      child: ListTile(
+                        key: const ValueKey('settings_notification_option'),
+                        leading: Icon(
+                          Icons.notifications_none_rounded,
+                          color: AtmaColors.accent(context),
+                        ),
+                        title: const AtmaText('Notification settings'),
+                        subtitle: AtmaText(
+                          app.notificationSettings.enabled
+                              ? 'Enabled'
+                              : 'Paused',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => NotificationSettingsPanel.showModal(
+                          context,
+                          app: app,
+                        ),
                       ),
                     ),
                   ],
@@ -907,16 +820,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-              _highlightWrap(
-                key: _aiKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SectionLabel('DEVELOPER OPTIONS & AI'),
-                    AiSettingsPanel(app: app),
-                  ],
+              if (AtmaAiConfig.enableDeveloperSettings)
+                _highlightWrap(
+                  key: _aiKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SectionLabel('DEVELOPER OPTIONS & AI'),
+                      AiSettingsPanel(app: app),
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: 15),
               if (app.persistenceError != null)
                 Container(
@@ -1044,8 +958,6 @@ class _ThemeSelectionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primary = theme.colorScheme.primary;
 
     return Semantics(
       button: true,
@@ -1056,16 +968,12 @@ class _ThemeSelectionButton extends StatelessWidget {
         curve: Curves.easeOutCubic,
         constraints: const BoxConstraints(minHeight: 48),
         decoration: BoxDecoration(
-          color: isSelected
-              ? primary.withValues(alpha: isDark ? .18 : .14)
-              : AtmaColors.glassFill(context),
+          gradient: isSelected ? AtmaColors.actionFill(context) : null,
+          color: isSelected ? null : AtmaColors.glassFill(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected
-                ? primary.withValues(alpha: .7)
-                : AtmaColors.glassEdge(context),
-            width: isSelected ? 1.5 : 1.0,
-          ),
+          border: isSelected
+              ? null
+              : Border.all(color: AtmaColors.glassEdge(context), width: 1.0),
         ),
         child: Material(
           color: Colors.transparent,
@@ -1080,7 +988,9 @@ class _ThemeSelectionButton extends StatelessWidget {
                   Icon(
                     icon,
                     size: 18,
-                    color: isSelected ? primary : AtmaColors.muted(context),
+                    color: isSelected
+                        ? AtmaColors.onAction
+                        : AtmaColors.muted(context),
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -1094,7 +1004,7 @@ class _ThemeSelectionButton extends StatelessWidget {
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: isSelected
-                            ? primary
+                            ? AtmaColors.onAction
                             : theme.colorScheme.onSurface,
                       ),
                     ),

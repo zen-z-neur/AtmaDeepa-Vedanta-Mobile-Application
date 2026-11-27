@@ -1,5 +1,8 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import '../services/cloud_asset_manager.dart';
 
 /// Bespoke, sacred artistic canvas illustrations for each Vedantic Concept & Nyāya.
 /// Renders rich, painterly compositions with warm saffron/gold/terracotta/indigo palettes.
@@ -27,8 +30,8 @@ class VedanticConceptArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final assetPath = assetPathFor(conceptId);
 
-    Widget image = Image.asset(
-      assetPath,
+    Widget image = CloudAssetManager.instance.buildImage(
+      assetPath: assetPath,
       width: width,
       height: height,
       fit: fit,
@@ -116,14 +119,15 @@ class _VedanticConceptArtPainter extends CustomPainter {
         center,
         size.shortestSide * r,
         Paint()
-          ..shader = RadialGradient(
-            colors: [
-              const Color(0xFFFFB74D).withValues(alpha: 0.26),
-              const Color(0xFFE88A3C).withValues(alpha: 0.0),
-            ],
-          ).createShader(
-            Rect.fromCircle(center: center, radius: size.shortestSide * r),
-          ),
+          ..shader =
+              RadialGradient(
+                colors: [
+                  const Color(0xFFFFB74D).withValues(alpha: 0.26),
+                  const Color(0xFFE88A3C).withValues(alpha: 0.0),
+                ],
+              ).createShader(
+                Rect.fromCircle(center: center, radius: size.shortestSide * r),
+              ),
       );
     }
 
@@ -182,10 +186,7 @@ class _VedanticConceptArtPainter extends CustomPainter {
         size.width * 0.26,
         size.height * 0.58,
       );
-    canvas.drawPath(
-      bowlPath,
-      Paint()..color = const Color(0xFFC26438),
-    );
+    canvas.drawPath(bowlPath, Paint()..color = const Color(0xFFC26438));
 
     // Subtle stage ripples below
     for (int i = 0; i < 2; i++) {
@@ -335,10 +336,7 @@ class _VedanticConceptArtPainter extends CustomPainter {
         size.width * 0.52,
         size.height * 0.56,
       );
-    canvas.drawPath(
-      pot2,
-      Paint()..color = const Color(0xFFE89958),
-    );
+    canvas.drawPath(pot2, Paint()..color = const Color(0xFFE89958));
 
     // Golden clay strata lines uniting all forms
     for (int i = 0; i < 2; i++) {
@@ -598,24 +596,22 @@ class _VedanticConceptArtPainter extends CustomPainter {
         center,
         radius,
         Paint()
-          ..color = const Color(0xFFFFB74D).withValues(alpha: 0.08 + (6 - i) * 0.05)
+          ..color = const Color(0xFFFFB74D)
+              .withValues(alpha: 0.08 + (6 - i) * 0.05)
           ..style = PaintingStyle.fill,
       );
       canvas.drawCircle(
         center,
         radius,
         Paint()
-          ..color = const Color(0xFFFFD584).withValues(alpha: 0.25 + (6 - i) * 0.1)
+          ..color = const Color(0xFFFFD584)
+              .withValues(alpha: 0.25 + (6 - i) * 0.1)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.1,
       );
     }
     // Innermost Self-luminous Atman
-    canvas.drawCircle(
-      center,
-      4.0,
-      Paint()..color = const Color(0xFFFFF8E7),
-    );
+    canvas.drawCircle(center, 4.0, Paint()..color = const Color(0xFFFFF8E7));
   }
 
   /// 9. Karma, Īśvara & Dharma: Cosmic Lotus / Wheel of Order (Ṛta)
@@ -655,11 +651,7 @@ class _VedanticConceptArtPainter extends CustomPainter {
         strokePaint,
       );
     }
-    canvas.drawCircle(
-      center,
-      3.5,
-      Paint()..color = const Color(0xFFFFF3D1),
-    );
+    canvas.drawCircle(center, 3.5, Paint()..color = const Color(0xFFFFF3D1));
   }
 
   /// 10. Arundhatī-Darśana Nyāya: Stepping-stone Stars Leading to Subtle Arundhatī

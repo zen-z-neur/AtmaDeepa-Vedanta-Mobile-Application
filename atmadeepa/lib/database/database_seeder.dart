@@ -1,22 +1,29 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
-import 'package:flutter/services.dart';
 
+import '../services/cloud_asset_manager.dart';
 import 'database.dart';
 
 class DatabaseSeeder {
   DatabaseSeeder(this.db);
   final AppDatabase db;
 
-  /// Ensures database is populated with initial bundled scriptures and content.
+  /// Ensures database is populated with initial scriptures and content from App Data.
   /// Runs inside a transaction and returns true if new data was seeded.
   Future<bool> ensureSeeded() async {
     final count = await db.countScriptures();
 
-    final rawJson = await rootBundle.loadString(
-      'assets/content/ui_fixture.json',
-    );
+    final rawJson =
+        await CloudAssetManager.instance.loadTextAsset(
+          CloudAssetManager.scriptureCorpusAssetKey,
+        ) ??
+        await CloudAssetManager.instance.loadTextAsset(
+          'assets/content/ui_fixture.json',
+        );
+    if (rawJson == null || rawJson.isEmpty) {
+      return false;
+    }
     final Map<String, dynamic> data =
         jsonDecode(rawJson) as Map<String, dynamic>;
 

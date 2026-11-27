@@ -43,25 +43,50 @@ void main() {
       expect(formatted.bsDateStr, contains('वि.सं.'));
     });
 
-    test('Short date and day label support both English and Nepali scripts', () {
-      final fixedDate = DateTime(2026, 10, 27);
+    test(
+      'Short date and day label support both English and Nepali scripts',
+      () {
+        final fixedDate = DateTime(2026, 10, 27);
 
-      // English script
-      final enDate = NepaliDateService.formatShortDayDate(fixedDate, AppDateScript.english);
-      expect(enDate, equals('Oct 27'));
-      final enLabelToday = NepaliDateService.formatDayLabel(dayNumber: 7, isToday: true, script: AppDateScript.english);
-      expect(enLabelToday, equals('Today'));
-      final enLabelPast = NepaliDateService.formatDayLabel(dayNumber: 1, isToday: false, script: AppDateScript.english);
-      expect(enLabelPast, equals('Day 1'));
+        // English script
+        final enDate = NepaliDateService.formatShortDayDate(
+          fixedDate,
+          AppDateScript.english,
+        );
+        expect(enDate, equals('Oct 27'));
+        final enLabelToday = NepaliDateService.formatDayLabel(
+          dayNumber: 7,
+          isToday: true,
+          script: AppDateScript.english,
+        );
+        expect(enLabelToday, equals('Today'));
+        final enLabelPast = NepaliDateService.formatDayLabel(
+          dayNumber: 1,
+          isToday: false,
+          script: AppDateScript.english,
+        );
+        expect(enLabelPast, equals('Day 1'));
 
-      // Nepali script
-      final neDate = NepaliDateService.formatShortDayDate(fixedDate, AppDateScript.nepali);
-      expect(neDate, contains('कार्तिक'));
-      final neLabelToday = NepaliDateService.formatDayLabel(dayNumber: 7, isToday: true, script: AppDateScript.nepali);
-      expect(neLabelToday, equals('आज'));
-      final neLabelPast = NepaliDateService.formatDayLabel(dayNumber: 1, isToday: false, script: AppDateScript.nepali);
-      expect(neLabelPast, equals('दिन १'));
-    });
+        // Nepali script
+        final neDate = NepaliDateService.formatShortDayDate(
+          fixedDate,
+          AppDateScript.nepali,
+        );
+        expect(neDate, contains('कार्तिक'));
+        final neLabelToday = NepaliDateService.formatDayLabel(
+          dayNumber: 7,
+          isToday: true,
+          script: AppDateScript.nepali,
+        );
+        expect(neLabelToday, equals('आज'));
+        final neLabelPast = NepaliDateService.formatDayLabel(
+          dayNumber: 1,
+          isToday: false,
+          script: AppDateScript.nepali,
+        );
+        expect(neLabelPast, equals('दिन १'));
+      },
+    );
   });
 
   group('AppController Date System Preference Persistence', () {
@@ -115,7 +140,9 @@ void main() {
   });
 
   group('Home & Settings Screen Widget Verification', () {
-    testWidgets('Home screen displays minimal Date & Time with both BS & AD', (tester) async {
+    testWidgets('Home screen displays minimal Date & Time with both BS & AD', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() {
@@ -138,7 +165,9 @@ void main() {
       expect(find.byIcon(Icons.access_time_rounded), findsOneWidget);
     });
 
-    testWidgets('Settings screen contains Date & Calendar System switch', (tester) async {
+    testWidgets('Settings screen contains Date & Calendar System switch', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() {

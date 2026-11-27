@@ -56,7 +56,7 @@ void main() {
     final glass = tester.widget<AtmaGlass>(
       find.byKey(const ValueKey('tonal-navigation-dock')),
     );
-    expect(glass.fillOpacity, 0.20);
+    expect(glass.fillOpacity, 0.40);
     expect(glass.blurBackground, isTrue);
     expect(glass.blurSigma, 3);
     expect(

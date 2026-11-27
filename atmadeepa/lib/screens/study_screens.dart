@@ -13,6 +13,7 @@ import '../services/acharya_service.dart';
 import '../services/dipti_credit_service.dart';
 import '../services/vedantic_concepts_data.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/ai_request_feedback.dart';
 import '../widgets/dipa_widgets.dart';
 import '../widgets/vedantic_concept_art.dart';
@@ -885,11 +886,12 @@ class WordDetailScreen extends StatelessWidget {
               ),
         )
         .toList();
-    final relatedTerms = (sameCatTerms.isNotEmpty
-            ? sameCatTerms
-            : app.catalog.dictionary.where((w) => w['id'] != wordId))
-        .take(6)
-        .toList();
+    final relatedTerms =
+        (sameCatTerms.isNotEmpty
+                ? sameCatTerms
+                : app.catalog.dictionary.where((w) => w['id'] != wordId))
+            .take(6)
+            .toList();
 
     return Scaffold(
       appBar: PageHeader(
@@ -1009,6 +1011,14 @@ class WordDetailScreen extends StatelessWidget {
                           shape: const StadiumBorder(),
                         ),
                         onPressed: () {
+                          if (app.isLimitedAccessMode) {
+                            showFeatureUnavailableSheet(
+                              context: context,
+                              app: app,
+                              feature: RestrictedFeature.acharya,
+                            );
+                            return;
+                          }
                           app.go(Destination.acharya);
                           unawaited(
                             app.sendInquiry(
@@ -1122,10 +1132,11 @@ class WordDetailScreen extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: (isDark
-                                ? const Color(0xFF38BDF8)
-                                : const Color(0xFF0284C7))
-                            .withValues(alpha: isDark ? 0.16 : 0.11),
+                        color:
+                            (isDark
+                                    ? const Color(0xFF38BDF8)
+                                    : const Color(0xFF0284C7))
+                                .withValues(alpha: isDark ? 0.16 : 0.11),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: AtmaText(
@@ -1314,251 +1325,270 @@ class _SavedScreenState extends State<SavedScreen> {
   @override
   Widget build(BuildContext context) {
     final app = widget.app;
-    final all = app.catalog.passages
-        .where((v) => app.savedIds.contains(v.id) || app.hasVerseNote(v.id))
-        .toList();
-    final results = all
-        .where(
-          (v) =>
-              (scriptureId == 'all' || v.scriptureId == scriptureId) &&
-              '${v.original} ${v.meaning} ${v.reference} ${app.getVerseNote(v.id)}'
-                  .toLowerCase()
-                  .contains(query.toLowerCase()),
-        )
-        .toList();
-    return Scaffold(
-      appBar: PageHeader(title: 'सङ्गृहीतमन्त्राः'),
-      body: ContentList(
-        children: [
-          if (all.isEmpty)
-            EmptyState(
-              icon: Icons.bookmark_border_rounded,
-              title: 'शान्तिः · No Bookmarked Verses',
-              message: 'Save a passage while reading to return to it for daily contemplation.',
-              action: AtmaFilledButton.icon(
-                onPressed: () => app.go(Destination.darshanam),
-                icon: const Icon(Icons.explore_outlined),
-                label: const AtmaText('Explore Scriptures'),
-              ),
+    return ListenableBuilder(
+      listenable: Listenable.merge([app, app.auth, app.connectivity]),
+      builder: (context, _) {
+        if (app.isGuest) {
+          return FeatureUnavailableScaffold(
+            app: app,
+            feature: RestrictedFeature.saved,
+            onBack: app.back,
+          );
+        }
+        final all = app.catalog.passages
+            .where((v) => app.savedIds.contains(v.id) || app.hasVerseNote(v.id))
+            .toList();
+        final results = all
+            .where(
+              (v) =>
+                  (scriptureId == 'all' || v.scriptureId == scriptureId) &&
+                  '${v.original} ${v.meaning} ${v.reference} ${app.getVerseNote(v.id)}'
+                      .toLowerCase()
+                      .contains(query.toLowerCase()),
             )
-          else ...[
-            TextField(
-              onChanged: (v) => setState(() => query = v),
-              decoration: InputDecoration(
-                hintText: context.tr('Filter saved verses…'),
-                prefixIcon: const Icon(Icons.search_rounded),
-              ),
-            ),
-            const SizedBox(height: 13),
-            DropdownButtonFormField<String>(
-              initialValue: scriptureId,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: context.tr('Scripture')),
-              items: [
-                DropdownMenuItem(
-                  value: 'all',
-                  child: AtmaText(
-                    (app.uiLanguage != AppLanguage.english ||
-                            app.readingLanguage != AppLanguage.english)
-                        ? UiCopy.translate(
-                            'All Scriptures',
-                            app.uiLanguage != AppLanguage.english
-                                ? app.uiLanguage
-                                : app.readingLanguage,
-                          )
-                        : 'All Scriptures',
-                    translate: false,
+            .toList();
+        return Scaffold(
+          appBar: PageHeader(title: 'सङ्गृहीतमन्त्राः', onBack: app.back),
+          body: ContentList(
+            children: [
+              if (app.isOffline) ...[
+                AccessRestrictionBanner(app: app, compact: true),
+                const SizedBox(height: 12),
+              ],
+              if (all.isEmpty)
+                EmptyState(
+                  icon: Icons.bookmark_border_rounded,
+                  title: 'शान्तिः · No Bookmarked Verses',
+                  message: 'Save a passage while reading to return to it for daily contemplation.',
+                  action: AtmaFilledButton.icon(
+                    onPressed: () => app.go(Destination.darshanam),
+                    icon: const Icon(Icons.explore_outlined),
+                    label: const AtmaText('Explore Scriptures'),
+                  ),
+                )
+              else ...[
+                TextField(
+                  onChanged: (v) => setState(() => query = v),
+                  decoration: InputDecoration(
+                    hintText: context.tr('Filter saved verses…'),
+                    prefixIcon: const Icon(Icons.search_rounded),
                   ),
                 ),
-                for (final id in all.map((v) => v.scriptureId).toSet())
-                  DropdownMenuItem(
-                    value: id,
-                    child: AtmaText(
-                      app.catalog
-                          .scripture(id)
-                          .titleFor(
-                            app.uiLanguage != AppLanguage.english
-                                ? app.uiLanguage
-                                : app.readingLanguage,
-                          ),
-                      translate: false,
-                    ),
+                const SizedBox(height: 13),
+                DropdownButtonFormField<String>(
+                  initialValue: scriptureId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.tr('Scripture'),
                   ),
-              ],
-              onChanged: (v) => setState(() => scriptureId = v!),
-            ),
-            const SizedBox(height: 20),
-            for (final verse in results) ...[
-              Panel(
-                tone: AtmaTone.scripture,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        BookThumbnail(
-                          assetPath: app.catalog
-                              .scripture(verse.scriptureId)
-                              .coverAssetPath,
-                          width: 22,
-                          height: 32,
-                          elevation: 1.5,
-                          showSpine: false,
-                          fallbackSymbol: app.catalog
-                              .scripture(verse.scriptureId)
-                              .symbol,
-                          fallbackTitle: app.catalog
-                              .scripture(verse.scriptureId)
-                              .latinMonogram,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: AtmaText(
-                            '${app.catalog.scripture(verse.scriptureId).title} · ${verse.location}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: context.tr('Remove bookmark'),
-                          icon: const Icon(Icons.bookmark_rounded),
-                          onPressed: () {
-                            app.toggleSaved(verse.id);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const AtmaText('Bookmark removed'),
-                                action: SnackBarAction(
-                                  label: 'Undo',
-                                  onPressed: () => app.toggleSaved(verse.id),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    SelectableText(
-                      verse.original,
-                      scrollPhysics: const NeverScrollableScrollPhysics(),
-                      style: AtmaType.scripture(
-                        size: 19 * app.fontScale,
-                        height: 1.45,
-                      ),
-                    ),
-                    if (app.visibleLayers.contains(
-                      VerseLayer.transliteration,
-                    )) ...[
-                      const SizedBox(height: 14),
-                      AtmaText(
-                        verse.transliteration,
+                  items: [
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: AtmaText(
+                        (app.uiLanguage != AppLanguage.english ||
+                                app.readingLanguage != AppLanguage.english)
+                            ? UiCopy.translate(
+                                'All Scriptures',
+                                app.uiLanguage != AppLanguage.english
+                                    ? app.uiLanguage
+                                    : app.readingLanguage,
+                              )
+                            : 'All Scriptures',
                         translate: false,
-                        style: TextStyle(
-                          fontStyle: FontStyle.italic,
-                          color: AtmaColors.muted(context),
-                          height: 1.6,
+                      ),
+                    ),
+                    for (final id in all.map((v) => v.scriptureId).toSet())
+                      DropdownMenuItem(
+                        value: id,
+                        child: AtmaText(
+                          app.catalog
+                              .scripture(id)
+                              .titleFor(
+                                app.uiLanguage != AppLanguage.english
+                                    ? app.uiLanguage
+                                    : app.readingLanguage,
+                              ),
+                          translate: false,
                         ),
                       ),
-                    ],
-                    const Divider(),
-                    AtmaText(
-                      verse.meaningFor(app.readingLanguage.code),
-                      translate: false,
-                      style: const TextStyle(fontSize: 15, height: 1.7),
-                    ),
-                    if (app.hasVerseNote(verse.id)) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary
-                              .withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.primary
-                                .withValues(alpha: 0.20),
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                  onChanged: (v) => setState(() => scriptureId = v!),
+                ),
+                const SizedBox(height: 20),
+                for (final verse in results) ...[
+                  Panel(
+                    tone: AtmaTone.scripture,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            Icon(
-                              Icons.edit_note_rounded,
-                              size: 18,
-                              color: Theme.of(context).colorScheme.primary,
+                            BookThumbnail(
+                              assetPath: app.catalog
+                                  .scripture(verse.scriptureId)
+                                  .coverAssetPath,
+                              width: 22,
+                              height: 32,
+                              elevation: 1.5,
+                              showSpine: false,
+                              fallbackSymbol: app.catalog
+                                  .scripture(verse.scriptureId)
+                                  .symbol,
+                              fallbackTitle: app.catalog
+                                  .scripture(verse.scriptureId)
+                                  .latinMonogram,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
-                                app.getVerseNote(verse.id),
-                                style: const TextStyle(
+                              child: AtmaText(
+                                '${app.catalog.scripture(verse.scriptureId).title} · ${verse.location}',
+                                style: TextStyle(
                                   fontSize: 13,
-                                  fontStyle: FontStyle.italic,
-                                  height: 1.45,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                               ),
                             ),
+                            IconButton(
+                              tooltip: context.tr('Remove bookmark'),
+                              icon: const Icon(Icons.bookmark_rounded),
+                              onPressed: () {
+                                app.toggleSaved(verse.id);
+                                showMessage(
+                                  context,
+                                  'Bookmark removed',
+                                  actionLabel: 'Undo',
+                                  onAction: () => app.toggleSaved(verse.id),
+                                  duration: const Duration(milliseconds: 3200),
+                                );
+                              },
+                            ),
                           ],
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 5,
-                      children: [
-                        for (final c in verse.concepts.take(3)) Tag(c),
+                        const SizedBox(height: 10),
+                        SelectableText(
+                          verse.original,
+                          scrollPhysics: const NeverScrollableScrollPhysics(),
+                          style: AtmaType.scripture(
+                            size: 19 * app.fontScale,
+                            height: 1.45,
+                          ),
+                        ),
+                        if (app.visibleLayers.contains(
+                          VerseLayer.transliteration,
+                        )) ...[
+                          const SizedBox(height: 14),
+                          AtmaText(
+                            verse.transliteration,
+                            translate: false,
+                            style: TextStyle(
+                              fontStyle: FontStyle.italic,
+                              color: AtmaColors.muted(context),
+                              height: 1.6,
+                            ),
+                          ),
+                        ],
+                        const Divider(),
+                        AtmaText(
+                          verse.meaningFor(app.readingLanguage.code),
+                          translate: false,
+                          style: const TextStyle(fontSize: 15, height: 1.7),
+                        ),
+                        if (app.hasVerseNote(verse.id)) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.primary
+                                    .withValues(alpha: 0.20),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.edit_note_rounded,
+                                  size: 18,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    app.getVerseNote(verse.id),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontStyle: FontStyle.italic,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 5,
+                          children: [
+                            for (final c in verse.concepts.take(3)) Tag(c),
+                          ],
+                        ),
+                        const SizedBox(height: 13),
+                        Row(
+                          children: [
+                            IconButton(
+                              tooltip: context.tr('Copy verse'),
+                              onPressed: () => copyText(
+                                context,
+                                '${verse.reference}\n${verse.original}\n${verse.meaningFor(app.readingLanguage.code)}',
+                              ),
+                              icon: const Icon(Icons.copy_outlined, size: 20),
+                            ),
+                            IconButton(
+                              tooltip: context.tr('Share verse'),
+                              onPressed: () => sharePassage(context, verse),
+                              icon: const Icon(
+                                Icons.ios_share_rounded,
+                                size: 20,
+                              ),
+                            ),
+                            const Spacer(),
+                            TextButton.icon(
+                              onPressed: () => app.openPassage(verse.id),
+                              iconAlignment: IconAlignment.end,
+                              icon: const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 17,
+                              ),
+                              label: const AtmaText('Read in Context'),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 13),
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: context.tr('Copy verse'),
-                          onPressed: () => copyText(
-                            context,
-                            '${verse.reference}\n${verse.original}\n${verse.meaningFor(app.readingLanguage.code)}',
-                          ),
-                          icon: const Icon(Icons.copy_outlined, size: 20),
-                        ),
-                        IconButton(
-                          tooltip: context.tr('Share verse'),
-                          onPressed: () => sharePassage(context, verse),
-                          icon: const Icon(Icons.ios_share_rounded, size: 20),
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          onPressed: () => app.openPassage(verse.id),
-                          iconAlignment: IconAlignment.end,
-                          icon: const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 17,
-                          ),
-                          label: const AtmaText('Read in Context'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (results.isEmpty)
+                  const EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No saved matches',
+                    message: 'Try another filter.',
+                  ),
+              ],
             ],
-            if (results.isEmpty)
-              const EmptyState(
-                icon: Icons.search_off_rounded,
-                title: 'No saved matches',
-                message: 'Try another filter.',
-              ),
-          ],
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -1937,6 +1967,8 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
 
   // Acharya AI Dissection State
   bool _isDissecting = false;
+  int _dissectionRetryAttempt = 0;
+  int _dissectionMaxRetries = 3;
   String? _dissectionResult;
   String? _currentDissectionQuestion;
   String? _dissectionError;
@@ -2056,6 +2088,7 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
     _activeDissectionId = thisId;
     setState(() {
       _isDissecting = true;
+      _dissectionRetryAttempt = 0;
       _dissectionError = null;
       _dissectionResult = null;
       _currentDissectionQuestion = question;
@@ -2077,7 +2110,7 @@ Provide a concise, direct response in 2 short, powerful paragraphs:
 Paragraph 1: Dissect the cognitive error in the seeker's doubt using classical Advaitic logic (Yukti).
 Paragraph 2: Provide an immediate, direct pointer for the seeker to verify the truth right now in their conscious presence.
 
-Answer in $language. Keep it lucid, elegant, and directly to the point. No fluff, no tables.
+Answer in $language. Keep it lucid, elegant, and directly to the point. Start directly with the analysis—never include greetings, welcome messages, or self-introductions (no 'Hari Om', 'Namaskaram', or 'Welcome from Acharya-AI'). No fluff, no tables.
 ''';
 
       final result = await app.generateAcharyaResponse(
@@ -2085,6 +2118,13 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. No fluff
         messages: [
           {'role': 'user', 'content': 'Dissect this confusion: "$question"'},
         ],
+        onRetry: (attempt, maxRetries) {
+          if (!mounted || _activeDissectionId != thisId) return;
+          setState(() {
+            _dissectionRetryAttempt = attempt;
+            _dissectionMaxRetries = maxRetries;
+          });
+        },
       );
 
       if (!mounted || _activeDissectionId != thisId) return;
@@ -2158,52 +2198,64 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. No fluff
 
   @override
   Widget build(BuildContext context) {
-    final activeConcept = _activeConcept;
+    return ListenableBuilder(
+      listenable: Listenable.merge([app, app.auth, app.connectivity]),
+      builder: (context, _) {
+        if (app.isLimitedAccessMode) {
+          return FeatureUnavailableScaffold(
+            app: app,
+            feature: RestrictedFeature.concepts,
+            onBack: app.back,
+          );
+        }
+        final activeConcept = _activeConcept;
 
-    if (activeConcept != null) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      final canvasColor = isDark
-          ? AtmaColors.canvasDark
-          : AtmaColors.canvasLight;
-      return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light.copyWith(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: canvasColor,
-          systemNavigationBarIconBrightness: isDark
-              ? Brightness.light
-              : Brightness.dark,
-        ),
-        child: Scaffold(
-          backgroundColor: canvasColor,
-          body: _buildDetailView(context, activeConcept),
-        ),
-      );
-    }
-
-    return Scaffold(
-      appBar: PageHeader(
-        title: app.uiLanguage == AppLanguage.english
-            ? 'Vedānta Concepts & Nyāyas'
-            : 'वेदान्त सिद्धान्ताः दृष्टान्ताश्च',
-        onBack: app.back,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: DipaBalancePill(
-              app: app,
-              compact: true,
-              onTap: app.openDipaHub,
+        if (activeConcept != null) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final canvasColor = isDark
+              ? AtmaColors.canvasDark
+              : AtmaColors.canvasLight;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: canvasColor,
+              systemNavigationBarIconBrightness: isDark
+                  ? Brightness.light
+                  : Brightness.dark,
             ),
+            child: Scaffold(
+              backgroundColor: canvasColor,
+              body: _buildDetailView(context, activeConcept),
+            ),
+          );
+        }
+
+        return Scaffold(
+          appBar: PageHeader(
+            title: app.uiLanguage == AppLanguage.english
+                ? 'Vedānta Concepts & Nyāyas'
+                : 'वेदान्त सिद्धान्ताः दृष्टान्ताश्च',
+            onBack: app.back,
+            actions: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: DipaBalancePill(
+                  app: app,
+                  compact: true,
+                  onTap: app.openDipaHub,
+                ),
+              ),
+              IconButton(
+                tooltip: context.tr('Search'),
+                onPressed: () => app.go(Destination.search),
+                icon: const Icon(Icons.search_rounded),
+              ),
+              const SizedBox(width: 8),
+            ],
           ),
-          IconButton(
-            tooltip: context.tr('Search'),
-            onPressed: () => app.go(Destination.search),
-            icon: const Icon(Icons.search_rounded),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: _buildGalleryView(context),
+          body: _buildGalleryView(context),
+        );
+      },
     );
   }
 
@@ -2459,618 +2511,648 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. No fluff
             // Top Immersive Hero Art Header (matching scripture page style)
             LayoutBuilder(
               builder: (context, constraints) {
-                final artworkHeight =
-                    (constraints.maxWidth * 0.90).clamp(300.0, 420.0);
+                final artworkHeight = (constraints.maxWidth * 0.90).clamp(
+                  300.0,
+                  420.0,
+                );
                 return Stack(
-                children: [
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: artworkHeight,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        VedanticConceptArt(
-                          conceptId: concept.id,
-                          width: constraints.maxWidth,
-                          height: artworkHeight,
-                          borderRadius: 0,
-                        ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.15),
-                                canvasColor.withValues(alpha: 0.0),
-                                canvasColor.withValues(alpha: 0.5),
-                                canvasColor,
-                              ],
-                              stops: const [0.0, 0.4, 0.75, 1.0],
-                            ),
+                  children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: artworkHeight,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          VedanticConceptArt(
+                            conceptId: concept.id,
+                            width: constraints.maxWidth,
+                            height: artworkHeight,
+                            borderRadius: 0,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(height: artworkHeight - 50),
-                        Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4.5,
-                            ),
+                          DecoratedBox(
                             decoration: BoxDecoration(
-                              color: AtmaColors.accent(context)
-                                  .withValues(alpha: isDark ? 0.22 : 0.12),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              concept.category
-                                  .labelFor(app.uiLanguage == AppLanguage.english)
-                                  .toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
-                                color: AtmaColors.accent(context),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black.withValues(alpha: 0.15),
+                                  canvasColor.withValues(alpha: 0.0),
+                                  canvasColor.withValues(alpha: 0.5),
+                                  canvasColor,
+                                ],
+                                stops: const [0.0, 0.4, 0.75, 1.0],
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          app.uiLanguage == AppLanguage.english
-                              ? concept.standardTitle
-                              : concept.sanskritTitle,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 27,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.4,
-                            color: headingColor,
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(height: artworkHeight - 50),
+                          Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 4.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AtmaColors.accent(context)
+                                    .withValues(alpha: isDark ? 0.22 : 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                concept.category
+                                    .labelFor(
+                                      app.uiLanguage == AppLanguage.english,
+                                    )
+                                    .toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                  color: AtmaColors.accent(context),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          concept.englishMeaning,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontStyle: FontStyle.italic,
-                            color: mutedColor,
+                          const SizedBox(height: 10),
+                          Text(
+                            app.uiLanguage == AppLanguage.english
+                                ? concept.standardTitle
+                                : concept.sanskritTitle,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 27,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.4,
+                              color: headingColor,
+                            ),
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            concept.englishMeaning,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontStyle: FontStyle.italic,
+                              color: mutedColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+
+            // Content body container without harsh borders
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. The Principle (तत्त्व-सिद्धान्त) - Orange Accent Border Card
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF201611)
+                          : const Color(0xFFFFFBF7),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.3 : 0.04,
+                          ),
+                          blurRadius: 14,
+                          offset: const Offset(0, 3),
                         ),
                       ],
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 20),
-
-          // Content body container without harsh borders
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-          // 1. The Principle (तत्त्व-सिद्धान्त) - Orange Accent Border Card
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF201611) : const Color(0xFFFFFBF7),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AtmaColors.accent(context)
-                            .withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        Icons.balance_rounded,
-                        size: 16,
-                        color: AtmaColors.accent(context),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'METAPHYSICAL LAW',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: AtmaColors.accent(context)
-                                  .withValues(alpha: 0.9),
-                            ),
-                          ),
-                          Text(
-                            'The Principle (तत्त्व-सिद्धान्त)',
-                            style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w800,
-                              color: headingColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  concept.principle,
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    height: 1.6,
-                    color: bodyColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // 2. Classical Metaphor (दृष्टान्त न्याय) - Warm Parchment Card
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1510) : const Color(0xFFFAF5ED),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFC77726).withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.auto_stories_rounded,
-                        size: 16,
-                        color: Color(0xFFC77726),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'CLASSICAL ANALOGY',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: Color(0xFFC77726),
-                            ),
-                          ),
-                          Text(
-                            'Classical Metaphor (दृष्टान्त न्याय)',
-                            style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w800,
-                              color: headingColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  concept.metaphor,
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    height: 1.6,
-                    color: bodyColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // 3. Direct Self-Verification (स्वानुभव परीक्षा) - Contemplative Sage Tint Card
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF192019) : const Color(0xFFF4F7F2),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF2E7D32).withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.self_improvement_rounded,
-                        size: 17,
-                        color: Color(0xFF2E7D32),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'DIRECT EXPERIENCE',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: Color(0xFF2E7D32),
-                            ),
-                          ),
-                          Text(
-                            'Test on Yourself (स्वानुभव परीक्षा)',
-                            style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w800,
-                              color: headingColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  concept.selfVerification,
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    height: 1.6,
-                    color: bodyColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // 4. Dissect with Acharya AI (Elevated sacred card with upfront Dipa cost)
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1511) : Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: AtmaColors.accent(context)
-                            .withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        Icons.psychology_rounded,
-                        size: 20,
-                        color: AtmaColors.accent(context),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Dissect with Acharya AI',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: headingColor,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Philosophical analysis & doubt resolution',
-                            style: TextStyle(fontSize: 12.5, color: mutedColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    DipaCostBadge(
-                      cost: DiptiAction.acharyaChat.cost,
-                      label: '${DiptiAction.acharyaChat.cost} Dīpas',
-                      iconFirst: true,
-                      size: 12,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Select a common confusion to intellectually dissect it with Acharya AI:',
-                  style: TextStyle(fontSize: 13.5, color: mutedColor),
-                ),
-                const SizedBox(height: 12),
-
-                // Doubt Question Cards
-                for (final q in concept.confusions) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: isDark
-                          ? const Color(0xFF2C1A12)
-                          : const Color(0xFFFFF3E8),
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        onTap: _isDissecting
-                            ? null
-                            : () => _dissectWithAcharya(concept, q),
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.help_outline_rounded,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: AtmaColors.accent(context)
+                                    .withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                Icons.balance_rounded,
                                 size: 16,
                                 color: AtmaColors.accent(context),
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  q,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: headingColor,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'METAPHYSICAL LAW',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.8,
+                                      color: AtmaColors.accent(context)
+                                          .withValues(alpha: 0.9),
+                                    ),
+                                  ),
+                                  Text(
+                                    'The Principle (तत्त्व-सिद्धान्त)',
+                                    style: TextStyle(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          concept.principle,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            height: 1.6,
+                            color: bodyColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 2. Classical Metaphor (दृष्टान्त न्याय) - Warm Parchment Card
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1E1510)
+                          : const Color(0xFFFAF5ED),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.3 : 0.04,
+                          ),
+                          blurRadius: 14,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFC77726)
+                                    .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.auto_stories_rounded,
+                                size: 16,
+                                color: Color(0xFFC77726),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'CLASSICAL ANALOGY',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.8,
+                                      color: Color(0xFFC77726),
+                                    ),
+                                  ),
+                                  Text(
+                                    'Classical Metaphor (दृष्टान्त न्याय)',
+                                    style: TextStyle(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          concept.metaphor,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            height: 1.6,
+                            color: bodyColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 3. Direct Self-Verification (स्वानुभव परीक्षा) - Contemplative Sage Tint Card
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF192019)
+                          : const Color(0xFFF4F7F2),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.3 : 0.04,
+                          ),
+                          blurRadius: 14,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF2E7D32)
+                                    .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.self_improvement_rounded,
+                                size: 17,
+                                color: Color(0xFF2E7D32),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'DIRECT EXPERIENCE',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.8,
+                                      color: Color(0xFF2E7D32),
+                                    ),
+                                  ),
+                                  Text(
+                                    'Test on Yourself (स्वानुभव परीक्षा)',
+                                    style: TextStyle(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          concept.selfVerification,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            height: 1.6,
+                            color: bodyColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // 4. Dissect with Acharya AI (Elevated sacred card with upfront Dipa cost)
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E1511) : Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.35 : 0.05,
+                          ),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: AtmaColors.accent(context)
+                                    .withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.psychology_rounded,
+                                size: 20,
+                                color: AtmaColors.accent(context),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Dissect with Acharya AI',
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Philosophical analysis & doubt resolution',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: mutedColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            DipaCostBadge(
+                              cost: DiptiAction.acharyaChat.cost,
+                              label: '${DiptiAction.acharyaChat.cost} Dīpas',
+                              iconFirst: true,
+                              size: 12,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Select a common confusion to intellectually dissect it with Acharya AI:',
+                          style: TextStyle(fontSize: 13.5, color: mutedColor),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Doubt Question Cards
+                        for (final q in concept.confusions) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Material(
+                              color: isDark
+                                  ? const Color(0xFF2C1A12)
+                                  : const Color(0xFFFFF3E8),
+                              borderRadius: BorderRadius.circular(14),
+                              child: InkWell(
+                                onTap: _isDissecting
+                                    ? null
+                                    : () => _dissectWithAcharya(concept, q),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.help_outline_rounded,
+                                        size: 16,
+                                        color: AtmaColors.accent(context),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          q,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: headingColor,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Icon(
+                                        Icons.arrow_forward_ios_rounded,
+                                        size: 12,
+                                        color: AtmaColors.accent(context),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 12,
-                                color: AtmaColors.accent(context),
+                            ),
+                          ),
+                        ],
+
+                        // Dissection Thinking / Loading State
+                        if (_isDissecting) ...[
+                          const SizedBox(height: 14),
+                          AcharyaContemplationCard(
+                            mode: AcharyaContemplationMode.conceptDissection,
+                            language: app.uiLanguage,
+                            retryAttempt: _dissectionRetryAttempt,
+                            maxRetries: _dissectionMaxRetries,
+                            onCancel: _cancelDissection,
+                            margin: EdgeInsets.zero,
+                          ),
+                        ],
+
+                        // Dissection Error View
+                        if (_dissectionError != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withValues(
+                                alpha: isDark ? 0.15 : 0.08,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.red.withValues(alpha: 0.3),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 18,
+                                  color: Colors.red,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _dissectionError!,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      height: 1.4,
+                                      color: isDark
+                                          ? const Color(0xFFFFB4AB)
+                                          : Colors.red.shade900,
+                                    ),
+                                  ),
+                                ),
+                                if (_currentDissectionQuestion != null) ...[
+                                  TextButton(
+                                    onPressed: () => _dissectWithAcharya(
+                                      concept,
+                                      _currentDissectionQuestion!,
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Retry',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        // Dissection Result Card
+                        if (_dissectionResult != null) ...[
+                          const Divider(height: 28),
+                          if (_currentDissectionQuestion != null) ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.lightbulb_outline_rounded,
+                                  size: 16,
+                                  color: AtmaColors.accent(context),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _currentDissectionQuestion!,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: AtmaColors.accent(context),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          Text(
+                            _dissectionResult!,
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 1.6,
+                              color: bodyColor,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              IconButton(
+                                tooltip: 'Listen',
+                                onPressed: () => app.speechService.speakProse(
+                                  text: _dissectionResult!,
+                                ),
+                                icon: Icon(
+                                  Icons.volume_up_rounded,
+                                  color: AtmaColors.accent(context),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Copy',
+                                onPressed: () {
+                                  Clipboard.setData(
+                                    ClipboardData(text: _dissectionResult!),
+                                  );
+                                  showMessage(
+                                    context,
+                                    'Dissection copied to clipboard',
+                                    translate: false,
+                                  );
+                                },
+                                icon: const Icon(Icons.copy_rounded, size: 18),
+                              ),
+                              const Spacer(),
+                              TextButton.icon(
+                                onPressed: () => app.go(Destination.acharya),
+                                icon: const Icon(
+                                  Icons.forum_outlined,
+                                  size: 16,
+                                ),
+                                label: const Text('Continue in Satsang'),
                               ),
                             ],
                           ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-
-                // Dissection Thinking / Loading State
-                if (_isDissecting) ...[
-                  const SizedBox(height: 14),
-                  AcharyaContemplationCard(
-                    mode: AcharyaContemplationMode.conceptDissection,
-                    language: app.uiLanguage,
-                    onCancel: _cancelDissection,
-                    margin: EdgeInsets.zero,
-                  ),
-                ],
-
-                // Dissection Error View
-                if (_dissectionError != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: isDark ? 0.15 : 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.red.withValues(alpha: 0.3),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.error_outline_rounded,
-                          size: 18,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _dissectionError!,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.4,
-                              color: isDark
-                                  ? const Color(0xFFFFB4AB)
-                                  : Colors.red.shade900,
-                            ),
-                          ),
-                        ),
-                        if (_currentDissectionQuestion != null) ...[
-                          TextButton(
-                            onPressed: () => _dissectWithAcharya(
-                              concept,
-                              _currentDissectionQuestion!,
-                            ),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                            ),
-                            child: const Text(
-                              'Retry',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          const SizedBox(height: 10),
+                          // Dedicated Offering Status at the bottom of completed AI response
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: DipaOfferingStatusBadge(
+                              app: app,
+                              dipaOffered: DiptiAction.acharyaChat.cost,
+                              isCustomApiKey:
+                                  app.aiAccessMode != AiAccessMode.diptiCredits,
                             ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                ],
+                  const SizedBox(height: 24),
 
-                // Dissection Result Card
-                if (_dissectionResult != null) ...[
-                  const Divider(height: 28),
-                  if (_currentDissectionQuestion != null) ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.lightbulb_outline_rounded,
-                          size: 16,
-                          color: AtmaColors.accent(context),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _currentDissectionQuestion!,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: AtmaColors.accent(context),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Text(
-                    _dissectionResult!,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.6,
-                      color: bodyColor,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Listen',
-                        onPressed: () => app.speechService.speakProse(
-                          text: _dissectionResult!,
-                        ),
-                        icon: Icon(
-                          Icons.volume_up_rounded,
-                          color: AtmaColors.accent(context),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Copy',
-                        onPressed: () {
-                          Clipboard.setData(
-                            ClipboardData(text: _dissectionResult!),
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Dissection copied to clipboard'),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.copy_rounded, size: 18),
-                      ),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: () => app.go(Destination.acharya),
-                        icon: const Icon(Icons.forum_outlined, size: 16),
-                        label: const Text('Continue in Satsang'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  // Dedicated Offering Status at the bottom of completed AI response
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: DipaOfferingStatusBadge(
-                      app: app,
-                      dipaOffered: DiptiAction.acharyaChat.cost,
-                      isCustomApiKey:
-                          app.aiAccessMode != AiAccessMode.diptiCredits,
-                    ),
-                  ),
+                  // 5. Canonical Scripture Verses
+                  _buildRelatedVersesSection(context, concept),
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
-
-          // 5. Canonical Scripture Verses
-          _buildRelatedVersesSection(context, concept),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 

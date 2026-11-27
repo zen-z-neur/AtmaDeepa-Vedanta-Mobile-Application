@@ -9,6 +9,7 @@ import '../services/atma_ai_config.dart';
 import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
 import 'dipa_widgets.dart';
+import 'vagdhenu_developer_host_panel.dart';
 
 enum ConnectionTestStatus { none, testing, success, failure }
 
@@ -318,6 +319,8 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                     ),
                   ),
                 ),
+                // Manual AI (BYOK) tab commented out to hide it from the UI.
+                /*
                 Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
@@ -365,6 +368,7 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                     ),
                   ),
                 ),
+                */
               ],
             ),
           ),
@@ -1144,106 +1148,116 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
               'Initial catalog checked 19 October 2026. Free tiers have limits; pricing and availability are set by each provider.',
             ),
           ],
-          const SizedBox(height: 22),
-          const SectionLabel('Developer Sandbox & Diagnostics'),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0x335B3B2B) : const Color(0x18C5A58E),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AtmaColors.line(context)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AtmaText(
-                  'Developer tools for testing daily rituals, startup stages, AI cache, and runtime state.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: AtmaColors.muted(context),
+          if (widget.app.showDeveloperSettings) ...[
+            const SizedBox(height: 22),
+            const SectionLabel('Developer Sandbox & Diagnostics'),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0x335B3B2B) : const Color(0x18C5A58E),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AtmaColors.line(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AtmaText(
+                    'Developer tools for testing daily rituals, startup stages, AI cache, and runtime state.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AtmaColors.muted(context),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      key: const ValueKey('dev_reset_daily_practice'),
-                      onPressed: () {
-                        widget.app.resetDailyPracticeForDeveloper();
-                        setState(() {});
-                        showMessage(
-                          context,
-                          'Today\'s check-in, quiz, and Sankalpa reset for testing.',
-                        );
-                      },
-                      icon: const Icon(Icons.restart_alt_rounded, size: 17),
-                      label: const AtmaText('Reset Today\'s Practice & Quiz'),
-                    ),
-                    OutlinedButton.icon(
-                      key: const ValueKey('dev_clear_ai_cache'),
-                      onPressed: () {
-                        widget.app.clearAiAndAudioCacheForDeveloper();
-                        setState(() {});
-                        showMessage(
-                          context,
-                          'Cleared cached AI commentary and chat sessions.',
-                        );
-                      },
-                      icon: const Icon(
-                        Icons.cleaning_services_outlined,
-                        size: 17,
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        key: const ValueKey('dev_reset_daily_practice'),
+                        onPressed: () {
+                          widget.app.resetDailyPracticeForDeveloper();
+                          setState(() {});
+                          showMessage(
+                            context,
+                            'Today\'s check-in, quiz, and Sankalpa reset for testing.',
+                          );
+                        },
+                        icon: const Icon(Icons.restart_alt_rounded, size: 17),
+                        label: const AtmaText('Reset Today\'s Practice & Quiz'),
                       ),
-                      label: const AtmaText('Clear AI & Chat Cache'),
-                    ),
-                    OutlinedButton.icon(
-                      key: const ValueKey('dev_replay_onboarding'),
-                      onPressed: () =>
-                          widget.app.reopenStartupStage(StartupStage.onboarding),
-                      icon: const Icon(Icons.auto_stories_outlined, size: 17),
-                      label: const AtmaText('Test Onboarding'),
-                    ),
-                    OutlinedButton.icon(
-                      key: const ValueKey('dev_test_welcome_stage'),
-                      onPressed: () =>
-                          widget.app.reopenStartupStage(StartupStage.welcome),
-                      icon: const Icon(Icons.waving_hand_outlined, size: 17),
-                      label: const AtmaText('Test Welcome Screen'),
-                    ),
-                    OutlinedButton.icon(
-                      key: const ValueKey('dev_test_auth_stage'),
-                      onPressed: () =>
-                          widget.app.reopenStartupStage(StartupStage.auth),
-                      icon: const Icon(Icons.login_rounded, size: 17),
-                      label: const AtmaText('Test Auth Gate'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Divider(color: AtmaColors.line(context), height: 1),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    Tag(
-                      'Mode: ${widget.app.aiAccessMode == AiAccessMode.diptiCredits ? "Dīpti" : "BYOK"}',
-                    ),
-                    Tag('Provider: ${widget.app.provider}'),
-                    Tag('Model: ${widget.app.model}'),
-                    Tag(
-                      'Reciter: ${SanskritReciterVoice.byId(widget.app.speechVoice).id} (${SanskritReciterVoice.toGeminiVoice(widget.app.speechVoice)})',
-                    ),
-                    Tag('Pace: ${widget.app.pace}'),
-                    Tag(
-                      'Catalog: ${widget.app.catalog.scriptures.length} texts · ${widget.app.catalog.passages.length} verses',
-                    ),
-                  ],
-                ),
-              ],
+                      OutlinedButton.icon(
+                        key: const ValueKey('dev_clear_ai_cache'),
+                        onPressed: () {
+                          widget.app.clearAiAndAudioCacheForDeveloper();
+                          setState(() {});
+                          showMessage(
+                            context,
+                            'Cleared cached AI commentary and chat sessions.',
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.cleaning_services_outlined,
+                          size: 17,
+                        ),
+                        label: const AtmaText('Clear AI & Chat Cache'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const ValueKey('dev_replay_onboarding'),
+                        onPressed: () => widget.app.reopenStartupStage(
+                          StartupStage.onboarding,
+                        ),
+                        icon: const Icon(Icons.auto_stories_outlined, size: 17),
+                        label: const AtmaText('Test Onboarding'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const ValueKey('dev_test_welcome_stage'),
+                        onPressed: () =>
+                            widget.app.reopenStartupStage(StartupStage.welcome),
+                        icon: const Icon(Icons.waving_hand_outlined, size: 17),
+                        label: const AtmaText('Test Welcome Screen'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const ValueKey('dev_test_auth_stage'),
+                        onPressed: () =>
+                            widget.app.reopenStartupStage(StartupStage.auth),
+                        icon: const Icon(Icons.login_rounded, size: 17),
+                        label: const AtmaText('Test Auth Gate'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Divider(color: AtmaColors.line(context), height: 1),
+                  const SizedBox(height: 12),
+                  VagdhenuDeveloperHostPanel(app: widget.app),
+                  const SizedBox(height: 12),
+                  Divider(color: AtmaColors.line(context), height: 1),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Tag(
+                        'Mode: ${widget.app.aiAccessMode == AiAccessMode.diptiCredits ? "Dīpti" : "BYOK"}',
+                      ),
+                      Tag('Provider: ${widget.app.provider}'),
+                      Tag('Model: ${widget.app.model}'),
+                      Tag(
+                        'Reciter: ${SanskritReciterVoice.byId(widget.app.speechVoice).id} (${SanskritReciterVoice.toGeminiVoice(widget.app.speechVoice)})',
+                      ),
+                      Tag(
+                        'Vāgdhenu Host: ${widget.app.effectiveVagdhenuBaseUrl}',
+                      ),
+                      Tag('Pace: ${widget.app.pace}'),
+                      Tag(
+                        'Catalog: ${widget.app.catalog.scriptures.length} texts · ${widget.app.catalog.passages.length} verses',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

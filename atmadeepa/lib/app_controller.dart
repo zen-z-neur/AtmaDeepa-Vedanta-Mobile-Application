@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show Random;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,22 +14,46 @@ import 'services/atma_ai_config.dart';
 import 'services/gemini_key_pool.dart';
 import 'services/auth_service.dart';
 import 'services/cloud_sync_service.dart';
+import 'services/cloud_asset_manager.dart';
 import 'services/connectivity_service.dart';
 import 'services/content_release_service.dart';
 import 'services/database_content_service.dart';
 import 'services/dipti_credit_service.dart';
 import 'services/nepali_date_service.dart';
+import 'services/notification_planner.dart';
+import 'services/notification_service.dart';
+import 'services/notification_background_service.dart';
+import 'services/sadhana_experience_repository.dart';
 import 'services/sanskrit_speech_service.dart';
 import 'services/speech_recognition_service.dart';
 import 'database/database.dart' show AppDatabase;
+import 'database/database_seeder.dart';
 import 'sangha/sangha_repository.dart';
 import 'sangha/sangha_service.dart';
+import 'sangha/circle_practice.dart';
 
 export 'services/nepali_date_service.dart'
     show AppDateScript, NepaliDateService, FormattedDateTime;
+export 'services/notification_planner.dart'
+    show
+        NotificationCadence,
+        NotificationKind,
+        NotificationPayload,
+        NotificationSettings,
+        NotificationWindow,
+        PlannedNotification,
+        RecentNotificationItem;
 export 'services/sanskrit_speech_service.dart' show SanskritReciterVoice;
 
-enum StartupStage { splash, language, onboarding, welcome, auth, ready }
+enum StartupStage {
+  splash,
+  language,
+  onboarding,
+  welcome,
+  auth,
+  preparingSanctuary,
+  ready,
+}
 
 /// Modes for accessing AI capabilities in AtmaDeepa.
 enum AiAccessMode {
@@ -47,6 +72,7 @@ enum Destination {
   category,
   scripture,
   reader,
+  granthaVaani,
   dictionary,
   wordDetail,
   acharya,
@@ -66,6 +92,11 @@ enum Destination {
   dipaHub,
   dailyQuiz,
   sankalpa,
+  sadhana,
+  sadhanaGuided,
+  sadhanaExperiences,
+  streak,
+  explore,
 }
 
 enum NavDirection { forward, back, tabLeft, tabRight, modalUp, modalDown }
@@ -127,6 +158,9 @@ class AppController extends ChangeNotifier {
     AiKeyStore? aiKeyStore,
     DatabaseContentService? databaseContent,
     SanghaRepository? sanghaRepository,
+    SadhanaExperienceRepository? sadhanaExperienceRepository,
+    AppNotificationGateway? notifications,
+    SanskritSpeechService? speechService,
     this.database,
   }) : auth = auth ?? AuthService(),
        syncService = syncService ?? CloudSyncService(),
@@ -134,12 +168,18 @@ class AppController extends ChangeNotifier {
        contentSync = contentSync ?? ContentReleaseService(),
        acharya = acharya ?? AcharyaService(),
        aiKeyStore = aiKeyStore ?? SecureAiKeyStore(),
-       databaseContent = databaseContent ?? DatabaseContentService() {
+       databaseContent = databaseContent ?? DatabaseContentService(),
+       notifications = notifications ?? NotificationService.instance,
+       sadhanaExperiences =
+           sadhanaExperienceRepository ??
+           FirestoreSadhanaExperienceRepository() {
     final p = preferences ?? {};
     languageSelected =
         p['languageSelected'] == true ||
         p['onboarding'] == true ||
         p['welcome'] == true;
+    firstLaunchCompleted =
+        p['firstLaunchCompleted'] == true || languageSelected;
     onboardingCompleted = p['onboarding'] == true;
     welcomeCompleted = p['welcome'] == true;
     authSkipped = p['authSkipped'] == true;
@@ -152,6 +192,25 @@ class AppController extends ChangeNotifier {
     sanskritFont = p['sanskritFont'] as String? ?? defaultSanskritFont;
     keepAwake = p['keepAwake'] == true;
     autoOfferDipa = p['autoOfferDipa'] == true;
+    notificationSettings = NotificationSettings.fromJson(
+      p['notifications'] is Map
+          ? Map<String, dynamic>.from(p['notifications'] as Map)
+          : null,
+    );
+    _notificationSalt =
+        (p['notificationSalt'] as num?)?.toInt() ??
+        (100000 + Random().nextInt(899999));
+    for (final raw in p['notificationInbox'] as List? ?? const []) {
+      final item = NotificationBackgroundService.decodeEntry(raw);
+      if (item != null) _pushedNotifications.add(item);
+    }
+    _lastNotificationsSeenEpoch =
+        (p['lastNotificationsSeenEpoch'] as num?)?.toInt() ?? 0;
+    if (p['dismissedNotificationIds'] is List) {
+      _dismissedNotificationIds.addAll(
+        (p['dismissedNotificationIds'] as List).whereType<String>(),
+      );
+    }
     _privateAccounts.addAll(
       Map<String, dynamic>.from(p['privateAccounts'] as Map? ?? {}),
     );
@@ -191,14 +250,19 @@ class AppController extends ChangeNotifier {
         chatHistoryRecords.add(Map<String, dynamic>.from(item));
       }
     }
+    _loadSadhanaLog(ownerData['sadhanaLog'] ?? p['sadhanaLog']);
     lastScriptureId = p['lastScripture'] as String? ?? 'tattvabodha';
-    if (catalog.versesFor(lastScriptureId).isEmpty) {
-      lastScriptureId = catalog.passages.first.scriptureId;
+    if (catalog.passages.isNotEmpty) {
+      if (catalog.versesFor(lastScriptureId).isEmpty) {
+        lastScriptureId = catalog.passages.first.scriptureId;
+      }
+      final remembered = catalog.findPassage(positions[lastScriptureId] ?? '');
+      currentId = remembered?.scriptureId == lastScriptureId
+          ? remembered!.id
+          : catalog.versesFor(lastScriptureId).first.id;
+    } else {
+      currentId = positions[lastScriptureId] ?? '';
     }
-    final remembered = catalog.findPassage(positions[lastScriptureId] ?? '');
-    currentId = remembered?.scriptureId == lastScriptureId
-        ? remembered!.id
-        : catalog.versesFor(lastScriptureId).first.id;
     positionTimestamps.putIfAbsent(
       lastScriptureId,
       () => DateTime.now().millisecondsSinceEpoch,
@@ -224,12 +288,20 @@ class AppController extends ChangeNotifier {
               .where((l) => (p['visibleLayers'] as List).contains(l.id))
               .toSet();
     visibleLayers.add(VerseLayer.original);
-    final savedSpeech = p['speechEngine'] as String? ?? 'Device TTS';
-    speechEngine =
-        (savedSpeech == 'Gemini AI Voice' || savedSpeech == 'AI powered TTS')
-        ? 'AI powered TTS'
-        : 'Device TTS';
+    final savedSpeech =
+        p['speechEngine'] as String? ?? SanskritSpeechService.engineDevice;
+    speechEngine = SanskritSpeechService.normalizeEngineName(savedSpeech);
     speechVoice = SanskritReciterVoice.normalizeId(p['speechVoice'] as String?);
+    final savedVagdhenuUrl = (p['vagdhenuBaseUrl'] as String? ?? '').trim();
+    vagdhenuBaseUrl = savedVagdhenuUrl.isEmpty
+        ? SanskritSpeechService.defaultVagdhenuBaseUrl
+        : savedVagdhenuUrl;
+    vagdhenuVoice = VagdhenuVoice.normalizeId(p['vagdhenuVoice'] as String?);
+    useVagdhenuCloudflareUrl = p['useVagdhenuCloudflareUrl'] as bool? ?? true;
+    tanpuraEnabled = p['tanpuraEnabled'] as bool? ?? true;
+    granthaVaaniShowMeaning = p['granthaVaaniShowMeaning'] as bool? ?? true;
+    granthaVaaniPauseSeconds =
+        ((p['granthaVaaniPauseSeconds'] as num?)?.toInt() ?? 2).clamp(1, 10);
     pace = p['pace'] as String? ?? 'Quick';
     language = p['language'] as String? ?? 'Auto';
     provider = p['provider'] as String? ?? 'Gemini';
@@ -281,14 +353,20 @@ class AppController extends ChangeNotifier {
       favoriteScriptureIds.clear();
       chatHistoryRecords.clear();
     }
-    speechService = SanskritSpeechService();
+    if (this.auth.isAuthenticated) {
+      dipti.recordReflectionCount(verseNotes.length);
+      dipti.syncSadhanaCompletions(totalSadhanaCompletions);
+    }
+    this.speechService = speechService ?? SanskritSpeechService();
     speechRecognition = SpeechRecognitionService();
     sangha = SanghaService(
       this.auth,
       sanghaRepository ?? FirestoreSanghaRepository(),
+      connectivity: this.connectivity,
     );
     this.auth.addListener(_onIdentityChanged);
     dipti.addListener(_onDipaChanged);
+    sangha.addListener(_syncPracticeWhenReady);
     this.connectivity.addListener(changed);
     this.connectivity.addListener(_onConnectivityForStreak);
     unawaited(restoreAiKey());
@@ -303,12 +381,15 @@ class AppController extends ChangeNotifier {
   final ConnectivityService connectivity;
   final ContentReleaseService contentSync;
   final DatabaseContentService databaseContent;
+  final AppNotificationGateway notifications;
   final AppDatabase? database;
   late final SanghaService sangha;
+  final SadhanaExperienceRepository sadhanaExperiences;
 
-  bool get isOffline =>
-      connectivity.isOffline || syncService.status == SyncStatus.offline;
+  bool get isGuest => !auth.isAuthenticated;
+  bool get isOffline => connectivity.isOffline;
   bool get isOnline => !isOffline;
+  bool get isLimitedAccessMode => isOffline || isGuest;
   final AcharyaService acharya;
   final AiKeyStore aiKeyStore;
   late final SanskritSpeechService speechService;
@@ -325,8 +406,12 @@ class AppController extends ChangeNotifier {
   bool _disposed = false;
   StartupStage stage = StartupStage.splash;
   bool languageSelected = false;
+  bool firstLaunchCompleted = false;
+  bool firstLaunchOfflineBlocked = false;
+  bool get isFirstTimeLaunch => !firstLaunchCompleted;
   bool onboardingCompleted = false, welcomeCompleted = false;
   bool authSkipped = false, authCompleted = false;
+  ScriptureCategory? _pendingWelcomeCategory;
   ThemeMode themeMode = ThemeMode.light;
   bool fullscreen = false, keepAwake = false;
   double fontScale = 1;
@@ -340,6 +425,8 @@ class AppController extends ChangeNotifier {
   final Map<String, String> positions = {};
   final Map<String, int> positionTimestamps = {};
   final Map<String, String> verseNotes = {};
+  final Map<String, int> sadhanaPracticeCounts = {};
+  final Map<String, String> sadhanaLastPracticedDay = {};
   final List<Json> chatHistoryRecords = [];
   final Map<String, dynamic> _privateAccounts = {};
   final Map<String, double> _pageScrollOffsets = {};
@@ -349,9 +436,124 @@ class AppController extends ChangeNotifier {
   int _settingsNavigationEpoch = 0;
   int get settingsNavigationEpoch => _settingsNavigationEpoch;
 
+  /// Master toggle controlling visibility of developer settings, debug tools,
+  /// and simulators across the app.
+  bool get showDeveloperSettings => AtmaAiConfig.enableDeveloperSettings;
+
+  late NotificationSettings notificationSettings;
+  late int _notificationSalt;
+  bool _notificationsInitialized = false;
+  NotificationPayload? _pendingNotificationTap;
+  Timer? _notificationSyncTimer;
+  Future<void> _notificationRefreshTail = Future.value();
+  NotificationDeliveryStatus notificationDelivery =
+      const NotificationDeliveryStatus();
+  String? notificationError;
+
+  List<PlannedNotification> _scheduledNotifications = const [];
+  List<PlannedNotification> get scheduledNotifications =>
+      List.unmodifiable(_scheduledNotifications);
+
+  int _lastNotificationsSeenEpoch = 0;
+  int get lastNotificationsSeenEpoch => _lastNotificationsSeenEpoch;
+  final Set<String> _dismissedNotificationIds = {};
+  final List<RecentNotificationItem> _pushedNotifications = [];
+
+  /// Genuine recent notifications shown in the minimal bell popup panel.
+  List<RecentNotificationItem> get recentNotifications {
+    final items = <RecentNotificationItem>[];
+    final seenIds = <String>{};
+
+    for (final item in _pushedNotifications) {
+      if (item.timestamp.isAfter(DateTime.now()) ||
+          item.timestamp.isBefore(
+            DateTime.now().subtract(const Duration(days: 14)),
+          )) {
+        continue;
+      }
+      if (_dismissedNotificationIds.contains(item.id)) continue;
+      if (seenIds.add(item.id)) {
+        items.add(item);
+      }
+    }
+
+    final generated = NotificationPlanner.buildRecentInbox(
+      notificationSettings.copyWith(enabled: true),
+      buildNotificationSnapshot(),
+    );
+    for (final item in generated) {
+      if (_dismissedNotificationIds.contains(item.id)) continue;
+      if (seenIds.add(item.id)) {
+        items.add(item);
+      }
+    }
+
+    items.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return List.unmodifiable(items);
+  }
+
+  /// Returns unseen notification count for the top bar bell badge.
+  int get unseenNotificationCount {
+    final items = recentNotifications;
+    if (items.isEmpty) return 0;
+    if (_lastNotificationsSeenEpoch <= 0) {
+      return items.length.clamp(0, 99);
+    }
+    var count = 0;
+    for (final item in items) {
+      if (item.timestamp.millisecondsSinceEpoch > _lastNotificationsSeenEpoch) {
+        count++;
+      }
+    }
+    return count.clamp(0, 99);
+  }
+
+  void markNotificationsAsSeen() {
+    _lastNotificationsSeenEpoch = DateTime.now().millisecondsSinceEpoch;
+    changed();
+    _commitPreferenceWrite();
+  }
+
+  /// Removes a notification from the recent notifications panel (via swipe or cross).
+  void dismissNotification(String id) {
+    _dismissedNotificationIds.add(id);
+    _pushedNotifications.removeWhere((item) => item.id == id);
+    if (_dismissedNotificationIds.length > 60) {
+      final keep = _dismissedNotificationIds.skip(
+        _dismissedNotificationIds.length - 40,
+      );
+      _dismissedNotificationIds
+        ..clear()
+        ..addAll(keep);
+    }
+    changed();
+    _commitPreferenceWrite();
+  }
+
+  /// Clears all currently visible notifications from the recent notifications panel.
+  void clearAllNotifications() {
+    final current = recentNotifications;
+    if (current.isEmpty) return;
+    for (final item in current) {
+      _dismissedNotificationIds.add(item.id);
+    }
+    _pushedNotifications.clear();
+    if (_dismissedNotificationIds.length > 60) {
+      final keep = _dismissedNotificationIds.skip(
+        _dismissedNotificationIds.length - 40,
+      );
+      _dismissedNotificationIds
+        ..clear()
+        ..addAll(keep);
+    }
+    changed();
+    _commitPreferenceWrite();
+  }
+
   void _onIdentityChanged() {
     final owner = auth.isAuthenticated ? auth.currentUser!.id : 'guest';
     if (owner != _dataOwner) {
+      _publishedPractice = null;
       _switchPrivateOwner(owner);
       if (owner != 'guest') {
         unawaited(recordDailyAppOpen());
@@ -365,11 +567,94 @@ class AppController extends ChangeNotifier {
     changed();
   }
 
+  Map<String, dynamic> get _practiceSummary {
+    final streak = dipti.streak;
+    final dates = dipti.badgeDates;
+    return {
+      'streak': streak.count,
+      'best': streak.best,
+      'lastDay': streak.lastVisit == null
+          ? ''
+          : DiptiCreditService.dateKey(streak.lastVisit!),
+      'badges': dates.length,
+      'latest': dipti.latestBadgeId ?? '',
+    };
+  }
+
+  String? _publishedPractice;
+  bool _publishingPractice = false, _practiceSyncRequested = false;
+  void _syncPracticeWhenReady() => unawaited(syncCirclePractice());
+
+  Future<void> syncCirclePractice({bool reportError = false}) async {
+    if (_disposed ||
+        _switchingOwner ||
+        _applyingCloud ||
+        !connectivity.isOnline ||
+        sangha.uid != _dataOwner ||
+        !sangha.ready) {
+      return;
+    }
+    final owner = _dataOwner;
+    final circles = sangha.practiceCircles.keys.toList()..sort();
+    final summary = _practiceSummary;
+    final signature = jsonEncode([owner, circles, summary]);
+    if (_publishedPractice == signature) return;
+    if (_publishingPractice) {
+      _practiceSyncRequested = true;
+      return;
+    }
+    _practiceSyncRequested = false;
+    _publishingPractice = true;
+    var success = false;
+    try {
+      await sangha.repository.syncCirclePractice(owner, circles, summary);
+      if (!_disposed && _dataOwner == owner) _publishedPractice = signature;
+      success = true;
+    } catch (_) {
+      if (reportError) rethrow;
+    } finally {
+      _publishingPractice = false;
+      if (_practiceSyncRequested || success || _dataOwner != owner) {
+        _syncPracticeWhenReady();
+      }
+    }
+  }
+
+  Future<void> shareCircleMilestone(
+    String owner,
+    String circle,
+    SharedMilestone card,
+  ) async {
+    final earned = card.period.isEmpty
+        ? dipti.badgeDates[card.badge.id] == card.date
+        : dipti.streak.milestones.any(
+            (m) =>
+                m.date == card.date &&
+                m.days == card.badge.target &&
+                m.reward == card.badge.reward,
+          );
+    if (!earned ||
+        owner != _dataOwner ||
+        sangha.uid != owner ||
+        !sangha.practiceCircles.containsKey(circle)) {
+      throw StateError('Choose a joined circle.');
+    }
+    await triggerCloudSync();
+    if (sangha.uid != owner) throw StateError('Please sign in again.');
+    await sangha.repository.syncCirclePractice(
+      owner,
+      [circle],
+      _practiceSummary,
+      share: card,
+    );
+  }
+
   bool _applyingCloud = false, _switchingOwner = false;
   Timer? _privateSyncTimer;
   String? _lastSyncSnapshot;
   void _schedulePrivateSync() {
     if (!auth.isAuthenticated ||
+        connectivity.isOffline ||
         _applyingCloud ||
         _switchingOwner ||
         _disposed) {
@@ -387,14 +672,20 @@ class AppController extends ChangeNotifier {
   String? _dailyVisitOwner;
   String? _lastDailyOpenSyncKey;
 
-  /// A seeker who opened the app offline still earns today's streak day as
-  /// soon as the connection returns.
+  /// A seeker who opened the app offline still earns today's streak day and
+  /// resumes background syncs as soon as the connection returns.
   void _onConnectivityForStreak() {
     if (_disposed || !connectivity.isOnline) return;
+    unawaited(syncDatabaseScriptures());
+    unawaited(contentSync.checkForUpdates());
     if (!auth.isAuthenticated || _dataOwner == 'guest') return;
+    sangha.start();
+    _syncPracticeWhenReady();
+    unawaited(triggerCloudSync(force: false));
     if (dipti.streak.visitedToday) return;
     unawaited(recordDailyAppOpen());
   }
+
   Future<void> recordDailyAppOpen() {
     if (_dailyVisit != null && _dailyVisitOwner == _dataOwner) {
       return _dailyVisit!;
@@ -412,6 +703,7 @@ class AppController extends ChangeNotifier {
     if (!auth.isAuthenticated || _dataOwner == 'guest') {
       return;
     }
+    if (connectivity.isOnline) sangha.start();
     final syncKey = '$_dataOwner:${dipti.sankalpa.todayKey}';
     if (dipti.streak.visitedToday || _lastDailyOpenSyncKey == syncKey) {
       return;
@@ -452,7 +744,11 @@ class AppController extends ChangeNotifier {
   }
 
   void openDipaHub({int initialTab = 0}) {
-    dipaHubInitialTab = initialTab;
+    dipaHubInitialTab = initialTab.clamp(0, 1);
+    if (route.destination == Destination.dipaHub) {
+      changed();
+      return;
+    }
     go(Destination.dipaHub);
   }
 
@@ -473,6 +769,7 @@ class AppController extends ChangeNotifier {
       'positions': Map<String, String>.from(positions),
       'positionTimestamps': Map<String, int>.from(positionTimestamps),
       'notes': Map<String, String>.from(verseNotes),
+      'sadhanaLog': _serializeSadhanaLog(),
       'dipti': dipti.toJson(),
       'chatHistoryRecords': List<Json>.from(chatHistoryRecords),
     };
@@ -521,6 +818,9 @@ class AppController extends ChangeNotifier {
           (e) => Map<String, dynamic>.from(e),
         ),
       );
+    sadhanaPracticeCounts.clear();
+    sadhanaLastPracticedDay.clear();
+    _loadSadhanaLog(next['sadhanaLog']);
     dipti.quizRewardsEnabled = owner != 'guest';
     _developerDipaOverride = false;
     dipti.loadFromJson(
@@ -528,6 +828,8 @@ class AppController extends ChangeNotifier {
           ? Map<String, dynamic>.from(next['dipti'] as Map)
           : {'balance': owner == 'guest' ? 0 : AtmaAiConfig.initialDiptiGift},
     );
+    dipti.recordReflectionCount(verseNotes.length);
+    dipti.syncSadhanaCompletions(totalSadhanaCompletions);
     syncService.reset();
     _switchingOwner = false;
   }
@@ -537,9 +839,19 @@ class AppController extends ChangeNotifier {
   late String lastScriptureId;
   List<VerseLayer> layerOrder = VerseLayer.values.toList();
   Set<VerseLayer> visibleLayers = VerseLayer.values.toSet();
-  String speechEngine = 'Device TTS',
+  String speechEngine = SanskritSpeechService.engineDevice,
       speechVoice = SanskritReciterVoice.defaultId,
+      vagdhenuBaseUrl = SanskritSpeechService.defaultVagdhenuBaseUrl,
+      vagdhenuVoice = VagdhenuVoice.defaultId,
       pace = 'Quick';
+  bool tanpuraEnabled = true;
+  bool useVagdhenuCloudflareUrl = true;
+
+  String get effectiveVagdhenuBaseUrl => useVagdhenuCloudflareUrl
+      ? SanskritSpeechService.defaultVagdhenuCloudflareUrl
+      : vagdhenuBaseUrl;
+  bool granthaVaaniShowMeaning = true;
+  int granthaVaaniPauseSeconds = 2;
   String provider = 'Gemini',
       model = AtmaAiConfig.managedModel,
       language = 'Auto';
@@ -600,10 +912,19 @@ class AppController extends ChangeNotifier {
   int get dipaBalance => diptiBalance;
 
   bool get isAiVoiceSelected =>
-      speechEngine.toLowerCase().contains('gemini') ||
-      speechEngine.toLowerCase().contains('ai');
+      SanskritSpeechService.normalizeEngineName(speechEngine) ==
+      SanskritSpeechService.engineAi;
+
+  bool get isVagdhenuSelected =>
+      SanskritSpeechService.normalizeEngineName(speechEngine) ==
+      SanskritSpeechService.engineVagdhenu;
 
   bool get requiresDipaForChant =>
+      isAiVoiceSelected && aiAccessMode == AiAccessMode.diptiCredits;
+
+  /// In Grantha Vaani, both AI Powered TTS (Gemini) and Vāgdhenu TTS use
+  /// 10 Dipas per played verse when in Dipa Credits mode.
+  bool get requiresDipaForGranthaVaani =>
       isAiVoiceSelected && aiAccessMode == AiAccessMode.diptiCredits;
 
   bool get canPlayAiChant =>
@@ -611,14 +932,20 @@ class AppController extends ChangeNotifier {
       ((auth.isAuthenticated || _developerDipaOverride) &&
           dipti.hasEnough(DiptiAction.shlokaRecitation));
 
-  Future<void> playVerseWithDeviceTts(Passage verse) async {
-    await speechService.speakVerse(
+  Future<String?> playVerseWithDeviceTts(
+    Passage verse, {
+    bool keepTanpuraAlive = false,
+  }) async {
+    final ok = await speechService.speakVerse(
       verseId: verse.id,
       sanskritText: verse.original,
-      speechEngine: 'Device TTS',
+      speechEngine: SanskritSpeechService.engineDevice,
       speechVoice: speechVoice,
       pace: pace,
+      tanpuraEnabled: tanpuraEnabled,
+      keepTanpuraAlive: keepTanpuraAlive,
     );
+    return ok ? null : speechService.lastError;
   }
 
   /// Resolves the active API key according to current access mode.
@@ -632,7 +959,11 @@ class AppController extends ChangeNotifier {
     if (managedApiKey.trim().isNotEmpty) {
       return managedApiKey.trim();
     }
-    final pooledKey = GeminiKeyPool.instance.getNextKey();
+    var pooledKey = GeminiKeyPool.instance.getNextKey();
+    if (pooledKey == null || pooledKey.isEmpty) {
+      await GeminiKeyPool.instance.syncFromFirestore();
+      pooledKey = GeminiKeyPool.instance.getNextKey();
+    }
     if (pooledKey != null && pooledKey.isNotEmpty) {
       return pooledKey;
     }
@@ -646,41 +977,56 @@ class AppController extends ChangeNotifier {
     return key;
   }
 
-  Future<void> playVerseChant(
+  Future<String?> playVerseChant(
     Passage verse, {
     bool forceDeviceTts = false,
+    bool keepTanpuraAlive = false,
   }) async {
     if (forceDeviceTts) {
-      await playVerseWithDeviceTts(verse);
-      return;
+      return playVerseWithDeviceTts(verse, keepTanpuraAlive: keepTanpuraAlive);
     }
-    final key = await effectiveAiKey;
+
     final isGeminiVoice = isAiVoiceSelected;
+    if (isGeminiVoice) {
+      if (isOffline) {
+        return 'No internet connection. Please connect to the internet or switch TTS in settings.';
+      }
+      if (!auth.isAuthenticated) {
+        return 'Please sign in to use AI powered TTS, or switch TTS in settings.';
+      }
+    }
+
+    final key = isGeminiVoice ? await effectiveAiKey : '';
 
     if (isGeminiVoice &&
         aiAccessMode == AiAccessMode.diptiCredits &&
         key.isNotEmpty) {
-      if (!auth.isAuthenticated ||
-          !dipti.hasEnough(DiptiAction.shlokaRecitation)) {
-        displayError = !auth.isAuthenticated
-            ? 'Sign in to use AI Sanskrit recitation.'
-            : 'AI Chanting requires ${DiptiAction.shlokaRecitation.cost} Dipas.';
-        notifyListeners();
-        return;
+      if (!dipti.hasEnough(DiptiAction.shlokaRecitation)) {
+        return 'AI Chanting requires ${DiptiAction.shlokaRecitation.cost} Dipas.';
       }
     }
 
-    await speechService.speakVerse(
+    final ok = await speechService.speakVerse(
       verseId: verse.id,
       sanskritText: verse.original,
       speechEngine: speechEngine,
       speechVoice: speechVoice,
       pace: pace,
       apiKey: key,
+      vagdhenuBaseUrl: effectiveVagdhenuBaseUrl,
+      vagdhenuVoice: vagdhenuVoice,
+      tanpuraEnabled: tanpuraEnabled,
+      keepTanpuraAlive: keepTanpuraAlive,
     );
 
+    if (!ok) {
+      return speechService.lastError ??
+          'Unable to play recitation right now. Please check TTS settings.';
+    }
+
     // If Gemini TTS was used and succeeded, consume Dipti & track Sankalpa progress
-    if (isGeminiVoice && speechService.activeEngineUsed == 'AI powered TTS') {
+    if (isGeminiVoice &&
+        speechService.activeEngineUsed == SanskritSpeechService.engineAi) {
       if (aiAccessMode == AiAccessMode.diptiCredits) {
         dipti.consume(
           DiptiAction.shlokaRecitation,
@@ -689,6 +1035,36 @@ class AppController extends ChangeNotifier {
       }
       dipti.recordAiChantPlayed();
       changed();
+    }
+    return null;
+  }
+
+  /// Pre-generates the audio file for [verse] in the background for seamless
+  /// continuous chanting in Grantha Vaani without deducting Dipas.
+  /// Dipas are only deducted when the verse actually begins playing.
+  Future<void> prefetchVerseChant(Passage verse) async {
+    if (isAiVoiceSelected) {
+      if (isOffline || !auth.isAuthenticated) return;
+      final key = await effectiveAiKey;
+      if (key.isEmpty) return;
+      await speechService.prefetchVerse(
+        verseId: verse.id,
+        sanskritText: verse.original,
+        speechEngine: speechEngine,
+        speechVoice: speechVoice,
+        pace: pace,
+        apiKey: key,
+      );
+    } else if (isVagdhenuSelected) {
+      await speechService.prefetchVerse(
+        verseId: verse.id,
+        sanskritText: verse.original,
+        speechEngine: speechEngine,
+        speechVoice: speechVoice,
+        pace: pace,
+        vagdhenuBaseUrl: vagdhenuBaseUrl,
+        vagdhenuVoice: vagdhenuVoice,
+      );
     }
   }
 
@@ -727,9 +1103,13 @@ class AppController extends ChangeNotifier {
 
   final Map<String, String> aiStudyResults = {};
   bool satsangSending = false;
+  int satsangRetryAttempt = 0;
+  int satsangMaxRetries = 3;
   String? satsangChatError;
   AcharyaFailureKind? satsangFailure;
   bool innerSending = false;
+  int innerRetryAttempt = 0;
+  int innerMaxRetries = 3;
   String? innerChatError;
   AcharyaFailureKind? innerFailure;
   int _inquirySeq = 0;
@@ -746,6 +1126,7 @@ class AppController extends ChangeNotifier {
     if ((isInner == null || !isInner) && satsangSending) {
       _activeSatsangInquiryId = null;
       satsangSending = false;
+      satsangRetryAttempt = 0;
       satsangChatError = null;
       satsangFailure = null;
       if (conversation.isNotEmpty && conversation.last['isUser'] == true) {
@@ -757,6 +1138,7 @@ class AppController extends ChangeNotifier {
     if ((isInner == null || isInner) && innerSending) {
       _activeInnerInquiryId = null;
       innerSending = false;
+      innerRetryAttempt = 0;
       innerChatError = null;
       innerFailure = null;
       if (innerStateConversation.isNotEmpty &&
@@ -769,7 +1151,25 @@ class AppController extends ChangeNotifier {
     return restoredText;
   }
 
+  bool _syncingAiKeys = false;
+
+  /// Ensures managed AI keys are synced from Firestore and notifies listeners
+  /// when keys become available so `aiReady` updates immediately.
+  Future<void> ensureAiKeysSynced() async {
+    if (_disposed || _syncingAiKeys || GeminiKeyPool.instance.hasKeys) return;
+    _syncingAiKeys = true;
+    try {
+      await GeminiKeyPool.instance.syncFromFirestore();
+      if (!_disposed && GeminiKeyPool.instance.hasKeys) {
+        notifyListeners();
+      }
+    } finally {
+      _syncingAiKeys = false;
+    }
+  }
+
   bool get aiReady {
+    if (isOffline) return false;
     if (aiAccessMode == AiAccessMode.customKey) {
       return apiKeyDraft.trim().isNotEmpty && model.trim().isNotEmpty;
     }
@@ -777,8 +1177,12 @@ class AppController extends ChangeNotifier {
     if (!auth.isAuthenticated) return false;
     final hasKey =
         managedApiKey.trim().isNotEmpty ||
+        GeminiKeyPool.instance.hasKeys ||
         AtmaAiConfig.hasManagedKeys ||
         apiKeyDraft.trim().isNotEmpty;
+    if (!hasKey) {
+      unawaited(ensureAiKeysSynced());
+    }
     return hasKey && dipti.hasEnough(DiptiAction.quickBreakdown);
   }
 
@@ -791,11 +1195,15 @@ class AppController extends ChangeNotifier {
     required String instruction,
     required List<Json> messages,
     int maxTokens = 3072,
+    bool expectJson = false,
+    void Function(int attempt, int maxRetries)? onRetry,
   }) async {
     final key = await effectiveAiKey;
     final useManagedGemini =
         aiAccessMode == AiAccessMode.diptiCredits &&
-        (managedApiKey.isNotEmpty || AtmaAiConfig.hasManagedKeys);
+        (managedApiKey.isNotEmpty ||
+            GeminiKeyPool.instance.hasKeys ||
+            AtmaAiConfig.hasManagedKeys);
     return acharya.generate(
       provider: useManagedGemini
           ? AiProvider.named(AtmaAiConfig.managedProvider)
@@ -805,6 +1213,8 @@ class AppController extends ChangeNotifier {
       instruction: instruction,
       messages: messages,
       maxTokens: maxTokens,
+      expectJson: expectJson,
+      onRetry: onRetry,
     );
   }
 
@@ -873,6 +1283,7 @@ class AppController extends ChangeNotifier {
     final thisInquiryId = ++_inquirySeq;
     _activeSatsangInquiryId = thisInquiryId;
     satsangSending = true;
+    satsangRetryAttempt = 0;
     satsangChatError = null;
     satsangFailure = null;
     notifyListeners();
@@ -893,17 +1304,24 @@ class AppController extends ChangeNotifier {
       if (!quizFollowUp) {
         final terms = trimmed
             .toLowerCase()
-            .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+            .split(RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true))
             .where((t) => t.length > 2)
             .toSet();
         bool inScope(Passage p) =>
             scriptureScope == 'all' ||
             p.scriptureId == scriptureScope ||
             catalog.scripture(p.scriptureId).category.name == scriptureScope;
+        final scriptureTitles = {
+          for (final s in catalog.scriptures)
+            s.id:
+                '${s.title} ${s.titleFor(targetLang)} ${s.titleFor(AppLanguage.hindi)} ${s.titleFor(AppLanguage.nepali)}'
+                    .toLowerCase(),
+        };
         final scores = <String, int>{};
         for (final p in catalog.passages) {
+          final scText = scriptureTitles[p.scriptureId] ?? p.scriptureId;
           final text =
-              '${p.reference} ${p.original} ${p.meaningFor(targetLang.code)} ${p.meaningFor('en')}'
+              '$scText ${p.reference} ${p.location} ${NepaliDateService.toDevanagariDigits(p.location)} ${p.original} ${p.meaningFor(targetLang.code)} ${p.meaningFor('en')}'
                   .toLowerCase();
           scores[p.id] = terms.where(text.contains).length;
         }
@@ -953,6 +1371,17 @@ class AppController extends ChangeNotifier {
         instruction: instruction,
         messages: recentMessages,
         maxTokens: quizFollowUp ? 600 : 3072,
+        expectJson: !quizFollowUp,
+        onRetry: (attempt, maxRetries) {
+          if (_disposed ||
+              requestOwner != _dataOwner ||
+              _activeSatsangInquiryId != thisInquiryId) {
+            return;
+          }
+          satsangRetryAttempt = attempt;
+          satsangMaxRetries = maxRetries;
+          notifyListeners();
+        },
       );
 
       if (_disposed ||
@@ -978,7 +1407,11 @@ class AppController extends ChangeNotifier {
           note: verse != null ? 'Verse ${verse.location}' : 'Acharya Dialogue',
         );
       }
-      dipti.recordAcharyaStudy();
+      dipti.recordAcharyaStudy(
+        dialogueDepth: conversation
+            .where((message) => message['isUser'] == true)
+            .length,
+      );
 
       final structuredJson = structured.toJson();
       final responseTimestamp = DateTime.now();
@@ -1010,6 +1443,7 @@ class AppController extends ChangeNotifier {
 
       _activeSatsangInquiryId = null;
       satsangSending = false;
+      satsangRetryAttempt = 0;
       changed();
       return true;
     } catch (e) {
@@ -1020,6 +1454,7 @@ class AppController extends ChangeNotifier {
       }
       _activeSatsangInquiryId = null;
       satsangSending = false;
+      satsangRetryAttempt = 0;
       if (e is AcharyaException) {
         satsangFailure = e.kind;
         if (e.isOffline) connectivity.setOffline();
@@ -1059,8 +1494,9 @@ class AppController extends ChangeNotifier {
   }) {
     activeInnerStateTopicId = topicId;
     activeInnerStateTopicTitle = topicTitle;
-    pendingInnerStateInquiry =
-        initialInquiry?.trim().isNotEmpty == true ? initialInquiry!.trim() : null;
+    pendingInnerStateInquiry = initialInquiry?.trim().isNotEmpty == true
+        ? initialInquiry!.trim()
+        : null;
     go(
       Destination.acharya,
       id: topicId != null ? 'inner_state:$topicId' : 'inner_state:default',
@@ -1107,6 +1543,7 @@ class AppController extends ChangeNotifier {
     final thisInquiryId = ++_inquirySeq;
     _activeInnerInquiryId = thisInquiryId;
     innerSending = true;
+    innerRetryAttempt = 0;
     innerChatError = null;
     innerFailure = null;
     notifyListeners();
@@ -1143,21 +1580,21 @@ class AppController extends ChangeNotifier {
           ? historyMessages.sublist(historyMessages.length - 8)
           : historyMessages;
 
-      String answer;
-      try {
-        answer = await generateAcharyaResponse(
-          instruction: instruction,
-          messages: recentMessages,
-          maxTokens: 2048,
-        );
-      } on AcharyaException catch (e) {
-        if (e.isOffline || e.isTimeout) rethrow;
-        answer = _generateOfflineInnerStateGuidance(
-          trimmed,
-          topicTitle ?? activeInnerStateTopicTitle,
-          targetLang,
-        );
-      }
+      final answer = await generateAcharyaResponse(
+        instruction: instruction,
+        messages: recentMessages,
+        maxTokens: 2048,
+        onRetry: (attempt, maxRetries) {
+          if (_disposed ||
+              requestOwner != _dataOwner ||
+              _activeInnerInquiryId != thisInquiryId) {
+            return;
+          }
+          innerRetryAttempt = attempt;
+          innerMaxRetries = maxRetries;
+          notifyListeners();
+        },
+      );
 
       if (_disposed ||
           requestOwner != _dataOwner ||
@@ -1171,7 +1608,7 @@ class AppController extends ChangeNotifier {
               'Inner Guidance: ${topicTitle ?? activeInnerStateTopicTitle ?? "Self-Inquiry"}',
         );
       }
-      dipti.recordAcharyaStudy();
+      dipti.recordAcharyaStudy(innerGuidance: true);
 
       final responseTimestamp = DateTime.now();
       final timestamp = responseTimestamp.toIso8601String();
@@ -1198,6 +1635,7 @@ class AppController extends ChangeNotifier {
 
       _activeInnerInquiryId = null;
       innerSending = false;
+      innerRetryAttempt = 0;
       changed();
       return true;
     } catch (e) {
@@ -1208,6 +1646,7 @@ class AppController extends ChangeNotifier {
       }
       _activeInnerInquiryId = null;
       innerSending = false;
+      innerRetryAttempt = 0;
       if (e is AcharyaException) {
         innerFailure = e.kind;
         if (e.isOffline) connectivity.setOffline();
@@ -1223,33 +1662,6 @@ class AppController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-  }
-
-  String _generateOfflineInnerStateGuidance(
-    String userText,
-    String? topicTitle,
-    AppLanguage lang,
-  ) {
-    return switch (lang) {
-      AppLanguage.nepali =>
-        '''प्रिय साधक, म तिम्रो मनको यो अवस्थालाई पूर्ण प्रेम र संवेदनशीलताका साथ सुन्दैछु। तिम्रो हृदयको यो हलचल म पूर्ण रूपमा महसुस गर्न सक्छु, र यो कुरा मसँग बाँडेकोमा म तिम्रो आभारी छु।
-
-जब मनमा यस्तो तरङ्ग उठ्छ, हामी प्रायः त्यसैलाई आफ्नो अन्तिम सत्य मान्न पुग्छौं। तर हामी हतार नगरी एक-एक कदम सँगै हिँडौं। मलाई अझ स्पष्ट बुझ्न मद्दत गर—वास्तवमा कुन घटना वा कसको व्यवहारले तिम्रो मनमा यो भावना जगायो? के तिमीले चाहेजस्तो नभएर तिमीलाई चोट पुगेको हो?
-
-र यदि मन अहिले केही शान्त वा खुसी छ भने पनि विचार गर—के यो शान्ति बाह्य परिस्थितिको अनुकूलतामा मात्र टिकेको छ? यसको गहिरो मूल के हो, मलाई बताऊ।''',
-      AppLanguage.hindi =>
-        '''प्रिय साधक, मैं तुम्हारी इस मनःस्थिति को पूरी करुणा, धैर्य और आत्मीयता से सुन रहा हूँ। तुम्हारे भीतर जो भी चल रहा है, उसे मैं पूरी संवेदनशीलता से महसूस कर रहा हूँ और यहाँ तुम पूरी तरह सुरक्षित हो।
-
-जब मन में ऐसी भावनाएँ या विक्षेप उठते हैं, तो हम प्रायः स्वयं को उन्हीं विचारों का रूप मान लेते हैं। पर हम जल्दबाजी नहीं करेंगे; धीरे-धीरे एक-एक कदम आगे बढ़ेंगे। मुझे स्पष्ट समझने में मदद करो—वास्तव में किस घटना, बात या परिस्थिति ने तुम्हारे भीतर यह उथल-पुथल जगाई है? किस अधूरी अपेक्षा या विचार ने तुम्हें भीतर से घेरा हुआ है?
-
-और यदि मन इस समय प्रसन्न या शान्त भी अनुभव कर रहा है, तो विचार करो—क्या यह शान्ति बाहरी अनुकूलता पर निर्भर है? उस द्रष्टा को पहचानो जो इस सुख-दुख दोनों को देख रहा है। मुझे और बताओ, तुम्हारे हृदय में वास्तव में क्या चल रहा है?''',
-      AppLanguage.english =>
-        '''Dear seeker, I am listening to what you are experiencing with deep warmth, patience, and tender care. Please know that your feelings are fully heard and welcomed here without any judgment.
-
-When turbulent feelings or questions stir within, we often feel completely entangled in the storm. Let us walk together, step by step, sentence by sentence. Help me understand what is truly happening: what specific situation, person, or unexpressed fear has stirred this in your heart? What is the core expectation that feels hurt or restless right now?
-
-And even if your mind feels calm or happy at this moment, pause and observe: is this peace dependent on things going your way, or does it come from something deeper that never changes? Who is the one quietly witnessing both the sorrow and the joy? Share with me what is truly alive in your heart.''',
-    };
   }
 
   final List<AppRoute> _routes = [const AppRoute(Destination.home)];
@@ -1299,8 +1711,340 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     if (_startupSyncStarted || _disposed) return;
     _startupSyncStarted = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed) _runStartupSync();
+      if (!_disposed) {
+        _runStartupSync();
+        unawaited(_onSanctuaryReadyNotifications());
+      }
     });
+  }
+
+  Future<void> initNotifications() async {
+    if (_disposed) return;
+    try {
+      await notifications.initialize(
+        onTap: (payload) {
+          unawaited(handleNotificationTap(payload));
+        },
+      );
+      _notificationsInitialized = true;
+    } catch (error) {
+      notificationError = error.toString();
+      return;
+    }
+    final launchPayload = notifications.takeInitialLaunchPayload();
+    if (launchPayload != null) {
+      _pendingNotificationTap = launchPayload;
+    }
+    if (stage == StartupStage.ready && _pendingNotificationTap != null) {
+      final pending = _pendingNotificationTap!;
+      _pendingNotificationTap = null;
+      await handleNotificationTap(pending);
+    }
+  }
+
+  Future<void> _onSanctuaryReadyNotifications() async {
+    if (_disposed) return;
+    if (!_notificationsInitialized) {
+      await initNotifications();
+    }
+    if (_disposed) return;
+    if (notificationSettings.enabled &&
+        !notificationSettings.hasPromptedPermission) {
+      notificationSettings = notificationSettings.copyWith(
+        hasPromptedPermission: true,
+      );
+      if (notifications.isSupported) {
+        await notifications.requestPermissions();
+      }
+      if (writePreferences != null) {
+        _commitPreferenceWrite();
+      }
+    }
+    final pending = _pendingNotificationTap;
+    if (pending != null) {
+      _pendingNotificationTap = null;
+      await handleNotificationTap(pending);
+    }
+    await refreshNotificationSchedule();
+  }
+
+  void _scheduleNotificationRefresh() {
+    if (_disposed ||
+        !_notificationsInitialized ||
+        !notifications.isSupported ||
+        stage != StartupStage.ready) {
+      return;
+    }
+    _notificationSyncTimer?.cancel();
+    _notificationSyncTimer = Timer(const Duration(milliseconds: 500), () {
+      if (!_disposed) {
+        unawaited(refreshNotificationSchedule());
+      }
+    });
+  }
+
+  NotificationContextSnapshot buildNotificationSnapshot([DateTime? now]) {
+    final clockNow = now ?? DateTime.now();
+    final todayIncomplete = <String>[];
+    if (auth.isAuthenticated) {
+      final progresses = dipti.sankalpa.todayProgressList(
+        dipti.completedChallenges,
+      );
+      for (final p in progresses) {
+        if (!p.isCompleted && !p.isClaimed) {
+          todayIncomplete.add(p.challenge.title);
+        }
+      }
+    }
+    final todayKey = DiptiCreditService.dateKey(clockNow);
+    final sadhanaDoneToday = <String>{
+      for (final entry in sadhanaLastPracticedDay.entries)
+        if (entry.value == todayKey) entry.key,
+    };
+
+    return NotificationContextSnapshot(
+      now: clockNow,
+      uiLanguage: uiLanguage,
+      readingLanguage: readingLanguage,
+      isAuthenticated: auth.isAuthenticated,
+      isOffline: isOffline,
+      catalog: catalog,
+      lastScriptureId: lastScriptureId,
+      positions: Map<String, String>.from(positions),
+      positionTimestamps: Map<String, int>.from(positionTimestamps),
+      streakCount: dipti.streak.count,
+      visitedToday: dipti.streak.visitedToday,
+      claimedToday: dipti.streak.claimedToday,
+      quizTodayComplete: dipti.quiz.todayComplete,
+      incompleteSankalpaTitles: todayIncomplete,
+      sadhanaDoneTodayIds: sadhanaDoneToday,
+      deviceSalt: _notificationSalt,
+    );
+  }
+
+  Future<void> refreshNotificationSchedule([DateTime? now]) {
+    _notificationSyncTimer?.cancel();
+    _notificationSyncTimer = null;
+    // Setting changes and lifecycle callbacks must never cancel each other's
+    // alarms midway through a refresh. Read the newest settings inside the queue.
+    final next = _notificationRefreshTail.then((_) async {
+      if (_disposed) return;
+      notificationError = null;
+      try {
+        if (!_notificationsInitialized) await initNotifications();
+        if (_disposed) return;
+        if (!_notificationsInitialized) {
+          throw StateError('Notifications could not be initialized.');
+        }
+        final snapshot = buildNotificationSnapshot(now);
+        final planned = NotificationPlanner.planUpcoming(
+          notificationSettings,
+          snapshot,
+        );
+        if (notifications is NotificationService && notifications.isSupported) {
+          final history = await NotificationBackgroundService.synchronize(
+            notificationSettings,
+            snapshot,
+            planned,
+            notifications,
+          );
+          final byId = {
+            for (final item in [..._pushedNotifications, ...history])
+              item.id: item,
+          };
+          _pushedNotifications
+            ..clear()
+            ..addAll(byId.values);
+          _pushedNotifications.removeWhere(
+            (n) => n.timestamp.isBefore(
+              snapshot.now.subtract(const Duration(days: 14)),
+            ),
+          );
+        } else if (!notificationSettings.enabled ||
+            !notificationSettings.hasAnyCategoryEnabled) {
+          await notifications.cancelAllScheduled();
+        } else {
+          await notifications.syncSchedule(planned);
+        }
+        _scheduledNotifications = planned;
+        notificationDelivery = await notifications.inspectDelivery();
+        if (writePreferences != null && !_disposed) _commitPreferenceWrite();
+      } catch (error) {
+        notificationError = error.toString();
+        debugPrint('Reminder refresh failed: $error');
+        try {
+          notificationDelivery = await notifications.inspectDelivery();
+        } catch (_) {}
+      }
+      if (!_disposed) notifyListeners();
+    });
+    _notificationRefreshTail = next;
+    return next;
+  }
+
+  Future<bool> setNotificationsEnabled(bool enabled) async {
+    var granted = true;
+    if (enabled) {
+      if (!_notificationsInitialized) {
+        await initNotifications();
+      }
+      final alreadyEnabled = await notifications.areNotificationsEnabled();
+      if (alreadyEnabled == false ||
+          !notificationSettings.hasPromptedPermission) {
+        granted = await notifications.requestPermissions();
+      } else {
+        granted = alreadyEnabled ?? true;
+      }
+    }
+    notificationSettings = notificationSettings.copyWith(
+      enabled: enabled,
+      hasPromptedPermission:
+          notificationSettings.hasPromptedPermission || enabled,
+    );
+    changed();
+    await refreshNotificationSchedule();
+    return granted;
+  }
+
+  void updateNotificationSettings(NotificationSettings next) {
+    if (notificationSettings == next) return;
+    notificationSettings = next;
+    changed();
+    unawaited(refreshNotificationSchedule());
+  }
+
+  Future<bool> sendTestNotification({bool delayed = false}) async {
+    if (!notifications.isSupported) return false;
+    notificationError = null;
+    if (!_notificationsInitialized) {
+      await initNotifications();
+    }
+    final enabled = await notifications.areNotificationsEnabled();
+    if (enabled != true) {
+      final granted = await notifications.requestPermissions();
+      if (!granted) {
+        notificationSettings = notificationSettings.copyWith(
+          hasPromptedPermission: true,
+        );
+        changed();
+        return false;
+      }
+    }
+    final sample = NotificationPlanner.buildSample(
+      notificationSettings,
+      buildNotificationSnapshot(),
+    );
+    try {
+      if (delayed) {
+        await notifications.scheduleTest(
+          PlannedNotification(
+            id: NotificationPlanner.baseId + 100,
+            scheduledAt: DateTime.now().add(const Duration(seconds: 30)),
+            kind: sample.kind,
+            channelId: sample.channelId,
+            channelName: sample.channelName,
+            channelDescription: sample.channelDescription,
+            title: sample.title,
+            body: sample.body,
+            expandedBody: sample.expandedBody,
+            payload: sample.payload,
+          ),
+        );
+        notificationDelivery = await notifications.inspectDelivery();
+        notifyListeners();
+        return true;
+      }
+      await notifications.showNow(sample);
+      final status = await notifications.inspectDelivery();
+      notificationDelivery = status;
+      if (status.blockedChannelIds.contains(sample.channelId)) return false;
+    } catch (error) {
+      notificationError = error.toString();
+      if (!_disposed) notifyListeners();
+      return false;
+    }
+    final now = DateTime.now();
+    final pushedTime = now.millisecondsSinceEpoch <= _lastNotificationsSeenEpoch
+        ? DateTime.fromMillisecondsSinceEpoch(_lastNotificationsSeenEpoch + 1)
+        : now;
+    _pushedNotifications.insert(
+      0,
+      RecentNotificationItem(
+        id: 'sample_${pushedTime.microsecondsSinceEpoch}',
+        title: sample.title,
+        body: sample.body,
+        timestamp: pushedTime,
+        payload: sample.payload,
+      ),
+    );
+    changed();
+    return true;
+  }
+
+  Future<void> handleNotificationTap(NotificationPayload payload) async {
+    if (_disposed) return;
+    if (stage != StartupStage.ready) {
+      _pendingNotificationTap = payload;
+      return;
+    }
+    switch (payload.destination) {
+      case 'reader':
+        final targetId = payload.id;
+        if (targetId != null && targetId.isNotEmpty) {
+          if (findLoadedPassage(targetId) == null &&
+              payload.scriptureId != null &&
+              payload.scriptureId!.isNotEmpty) {
+            await ensureScriptureLoaded(payload.scriptureId!);
+          }
+          if (findLoadedPassage(targetId) != null) {
+            openPassage(targetId);
+          } else {
+            resumeReading();
+          }
+        } else {
+          resumeReading();
+        }
+      case 'streak':
+        if (!isLimitedAccessMode) {
+          go(Destination.streak);
+        } else {
+          home();
+        }
+      case 'dipaHub':
+        if (!isLimitedAccessMode) {
+          openDipaHub();
+        } else {
+          home();
+        }
+      case 'sankalpa':
+        if (!isLimitedAccessMode) {
+          go(Destination.sankalpa);
+        } else {
+          home();
+        }
+      case 'dailyQuiz':
+        if (!isLimitedAccessMode) {
+          go(Destination.dailyQuiz);
+        } else {
+          home();
+        }
+      case 'sadhana':
+        if (!isLimitedAccessMode) {
+          go(Destination.sadhana, id: payload.id);
+        } else {
+          home();
+        }
+      case 'concept':
+        if (!isLimitedAccessMode) {
+          go(Destination.concept, id: payload.id);
+        } else {
+          home();
+        }
+      case 'settings':
+        openSettings(section: payload.id ?? 'notifications');
+      default:
+        home();
+    }
   }
 
   void _runStartupSync() {
@@ -1308,20 +2052,34 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     if (catalog is LocalCatalog) {
       unawaited(() async {
         await databaseContent.restoreCachedContent(catalog as LocalCatalog);
-        await syncDatabaseScriptures();
-        databaseContent.watchScriptures(
-          catalog as LocalCatalog,
-          onUpdated: notifyContentUpdated,
-        );
+        if (connectivity.isOnline) {
+          await syncDatabaseScriptures();
+          databaseContent.watchScriptures(
+            catalog as LocalCatalog,
+            onUpdated: notifyContentUpdated,
+          );
+        }
       }());
     }
-    if (auth.isAuthenticated) {
+    if (auth.isAuthenticated && connectivity.isOnline) {
       unawaited(triggerCloudSync());
     }
     contentSync.start();
   }
 
+  StartupStage get _sanctuaryOrReadyStage =>
+      !CloudAssetManager.instance.isAssetsCached
+      ? StartupStage.preparingSanctuary
+      : StartupStage.ready;
+
   void finishSplash() {
+    if (isFirstTimeLaunch && connectivity.isOffline) {
+      firstLaunchOfflineBlocked = true;
+      stage = StartupStage.splash;
+      notifyListeners();
+      return;
+    }
+    firstLaunchOfflineBlocked = false;
     final nextStage = !languageSelected
         ? StartupStage.language
         : !onboardingCompleted
@@ -1330,7 +2088,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
         ? StartupStage.welcome
         : (!authCompleted && !authSkipped && !auth.isAuthenticated)
         ? StartupStage.auth
-        : StartupStage.ready;
+        : _sanctuaryOrReadyStage;
     stage = nextStage;
     if (nextStage == StartupStage.ready) {
       triggerStartupSync();
@@ -1338,8 +2096,38 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     notifyListeners();
   }
 
+  /// Checks internet connectivity during the splash screen on first-time
+  /// launch after install. Subsequent launches may enter Guest Mode offline.
+  Future<void> checkFirstLaunchAndFinishSplash() async {
+    if (isFirstTimeLaunch) {
+      final online = await connectivity.checkConnection();
+      if (!online) {
+        firstLaunchOfflineBlocked = true;
+        stage = StartupStage.splash;
+        notifyListeners();
+        return;
+      }
+    }
+    finishSplash();
+  }
+
+  /// Retries the internet check on the first-launch splash offline gate.
+  Future<bool> retryFirstLaunchConnection() async {
+    final online = await connectivity.checkConnection();
+    if (online) {
+      firstLaunchOfflineBlocked = false;
+      finishSplash();
+      return true;
+    }
+    firstLaunchOfflineBlocked = true;
+    stage = StartupStage.splash;
+    notifyListeners();
+    return false;
+  }
+
   void completeLanguageSelection(AppLanguage language) {
     languageSelected = true;
+    firstLaunchCompleted = true;
     uiLanguage = language;
     readingLanguage = language;
     stage = !onboardingCompleted
@@ -1348,7 +2136,10 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
         ? StartupStage.welcome
         : (!authCompleted && !authSkipped && !auth.isAuthenticated)
         ? StartupStage.auth
-        : StartupStage.ready;
+        : _sanctuaryOrReadyStage;
+    if (stage == StartupStage.ready) {
+      triggerStartupSync();
+    }
     changed();
   }
 
@@ -1363,16 +2154,23 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     if (!authCompleted && !authSkipped && !auth.isAuthenticated) {
       stage = StartupStage.auth;
     } else {
-      stage = StartupStage.ready;
+      stage = _sanctuaryOrReadyStage;
       _routes
         ..clear()
         ..add(const AppRoute(Destination.home));
       if (category != null) {
-        openScripture(
-          catalog.scriptures.firstWhere((s) => s.category == category).id,
-        );
+        final match = catalog.scriptures
+            .where((s) => s.category == category)
+            .firstOrNull;
+        if (match != null) {
+          openScripture(match.id);
+        } else {
+          _pendingWelcomeCategory = category;
+        }
       }
-      triggerStartupSync();
+      if (stage == StartupStage.ready) {
+        triggerStartupSync();
+      }
     }
     changed();
   }
@@ -1381,25 +2179,84 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     _switchPrivateOwner(user.id);
     authCompleted = true;
     authSkipped = false;
-    stage = StartupStage.ready;
+    stage = _sanctuaryOrReadyStage;
     if (!preserveRoute) {
       _routes
         ..clear()
         ..add(const AppRoute(Destination.home));
     }
-    triggerStartupSync();
+    if (stage == StartupStage.ready) {
+      triggerStartupSync();
+    }
     changed();
   }
 
   void skipAuth({bool preserveRoute = false}) {
     authSkipped = true;
-    stage = StartupStage.ready;
+    stage = _sanctuaryOrReadyStage;
     if (!preserveRoute) {
       _routes
         ..clear()
         ..add(const AppRoute(Destination.home));
     }
     unawaited(auth.continueAsGuest());
+    if (stage == StartupStage.ready) {
+      triggerStartupSync();
+    }
+    changed();
+  }
+
+  /// Reloads [LocalCatalog] from App Data after [PreparingSanctuaryScreen]
+  /// finishes downloading the compressed scripture corpus.
+  Future<void> reloadCatalogFromAppData() async {
+    if (_disposed) return;
+    if (catalog.passages.isNotEmpty) {
+      if (_pendingWelcomeCategory != null) {
+        final match = catalog.scriptures
+            .where((s) => s.category == _pendingWelcomeCategory)
+            .firstOrNull;
+        _pendingWelcomeCategory = null;
+        if (match != null) openScripture(match.id);
+      }
+      return;
+    }
+    try {
+      final loaded = await LocalCatalog.load();
+      if (_disposed || loaded.passages.isEmpty) return;
+      catalog = loaded;
+      if (catalog.versesFor(lastScriptureId).isEmpty) {
+        lastScriptureId = catalog.passages.first.scriptureId;
+      }
+      final remembered = catalog.findPassage(positions[lastScriptureId] ?? '');
+      currentId = remembered?.scriptureId == lastScriptureId
+          ? remembered!.id
+          : catalog.versesFor(lastScriptureId).first.id;
+      if (_pendingWelcomeCategory != null) {
+        final match = catalog.scriptures
+            .where((s) => s.category == _pendingWelcomeCategory)
+            .firstOrNull;
+        _pendingWelcomeCategory = null;
+        if (match != null) openScripture(match.id);
+      }
+      if (database != null) {
+        unawaited(
+          DatabaseSeeder(database!).ensureSeeded().catchError((Object e) {
+            debugPrint('Deferred database seed notice: $e');
+            return false;
+          }),
+        );
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Reload catalog from App Data notice: $e');
+    }
+  }
+
+  void completeSanctuaryPreparation() {
+    stage = StartupStage.ready;
+    if (_routes.isEmpty) {
+      _routes.add(const AppRoute(Destination.home));
+    }
     triggerStartupSync();
     changed();
   }
@@ -1522,9 +2379,18 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
             case 'sanskritFont':
               sanskritFont = entry.value as String;
             case 'speechEngine':
-              speechEngine = entry.value as String;
+              speechEngine = SanskritSpeechService.normalizeEngineName(
+                entry.value as String,
+              );
             case 'speechVoice':
-              speechVoice = entry.value as String;
+              speechVoice = SanskritReciterVoice.normalizeId(
+                entry.value as String,
+              );
+            case 'vagdhenuVoice':
+              vagdhenuVoice = VagdhenuVoice.normalizeId(entry.value as String);
+            case 'vagdhenuBaseUrl':
+              final url = (entry.value as String).trim();
+              if (url.isNotEmpty) vagdhenuBaseUrl = url;
             case 'pace':
               pace = entry.value as String;
           }
@@ -1569,8 +2435,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
                       cloudAvatarUrl.startsWith('preset:'))
               ? cloudAvatarUrl
               : null;
-          final newGender =
-              cloudGender is String && cloudGender.isNotEmpty
+          final newGender = cloudGender is String && cloudGender.isNotEmpty
               ? cloudGender
               : null;
           if (newTitle != null ||
@@ -1589,6 +2454,11 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
           verseNotes
             ..clear()
             ..addAll(Map<String, String>.from(cloud['verseNotes'] as Map));
+        }
+        if (cloud['sadhanaLog'] is Map) {
+          sadhanaPracticeCounts.clear();
+          sadhanaLastPracticedDay.clear();
+          _loadSadhanaLog(cloud['sadhanaLog']);
         }
         if (cloud['chatHistory'] is List) {
           chatHistoryRecords
@@ -1609,10 +2479,19 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
         }
         changed();
         _applyingCloud = false;
+        dipti.recordReflectionCount(verseNotes.length);
+        dipti.syncSadhanaCompletions(totalSadhanaCompletions);
+        if (jsonEncode(cloud['dipa']) != jsonEncode(dipti.toJson())) {
+          _schedulePrivateSync();
+        }
       },
     );
     if (syncService.status == SyncStatus.synced) {
+      connectivity.setOnline();
+      _syncPracticeWhenReady();
       _lastSyncSnapshot = snapshotSignature;
+    } else if (syncService.status == SyncStatus.offline) {
+      unawaited(connectivity.checkConnection());
     }
   }
 
@@ -1629,9 +2508,18 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
       'visibleLayers': visibleLayers.map((l) => l.id).toList(),
       'speechEngine': speechEngine,
       'speechVoice': speechVoice,
+      'vagdhenuVoice': vagdhenuVoice,
+      'vagdhenuBaseUrl': vagdhenuBaseUrl,
+      'useVagdhenuCloudflareUrl': useVagdhenuCloudflareUrl,
+      'tanpuraEnabled': tanpuraEnabled,
+      'granthaVaaniShowMeaning': granthaVaaniShowMeaning,
+      'granthaVaaniPauseSeconds': granthaVaaniPauseSeconds,
       'pace': pace,
       'dipa': dipti.toJson(),
       'verseNotes': Map<String, String>.from(verseNotes),
+      if (sadhanaPracticeCounts.isNotEmpty ||
+          sadhanaLastPracticedDay.isNotEmpty)
+        'sadhanaLog': _serializeSadhanaLog(),
       'chatHistory': List<Json>.from(chatHistoryRecords),
       if (user?.seekerTitle != null && user!.seekerTitle!.isNotEmpty)
         'seekerTitle': user.seekerTitle,
@@ -1664,6 +2552,9 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
 
   void go(Destination destination, {String? id, ScriptureCategory? category}) {
     FocusManager.instance.primaryFocus?.unfocus();
+    if (destination != Destination.dipaHub) {
+      dipaHubInitialTab = 0;
+    }
     if (route.destination == destination &&
         route.id == id &&
         route.category == category) {
@@ -1713,6 +2604,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
       return true;
     }
     if (_routes.length > 1) {
+      dipaHubInitialTab = 0;
       final popped = _routes.removeLast();
       if (popped.destination == Destination.acharya) {
         navDirection = NavDirection.modalDown;
@@ -1734,6 +2626,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
   void home() {
     FocusManager.instance.primaryFocus?.unfocus();
     setFullscreen(false);
+    dipaHubInitialTab = 0;
     if (route.destination != Destination.home) {
       navDirection = NavDirection.tabLeft;
       navigationEpoch++;
@@ -1746,6 +2639,58 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
   }
 
   void resumeReading() => openScripture(lastScriptureId);
+
+  void openGranthaVaani({String? scriptureId, String? verseId}) {
+    if (verseId != null) {
+      final passage = findLoadedPassage(verseId);
+      if (passage != null) {
+        currentId = passage.id;
+        lastScriptureId = passage.scriptureId;
+        positions[passage.scriptureId] = passage.id;
+        positionTimestamps[passage.scriptureId] =
+            DateTime.now().millisecondsSinceEpoch;
+      }
+    } else if (scriptureId != null) {
+      lastScriptureId = scriptureId;
+      final verses = catalog.versesFor(scriptureId);
+      if (verses.isNotEmpty) {
+        final remembered = catalog.findPassage(positions[scriptureId] ?? '');
+        currentId = remembered?.scriptureId == scriptureId
+            ? remembered!.id
+            : verses.first.id;
+      } else {
+        unawaited(
+          ensureScriptureLoaded(scriptureId).then((_) {
+            final loaded = catalog.versesFor(scriptureId);
+            if (loaded.isNotEmpty && lastScriptureId == scriptureId) {
+              final remembered = catalog.findPassage(
+                positions[scriptureId] ?? '',
+              );
+              currentId = remembered?.scriptureId == scriptureId
+                  ? remembered!.id
+                  : loaded.first.id;
+              changed();
+            }
+          }),
+        );
+      }
+    }
+    go(Destination.granthaVaani, id: lastScriptureId);
+  }
+
+  void setGranthaVaaniShowMeaning(bool value) {
+    if (granthaVaaniShowMeaning == value) return;
+    granthaVaaniShowMeaning = value;
+    changed();
+  }
+
+  void setGranthaVaaniPauseSeconds(int seconds) {
+    final clamped = seconds.clamp(1, 10);
+    if (granthaVaaniPauseSeconds == clamped) return;
+    granthaVaaniPauseSeconds = clamped;
+    changed();
+  }
+
   void openScripture(String id) {
     final verses = catalog.versesFor(id);
     if (verses.isEmpty) {
@@ -1763,8 +2708,9 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     openPassage(remembered?.id ?? verses.first.id);
   }
 
-  /// Marks a verse as read in the Sankalpa tracker when opened in the reader.
-  void markVerseOpened(Passage verse) {
+  /// Marks a verse as read in the Sankalpa tracker once the reader has
+  /// scrolled completely from top to bottom.
+  void markVerseRead(Passage verse) {
     String? catName;
     try {
       catName = catalog.scripture(verse.scriptureId).category.name;
@@ -1802,7 +2748,6 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
       clearVerseScrollOffsets();
       go(Destination.reader);
     }
-    markVerseOpened(verse);
     changed();
     unawaited(
       fetchVerseForLanguage(id, readingLanguage.code).then((_) {
@@ -1821,6 +2766,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
   }
 
   Future<void> syncDatabaseScriptures() async {
+    if (connectivity.isOffline) return;
     if (catalog is LocalCatalog) {
       await databaseContent.syncScriptures(
         catalog as LocalCatalog,
@@ -1865,12 +2811,14 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     final existing = _verseFetches[key];
     if (existing != null) return existing;
 
+    final offline = connectivity.isOffline;
     final request = databaseContent
         .fetchVerseInLanguage(
           verseId,
           languageCode,
           catalog as LocalCatalog,
           onUpdated: notify ? changed : null,
+          offlineOnly: offline,
         )
         .then<void>((passage) {
           if (passage != null) {
@@ -1918,11 +2866,13 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     if (catalog.versesFor(scriptureId).isEmpty && catalog is LocalCatalog) {
       final existing = _scriptureFetches[scriptureId];
       if (existing != null) return existing;
+      final offline = connectivity.isOffline;
       final request = databaseContent
           .fetchScripturePassages(
             scriptureId,
             catalog as LocalCatalog,
             onUpdated: changed,
+            offlineOnly: offline,
           )
           .whenComplete(() {
             _scriptureFetches.remove(scriptureId);
@@ -1945,13 +2895,14 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     }
   }
 
-  void toggleSaved(String id) {
-    if (!auth.isAuthenticated) return;
+  bool toggleSaved(String id) {
+    if (!auth.isAuthenticated) return false;
     if (!savedIds.add(id)) savedIds.remove(id);
-    if (auth.isAuthenticated) {
+    if (auth.isAuthenticated && connectivity.isOnline) {
       unawaited(triggerCloudSync());
     }
     changed();
+    return true;
   }
 
   bool isFavoriteScripture(String scriptureId) =>
@@ -1963,7 +2914,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     if (!favoriteScriptureIds.add(scriptureId)) {
       favoriteScriptureIds.remove(scriptureId);
     }
-    if (auth.isAuthenticated) {
+    if (auth.isAuthenticated && connectivity.isOnline) {
       unawaited(triggerCloudSync());
     }
     changed();
@@ -1976,9 +2927,9 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
   bool hasVerseNote(String verseId) =>
       (verseNotes[verseId] ?? '').trim().isNotEmpty;
 
-  Future<void> saveVerseNote(String verseId, String note) async {
+  Future<bool> saveVerseNote(String verseId, String note) async {
     if (!auth.isAuthenticated) {
-      return;
+      return false;
     }
     if (note.length > 10000) {
       throw ArgumentError('Notes are limited to 10,000 characters.');
@@ -1986,18 +2937,77 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     final trimmed = note.trim();
     if (trimmed.isEmpty) {
       await deleteVerseNote(verseId);
-      return;
+      return true;
     }
     verseNotes[verseId] = trimmed;
+    dipti.recordReflectionCount(verseNotes.length);
     changed();
-    await triggerCloudSync();
+    if (connectivity.isOnline) {
+      await triggerCloudSync();
+    }
+    return true;
   }
 
   Future<void> deleteVerseNote(String verseId) async {
     if (!auth.isAuthenticated) return;
     verseNotes.remove(verseId);
+    dipti.recordReflectionCount(verseNotes.length);
     changed();
-    await triggerCloudSync();
+    if (connectivity.isOnline) {
+      await triggerCloudSync();
+    }
+  }
+
+  void _loadSadhanaLog(dynamic raw) {
+    if (raw is! Map) return;
+    for (final entry in raw.entries) {
+      final id = entry.key.toString();
+      final val = entry.value;
+      if (val is! Map) continue;
+      final count = (val['count'] as num?)?.toInt() ?? 0;
+      final lastDay = val['lastDay'] as String? ?? '';
+      if (count > 0) sadhanaPracticeCounts[id] = count;
+      if (lastDay.isNotEmpty) sadhanaLastPracticedDay[id] = lastDay;
+    }
+  }
+
+  Map<String, dynamic> _serializeSadhanaLog() {
+    final ids = {
+      ...sadhanaPracticeCounts.keys,
+      ...sadhanaLastPracticedDay.keys,
+    };
+    return {
+      for (final id in ids)
+        id: {
+          'count': sadhanaPracticeCounts[id] ?? 0,
+          'lastDay': sadhanaLastPracticedDay[id] ?? '',
+        },
+    };
+  }
+
+  int sadhanaCountFor(String practiceId) =>
+      sadhanaPracticeCounts[practiceId] ?? 0;
+
+  bool isSadhanaDoneToday(String practiceId) =>
+      sadhanaLastPracticedDay[practiceId] ==
+      DiptiCreditService.dateKey(DateTime.now());
+
+  int get totalSadhanaCompletions =>
+      sadhanaPracticeCounts.values.fold<int>(0, (sum, n) => sum + n);
+
+  int get sadhanaDoneTodayCount {
+    final today = DiptiCreditService.dateKey(DateTime.now());
+    return sadhanaLastPracticedDay.values.where((d) => d == today).length;
+  }
+
+  void recordSadhanaCompleted(String practiceId) {
+    sadhanaPracticeCounts[practiceId] =
+        (sadhanaPracticeCounts[practiceId] ?? 0) + 1;
+    sadhanaLastPracticedDay[practiceId] = DiptiCreditService.dateKey(
+      DateTime.now(),
+    );
+    dipti.recordSadhanaCompleted();
+    changed();
   }
 
   void setTheme(ThemeMode value) {
@@ -2031,7 +3041,8 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     readingLanguage = value;
     changed();
     if (route.destination == Destination.reader ||
-        route.destination == Destination.verseDetail) {
+        route.destination == Destination.verseDetail ||
+        route.destination == Destination.granthaVaani) {
       unawaited(fetchVerseForLanguage(currentId, value.code));
     }
   }
@@ -2092,8 +3103,11 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     fontScale = 1;
     sanskritFont = defaultSanskritFont;
     setKeepAwake(false);
-    speechEngine = 'Device TTS';
+    speechEngine = SanskritSpeechService.engineDevice;
     speechVoice = SanskritReciterVoice.defaultId;
+    vagdhenuVoice = VagdhenuVoice.defaultId;
+    useVagdhenuCloudflareUrl = true;
+    tanpuraEnabled = true;
     pace = 'Quick';
     resetLayers();
   }
@@ -2110,6 +3124,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     positions.clear();
     positionTimestamps.clear();
     verseNotes.clear();
+    dipti.recordReflectionCount(0);
     changed();
   }
 
@@ -2152,11 +3167,13 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
       'positions': Map<String, String>.from(positions),
       'positionTimestamps': Map<String, int>.from(positionTimestamps),
       'notes': Map<String, String>.from(verseNotes),
+      'sadhanaLog': _serializeSadhanaLog(),
       'dipti': dipti.toJson(),
       'chatHistoryRecords': List<Json>.from(chatHistoryRecords),
     };
     notifyListeners();
     if (!_applyingCloud) _schedulePrivateSync();
+    _scheduleNotificationRefresh();
     if (writePreferences == null) return;
     _preferenceDebounce?.cancel();
     _preferenceDebounce = Timer(
@@ -2167,6 +3184,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
 
   Json _preferenceSnapshot() => <String, dynamic>{
     'languageSelected': languageSelected,
+    'firstLaunchCompleted': firstLaunchCompleted,
     'onboarding': onboardingCompleted,
     'welcome': welcomeCompleted,
     'authSkipped': authSkipped,
@@ -2181,6 +3199,7 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
       'positions': Map<String, String>.from(positions),
       'positionTimestamps': Map<String, int>.from(positionTimestamps),
       'notes': Map<String, String>.from(verseNotes),
+      'sadhanaLog': _serializeSadhanaLog(),
       'chatHistoryRecords': List<Json>.from(chatHistoryRecords),
       'dipti': dipti.toJson(),
     },
@@ -2191,6 +3210,12 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     'visibleLayers': visibleLayers.map((l) => l.id).toList(),
     'speechEngine': speechEngine,
     'speechVoice': speechVoice,
+    'vagdhenuVoice': vagdhenuVoice,
+    'vagdhenuBaseUrl': vagdhenuBaseUrl,
+    'useVagdhenuCloudflareUrl': useVagdhenuCloudflareUrl,
+    'tanpuraEnabled': tanpuraEnabled,
+    'granthaVaaniShowMeaning': granthaVaaniShowMeaning,
+    'granthaVaaniPauseSeconds': granthaVaaniPauseSeconds,
     'pace': pace,
     'provider': provider,
     'model': model,
@@ -2201,6 +3226,23 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     'aiAccessMode': aiAccessMode.id,
     'managedApiKey': managedApiKey,
     'autoOfferDipa': autoOfferDipa,
+    'notifications': notificationSettings.toJson(),
+    'notificationInbox': _pushedNotifications
+        .take(100)
+        .map(
+          (n) => {
+            'id': n.id,
+            'title': n.title,
+            'body': n.body,
+            'at': n.timestamp.toIso8601String(),
+            'payload': n.payload.encode(),
+          },
+        )
+        .toList(),
+    'notificationSalt': _notificationSalt,
+    'lastNotificationsSeenEpoch': _lastNotificationsSeenEpoch,
+    if (_dismissedNotificationIds.isNotEmpty)
+      'dismissedNotificationIds': _dismissedNotificationIds.toList(),
   };
 
   void _commitPreferenceWrite() {
@@ -2217,7 +3259,8 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
 
   void applyScriptureUpdate() {
     if (route.destination == Destination.reader ||
-        route.destination == Destination.verseDetail) {
+        route.destination == Destination.verseDetail ||
+        route.destination == Destination.granthaVaani) {
       return;
     }
     final next = contentSync.pendingCatalog;
@@ -2233,10 +3276,12 @@ And even if your mind feels calm or happy at this moment, pause and observe: is 
     if (_preferenceDebounce != null) _commitPreferenceWrite();
     _disposed = true;
     _privateSyncTimer?.cancel();
+    _notificationSyncTimer?.cancel();
     clearAllScrollOffsets();
     syncService.reset();
     databaseContent.dispose();
     auth.removeListener(_onIdentityChanged);
+    sangha.removeListener(_syncPracticeWhenReady);
     sangha.dispose();
     dipti.removeListener(_onDipaChanged);
     dipti.dispose();
@@ -2303,5 +3348,6 @@ Future<AppController> loadApplication() async {
   );
   await app.restoreAiKey();
   if (app.keepAwake) app.setKeepAwake(true);
+  await app.initNotifications();
   return app;
 }

@@ -1,0 +1,30 @@
+{
+  "model": "gemini-3.6-flash",
+  "results": [
+    {
+      "key": 1,
+      "status": 200,
+      "generationSupported": true
+    },
+    {
+      "key": 2,
+      "status": 200,
+      "generationSupported": true
+    },
+    {
+      "key": 3,
+      "status": 200,
+      "generationSupported": true
+    },
+    {
+      "key": 4,
+      "status": 200,
+      "generationSupported": true
+    },
+    {
+      "key": 5,
+      "status": 200,
+      "generationSupported": true
+    }
+  ]
+}

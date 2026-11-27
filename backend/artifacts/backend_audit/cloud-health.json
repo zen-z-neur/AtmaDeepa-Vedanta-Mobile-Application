@@ -1,0 +1,220 @@
+{
+  "project": "atmadipa-1b2a1",
+  "checkedAt": "2026-11-21T18:10:56.531Z",
+  "metadataStatus": {
+    "rules": 200,
+    "indexes": 200,
+    "functions": 200,
+    "database": 200
+  },
+  "rulesMatchLocal": true,
+  "rulesSha256": "0bef50c7d9b53bc105217c102a4738d061971893986bc011237f79d1d66077c9",
+  "database": {
+    "locationId": "asia-south1",
+    "type": "FIRESTORE_NATIVE",
+    "pointInTimeRecoveryEnablement": "POINT_IN_TIME_RECOVERY_DISABLED",
+    "deleteProtectionState": "DELETE_PROTECTION_DISABLED"
+  },
+  "indexes": [
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/verses/indexes/CICAgNiav4AK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "scriptureId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "chapterNumber",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaReports/indexes/CICAgJim14AK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaPosts/indexes/CICAgOjXh4EK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "circleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "pinned",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaPosts/indexes/CICAgJj7z4EK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "verseId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "searchTokens",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sadhanaExperiences/indexes/CICAgNjpgYIK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "practiceId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaPosts/indexes/CICAgJjF9oIK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "searchTokens",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaPosts/indexes/CICAgJiUpoMK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "circleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/chapters/indexes/CICAgNi47oMK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "scriptureId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "chapterNumber",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/sanghaPosts/indexes/CICAgJjmiJEK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "verseId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "name": "projects/atmadipa-1b2a1/databases/(default)/collectionGroups/verses/indexes/CICAgJjFqZMK",
+      "state": "READY",
+      "fields": [
+        {
+          "fieldPath": "scriptureId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "chapterNumber",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "verseNumber",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "functions": [],
+  "publicChecks": {
+    "content_releases/latest": 200,
+    "scriptures/gita": 403,
+    "system_config/ai_keys": 200,
+    "users/backend-health-probe": 403,
+    "sanghaMembers/backend-health-probe": 403
+  }
+}

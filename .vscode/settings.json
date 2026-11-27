@@ -8,5 +8,6 @@
     ],
     "java.compile.nullAnalysis.mode": "automatic",
     "cmake.sourceDirectory": "D:/As a Developer/AtmaDeepa - Vedanta Mobile Application/atmadeepa/windows",
-    "java.configuration.updateBuildConfiguration": "automatic"
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "python.terminal.useEnvFile": true
 }

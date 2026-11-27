@@ -5,6 +5,8 @@ import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/main.dart';
 import 'package:atmadeepa/services/vedantic_concepts_data.dart';
 
+import 'helpers/backend_fakes.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late LocalCatalog catalog;
@@ -54,7 +56,7 @@ void main() {
     testWidgets(
       'Dedicated page renders gallery, categories, and standard concept cards',
       (tester) async {
-        final app = AppController(catalog);
+        final app = AppController(catalog, auth: signedInTestAuth());
         app.enterPreview();
         app.go(Destination.concepts);
 
@@ -79,7 +81,7 @@ void main() {
     testWidgets(
       'Detail view renders classical principle, metaphor, self-verification & Acharya AI',
       (tester) async {
-        final app = AppController(catalog);
+        final app = AppController(catalog, auth: signedInTestAuth());
         app.enterPreview();
         app.go(Destination.concept, id: 'drik_drishya');
 
@@ -110,7 +112,7 @@ void main() {
     testWidgets(
       'Home page displays concepts carousel with Explore button navigating to dedicated page',
       (tester) async {
-        final app = AppController(catalog);
+        final app = AppController(catalog, auth: signedInTestAuth());
         app.enterPreview();
         app.go(Destination.home);
 

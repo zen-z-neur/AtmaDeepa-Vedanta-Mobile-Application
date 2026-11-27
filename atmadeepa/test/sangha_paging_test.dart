@@ -54,14 +54,14 @@ void main() {
       app.go(Destination.sanghaThread, id: 'long_thread');
       await tester.pumpWidget(AtmadipaApp(controller: app));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('sangha-reply')));
-      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('sangha-reply-input')),
         'A new thought at the end of this conversation.',
       );
-      await tester.tap(find.text('Share reply'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('sangha-reply')));
       await tester.pumpAndSettle();
+      expect(repo.replies['long_thread'], hasLength(46));
       await tester.scrollUntilVisible(
         find.text('More replies'),
         400,

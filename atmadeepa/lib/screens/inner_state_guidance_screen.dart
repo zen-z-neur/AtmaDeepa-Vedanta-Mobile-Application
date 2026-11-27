@@ -8,7 +8,9 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../content_catalog.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/inner_state_guidance_section.dart';
+import '../services/cloud_asset_manager.dart';
 
 /// Dedicated full-screen sanctuary for exploring the 9 Inner States (Antahkarana),
 /// interactive 3-step self-inquiry, grounding classical analogies, and scripture.
@@ -52,7 +54,9 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
 
     int initIdx = 0;
     if (widget.initialStateId != null) {
-      final found = kInnerStates.indexWhere((s) => s.id == widget.initialStateId);
+      final found = kInnerStates.indexWhere(
+        (s) => s.id == widget.initialStateId,
+      );
       if (found != -1) initIdx = found;
     }
     _selectedIndex = initIdx;
@@ -128,7 +132,9 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
       });
     } else {
       _snapController.forward(from: 0).then((_) {
-        if (mounted && !_isTestEnv && !MediaQuery.disableAnimationsOf(context)) {
+        if (mounted &&
+            !_isTestEnv &&
+            !MediaQuery.disableAnimationsOf(context)) {
           _orbitController.repeat();
         }
       });
@@ -168,8 +174,15 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
       listenable: Listenable.merge([
         widget.app,
         widget.app.auth,
+        widget.app.connectivity,
       ]),
       builder: (context, _) {
+        if (widget.app.isLimitedAccessMode) {
+          return FeatureUnavailableScaffold(
+            app: widget.app,
+            feature: RestrictedFeature.innerState,
+          );
+        }
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
         final lang = widget.app.uiLanguage;
@@ -215,285 +228,296 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 48),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 1. Top Dynamic Rotating Wheel (Concentric layout, always orbiting)
-                _buildRotatingWheel(
-                  context: context,
-                  focusedIndex: focusedIndex,
-                  focusedState: focusedState,
-                  gender: gender,
-                  lang: lang,
-                  isDark: isDark,
-                  accent: accent,
-                ),
-
-                const SizedBox(height: 18),
-
-                // 2. Sanctuary Guidance Container
-                Container(
-                  key: ValueKey('sanctuary_card_${focusedState.id}_$gender'),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF1E1814)
-                        : const Color(0xFFFFFBF5),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: accent.withValues(alpha: isDark ? 0.35 : 0.22),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
-                        blurRadius: 28,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Top Dynamic Rotating Wheel (Concentric layout, always orbiting)
+                  _buildRotatingWheel(
+                    context: context,
+                    focusedIndex: focusedIndex,
+                    focusedState: focusedState,
+                    gender: gender,
+                    lang: lang,
+                    isDark: isDark,
+                    accent: accent,
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Expressive Vedic Anime Hero Banner (16:9.2)
-                      AspectRatio(
-                        aspectRatio: 16 / 9.2,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.asset(
-                              focusedState.assetForGender(gender),
-                              key: ValueKey(
-                                'sanctuary_hero_${focusedState.id}_$gender',
-                              ),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                color: accent.withValues(alpha: 0.18),
-                                child: Center(
-                                  child: Icon(
-                                    focusedState.icon,
-                                    size: 52,
-                                    color: accent,
+
+                  const SizedBox(height: 18),
+
+                  // 2. Sanctuary Guidance Container
+                  Container(
+                    key: ValueKey('sanctuary_card_${focusedState.id}_$gender'),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1E1814)
+                          : const Color(0xFFFFFBF5),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: accent.withValues(alpha: isDark ? 0.35 : 0.22),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                          blurRadius: 28,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Expressive Vedic Anime Hero Banner (16:9.2)
+                        AspectRatio(
+                          aspectRatio: 16 / 9.2,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CloudAssetManager.instance.buildImage(
+                                assetPath: focusedState.assetForGender(gender),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Container(
+                                  color: accent.withValues(alpha: 0.18),
+                                  child: Center(
+                                    child: Icon(
+                                      focusedState.icon,
+                                      size: 52,
+                                      color: accent,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.45),
-                                    Colors.transparent,
-                                    isDark
-                                        ? const Color(0xFF1E1814)
-                                        : const Color(0xFFFFFBF5),
-                                  ],
-                                  stops: const [0.0, 0.45, 1.0],
-                                ),
-                              ),
-                            ),
-                            // Top-left State Badge (strictly localized)
-                            Positioned(
-                              top: 14,
-                              left: 14,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
+                              DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.58),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      focusedState.icon,
-                                      size: 14,
-                                      color: const Color(0xFFFFDF94),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      focusedState.titleFor(lang),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFFFFEAB5),
-                                        letterSpacing: 0.4,
-                                      ),
-                                    ),
-                                  ],
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.black.withValues(alpha: 0.45),
+                                      Colors.transparent,
+                                      isDark
+                                          ? const Color(0xFF1E1814)
+                                          : const Color(0xFFFFFBF5),
+                                    ],
+                                    stops: const [0.0, 0.45, 1.0],
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Full Heading & Empathy Mirror
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              focusedState.fullTitleFor(lang),
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18,
-                                height: 1.25,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              focusedState.empathyFor(lang),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontSize: 13.5,
-                                height: 1.45,
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.84),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // 2 Mode Tabs (same as other tabs: slidable, swipable, side by side)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildSanctuaryTabBar(
-                          context: context,
-                          accent: accent,
-                          isDark: isDark,
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      // Side-by-side slidable and swipable tab views
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-                        child: _ExpandableTabBarView(
-                          key: ValueKey('tab_view_${focusedState.id}_$lang'),
-                          controller: _guidanceTabController,
-                          children: [
-                            _buildVedanticMirror(
-                              context: context,
-                              state: focusedState,
-                              verse: verse,
-                              lang: lang,
-                              isDark: isDark,
-                              accent: accent,
-                            ),
-                            _buildThreeStepPractice(
-                              context: context,
-                              state: focusedState,
-                              lang: lang,
-                              isDark: isDark,
-                              accent: accent,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Starter Inquiries & Acharya Preceptor CTA
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final p in focusedState.starterPromptsFor(lang)) ...[
-                              InkWell(
-                                onTap: () =>
-                                    _seekAcharyaGuidance(focusedState, p),
-                                borderRadius: BorderRadius.circular(14),
+                              // Top-left State Badge (strictly localized)
+                              Positioned(
+                                top: 14,
+                                left: 14,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 11,
+                                    horizontal: 12,
+                                    vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: (isDark ? Colors.white : Colors.black)
-                                        .withValues(alpha: isDark ? 0.05 : 0.035),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: accent.withValues(
-                                        alpha: isDark ? 0.35 : 0.22,
-                                      ),
-                                      width: 1.0,
-                                    ),
+                                    color: Colors.black.withValues(alpha: 0.58),
+                                    borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 2),
-                                        child: Icon(
-                                          Icons.chat_bubble_outline_rounded,
-                                          size: 15,
-                                          color: accent,
-                                        ),
+                                      Icon(
+                                        focusedState.icon,
+                                        size: 14,
+                                        color: const Color(0xFFFFDF94),
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          p,
-                                          softWrap: true,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            height: 1.45,
-                                            color: theme.colorScheme.onSurface
-                                                .withValues(alpha: 0.90),
-                                            fontWeight: FontWeight.w500,
-                                          ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        focusedState.titleFor(lang),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFFFFEAB5),
+                                          letterSpacing: 0.4,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 10),
                             ],
-                            const SizedBox(height: 4),
-                            FilledButton.icon(
-                              onPressed: () =>
-                                  _seekAcharyaGuidance(focusedState),
-                              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                              label: Text(
-                                context.tr('Seek Inner Guidance from Acharya'),
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: accent,
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size.fromHeight(48),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                  horizontal: 18,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+
+                        // Full Heading & Empathy Mirror
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                focusedState.fullTitleFor(lang),
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 18,
+                                  height: 1.25,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                focusedState.empathyFor(lang),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontSize: 13.5,
+                                  height: 1.45,
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.84,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // 2 Mode Tabs (same as other tabs: slidable, swipable, side by side)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildSanctuaryTabBar(
+                            context: context,
+                            accent: accent,
+                            isDark: isDark,
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Side-by-side slidable and swipable tab views
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                          child: _ExpandableTabBarView(
+                            key: ValueKey('tab_view_${focusedState.id}_$lang'),
+                            controller: _guidanceTabController,
+                            children: [
+                              _buildVedanticMirror(
+                                context: context,
+                                state: focusedState,
+                                verse: verse,
+                                lang: lang,
+                                isDark: isDark,
+                                accent: accent,
+                              ),
+                              _buildThreeStepPractice(
+                                context: context,
+                                state: focusedState,
+                                lang: lang,
+                                isDark: isDark,
+                                accent: accent,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // Starter Inquiries & Acharya Preceptor CTA
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final p in focusedState.starterPromptsFor(
+                                lang,
+                              )) ...[
+                                InkWell(
+                                  onTap: () =>
+                                      _seekAcharyaGuidance(focusedState, p),
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 11,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          (isDark ? Colors.white : Colors.black)
+                                              .withValues(
+                                                alpha: isDark ? 0.05 : 0.035,
+                                              ),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: accent.withValues(
+                                          alpha: isDark ? 0.35 : 0.22,
+                                        ),
+                                        width: 1.0,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 2,
+                                          ),
+                                          child: Icon(
+                                            Icons.chat_bubble_outline_rounded,
+                                            size: 15,
+                                            color: accent,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            p,
+                                            softWrap: true,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              height: 1.45,
+                                              color: theme.colorScheme.onSurface
+                                                  .withValues(alpha: 0.90),
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                              const SizedBox(height: 4),
+                              FilledButton.icon(
+                                onPressed: () =>
+                                    _seekAcharyaGuidance(focusedState),
+                                icon: const Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  context.tr(
+                                    'Seek Inner Guidance from Acharya',
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: accent,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size.fromHeight(48),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                    horizontal: 18,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
       },
     );
   }
@@ -600,8 +624,8 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                       fit: StackFit.expand,
                       children: [
                         ClipOval(
-                          child: Image.asset(
-                            focusedState.assetForGender(gender),
+                          child: CloudAssetManager.instance.buildImage(
+                            assetPath: focusedState.assetForGender(gender),
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => Container(
                               color: accent.withValues(alpha: 0.2),
@@ -734,8 +758,8 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                   clipBehavior: Clip.none,
                   children: [
                     ClipOval(
-                      child: Image.asset(
-                        state.assetForGender(gender),
+                      child: CloudAssetManager.instance.buildImage(
+                        assetPath: state.assetForGender(gender),
                         fit: BoxFit.cover,
                         width: nodeSize,
                         height: nodeSize,
@@ -769,10 +793,7 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
             ),
             const SizedBox(height: 3),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 7,
-                vertical: 2,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: isDark
                     ? const Color(0xFF1D1714).withValues(alpha: 0.90)
@@ -795,8 +816,8 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                   color: isFocused
                       ? accent
                       : (isDark
-                          ? Colors.white.withValues(alpha: 0.88)
-                          : Colors.black.withValues(alpha: 0.88)),
+                            ? Colors.white.withValues(alpha: 0.88)
+                            : Colors.black.withValues(alpha: 0.88)),
                 ),
               ),
             ),
@@ -823,10 +844,7 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
       dividerColor: Colors.transparent,
       labelColor: accent,
       unselectedLabelColor: subtitleColor,
-      labelStyle: const TextStyle(
-        fontWeight: FontWeight.w700,
-        fontSize: 12.5,
-      ),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
       unselectedLabelStyle: const TextStyle(
         fontWeight: FontWeight.w500,
         fontSize: 12.5,
@@ -953,11 +971,7 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.menu_book_rounded,
-                  size: 15,
-                  color: AtmaColors.gold,
-                ),
+                Icon(Icons.menu_book_rounded, size: 15, color: AtmaColors.gold),
                 const SizedBox(width: 7),
                 Flexible(
                   child: Text(
@@ -981,8 +995,9 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
           margin: const EdgeInsets.only(top: 10),
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: (isDark ? Colors.white : Colors.black)
-                .withValues(alpha: isDark ? 0.05 : 0.035),
+            color: (isDark ? Colors.white : Colors.black).withValues(
+              alpha: isDark ? 0.05 : 0.035,
+            ),
             borderRadius: BorderRadius.circular(18),
             // Zero border
           ),
@@ -1011,8 +1026,7 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontSize: 13.5,
                   height: 1.45,
-                  color: theme.colorScheme.onSurface
-                      .withValues(alpha: 0.90),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.90),
                 ),
               ),
             ],
@@ -1082,6 +1096,13 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                       _completedSteps.add(stepKey);
                     }
                   });
+                  final completedPractice = List.generate(
+                    state.steps.length,
+                    (index) => '${state.id}_step_$index',
+                  ).every(_completedSteps.contains);
+                  if (completedPractice) {
+                    widget.app.dipti.recordInnerGuidancePractice(state.id);
+                  }
                 },
                 borderRadius: BorderRadius.circular(14),
                 child: AnimatedContainer(
@@ -1159,8 +1180,9 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontSize: 12.5,
                                 height: 1.42,
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.84),
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.84,
+                                ),
                               ),
                             ),
                           ],
@@ -1291,10 +1313,7 @@ class _ExpandableTabBarViewState extends State<_ExpandableTabBarView> {
 }
 
 class _MeasureSize extends SingleChildRenderObjectWidget {
-  const _MeasureSize({
-    required this.onSizeChange,
-    required super.child,
-  });
+  const _MeasureSize({required this.onSizeChange, required super.child});
 
   final ValueChanged<Size> onSizeChange;
 

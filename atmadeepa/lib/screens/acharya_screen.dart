@@ -9,8 +9,10 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../content_catalog.dart';
 import '../services/acharya_service.dart';
+import '../services/cloud_asset_manager.dart';
 import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
+import '../widgets/access_notice.dart';
 import '../widgets/inner_state_guidance_section.dart';
 import '../widgets/dipa_widgets.dart';
 import 'login_screen.dart';
@@ -521,13 +523,25 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     ),
   ];
 
+  AppLanguage get effectiveLanguage {
+    if (widget.inquiryLanguage != null) return widget.inquiryLanguage!;
+    if (widget.verseId != null) return app.readingLanguage;
+    return app.uiLanguage;
+  }
+
+  String _num(dynamic input) {
+    final str = input.toString();
+    if (effectiveLanguage == AppLanguage.english) return str;
+    return NepaliDateService.toDevanagariDigits(str);
+  }
+
   String _tr(
     BuildContext context, {
     required String en,
     required String hi,
     required String ne,
   }) {
-    return switch (context.appLanguage) {
+    return switch (effectiveLanguage) {
       AppLanguage.hindi => hi,
       AppLanguage.nepali => ne,
       AppLanguage.english => en,
@@ -537,7 +551,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
   @override
   void initState() {
     super.initState();
-    final saved = (app.navDirection == NavDirection.back &&
+    final saved =
+        (app.navDirection == NavDirection.back &&
             app.acharyaSessionState is AcharyaSessionState)
         ? app.acharyaSessionState as AcharyaSessionState
         : null;
@@ -587,7 +602,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       }
 
       final routeId = widget.verseId ?? widget.app.route.id;
-      final isExplicitInner = widget.initialMode == 'innerGuidance' ||
+      final isExplicitInner =
+          widget.initialMode == 'innerGuidance' ||
           (routeId != null &&
               (routeId.startsWith('inner_state:') ||
                   routeId.startsWith('mood:')));
@@ -597,9 +613,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         final raw =
             widget.initialTopicId ??
             widget.app.activeInnerStateTopicId ??
-            routeId
-                ?.replaceFirst('inner_state:', '')
-                .replaceFirst('mood:', '');
+            routeId?.replaceFirst('inner_state:', '').replaceFirst('mood:', '');
         if (raw != null && raw.isNotEmpty && raw != 'default') {
           selectedTopicId = raw;
         }
@@ -637,7 +651,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     if (newRouteId != oldRouteId ||
         widget.initialMode != oldWidget.initialMode ||
         widget.initialTopicId != oldWidget.initialTopicId) {
-      final isExplicitInner = widget.initialMode == 'innerGuidance' ||
+      final isExplicitInner =
+          widget.initialMode == 'innerGuidance' ||
           (newRouteId != null &&
               (newRouteId.startsWith('inner_state:') ||
                   newRouteId.startsWith('mood:')));
@@ -735,17 +750,21 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     final generatedText = await FloatedVoiceRecordingSheet.show(
       context: context,
       app: app,
-      initialText: targetController.text,
+      initialLanguage: effectiveLanguage,
     );
 
     if (!mounted) return;
     if (generatedText != null) {
-      final newText = generatedText.trim();
-      targetController.value = TextEditingValue(
-        text: newText,
-        selection: TextSelection.collapsed(offset: newText.length),
-      );
-      setState(() {});
+      final spoken = generatedText.trim();
+      if (spoken.isNotEmpty) {
+        final existing = targetController.text.trimRight();
+        final combined = existing.isEmpty ? spoken : '$existing $spoken';
+        targetController.value = TextEditingValue(
+          text: combined,
+          selection: TextSelection.collapsed(offset: combined.length),
+        );
+        setState(() {});
+      }
     }
     targetFocus.requestFocus();
   }
@@ -768,7 +787,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       app.innerStateConversation.add({
         'id': 'inner_greeting_${timestamp.microsecondsSinceEpoch}',
         'isUser': false,
-        'text': topic.greeting(app.uiLanguage),
+        'text': topic.greeting(effectiveLanguage),
         'topic': topic.id,
         'timestamp': timestamp.toIso8601String(),
         'isGreeting': true,
@@ -789,7 +808,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         (t) => t.id == topicId,
         orElse: () => innerStateTopics.first,
       );
-      app.activeInnerStateTopicTitle = topic.title(app.uiLanguage);
+      app.activeInnerStateTopicTitle = topic.title(effectiveLanguage);
 
       if (app.innerStateConversation.length <= 1 &&
           (app.innerStateConversation.isEmpty ||
@@ -799,7 +818,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         app.innerStateConversation.add({
           'id': 'inner_greeting_${timestamp.microsecondsSinceEpoch}',
           'isUser': false,
-          'text': topic.greeting(app.uiLanguage),
+          'text': topic.greeting(effectiveLanguage),
           'topic': topic.id,
           'timestamp': timestamp.toIso8601String(),
           'isGreeting': true,
@@ -811,7 +830,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         app.innerStateConversation.add({
           'id': 'inner_greeting_${timestamp.microsecondsSinceEpoch}',
           'isUser': false,
-          'text': topic.greeting(app.uiLanguage),
+          'text': topic.greeting(effectiveLanguage),
           'topic': topic.id,
           'timestamp': timestamp.toIso8601String(),
           'isGreeting': true,
@@ -991,7 +1010,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
             onPressed: () {
               Navigator.pop(d);
               Navigator.of(context).push(
-                MaterialPageRoute<void>(
+                AtmaPageRoute<void>(
                   builder: (ctx) => LoginScreen(app: app, isPushed: true),
                 ),
               );
@@ -1010,6 +1029,18 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     }
     final question = satsangInput.text.trim();
     if (question.isEmpty || app.satsangSending) return;
+    if (!app.aiReady) {
+      if (!mounted) return;
+      app.satsangFailure = AcharyaFailureKind.other;
+      app.satsangChatError = _tr(
+        context,
+        en: 'Acharya-AI is not configured or ready. Please check AI Settings or Dipa balance.',
+        hi: 'आचार्य-AI अभी तैयार नहीं है। कृपया AI सेटिंग्स या दीप शेष जाँचें।',
+        ne: 'आचार्य-AI अहिले तयार छैन। कृपया AI सेटिङ वा दीप मौज्दात जाँच गर्नुहोस्।',
+      );
+      setState(() {});
+      return;
+    }
     final confirmed = await confirmDipaOffering(
       context: context,
       app: app,
@@ -1018,6 +1049,14 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     if (!confirmed || !mounted) return;
     if (app.connectivity.isOffline) {
       if (!mounted) return;
+      app.satsangFailure = AcharyaFailureKind.offline;
+      app.satsangChatError = _tr(
+        context,
+        en: 'Acharya-AI is unavailable offline. Please check your internet connection and try again.',
+        hi: 'आचार्य-AI ऑफ़लाइन उपलब्ध नहीं है। कृपया अपना इंटरनेट कनेक्शन जाँचें और पुनः प्रयास करें।',
+        ne: 'आचार्य-AI अफलाइन उपलब्ध छैन। कृपया आफ्नो इन्टरनेट जडान जाँच गरी पुनः प्रयास गर्नुहोस्।',
+      );
+      setState(() {});
       final retry = await showAiRequestFailureDialog(
         context,
         kind: AcharyaFailureKind.offline,
@@ -1035,7 +1074,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       question,
       verse: contextVisible ? verse : null,
       scriptureScope: selectedStreamId,
-      responseLanguage: widget.inquiryLanguage,
+      responseLanguage: widget.inquiryLanguage ?? effectiveLanguage,
       quizFollowUp: widget.quizFollowUp,
     );
     _scrollDown(isInner: false);
@@ -1081,6 +1120,18 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     }
     final message = innerInput.text.trim();
     if (message.isEmpty || app.innerSending) return;
+    if (!app.aiReady) {
+      if (!mounted) return;
+      app.innerFailure = AcharyaFailureKind.other;
+      app.innerChatError = _tr(
+        context,
+        en: 'Acharya-AI is not configured or ready. Please check AI Settings or Dipa balance.',
+        hi: 'आचार्य-AI अभी तैयार नहीं है। कृपया AI सेटिंग्स या दीप शेष जाँचें।',
+        ne: 'आचार्य-AI अहिले तयार छैन। कृपया AI सेटिङ वा दीप मौज्दात जाँच गर्नुहोस्।',
+      );
+      setState(() {});
+      return;
+    }
     final confirmed = await confirmDipaOffering(
       context: context,
       app: app,
@@ -1089,6 +1140,14 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     if (!confirmed || !mounted) return;
     if (app.connectivity.isOffline) {
       if (!mounted) return;
+      app.innerFailure = AcharyaFailureKind.offline;
+      app.innerChatError = _tr(
+        context,
+        en: 'Acharya-AI is unavailable offline. Please check your internet connection and try again.',
+        hi: 'आचार्य-AI ऑफ़लाइन उपलब्ध नहीं है। कृपया अपना इंटरनेट कनेक्शन जाँचें और पुनः प्रयास करें।',
+        ne: 'आचार्य-AI अफलाइन उपलब्ध छैन। कृपया आफ्नो इन्टरनेट जडान जाँच गरी पुनः प्रयास गर्नुहोस्।',
+      );
+      setState(() {});
       final retry = await showAiRequestFailureDialog(
         context,
         kind: AcharyaFailureKind.offline,
@@ -1108,7 +1167,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     );
     final pending = app.sendInnerStateInquiry(
       message,
-      topicTitle: topic.title(app.uiLanguage),
+      topicTitle: topic.title(effectiveLanguage),
     );
     _scrollDown(isInner: true);
     final success = await pending;
@@ -1184,9 +1243,10 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     isScrollControlled: true,
     builder: (sheetContext) => _FaqSheet(
       app: app,
+      language: effectiveLanguage,
       onSelected: (faq) {
         Navigator.pop(sheetContext);
-        final lang = app.faqLanguageFor(sheetContext.appLanguage);
+        final lang = effectiveLanguage;
         _addFaqExchange(faq, lang);
       },
     ),
@@ -1286,8 +1346,20 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       (_) => _checkScrollPositions(),
     );
     return ListenableBuilder(
-      listenable: Listenable.merge([app, app.dipti]),
+      listenable: Listenable.merge([
+        app,
+        app.dipti,
+        app.auth,
+        app.connectivity,
+      ]),
       builder: (context, _) {
+        if (app.isLimitedAccessMode) {
+          return FeatureUnavailableScaffold(
+            app: app,
+            feature: RestrictedFeature.acharya,
+            onBack: app.back,
+          );
+        }
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final titleColor = isDark
             ? const Color(0xFFFFFFFF)
@@ -1309,104 +1381,107 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                   .where((q) => q.streamId == selectedStreamId)
                   .toList();
 
-        return Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              tooltip: context.tr('Back'),
-              icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: app.back,
-            ),
-            centerTitle: true,
-            title: Text(
-              'Acharya-AI',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: titleColor,
+        return AtmaToastInset(
+          extraBottom: 74.0,
+          child: Scaffold(
+            appBar: AppBar(
+              leading: IconButton(
+                tooltip: context.tr('Back'),
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: app.back,
               ),
-            ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Center(
-                  child: DipaBalancePill(
-                    app: app,
-                    onTap: () =>
-                        showDipaOfferingsSheet(context: context, app: app),
-                  ),
+              centerTitle: true,
+              title: Text(
+                'Acharya-AI',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: titleColor,
                 ),
               ),
-            ],
-          ),
-          body: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TabBar(
-                  controller: _tabController,
-                  indicatorColor: AtmaColors.accent(context),
-                  indicatorWeight: 2.4,
-                  indicatorSize: TabBarIndicatorSize.label,
-                  dividerColor: Colors.transparent,
-                  labelColor: AtmaColors.accent(context),
-                  unselectedLabelColor: subtitleColor,
-                  labelStyle: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
-                  ),
-                  tabs: [
-                    Tab(
-                      text: _tr(
-                        context,
-                        en: 'Scripture Satsang',
-                        hi: 'शास्त्र चर्चा',
-                        ne: 'शास्त्र चर्चा',
-                      ),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Center(
+                    child: DipaBalancePill(
+                      app: app,
+                      onTap: () =>
+                          showDipaOfferingsSheet(context: context, app: app),
                     ),
-                    Tab(
-                      text: _tr(
-                        context,
-                        en: 'Inner Guidance',
-                        hi: 'मनःस्थिति मार्गदर्शन',
-                        ne: 'मनस्थिति मार्गदर्शन',
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: PageStorage(
-                  bucket: PageStorageBucket(),
-                  child: TabBarView(
+              ],
+            ),
+            body: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TabBar(
                     controller: _tabController,
-                    children: [
-                      _buildSatsangTab(
-                        context: context,
-                        isDark: isDark,
-                        titleColor: titleColor,
-                        subtitleColor: subtitleColor,
-                        cardBg: cardBg,
-                        cardBorder: cardBorder,
-                        contextVerse: contextVerse,
-                        filteredInquiries: filteredInquiries,
+                    indicatorColor: AtmaColors.accent(context),
+                    indicatorWeight: 2.4,
+                    indicatorSize: TabBarIndicatorSize.label,
+                    dividerColor: Colors.transparent,
+                    labelColor: AtmaColors.accent(context),
+                    unselectedLabelColor: subtitleColor,
+                    labelStyle: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                    unselectedLabelStyle: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                    ),
+                    tabs: [
+                      Tab(
+                        text: _tr(
+                          context,
+                          en: 'Scripture Satsang',
+                          hi: 'शास्त्र चर्चा',
+                          ne: 'शास्त्र चर्चा',
+                        ),
                       ),
-                      _buildInnerGuidanceTab(
-                        context: context,
-                        isDark: isDark,
-                        titleColor: titleColor,
-                        subtitleColor: subtitleColor,
-                        cardBg: cardBg,
-                        cardBorder: cardBorder,
+                      Tab(
+                        text: _tr(
+                          context,
+                          en: 'Inner Guidance',
+                          hi: 'मनःस्थिति मार्गदर्शन',
+                          ne: 'मनस्थिति मार्गदर्शन',
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: PageStorage(
+                    bucket: PageStorageBucket(),
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildSatsangTab(
+                          context: context,
+                          isDark: isDark,
+                          titleColor: titleColor,
+                          subtitleColor: subtitleColor,
+                          cardBg: cardBg,
+                          cardBorder: cardBorder,
+                          contextVerse: contextVerse,
+                          filteredInquiries: filteredInquiries,
+                        ),
+                        _buildInnerGuidanceTab(
+                          context: context,
+                          isDark: isDark,
+                          titleColor: titleColor,
+                          subtitleColor: subtitleColor,
+                          cardBg: cardBg,
+                          cardBorder: cardBorder,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -1437,8 +1512,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
             child: InputChip(
               avatar: const Icon(Icons.menu_book_outlined, size: 17),
-              label: AtmaText(
-                '${app.catalog.scripture(contextVerse.scriptureId).title} · ${contextVerse.location}',
+              label: Text(
+                '${app.catalog.scripture(contextVerse.scriptureId).titleFor(effectiveLanguage)} · ${_num(contextVerse.location)}',
               ),
               onPressed: () => app.openPassage(contextVerse.id),
               onDeleted: () {
@@ -1473,7 +1548,12 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                context.tr('Namaskaram Sadhak!'),
+                                _tr(
+                                  context,
+                                  en: 'Namaskaram Sadhak!',
+                                  hi: 'नमस्कारम् साधक!',
+                                  ne: 'नमस्कारम् साधक!',
+                                ),
                                 style: TextStyle(
                                   fontSize: 19,
                                   fontWeight: FontWeight.w800,
@@ -1483,7 +1563,19 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                             ),
                             const SizedBox(width: 8),
                             Tag(
-                              app.aiReady ? 'AI ready' : 'FAQ mode',
+                              app.aiReady
+                                  ? _tr(
+                                      context,
+                                      en: 'AI ready',
+                                      hi: 'AI सक्रिय',
+                                      ne: 'AI सक्रिय',
+                                    )
+                                  : _tr(
+                                      context,
+                                      en: 'FAQ mode',
+                                      hi: 'प्रश्नोत्तर मोड',
+                                      ne: 'प्रश्नोत्तर मोड',
+                                    ),
                               icon: app.aiReady
                                   ? Icons.auto_awesome_rounded
                                   : Icons.offline_bolt_outlined,
@@ -1515,8 +1607,13 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: AtmaText(
-                                    'Set up AI · explore FAQs meanwhile',
+                                  child: Text(
+                                    _tr(
+                                      context,
+                                      en: 'Set up AI · explore FAQs meanwhile',
+                                      hi: 'AI सेट अप करें · तब तक प्रश्नोत्तरी देखें',
+                                      ne: 'AI सेट अप गर्नुहोस् · तब सम्म प्रश्नोत्तर हेर्नुहोस्',
+                                    ),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       color: subtitleColor,
@@ -1600,8 +1697,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
 
                       // Two horizontal scrolling rows of suggestion pills
                       SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const ClampingScrollPhysics(),
+                        scrollDirection: Axis.horizontal,
+                        physics: const ClampingScrollPhysics(),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1672,8 +1769,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                         ),
                       ),
                       SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const ClampingScrollPhysics(),
+                        scrollDirection: Axis.horizontal,
+                        physics: const ClampingScrollPhysics(),
                         child: Row(
                           children: vedantaStreams.map((stream) {
                             final isSelected = selectedStreamId == stream.id;
@@ -1688,9 +1785,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(20),
                                 onTap: () {
-                                  setState(
-                                    () => selectedStreamId = stream.id,
-                                  );
+                                  setState(() => selectedStreamId = stream.id);
                                   _saveSessionState();
                                 },
                                 child: Container(
@@ -1700,8 +1795,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? AtmaColors.accent(context)
-                                              .withValues(alpha: isDark ? 0.22 : 0.14)
+                                        ? AtmaColors.accent(context).withValues(
+                                            alpha: isDark ? 0.22 : 0.14,
+                                          )
                                         : (isDark ? Colors.white : Colors.black)
                                               .withValues(alpha: 0.05),
                                     borderRadius: BorderRadius.circular(20),
@@ -1761,7 +1857,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     if (app.satsangSending)
                       _AiThinkingStatusCard(
                         isInnerState: false,
-                        lang: context.appLanguage,
+                        lang: effectiveLanguage,
+                        retryAttempt: app.satsangRetryAttempt,
+                        maxRetries: app.satsangMaxRetries,
                         onCancel: () => _cancelInquiry(isInner: false),
                       ),
                   ],
@@ -1781,12 +1879,18 @@ class _AcharyaScreenState extends State<AcharyaScreen>
           ),
         ),
         if (app.satsangChatError != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-            child: AtmaText(
-              app.satsangChatError!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+          _buildAiErrorStatusBanner(
+            context,
+            isDark: isDark,
+            message: app.satsangChatError!,
+            failureKind: app.satsangFailure,
+            onRetry: () => _send(contextVerse),
+            onDismiss: () {
+              setState(() {
+                app.satsangChatError = null;
+                app.satsangFailure = null;
+              });
+            },
           ),
         SafeArea(
           top: false,
@@ -1863,7 +1967,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     if (app.innerSending)
                       _AiThinkingStatusCard(
                         isInnerState: true,
-                        lang: context.appLanguage,
+                        lang: effectiveLanguage,
+                        retryAttempt: app.innerRetryAttempt,
+                        maxRetries: app.innerMaxRetries,
                         onCancel: () => _cancelInquiry(isInner: true),
                       ),
                   ],
@@ -1883,12 +1989,18 @@ class _AcharyaScreenState extends State<AcharyaScreen>
           ),
         ),
         if (app.innerChatError != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-            child: AtmaText(
-              app.innerChatError!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+          _buildAiErrorStatusBanner(
+            context,
+            isDark: isDark,
+            message: app.innerChatError!,
+            failureKind: app.innerFailure,
+            onRetry: _sendInnerState,
+            onDismiss: () {
+              setState(() {
+                app.innerChatError = null;
+                app.innerFailure = null;
+              });
+            },
           ),
         SafeArea(
           top: false,
@@ -1912,6 +2024,119 @@ class _AcharyaScreenState extends State<AcharyaScreen>
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildAiErrorStatusBanner(
+    BuildContext context, {
+    required bool isDark,
+    required String message,
+    required AcharyaFailureKind? failureKind,
+    required VoidCallback onRetry,
+    required VoidCallback onDismiss,
+  }) {
+    final errorColor = Theme.of(context).colorScheme.error;
+    final statusTitle = switch (failureKind) {
+      AcharyaFailureKind.offline => _tr(
+        context,
+        en: 'Acharya-AI Unavailable · Offline',
+        hi: 'आचार्य-AI अनुपलब्ध · ऑफ़लाइन',
+        ne: 'आचार्य-AI अनुपलब्ध · अफलाइन',
+      ),
+      AcharyaFailureKind.timeout => _tr(
+        context,
+        en: 'Acharya-AI Response Timed Out',
+        hi: 'आचार्य-AI का समय समाप्त हुआ',
+        ne: 'आचार्य-AI को समय समाप्त भयो',
+      ),
+      _ => _tr(
+        context,
+        en: 'Acharya-AI Unavailable',
+        hi: 'आचार्य-AI अभी उपलब्ध नहीं है',
+        ne: 'आचार्य-AI अहिले उपलब्ध छैन',
+      ),
+    };
+    final statusIcon = switch (failureKind) {
+      AcharyaFailureKind.offline => Icons.wifi_off_rounded,
+      AcharyaFailureKind.timeout => Icons.timer_off_outlined,
+      _ => Icons.error_outline_rounded,
+    };
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      child: Container(
+        key: const ValueKey('acharya-error-status-banner'),
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: errorColor.withValues(alpha: isDark ? 0.16 : 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: errorColor.withValues(alpha: isDark ? 0.40 : 0.28),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(statusIcon, size: 18, color: errorColor),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    statusTitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: errorColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  AtmaText(
+                    message,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: isDark
+                          ? const Color(0xFFFFDAD6)
+                          : errorColor.withValues(alpha: 0.92),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            TextButton(
+              onPressed: onRetry,
+              style: TextButton.styleFrom(
+                foregroundColor: errorColor,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              ),
+              child: Text(
+                _tr(context, en: 'Retry', hi: 'पुनः प्रयास', ne: 'पुनः प्रयास'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: onDismiss,
+              icon: Icon(Icons.close_rounded, size: 16, color: errorColor),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+              tooltip: context.tr('Dismiss'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1960,10 +2185,11 @@ class _AcharyaScreenState extends State<AcharyaScreen>
             boxShadow: [
               if (isUser)
                 BoxShadow(
-                  color: (isDark
-                          ? const Color(0xFFB94728)
-                          : const Color(0xFFC84926))
-                      .withValues(alpha: 0.28),
+                  color:
+                      (isDark
+                              ? const Color(0xFFB94728)
+                              : const Color(0xFFC84926))
+                          .withValues(alpha: 0.28),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -2087,9 +2313,10 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     required Color cardBorder,
     required Color subtitleColor,
   }) {
-    final lang = app.faqLanguageFor(context.appLanguage);
+    final lang = effectiveLanguage;
     final questionText = faq.faqQuestionFor(lang);
-    final categoryText = faq['category']?.toString() ?? 'Vedānta';
+    final categoryId = faq['category']?.toString();
+    final categoryLabel = _FaqSheetState.categoryLabelFor(categoryId, lang);
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -2119,22 +2346,27 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-              decoration: BoxDecoration(
-                color: AtmaColors.accent(context).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                categoryText.replaceAll('_', ' '),
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AtmaColors.accent(context),
+            if (categoryLabel.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 2.5,
+                ),
+                decoration: BoxDecoration(
+                  color: AtmaColors.accent(context).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  categoryLabel,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AtmaColors.accent(context),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -2213,7 +2445,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     Color titleColor,
   ) {
     final gender = app.effectiveGender;
-    final lang = context.appLanguage;
+    final lang = effectiveLanguage;
 
     return Container(
       height: 98,
@@ -2221,7 +2453,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.05),
+            color: (isDark ? Colors.white : Colors.black).withValues(
+              alpha: 0.05,
+            ),
             width: 1,
           ),
         ),
@@ -2235,9 +2469,11 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         itemBuilder: (context, index) {
           final topic = innerStateTopics[index];
           final isSelected = selectedTopicId == topic.id;
-          final innerStateItem =
-              kInnerStates.where((s) => s.id == topic.id).firstOrNull;
-          final color = innerStateItem?.accentFor(isDark) ??
+          final innerStateItem = kInnerStates
+              .where((s) => s.id == topic.id)
+              .firstOrNull;
+          final color =
+              innerStateItem?.accentFor(isDark) ??
               Theme.of(context).colorScheme.primary;
           final asset = innerStateItem?.assetForGender(gender);
           final displayTitle = topic.title(lang);
@@ -2267,7 +2503,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                       boxShadow: [
                         if (isSelected)
                           BoxShadow(
-                            color: color.withValues(alpha: isDark ? 0.55 : 0.40),
+                            color: color.withValues(
+                              alpha: isDark ? 0.55 : 0.40,
+                            ),
                             blurRadius: 10,
                             spreadRadius: 2,
                           )
@@ -2283,8 +2521,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     ),
                     child: ClipOval(
                       child: asset != null
-                          ? Image.asset(
-                              asset,
+                          ? CloudAssetManager.instance.buildImage(
+                              assetPath: asset,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => Container(
                                 color: color.withValues(alpha: 0.2),
@@ -2314,8 +2552,12 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                      color: isSelected ? color : titleColor.withValues(alpha: 0.75),
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                      color: isSelected
+                          ? color
+                          : titleColor.withValues(alpha: 0.75),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -2346,7 +2588,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       (t) => t.id == selectedTopicId,
       orElse: () => innerStateTopics.first,
     );
-    final starters = topic.starters(context.appLanguage);
+    final starters = topic.starters(effectiveLanguage);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -2464,10 +2706,11 @@ class _AcharyaScreenState extends State<AcharyaScreen>
             boxShadow: [
               if (isUser)
                 BoxShadow(
-                  color: (isDark
-                          ? const Color(0xFFB94728)
-                          : const Color(0xFFC84926))
-                      .withValues(alpha: 0.28),
+                  color:
+                      (isDark
+                              ? const Color(0xFFB94728)
+                              : const Color(0xFFC84926))
+                          .withValues(alpha: 0.28),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -2521,8 +2764,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                 const SizedBox(height: 10),
               ],
               SelectableText(
-                  scrollPhysics: const NeverScrollableScrollPhysics(),
-                  message['text'] as String,
+                scrollPhysics: const NeverScrollableScrollPhysics(),
+                message['text'] as String,
                 style: TextStyle(
                   fontSize: 16,
                   height: 1.55,
@@ -2659,20 +2902,16 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     ),
                     focusNode: focusNode,
                     controller: controller,
-                    minLines: 1,
-                    maxLines: 4,
+                    minLines: 2,
+                    maxLines: 2,
+                    keyboardType: TextInputType.multiline,
                     cursorColor: AtmaColors.accent(context),
                     style: TextStyle(
                       fontSize: 15,
                       height: 1.4,
                       color: titleColor,
                     ),
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) {
-                      if (hasText && !isSending) {
-                        onSend();
-                      }
-                    },
+                    textInputAction: TextInputAction.newline,
                     decoration: InputDecoration(
                       filled: true,
                       fillColor: Colors.transparent,
@@ -2714,9 +2953,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     physics: const ClampingScrollPhysics(),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildDipaChip(context, isDark, titleColor),
-                      ],
+                      children: [_buildDipaChip(context, isDark, titleColor)],
                     ),
                   ),
                 ),
@@ -2763,7 +3000,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                   onStop: () => _cancelInquiry(isInner: isInner),
                   key: ValueKey(
                     isInner
-                        ? (isSending ? 'inner-stop-button' : 'inner-send-button')
+                        ? (isSending
+                              ? 'inner-stop-button'
+                              : 'inner-send-button')
                         : (isSending
                               ? 'acharya-stop-button'
                               : 'acharya-send-button'),
@@ -2795,11 +3034,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         ),
         onPressed: onStop,
         size: 40,
-        icon: const Icon(
-          Icons.stop_rounded,
-          size: 22,
-          color: Colors.white,
-        ),
+        icon: const Icon(Icons.stop_rounded, size: 22, color: Colors.white),
       );
     }
     return AtmaFilledIconButton(
@@ -2836,7 +3071,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
             ),
             const SizedBox(width: 3.5),
             Text(
-              '?FAQ',
+              _tr(context, en: '?FAQ', hi: '?प्रश्नोत्तर', ne: '?प्रश्नोत्तर'),
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,
@@ -2891,7 +3126,13 @@ class _AcharyaScreenState extends State<AcharyaScreen>
               _showRequireLoginDialog();
               return;
             }
-            _usePrompt('Please continue the contemplation on this teaching.');
+            final continuePrompt = _tr(
+              context,
+              en: 'Please continue the contemplation on this teaching.',
+              hi: 'कृपया इस उपदेश पर चिन्तन आगे बढ़ाएँ।',
+              ne: 'कृपया यस उपदेशमा चिन्तन अगाडि बढाउनुहोस्।',
+            );
+            _usePrompt(continuePrompt);
             _send(contextVerse);
           },
           child: Container(
@@ -3050,11 +3291,23 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       structured = SatsangStructuredResponse.fromJson(
         Map<String, dynamic>.from(rawStructured),
       );
+      if (structured.satsangOpening.isEmpty &&
+          structured.referencedVerses.isEmpty &&
+          structured.discourse.trimLeft().startsWith('{')) {
+        structured = SatsangStructuredResponse.parse(
+          structured.discourse,
+          app.catalog,
+          effectiveLanguage.code,
+          contextVerse: message['verseId'] is String
+              ? app.catalog.findPassage(message['verseId'] as String)
+              : null,
+        );
+      }
     } else if (message['text'] is String) {
       structured = SatsangStructuredResponse.parse(
         message['text'] as String,
         app.catalog,
-        context.appLanguage.code,
+        effectiveLanguage.code,
         contextVerse: message['verseId'] is String
             ? app.catalog.findPassage(message['verseId'] as String)
             : null,
@@ -3106,8 +3359,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: SelectableText(
-                  scrollPhysics: const NeverScrollableScrollPhysics(),
-                  context.displayText(opening),
+                    scrollPhysics: const NeverScrollableScrollPhysics(),
+                    context.displayText(opening),
                     style: TextStyle(
                       fontSize: 15.5,
                       height: 1.52,
@@ -3260,8 +3513,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                       ),
                       const SizedBox(height: 4),
                       SelectableText(
-                  scrollPhysics: const NeverScrollableScrollPhysics(),
-                  context.displayText(sadhana),
+                        scrollPhysics: const NeverScrollableScrollPhysics(),
+                        context.displayText(sadhana),
                         style: TextStyle(
                           fontSize: 14.5,
                           height: 1.5,
@@ -3288,12 +3541,47 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     required Color subtitleColor,
     required Color accentColor,
   }) {
-    final firstLineSanskrit = refVerse.sanskrit
+    final passage = app.catalog.findPassage(refVerse.verseId);
+    final sc = passage != null
+        ? app.catalog.scriptures
+              .where((s) => s.id == passage.scriptureId)
+              .firstOrNull
+        : null;
+
+    final String displayReference;
+    if (sc != null && passage != null) {
+      displayReference = effectiveLanguage != AppLanguage.english
+          ? '${sc.titleFor(effectiveLanguage)} ${_num(passage.location)}'
+          : (passage.reference.isNotEmpty
+                ? passage.reference
+                : '${sc.title} ${passage.location}');
+    } else if (effectiveLanguage != AppLanguage.english) {
+      final stripped = refVerse.reference
+          .replaceAll(RegExp(r'\s*\([A-Za-z\s,\-–—]+\)'), '')
+          .trim();
+      displayReference = stripped.isNotEmpty ? stripped : refVerse.reference;
+    } else {
+      displayReference = refVerse.reference.isNotEmpty
+          ? refVerse.reference
+          : '${refVerse.scriptureName} ${refVerse.chapter}.${refVerse.verse}';
+    }
+
+    final sanskritSource =
+        (passage != null && passage.original.trim().isNotEmpty)
+        ? passage.original
+        : refVerse.sanskrit;
+    final firstLineSanskrit = sanskritSource
         .split('\n')
         .map((s) => s.trim())
         .where((s) => s.isNotEmpty)
         .take(2)
         .join('\n');
+
+    final catalogMeaning =
+        passage?.meaningFor(effectiveLanguage.code).trim() ?? '';
+    final displayMeaning = catalogMeaning.isNotEmpty
+        ? catalogMeaning
+        : refVerse.meaning.trim();
 
     return Container(
       width: double.infinity,
@@ -3320,27 +3608,32 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 2.5,
-                ),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Text(
-                  refVerse.reference.isNotEmpty
-                      ? refVerse.reference
-                      : '${refVerse.scriptureName} ${refVerse.chapter}.${refVerse.verse}',
-                  style: TextStyle(
-                    fontSize: 12.2,
-                    fontWeight: FontWeight.w800,
-                    color: accentColor,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      displayReference,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w800,
+                        color: accentColor,
+                      ),
+                    ),
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => _openReferencedVerse(refVerse),
@@ -3389,8 +3682,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
           if (firstLineSanskrit.isNotEmpty) ...[
             const SizedBox(height: 7),
             SelectableText(
-                  scrollPhysics: const NeverScrollableScrollPhysics(),
-                  firstLineSanskrit,
+              scrollPhysics: const NeverScrollableScrollPhysics(),
+              firstLineSanskrit,
               style: TextStyle(
                 fontFamily: app.sanskritFont,
                 fontSize: 14.8,
@@ -3402,11 +3695,11 @@ class _AcharyaScreenState extends State<AcharyaScreen>
               ),
             ),
           ],
-          if (refVerse.meaning.trim().isNotEmpty) ...[
+          if (displayMeaning.isNotEmpty) ...[
             const SizedBox(height: 6),
             SelectableText(
-                  scrollPhysics: const NeverScrollableScrollPhysics(),
-                  context.displayText(refVerse.meaning.trim()),
+              scrollPhysics: const NeverScrollableScrollPhysics(),
+              context.displayText(displayMeaning),
               style: TextStyle(
                 fontSize: 14.2,
                 height: 1.48,
@@ -3434,8 +3727,16 @@ class _AcharyaScreenState extends State<AcharyaScreen>
   /// Concise Dipa cost label on the chat message box: [ 🪔 5 Dipa ]
   Widget _buildDipaChip(BuildContext context, bool isDark, Color titleColor) {
     final cost = DiptiAction.acharyaChat.cost;
+    final costStr = _num(cost);
+    final dipaLabel = _tr(context, en: 'Dipa', hi: 'दीप', ne: 'दीप');
+    final tooltipMsg = _tr(
+      context,
+      en: 'Offers $cost Dipas per inquiry · Tap to manage Dipa Offerings',
+      hi: 'प्रति प्रश्न $costStr दीप समर्पित होता है · दीप प्रबंध के लिए टैप करें',
+      ne: 'प्रति प्रश्न $costStr दीप समर्पित हुन्छ · दीप व्यवस्थापनका लागि ट्याप गर्नुहोस्',
+    );
     return Tooltip(
-      message: 'Offers $cost Dipas per inquiry · Tap to manage Dipa Offerings',
+      message: tooltipMsg,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: _showDiptiSheet,
@@ -3453,7 +3754,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
               const DipaIcon(size: 13),
               const SizedBox(width: 4),
               Text(
-                '$cost Dipa',
+                '$costStr $dipaLabel',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -3469,32 +3770,70 @@ class _AcharyaScreenState extends State<AcharyaScreen>
 }
 
 class _FaqSheet extends StatefulWidget {
-  const _FaqSheet({required this.app, required this.onSelected});
+  const _FaqSheet({required this.app, required this.onSelected, this.language});
+
   final AppController app;
   final ValueChanged<Json> onSelected;
+  final AppLanguage? language;
+
   @override
   State<_FaqSheet> createState() => _FaqSheetState();
 }
 
 class _FaqSheetState extends State<_FaqSheet> {
   String query = '', category = 'All';
-  static const categories = {
-    'All': 'All questions',
-    'LIFE_AND_MIND': 'Life & Modern Mind',
-    'CORE_METAPHYSICS': 'Core Metaphysics & Maya',
-    'ACHARYAS_AND_GURUS': 'Acharyas & Sages',
-    'SCIENCE_AND_LOGIC': 'Science, Logic & Physics',
-    'KARMA_AND_FREE_WILL': 'Karma, Destiny & Morality',
-    'SADHANA_AND_MOKSHA': 'Meditation & Moksha',
-  };
+
+  static Map<String, String> localizedCategories(AppLanguage lang) {
+    return switch (lang) {
+      AppLanguage.hindi => {
+        'All': 'सभी प्रश्न',
+        'LIFE_AND_MIND': 'जीवन और मन',
+        'CORE_METAPHYSICS': 'वेदान्त एवं माया',
+        'ACHARYAS_AND_GURUS': 'आचार्य एवं ऋषि',
+        'SCIENCE_AND_LOGIC': 'विज्ञान और तर्क',
+        'KARMA_AND_FREE_WILL': 'कर्म और प्रारब्ध',
+        'SADHANA_AND_MOKSHA': 'साधना और मोक्ष',
+      },
+      AppLanguage.nepali => {
+        'All': 'सबै प्रश्नहरू',
+        'LIFE_AND_MIND': 'जीवन र मन',
+        'CORE_METAPHYSICS': 'वेदान्त र माया',
+        'ACHARYAS_AND_GURUS': 'आचार्य र ऋषिहरू',
+        'SCIENCE_AND_LOGIC': 'विज्ञान र तर्क',
+        'KARMA_AND_FREE_WILL': 'कर्म र प्रारब्ध',
+        'SADHANA_AND_MOKSHA': 'साधना र मोक्ष',
+      },
+      AppLanguage.english => {
+        'All': 'All questions',
+        'LIFE_AND_MIND': 'Life & Mind',
+        'CORE_METAPHYSICS': 'Core Metaphysics',
+        'ACHARYAS_AND_GURUS': 'Acharyas & Sages',
+        'SCIENCE_AND_LOGIC': 'Science & Logic',
+        'KARMA_AND_FREE_WILL': 'Karma & Destiny',
+        'SADHANA_AND_MOKSHA': 'Meditation & Moksha',
+      },
+    };
+  }
+
+  static String categoryLabelFor(String? id, AppLanguage lang) {
+    if (id == null || id.isEmpty) return '';
+    final map = localizedCategories(lang);
+    return map[id] ?? id.replaceAll('_', ' ');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final lang = widget.app.faqLanguageFor(context.appLanguage);
+    final lang =
+        widget.language ?? widget.app.faqLanguageFor(context.appLanguage);
+    final categories = localizedCategories(lang);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AtmaColors.accent(context);
-    final titleColor = isDark ? const Color(0xFFF5EBE1) : const Color(0xFF231710);
-    final subtitleColor = isDark ? const Color(0xFF9E8A78) : const Color(0xFF756254);
+    final titleColor = isDark
+        ? const Color(0xFFF5EBE1)
+        : const Color(0xFF231710);
+    final subtitleColor = isDark
+        ? const Color(0xFF9E8A78)
+        : const Color(0xFF756254);
     final cardBg = isDark ? const Color(0xFF1B1410) : const Color(0xFFF9F5F0);
     final cardBorder = isDark
         ? const Color(0xFF38291F)
@@ -3535,15 +3874,23 @@ class _FaqSheetState extends State<_FaqSheet> {
                 children: [
                   Expanded(
                     child: AtmaText(
-                      'Questions for inquiry',
+                      switch (lang) {
+                        AppLanguage.hindi => 'जिज्ञासा एवं प्रश्न',
+                        AppLanguage.nepali => 'जिज्ञासा र प्रश्नहरू',
+                        AppLanguage.english => 'Questions for inquiry',
+                      },
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
-                          ),
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
                     ),
                   ),
                   IconButton(
-                    tooltip: context.tr('Close FAQs'),
+                    tooltip: switch (lang) {
+                      AppLanguage.hindi => 'प्रश्नोत्तरी बन्द करें',
+                      AppLanguage.nepali => 'प्रश्नोत्तर बन्द गर्नुहोस्',
+                      AppLanguage.english => 'Close FAQs',
+                    },
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -3555,7 +3902,11 @@ class _FaqSheetState extends State<_FaqSheet> {
               child: TextField(
                 onChanged: (v) => setState(() => query = v),
                 decoration: InputDecoration(
-                  hintText: context.tr('Search questions'),
+                  hintText: switch (lang) {
+                    AppLanguage.hindi => 'प्रश्न खोजें…',
+                    AppLanguage.nepali => 'प्रश्नहरू खोज्नुहोस्…',
+                    AppLanguage.english => 'Search questions…',
+                  },
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -3595,13 +3946,11 @@ class _FaqSheetState extends State<_FaqSheet> {
             Expanded(
               child: results.isEmpty
                   ? Center(
-                      child: Text(
-                        context.tr('No questions found'),
-                        style: TextStyle(
-                          color: subtitleColor,
-                          fontSize: 14,
-                        ),
-                      ),
+                      child: Text(switch (lang) {
+                        AppLanguage.hindi => 'कोई प्रश्न नहीं मिला',
+                        AppLanguage.nepali => 'कुनै प्रश्न भेटिएन',
+                        AppLanguage.english => 'No questions found',
+                      }, style: TextStyle(color: subtitleColor, fontSize: 14)),
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
@@ -3611,11 +3960,41 @@ class _FaqSheetState extends State<_FaqSheet> {
                         final faq = results[index];
                         final question = faq.faqQuestionFor(lang);
                         final scripture =
-                            (faq['scriptureReference'] as String?)?.trim() ?? '';
-                        final categoryId =
-                            faq['category']?.toString() ?? '';
+                            (faq['scriptureReference'] as String?)?.trim() ??
+                            '';
+                        final categoryId = faq['category']?.toString() ?? '';
                         final categoryLabel =
-                            categories[categoryId] ?? categoryId.replaceAll('_', ' ');
+                            categories[categoryId] ??
+                            categoryId.replaceAll('_', ' ');
+
+                        final passageId = faq['primaryVerseId'] as String?;
+                        final passage = passageId != null
+                            ? widget.app.catalog.findPassage(passageId)
+                            : null;
+                        final sc = passage != null
+                            ? widget.app.catalog.scriptures
+                                  .where((s) => s.id == passage.scriptureId)
+                                  .firstOrNull
+                            : null;
+                        final String displayScripture;
+                        if (sc != null && passage != null) {
+                          final loc = lang == AppLanguage.english
+                              ? passage.location
+                              : NepaliDateService.toDevanagariDigits(
+                                  passage.location,
+                                );
+                          displayScripture = '${sc.titleFor(lang)} $loc';
+                        } else if (lang != AppLanguage.english &&
+                            scripture.isNotEmpty) {
+                          displayScripture = scripture
+                              .replaceAll(
+                                RegExp(r'\s*\([A-Za-z\s,\-–—]+\)'),
+                                '',
+                              )
+                              .trim();
+                        } else {
+                          displayScripture = scripture;
+                        }
 
                         return Padding(
                           key: ValueKey('faq_${faq['id'] ?? index}'),
@@ -3680,7 +4059,7 @@ class _FaqSheetState extends State<_FaqSheet> {
                                         height: 1.45,
                                       ),
                                     ),
-                                    if (scripture.isNotEmpty) ...[
+                                    if (displayScripture.isNotEmpty) ...[
                                       const SizedBox(height: 8),
                                       Row(
                                         children: [
@@ -3694,7 +4073,7 @@ class _FaqSheetState extends State<_FaqSheet> {
                                           const SizedBox(width: 5),
                                           Expanded(
                                             child: Text(
-                                              scripture,
+                                              displayScripture,
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w500,
@@ -3754,11 +4133,15 @@ class _AiThinkingStatusCard extends StatelessWidget {
   const _AiThinkingStatusCard({
     required this.isInnerState,
     required this.lang,
+    this.retryAttempt = 0,
+    this.maxRetries = 3,
     this.onCancel,
   });
 
   final bool isInnerState;
   final AppLanguage lang;
+  final int retryAttempt;
+  final int maxRetries;
   final VoidCallback? onCancel;
 
   @override
@@ -3770,8 +4153,10 @@ class _AiThinkingStatusCard extends StatelessWidget {
             ? AcharyaContemplationMode.innerGuidance
             : AcharyaContemplationMode.satsang,
         language: lang,
+        retryAttempt: retryAttempt,
+        maxRetries: maxRetries,
         onCancel: onCancel,
-        margin: const EdgeInsets.only(right: 28, top: 4, bottom: 14),
+        margin: const EdgeInsets.only(left: 4, right: 16, top: 4, bottom: 12),
       ),
     );
   }

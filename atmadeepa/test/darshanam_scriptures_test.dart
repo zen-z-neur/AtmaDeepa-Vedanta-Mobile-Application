@@ -13,69 +13,84 @@ void main() {
     catalog = await LocalCatalog.load();
   });
 
-  test('Canonical scripture chapters and verses are accurate for all sacred texts', () {
-    // 1. Bhagavad Gita
-    final gita = catalog.scripture('gita');
-    expect(gita.totalChapters, 18);
-    expect(gita.totalVerses, 700);
+  test(
+    'Canonical scripture chapters and verses are accurate for all sacred texts',
+    () {
+      // 1. Bhagavad Gita
+      final gita = catalog.scripture('gita');
+      expect(gita.totalChapters, 18);
+      expect(gita.totalVerses, 700);
 
-    // 2. Brahma Sutras
-    final sutras = catalog.scripture('brahma_sutras');
-    expect(sutras.totalChapters, 4);
-    expect(sutras.totalVerses, 555);
+      // 2. Brahma Sutras
+      final sutras = catalog.scripture('brahma_sutras');
+      expect(sutras.totalChapters, 4);
+      expect(sutras.totalVerses, 555);
 
-    // 3. Brihadaranyaka Upanishad
-    final brihad = catalog.scripture('brihadaranyaka');
-    expect(brihad.totalChapters, 6);
-    expect(brihad.totalVerses, 435);
+      // 3. Brihadaranyaka Upanishad
+      final brihad = catalog.scripture('brihadaranyaka');
+      expect(brihad.totalChapters, 6);
+      expect(brihad.totalVerses, 435);
 
-    // 4. Chandogya Upanishad
-    final chandogya = catalog.scripture('chandogya');
-    expect(chandogya.totalChapters, 8);
-    expect(chandogya.totalVerses, 627);
+      // 4. Chandogya Upanishad
+      final chandogya = catalog.scripture('chandogya');
+      expect(chandogya.totalChapters, 8);
+      expect(chandogya.totalVerses, 627);
 
-    // 5. Katha Upanishad
-    final katha = catalog.scripture('katha');
-    expect(katha.totalChapters, 2);
-    expect(katha.totalVerses, 119);
+      // 5. Katha Upanishad
+      final katha = catalog.scripture('katha');
+      expect(katha.totalChapters, 2);
+      expect(katha.totalVerses, 119);
 
-    // 6. Vivekachudamani
-    final viveka = catalog.scripture('vivekachudamani');
-    expect(viveka.totalChapters, 1);
-    expect(viveka.totalVerses, 580);
+      // 6. Vivekachudamani
+      final viveka = catalog.scripture('vivekachudamani');
+      expect(viveka.totalChapters, 1);
+      expect(viveka.totalVerses, 580);
 
-    // 7. Ashtavakra Gita
-    final ashtavakra = catalog.scripture('ashtavakra_gita');
-    expect(ashtavakra.totalChapters, 20);
-    expect(ashtavakra.totalVerses, 298);
+      // 7. Ashtavakra Gita
+      final ashtavakra = catalog.scripture('ashtavakra_gita');
+      expect(ashtavakra.totalChapters, 20);
+      expect(ashtavakra.totalVerses, 298);
 
-    // 8. Avadhuta Gita
-    final avadhuta = catalog.scripture('avadhuta_gita');
-    expect(avadhuta.totalChapters, 8);
-    expect(avadhuta.totalVerses, 288);
+      // 8. Avadhuta Gita
+      final avadhuta = catalog.scripture('avadhuta_gita');
+      expect(avadhuta.totalChapters, 8);
+      expect(avadhuta.totalVerses, 288);
 
-    // 9. Aitareya Upanishad
-    final aitareya = catalog.scripture('aitareya');
-    expect(aitareya.totalChapters, 3);
-    expect(aitareya.totalVerses, 33);
-  });
+      // 9. Aitareya Upanishad
+      final aitareya = catalog.scripture('aitareya');
+      expect(aitareya.totalChapters, 3);
+      expect(aitareya.totalVerses, 33);
+    },
+  );
 
-  test('Veda lineage helper correctly identifies Vedic origins for Upanishads', () {
-    expect(catalog.scripture('aitareya').vedaName(sanskrit: true), 'ऋग्वेद');
-    expect(catalog.scripture('aitareya').vedaName(), 'Ṛgveda');
+  test(
+    'Veda lineage helper correctly identifies Vedic origins for Upanishads',
+    () {
+      expect(catalog.scripture('aitareya').vedaName(sanskrit: true), 'ऋग्वेद');
+      expect(catalog.scripture('aitareya').vedaName(), 'Ṛgveda');
 
-    expect(catalog.scripture('isha').vedaName(sanskrit: true), 'शुक्ल यजुर्वेद');
-    expect(catalog.scripture('brihadaranyaka').vedaName(), 'Śukla Yajurveda');
+      expect(
+        catalog.scripture('isha').vedaName(sanskrit: true),
+        'शुक्ल यजुर्वेद',
+      );
+      expect(catalog.scripture('brihadaranyaka').vedaName(), 'Śukla Yajurveda');
 
-    expect(catalog.scripture('katha').vedaName(sanskrit: true), 'कृष्ण यजुर्वेद');
-    expect(catalog.scripture('taittiriya').vedaName(), 'Kṛṣṇa Yajurveda');
+      expect(
+        catalog.scripture('katha').vedaName(sanskrit: true),
+        'कृष्ण यजुर्वेद',
+      );
+      expect(catalog.scripture('taittiriya').vedaName(), 'Kṛṣṇa Yajurveda');
 
-    expect(catalog.scripture('chandogya').vedaName(sanskrit: true), 'सामवेद');
-    expect(catalog.scripture('kena').vedaName(), 'Sāmaveda');
+      expect(catalog.scripture('chandogya').vedaName(sanskrit: true), 'सामवेद');
+      expect(catalog.scripture('kena').vedaName(), 'Sāmaveda');
 
-    expect(catalog.scripture('mandukya').vedaName(sanskrit: true), 'अथर्ववेद');
-    expect(catalog.scripture('mundaka').vedaName(), 'Atharvaveda');
-  });
+      expect(
+        catalog.scripture('mandukya').vedaName(sanskrit: true),
+        'अथर्ववेद',
+      );
+      expect(catalog.scripture('mundaka').vedaName(), 'Atharvaveda');
+    },
+  );
 
   testWidgets(
     'DarshanamScreen removes list/drawer toggle, renders 3 Prasthana Trayi cards, uncropped thumbnails, and Veda tags',

@@ -1,6 +1,10 @@
 import 'package:atmadeepa/sangha/sangha_models.dart';
 import 'package:atmadeepa/sangha/sangha_repository.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:atmadeepa/services/cloud_sync_service.dart';
+import 'package:atmadeepa/services/dipti_credit_service.dart';
+import 'package:atmadeepa/services/practice_milestone.dart';
+import 'package:atmadeepa/sangha/circle_practice.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,12 +50,42 @@ void main() {
       );
       final uid = credential.user!.uid;
       final repo = FirestoreSanghaRepository(db);
-      await repo.saveNickname(uid, 'Jijnasu', 'Ananya Sharma', 'preset:om');
-      expect((await repo.readMember(uid))!.nickname, 'Jijnasu');
+      await repo.savePublicIdentity(uid, 'Ananya Sharma', 'preset:om');
+      expect((await repo.readMember(uid))!.nickname, 'Ananya Sharma');
       final profile = await repo.watchProfile(uid).first;
       expect(profile!.displayName, 'Ananya Sharma');
       expect(profile.avatarUrl, 'preset:om');
       await repo.changeList(uid, 'joined', 'gita', true);
+      final wallet = DiptiCreditService(initialBalance: 0);
+      addTearDown(wallet.dispose);
+      wallet.recordStreakPresence();
+      wallet.recordVerseRead(verseId: 'gita_2_47', scriptureId: 'gita');
+      final store = FirestorePrivateDataStore(db, auth);
+      final saved = await store.merge(uid, {}, {}, {}, {
+        'dipa': wallet.toJson(),
+      }, firstSync: true);
+      final restored = DiptiCreditService()
+        ..loadFromJson(saved['settings']['dipa'] as Map<String, dynamic>);
+      addTearDown(restored.dispose);
+      expect(restored.balance, 5);
+      expect(restored.takeEarnedReward(), 0);
+      final day = restored.badgeDates['shloka_1']!;
+      final receipt = db
+          .collection('users')
+          .doc(uid)
+          .collection('milestones')
+          .doc('shloka_1');
+      expect((await receipt.get()).data()!['earnedDay'], day);
+      final share = SharedMilestone(PracticeMilestone.byId['shloka_1']!, day);
+      final summary = {
+        'lastDay': day,
+        'best': 1,
+        'streak': 1,
+        'latest': 'shloka_1',
+        'badges': 1,
+      };
+      await repo.syncCirclePractice(uid, ['gita'], summary, share: share);
+      await repo.syncCirclePractice(uid, ['gita'], summary, share: share);
       final draft = SanghaPost(
         id: newSanghaDraftId(),
         circleId: 'gita',
@@ -127,13 +161,25 @@ void main() {
         password: 'emulator-password-123',
       );
       final otherUid = second.user!.uid;
-      await repo.saveNickname(
-        otherUid,
-        'Maitri',
-        'Rohan Mehta',
-        'preset:lotus',
-      );
+      await repo.savePublicIdentity(otherUid, 'Rohan Mehta', 'preset:lotus');
       await repo.changeList(otherUid, 'joined', 'gita', true);
+      final peers = await repo
+          .watchCirclePractice('gita')
+          .firstWhere((rows) => rows.any((r) => r.uid == uid));
+      expect(
+        peers.singleWhere((r) => r.uid == uid).shared.single.badge.id,
+        'shloka_1',
+      );
+      await expectLater(
+        receipt.get(),
+        throwsA(
+          isA<FirebaseException>().having(
+            (e) => e.code,
+            'code',
+            'permission-denied',
+          ),
+        ),
+      );
       await repo.reply(otherUid, id, 'Maitri', 'A reply from another seeker.');
       await expectLater(
         repo.readMember(uid),
@@ -165,7 +211,7 @@ void main() {
             .seen,
         isTrue,
       );
-      await repo.saveNickname(uid, 'Viveka', 'Ananya Sharma', 'preset:om');
+      await repo.savePublicIdentity(uid, 'Viveka', 'preset:om');
       expect(
         (await repo
                 .watchProfile(uid)

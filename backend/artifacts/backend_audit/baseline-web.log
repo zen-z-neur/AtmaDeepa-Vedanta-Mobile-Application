@@ -1,0 +1,342 @@
+✖ web schema preserves the mobile content contract (2628.5375ms)
+{
+  requestId: 'fa9a5443-6f7d-4e34-9b81-669742a4a207',
+  message: 'Dipa is not connected yet. Scripture study and guided contemplation are available.'
+}
+✔ sessions, roles, CSRF, production configuration, and operational access are enforced (2352.4558ms)
+✔ curated Nirvana Shatkam passes the strict release audit (8.4647ms)
+✔ strict release audit rejects reviewed translation without provenance (4.7143ms)
+✔ strict release audit rejects an incomplete canonical count (3.5264ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6290.3634
+
+✖ failing tests:
+
+test at website\test\api.test.js:8:1
+✖ web schema preserves the mobile content contract (2628.5375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      corpus: {
+        canon: [
+          {
+            availableScriptureId: 'aitareya',
+  ...
+            summary: 'The shortest and arguably the most exalted Upanishad, establishing that the entire universe is enveloped by Consciousness (Ishvara). It resolves the tension between worldly action (Karma) and spiritual renunciation (Tyaga).',
+  -         thumbnailUrl: 'assets/covers/isha.jpg',
+            titleEnglish: 'Isha Upanishad',
+            titleSanskrit: 'ईशावास्योपनिषद्',
+            totalChapters: 1,
+            totalVerses: 18,
+            vedaOrigin: 'Shukla Yajur Veda (Kanva / Madhyandina recension)'
+  ...
+            summary: 'Consisting of 12 terse mantras, it investigates the sacred syllable OM and maps human consciousness across waking (Jagrat), dream (Swapna), deep sleep (Sushupti), and the Non-Dual Pure Witness (Turiya).',
+  -         thumbnailUrl: 'assets/covers/mandukya.jpg',
+            titleEnglish: 'Mandukya Upanishad',
+            titleSanskrit: 'माण्डूक्योपनिषद्',
+            totalChapters: 1,
+            totalVerses: 12,
+            vedaOrigin: 'Atharva Veda'
+  ...
+            summary: 'The dramatic dialogue between young seeker Nachiketa and Yama (the Lord of Death). Features the legendary discrimination between Shreyas (the good) and Preyas (the pleasant), and the Chariot analogy.',
+  -         thumbnailUrl: 'assets/covers/katha.jpg',
+            titleEnglish: 'Katha Upanishad',
+            titleSanskrit: 'कठोपनिषद्',
+            totalChapters: 6,
+            totalVerses: 119,
+            vedaOrigin: 'Krishna Yajur Veda (Katha shakha)'
+  ...
+            summary: "Opens with the radical question: 'Directed by whom does the mind think, breath move, and eye see?' Proclaims that Brahman is the Knower behind all knowing, beyond sense perception.",
+  -         thumbnailUrl: 'assets/covers/kena.jpg',
+            titleEnglish: 'Kena Upanishad',
+            titleSanskrit: 'केनोपनिषद्',
+            totalChapters: 4,
+            totalVerses: 35,
+            vedaOrigin: 'Sama Veda (Talavakara Brahmana)'
+  ...
+            summary: "Clarifies the difference between Apara Vidya (empirical/ritual knowledge) and Para Vidya (Supreme Self-knowledge). Contains the famous Two Birds on a single tree, the bow and arrow of OM, 'Satyameva Jayate', and 'Brahmavit brahmaiva bhavati'.",
+  -         thumbnailUrl: 'assets/covers/mundaka.jpg',
+            titleEnglish: 'Mundaka Upanishad',
+            titleSanskrit: 'मुण्डकोपनिषद्',
+            totalChapters: 6,
+            totalVerses: 64,
+            vedaOrigin: 'Atharva Veda'
+  ...
+            summary: "One of the grandest Upanishads, spanning all 8 Prapathakas. Encompasses Udgitha Vidya, Saman Vidya, Shandilya Vidya (Sarvam Khalvidam Brahma), Samvarga Vidya, Satyakama Jabala, Prana & Vaishvanara Vidya, Uddalaka's ninefold Tat Tvam Asi dialogue, Sanatkumara's Bhuma Vidya, and Prajapati's teaching to Indra on the bodiless Atman.",
+  -         thumbnailUrl: 'assets/covers/chandogya.jpg',
+            titleEnglish: 'Chandogya Upanishad',
+            titleSanskrit: 'छान्दोग्योपनिषद्',
+            totalChapters: 8,
+            totalVerses: 631,
+            vedaOrigin: 'Sama Veda'
+  ...
+            summary: "The 'Great Forest Upanishad', home of Sage Yajnavalkya's dialogues with Maitreyi and Gargi. Declares 'Aham Brahmasmi', contains the world-renowned Pavamana Prayer (Asato Ma Sadgamaya), and the dissolution of duality in pure Consciousness (Yatra Hi Dvaitamiva).",
+  -         thumbnailUrl: 'assets/covers/brihadaranyaka.jpg',
+            titleEnglish: 'Brihadaranyaka Upanishad',
+            titleSanskrit: 'बृहदारण्यकोपनिषद्',
+            totalChapters: 6,
+            totalVerses: 435,
+            vedaOrigin: 'Shukla Yajur Veda'
+  ...
+            summary: "Reveals the definition of Brahman as 'Satyam Jnanam Anantam' and details the five progressive layers of human experience (Pancha Koshas) leading to Anandamaya (Bliss).",
+  -         thumbnailUrl: 'assets/covers/taittiriya.jpg',
+            titleEnglish: 'Taittiriya Upanishad',
+            titleSanskrit: 'तैत्तिरीयोपनिषद्',
+            totalChapters: 3,
+            totalVerses: 31,
+            vedaOrigin: 'Krishna Yajur Veda (Taittiriya Shakha)'
+  ...
+            summary: "Investigates the cosmic genesis and consciousness in living beings, reaching the ultimate proclamation: 'Prajnanam Brahma' (Pure Consciousness is Brahman).",
+  -         thumbnailUrl: 'assets/covers/aitareya.jpg',
+            titleEnglish: 'Aitareya Upanishad',
+            titleSanskrit: 'ऐतरेयोपनिषद्',
+            totalChapters: 3,
+            totalVerses: 33,
+            vedaOrigin: 'Rig Veda'
+  ...
+            summary: 'The quintessence of the Upanishads delivered by Bhagavan Sri Krishna on the battlefield of Kurukshetra, teaching how to live with equanimity, detached action, and direct realization of the Self.',
+  -         thumbnailUrl: 'assets/covers/gita.jpg',
+            titleEnglish: 'Bhagavad Gita',
+            titleSanskrit: 'श्रीमद्भगवद्गीता',
+            totalChapters: 18,
+            totalVerses: 700,
+            vedaOrigin: 'Mahabharata (Smriti Prasthana)'
+  ...
+            summary: 'Precise, aphoristic philosophical keys that harmonize all Upanishadic statements into a non-contradictory, rigorous metaphysical framework of Advaita.',
+  -         thumbnailUrl: 'assets/covers/brahma_sutras.jpg',
+            titleEnglish: 'Brahma Sutras',
+            titleSanskrit: 'ब्रह्मसूत्राणि',
+            totalChapters: 16,
+            totalVerses: 555,
+            vedaOrigin: 'Badarayana Vyasa (Nyaya Prasthana)'
+  ...
+            summary: "The 'Crest-Jewel of Discrimination'. A comprehensive master manual guiding an earnest student through qualifications, discrimination between Real and Unreal, and direct Self-abidance.",
+  -         thumbnailUrl: 'assets/covers/vivekachudamani.jpg',
+            titleEnglish: 'Vivekachudamani',
+            titleSanskrit: 'विवेकचूडामणिः',
+            totalChapters: 1,
+            totalVerses: 580,
+            vedaOrigin: 'Adi Shankaracharya'
+  ...
+            summary: 'The quintessential primer of Advaita Vedanta, systematically defining foundational terminology: Atman, 3 bodies, 5 sheaths, 3 states, and the qualifications of an aspirant.',
+  -         thumbnailUrl: 'assets/covers/tattvabodha.jpg',
+            titleEnglish: 'Tattva Bodha',
+            titleSanskrit: 'तत्त्वबोधः',
+            totalChapters: 6,
+            totalVerses: 38,
+            vedaOrigin: 'Adi Shankaracharya'
+  ...
+            summary: 'Six earnest seekers approach Sage Pippalada with six profound questions regarding cosmic origin, the life-force (Prana), mind, and the supreme Purusha.',
+  -         thumbnailUrl: 'assets/covers/prashna.jpg',
+            titleEnglish: 'Prashna Upanishad',
+            titleSanskrit: 'प्रश्नोपनिषद्',
+            totalChapters: 6,
+            totalVerses: 67,
+            vedaOrigin: 'Atharva Veda (Pippalada Shakha)'
+  ...
+            summary: 'Reveals the Triad of Existence: the individual soul (Bhokta), the world of experience (Bhogya), and the Supreme Lord (Ishvara / Shiva) as the unified Divine Reality.',
+  -         thumbnailUrl: 'assets/covers/shvetashvatara.jpg',
+            titleEnglish: 'Shvetashvatara Upanishad',
+            titleSanskrit: 'श्वेताश्वतरोपनिषद्',
+            totalChapters: 6,
+            totalVerses: 113,
+            vedaOrigin: 'Krishna Yajur Veda'
+  ...
+            summary: "Teaching Sage Ashvalayana how solitary inward renunciation and meditation upon the non-dual Self burns all karmas to ashes: 'In Me alone everything is born, in Me all is sustained, and into Me all dissolves.'",
+  -         thumbnailUrl: 'assets/covers/kaivalya.jpg',
+            titleEnglish: 'Kaivalya Upanishad',
+            titleSanskrit: 'कैवल्योपनिषद्',
+            totalChapters: 1,
+            totalVerses: 26,
+            vedaOrigin: 'Atharva Veda'
+  ...
+            summary: 'The luminous manual of Self-Knowledge: Packed with unforgettable analogies explaining how knowledge alone destroys ignorance, just as daylight dispels deep darkness.',
+  -         thumbnailUrl: 'assets/covers/atmabodha.jpg',
+            titleEnglish: 'Atma Bodha',
+            titleSanskrit: 'आत्मबोधः',
+            totalChapters: 1,
+            totalVerses: 68,
+            vedaOrigin: 'Adi Shankaracharya'
+  ...
+            summary: 'Direct Intimate Realization of the Self: Outlines the 15 limbs of Vedantic Raja Yoga, reframing every yogic practice into direct non-dual contemplation of Brahman.',
+  -         thumbnailUrl: 'assets/covers/aparokshanubhuti.jpg',
+            titleEnglish: 'Aparokshanubhuti',
+            titleSanskrit: 'अपरोक्षानुभूतिः',
+            totalChapters: 1,
+            totalVerses: 144,
+            vedaOrigin: 'Adi Shankaracharya'
+  ...
+            summary: 'Discrimination between the Seer (Drik) and the Seen (Drishya): The definitive epistemological manual establishing that the Knower Consciousness can never be an object of perception.',
+  -         thumbnailUrl: 'assets/covers/drik_drishya_viveka.jpg',
+            titleEnglish: 'Drik-Drishya Viveka',
+            titleSanskrit: 'दृग्दृश्यविवेकः',
+            totalChapters: 1,
+            totalVerses: 46,
+            vedaOrigin: 'Adi Shankaracharya / Vidyaranya'
+  ...
+            summary: "The Six Hymns of Absolute Liberation: Shankara's immortal roar composed at age eight, systematically negating body, mind, intellect, pranas, death, and proclaiming 'Chidananda Rupah Shivoham'.",
+  -         thumbnailUrl: 'assets/covers/nirvana_shatkam.jpg',
+            titleEnglish: 'Nirvana Shatkam',
+            titleSanskrit: 'निर्वाणषट्कम्',
+            totalChapters: 1,
+            totalVerses: 6,
+            vedaOrigin: 'Adi Shankaracharya'
+  ...
+            summary: 'The Shatterer of Delusion (Moha Mudgara): A thunderous, compassionate awakening call shaking humanity out of materialistic complacency and worldly entanglement.',
+  -         thumbnailUrl: 'assets/covers/bhaja_govindam.jpg',
+            titleEnglish: 'Bhaja Govindam',
+            titleSanskrit: 'भज गोविन्दम् (मोहमुद्गरः)',
+            totalChapters: 1,
+            totalVerses: 31,
+            vedaOrigin: 'Adi Shankaracharya & 14 Disciples'
+  ...
+            summary: 'The monumental dialogue between Sage Ashtavakra and King Janaka on instantaneous Self-realization, absolute non-duality (Ajatavada), the unreality of bondage, and effortless abiding in pure Consciousness.',
+  -         thumbnailUrl: 'assets/covers/ashtavakra_gita.jpg',
+            titleEnglish: 'Ashtavakra Gita',
+            titleSanskrit: 'अष्टावक्रगीता',
+            totalChapters: 20,
+            totalVerses: 298,
+            vedaOrigin: 'Sage Ashtavakra'
+  ...
+            summary: 'The supreme, uncompromising song of the Avadhuta (Lord Dattatreya), singing the absolute perfection of the Homogeneous Self (Samarasam). Transcends all sadhana, meditation, mantras, and dualities in the eternal sky of Pure Consciousness.',
+  -         thumbnailUrl: 'assets/covers/avadhuta_gita.jpg',
+            titleEnglish: 'Avadhuta Gita',
+            titleSanskrit: 'अवधूतगीता',
+            totalChapters: 8,
+            totalVerses: 271,
+            vedaOrigin: 'Lord Dattatreya'
+  
+      at TestContext.<anonymous> (D:\As a Developer\AtmaDeepa - Vedanta Mobile Application\website\test\api.test.js:11:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {
+      errors: [],
+      warnings: [
+        'dictionary/adhyasa: unresolved verse reference vivekachudamani_20',                'dictionary/pramata: unresolved verse reference katha_1_3_4',
+        'dictionary/pramiti: unresolved verse reference mundaka_3_2_9',                     'dictionary/manana: unresolved verse reference vivekachudamani_20',
+        'dictionary/ajahan_lakshana: unresolved verse reference taittiriya_2_1_1',          'dictionary/bhaga_tyaga_lakshana: unresolved verse reference vivekachudamani_20',
+        'dictionary/svarupa_lakshana: unresolved verse reference taittiriya_2_1_1',         'dictionary/tatastha_lakshana: unresolved verse reference taittiriya_3_1_1',
+        'dictionary/chitta_shuddhi: unresolved verse reference vivekachudamani_20',         'dictionary/viparita_bhavana: unresolved verse reference vivekachudamani_20',
+        'dictionary/brahman: unresolved verse reference taittiriya_2_1_1',                  'dictionary/nirguna_brahman: unresolved verse reference katha_1_3_15',
+        'dictionary/atman: unresolved verse reference katha_1_2_18',                        'dictionary/ananda: unresolved verse reference taittiriya_2_7_1',
+        'dictionary/ananda: unresolved verse reference taittiriya_2_8_1',                   'dictionary/satchidananda: unresolved verse reference taittiriya_2_1_1',
+        'dictionary/satyam: unresolved verse reference taittiriya_2_1_1',                   'dictionary/jnanam: unresolved verse reference taittiriya_2_1_1',
+        'dictionary/anantam: unresolved verse reference taittiriya_2_1_1',                  'dictionary/avidya: unresolved verse reference mundaka_1_2_8',
+        'dictionary/avidya: unresolved verse reference vivekachudamani_20',                 'dictionary/avarana_shakti: unresolved verse reference vivekachudamani_20',
+        'dictionary/vikshepa_shakti: unresolved verse reference vivekachudamani_20',        'dictionary/vikshepa_shakti: unresolved verse reference mandukya_karika_2_1',
+        'dictionary/anirvachaniya: unresolved verse reference vivekachudamani_20',          'dictionary/upadhi: unresolved verse reference vivekachudamani_20',
+        'dictionary/nama_rupa: unresolved verse reference mundaka_3_2_8',                   'dictionary/pratibhasika_satta: unresolved verse reference mandukya_karika_2_4',
+        'dictionary/tri_satta: unresolved verse reference mandukya_karika_2_5',             'dictionary/nimitta_karana: unresolved verse reference taittiriya_3_1_1',
+        'dictionary/abhinna_nimittopadana: unresolved verse reference mundaka_1_1_7',       'dictionary/cidabhasa: unresolved verse reference vivekachudamani_20',
+        'dictionary/pratyagatma: unresolved verse reference katha_2_1_1',                   'dictionary/pratyagatma: unresolved verse reference vivekachudamani_20',
+        'dictionary/turiya: unresolved verse reference mandukya_karika_1_10',               'dictionary/prajna: unresolved verse reference mandukya_karika_1_11',
+        'dictionary/drig_drishya_viveka: unresolved verse reference drik_drishya_viveka_1', 'dictionary/drishya: unresolved verse reference drik_drishya_viveka_1',
+        'dictionary/vritti: unresolved verse reference vivekachudamani_20',                 'dictionary/akhandakara_vritti: unresolved verse reference vivekachudamani_20',
+        'dictionary/antahkarana: unresolved verse reference vivekachudamani_20',            'dictionary/manas: unresolved verse reference katha_1_3_3',
+        'dictionary/buddhi: unresolved verse reference katha_1_3_3',                        'dictionary/chitta: unresolved verse reference vivekachudamani_20',
+        'dictionary/ahamkara: unresolved verse reference vivekachudamani_20',               'dictionary/sharira_traya: unresolved verse reference vivekachudamani_20',
+        'dictionary/pancha_kosha: unresolved verse reference taittiriya_2_1_1',             'dictionary/pancha_kosha: unresolved verse reference vivekachudamani_20',
+        'dictionary/annamaya_kosha: unresolved verse reference taittiriya_2_1_1',           'dictionary/pranamaya_kosha: unresolved verse reference taittiriya_2_2_1',
+        'dictionary/manomaya_kosha: unresolved verse reference taittiriya_2_3_1',           'dictionary/vijnanamaya_kosha: unresolved verse reference taittiriya_2_4_1',
+        'dictionary/anandamaya_kosha: unresolved verse reference taittiriya_2_5_1',         'dictionary/jnanendriya: unresolved verse reference katha_1_3_4',
+        'dictionary/prana: unresolved verse reference katha_2_2_5',                         'dictionary/pancha_mahabhuta: unresolved verse reference taittiriya_2_1_1',
+        'dictionary/panchikarana: unresolved verse reference panchadashi_1_27',             'dictionary/sattva: unresolved verse reference vivekachudamani_20',
+        'dictionary/tamas: unresolved verse reference vivekachudamani_20',                  'dictionary/sadhana_chatushtaya: unresolved verse reference vivekachudamani_20',
+        'dictionary/viveka: unresolved verse reference katha_1_2_2',                        'dictionary/viveka: unresolved verse reference vivekachudamani_20',
+        'dictionary/vairagya: unresolved verse reference katha_1_1_26',                     'dictionary/uparati: unresolved verse reference vivekachudamani_20',
+        'dictionary/samadhana: unresolved verse reference vivekachudamani_20',              'dictionary/mumukshutva: unresolved verse reference vivekachudamani_20',
+        'dictionary/sakama_karma: unresolved verse reference mundaka_1_2_10',               'dictionary/pranava: unresolved verse reference mundaka_2_2_4',
+        'dictionary/pranava: unresolved verse reference katha_1_2_15',                      'dictionary/samsara: unresolved verse reference katha_1_3_7',
+        'dictionary/samsara: unresolved verse reference vivekachudamani_20',                'dictionary/samskara: unresolved verse reference vivekachudamani_20',
+        'dictionary/vasana: unresolved verse reference vivekachudamani_20',                 'dictionary/hiranyagarbha: unresolved verse reference rigveda_10_121_1',
+        'dictionary/avyakta: unresolved verse reference katha_1_3_11',                      'dictionary/srishti: unresolved verse reference taittiriya_2_1_1',
+        'dictionary/punarjanma: unresolved verse reference katha_1_2_6',                    'dictionary/moksha: unresolved verse reference mundaka_3_2_9',
+        'dictionary/moksha: unresolved verse reference katha_2_3_14',                       'dictionary/mukti: unresolved verse reference mundaka_2_2_8',
+        'dictionary/jivanmukti: unresolved verse reference vivekachudamani_20',             'dictionary/jivanmukta: unresolved verse reference vivekachudamani_20',
+        'dictionary/videhamukti: unresolved verse reference katha_2_2_8',                   'dictionary/aparokshanubhuti: unresolved verse reference aparokshanubhuti_1',
+        'dictionary/aparokshanubhuti: unresolved verse reference vivekachudamani_20',       'dictionary/paroksha_jnana: unresolved verse reference panchadashi_7_1',
+        'dictionary/paroksha_jnana: unresolved verse reference vivekachudamani_20',         'dictionary/aparoksha_jnana: unresolved verse reference panchadashi_7_1',
+        'dictionary/manonasha: unresolved verse reference mandukya_karika_3_31',            'dictionary/manonasha: unresolved verse reference vivekachudamani_20',
+        'dictionary/vasanakshaya: unresolved verse reference jivanmukti_viveka_1',          'dictionary/vasanakshaya: unresolved verse reference vivekachudamani_20',
+        'dictionary/samadhi: unresolved verse reference vivekachudamani_20',                'dictionary/savikalpa_samadhi: unresolved verse reference drik_drishya_viveka_23',
+        'dictionary/savikalpa_samadhi: unresolved verse reference vedantasara_198',         'dictionary/nirvikalpa_samadhi: unresolved verse reference drik_drishya_viveka_25',
+        'dictionary/nirvikalpa_samadhi: unresolved verse reference vivekachudamani_20',     'dictionary/sahaja_samadhi: unresolved verse reference ashtavakra_gita_18_1',
+        'dictionary/sahaja_samadhi: unresolved verse reference ribhu_gita_26',              'dictionary/rajju_sarpa_nyaya: unresolved verse reference vivekachudamani_20',
+        ... 32 more items
+      ],
+      counts: { scriptures: 23, chapters: 125, verses: 4321, dictionary: 192, concepts: 7, faqs: 33, canon: 108 },
+      corpus: { scriptures: [Array], chapters: [Array], verses: [Array], dictionary: [Array], concepts: [Array], faqs: [Array], canon: [Array] }
+    },
+    expected: {
+      errors: [],
+      warnings: [
+        'dictionary/adhyasa: unresolved verse reference vivekachudamani_20',                'dictionary/pramata: unresolved verse reference katha_1_3_4',
+        'dictionary/pramiti: unresolved verse reference mundaka_3_2_9',                     'dictionary/manana: unresolved verse reference vivekachudamani_20',
+        'dictionary/ajahan_lakshana: unresolved verse reference taittiriya_2_1_1',          'dictionary/bhaga_tyaga_lakshana: unresolved verse reference vivekachudamani_20',
+        'dictionary/svarupa_lakshana: unresolved verse reference taittiriya_2_1_1',         'dictionary/tatastha_lakshana: unresolved verse reference taittiriya_3_1_1',
+        'dictionary/chitta_shuddhi: unresolved verse reference vivekachudamani_20',         'dictionary/viparita_bhavana: unresolved verse reference vivekachudamani_20',
+        'dictionary/brahman: unresolved verse reference taittiriya_2_1_1',                  'dictionary/nirguna_brahman: unresolved verse reference katha_1_3_15',
+        'dictionary/atman: unresolved verse reference katha_1_2_18',                        'dictionary/ananda: unresolved verse reference taittiriya_2_7_1',
+        'dictionary/ananda: unresolved verse reference taittiriya_2_8_1',                   'dictionary/satchidananda: unresolved verse reference taittiriya_2_1_1',
+        'dictionary/satyam: unresolved verse reference taittiriya_2_1_1',                   'dictionary/jnanam: unresolved verse reference taittiriya_2_1_1',
+        'dictionary/anantam: unresolved verse reference taittiriya_2_1_1',                  'dictionary/avidya: unresolved verse reference mundaka_1_2_8',
+        'dictionary/avidya: unresolved verse reference vivekachudamani_20',                 'dictionary/avarana_shakti: unresolved verse reference vivekachudamani_20',
+        'dictionary/vikshepa_shakti: unresolved verse reference vivekachudamani_20',        'dictionary/vikshepa_shakti: unresolved verse reference mandukya_karika_2_1',
+        'dictionary/anirvachaniya: unresolved verse reference vivekachudamani_20',          'dictionary/upadhi: unresolved verse reference vivekachudamani_20',
+        'dictionary/nama_rupa: unresolved verse reference mundaka_3_2_8',                   'dictionary/pratibhasika_satta: unresolved verse reference mandukya_karika_2_4',
+        'dictionary/tri_satta: unresolved verse reference mandukya_karika_2_5',             'dictionary/nimitta_karana: unresolved verse reference taittiriya_3_1_1',
+        'dictionary/abhinna_nimittopadana: unresolved verse reference mundaka_1_1_7',       'dictionary/cidabhasa: unresolved verse reference vivekachudamani_20',
+        'dictionary/pratyagatma: unresolved verse reference katha_2_1_1',                   'dictionary/pratyagatma: unresolved verse reference vivekachudamani_20',
+        'dictionary/turiya: unresolved verse reference mandukya_karika_1_10',               'dictionary/prajna: unresolved verse reference mandukya_karika_1_11',
+        'dictionary/drig_drishya_viveka: unresolved verse reference drik_drishya_viveka_1', 'dictionary/drishya: unresolved verse reference drik_drishya_viveka_1',
+        'dictionary/vritti: unresolved verse reference vivekachudamani_20',                 'dictionary/akhandakara_vritti: unresolved verse reference vivekachudamani_20',
+        'dictionary/antahkarana: unresolved verse reference vivekachudamani_20',            'dictionary/manas: unresolved verse reference katha_1_3_3',
+        'dictionary/buddhi: unresolved verse reference katha_1_3_3',                        'dictionary/chitta: unresolved verse reference vivekachudamani_20',
+        'dictionary/ahamkara: unresolved verse reference vivekachudamani_20',               'dictionary/sharira_traya: unresolved verse reference vivekachudamani_20',
+        'dictionary/pancha_kosha: unresolved verse reference taittiriya_2_1_1',             'dictionary/pancha_kosha: unresolved verse reference vivekachudamani_20',
+        'dictionary/annamaya_kosha: unresolved verse reference taittiriya_2_1_1',           'dictionary/pranamaya_kosha: unresolved verse reference taittiriya_2_2_1',
+        'dictionary/manomaya_kosha: unresolved verse reference taittiriya_2_3_1',           'dictionary/vijnanamaya_kosha: unresolved verse reference taittiriya_2_4_1',
+        'dictionary/anandamaya_kosha: unresolved verse reference taittiriya_2_5_1',         'dictionary/jnanendriya: unresolved verse reference katha_1_3_4',
+        'dictionary/prana: unresolved verse reference katha_2_2_5',                         'dictionary/pancha_mahabhuta: unresolved verse reference taittiriya_2_1_1',
+        'dictionary/panchikarana: unresolved verse reference panchadashi_1_27',             'dictionary/sattva: unresolved verse reference vivekachudamani_20',
+        'dictionary/tamas: unresolved verse reference vivekachudamani_20',                  'dictionary/sadhana_chatushtaya: unresolved verse reference vivekachudamani_20',
+        'dictionary/viveka: unresolved verse reference katha_1_2_2',                        'dictionary/viveka: unresolved verse reference vivekachudamani_20',
+        'dictionary/vairagya: unresolved verse reference katha_1_1_26',                     'dictionary/uparati: unresolved verse reference vivekachudamani_20',
+        'dictionary/samadhana: unresolved verse reference vivekachudamani_20',              'dictionary/mumukshutva: unresolved verse reference vivekachudamani_20',
+        'dictionary/sakama_karma: unresolved verse reference mundaka_1_2_10',               'dictionary/pranava: unresolved verse reference mundaka_2_2_4',
+        'dictionary/pranava: unresolved verse reference katha_1_2_15',                      'dictionary/samsara: unresolved verse reference katha_1_3_7',
+        'dictionary/samsara: unresolved verse reference vivekachudamani_20',                'dictionary/samskara: unresolved verse reference vivekachudamani_20',
+        'dictionary/vasana: unresolved verse reference vivekachudamani_20',                 'dictionary/hiranyagarbha: unresolved verse reference rigveda_10_121_1',
+        'dictionary/avyakta: unresolved verse reference katha_1_3_11',                      'dictionary/srishti: unresolved verse reference taittiriya_2_1_1',
+        'dictionary/punarjanma: unresolved verse reference katha_1_2_6',                    'dictionary/moksha: unresolved verse reference mundaka_3_2_9',
+        'dictionary/moksha: unresolved verse reference katha_2_3_14',                       'dictionary/mukti: unresolved verse reference mundaka_2_2_8',
+        'dictionary/jivanmukti: unresolved verse reference vivekachudamani_20',             'dictionary/jivanmukta: unresolved verse reference vivekachudamani_20',
+        'dictionary/videhamukti: unresolved verse reference katha_2_2_8',                   'dictionary/aparokshanubhuti: unresolved verse reference aparokshanubhuti_1',
+        'dictionary/aparokshanubhuti: unresolved verse reference vivekachudamani_20',       'dictionary/paroksha_jnana: unresolved verse reference panchadashi_7_1',
+        'dictionary/paroksha_jnana: unresolved verse reference vivekachudamani_20',         'dictionary/aparoksha_jnana: unresolved verse reference panchadashi_7_1',
+        'dictionary/manonasha: unresolved verse reference mandukya_karika_3_31',            'dictionary/manonasha: unresolved verse reference vivekachudamani_20',
+        'dictionary/vasanakshaya: unresolved verse reference jivanmukti_viveka_1',          'dictionary/vasanakshaya: unresolved verse reference vivekachudamani_20',
+        'dictionary/samadhi: unresolved verse reference vivekachudamani_20',                'dictionary/savikalpa_samadhi: unresolved verse reference drik_drishya_viveka_23',
+        'dictionary/savikalpa_samadhi: unresolved verse reference vedantasara_198',         'dictionary/nirvikalpa_samadhi: unresolved verse reference drik_drishya_viveka_25',
+        'dictionary/nirvikalpa_samadhi: unresolved verse reference vivekachudamani_20',     'dictionary/sahaja_samadhi: unresolved verse reference ashtavakra_gita_18_1',
+        'dictionary/sahaja_samadhi: unresolved verse reference ribhu_gita_26',              'dictionary/rajju_sarpa_nyaya: unresolved verse reference vivekachudamani_20',
+        ... 32 more items
+      ],
+      counts: { scriptures: 23, chapters: 125, verses: 4321, dictionary: 192, concepts: 7, faqs: 33, canon: 108 },
+      corpus: { scriptures: [Array], chapters: [Array], verses: [Array], dictionary: [Array], concepts: [Array], faqs: [Array], canon: [Array] }
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
