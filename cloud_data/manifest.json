@@ -1,0 +1,489 @@
+{
+  "version": "2.0.0",
+  "totalRequiredBytes": 67395379,
+  "totalOnDemandBytes": 34810284,
+  "requiredAssets": [
+    {
+      "key": "assets/content/ui_fixture.json.gz",
+      "cloudPath": "content/ui_fixture.json.gz",
+      "bytes": 4688946,
+      "sha256": "66ebd35070c89748c9ea6d251a57ef4fb705e7d554a18255e5f331e3877e8855"
+    },
+    {
+      "key": "assets/content/quiz_references.json.gz",
+      "cloudPath": "content/quiz_references.json.gz",
+      "bytes": 332909,
+      "sha256": "9ad102a579335dbaba2b46ec565e5187868e6fea0ccc2c18d4db70947578add4"
+    },
+    {
+      "key": "assets/covers/aitareya.jpg",
+      "cloudPath": "covers/aitareya.jpg",
+      "bytes": 759372,
+      "sha256": "6d38dfccca8b6b18b4dbc8a224755ef865a40e3a1982a72953906f5bdbc1c413"
+    },
+    {
+      "key": "assets/covers/aparokshanubhuti.jpg",
+      "cloudPath": "covers/aparokshanubhuti.jpg",
+      "bytes": 756514,
+      "sha256": "fcbef0c6bb469c5c38da4c60ab779c3798134120f202a22563e4cef262b44460"
+    },
+    {
+      "key": "assets/covers/ashtavakra_gita.jpg",
+      "cloudPath": "covers/ashtavakra_gita.jpg",
+      "bytes": 157802,
+      "sha256": "21e552ec6a1fa9556c71bd9f385ea76ed0d8fbfe8a06937106c988a6079f8811"
+    },
+    {
+      "key": "assets/covers/atmabodha.jpg",
+      "cloudPath": "covers/atmabodha.jpg",
+      "bytes": 1010077,
+      "sha256": "b427dc940ddce89459ea0ffe477b213160cc3fbce66b45bd4d29ecfd58aa56f1"
+    },
+    {
+      "key": "assets/covers/avadhuta_gita.jpg",
+      "cloudPath": "covers/avadhuta_gita.jpg",
+      "bytes": 1171019,
+      "sha256": "ff11c5dea4e29c14807fd81fee478f9701d7170ca5a8da22be51f65cbdc560f6"
+    },
+    {
+      "key": "assets/covers/bhaja_govindam.jpg",
+      "cloudPath": "covers/bhaja_govindam.jpg",
+      "bytes": 998633,
+      "sha256": "13a5070b9b4db9ea55875ccfe5985754b5fa986c9620f76752b9751b980dd117"
+    },
+    {
+      "key": "assets/covers/brahma_sutras.jpg",
+      "cloudPath": "covers/brahma_sutras.jpg",
+      "bytes": 1201306,
+      "sha256": "0d93eb03e8edf9c12722decef8d5ff116197eae15460fa8c7ee1bfdf0c27f0bd"
+    },
+    {
+      "key": "assets/covers/brihadaranyaka.jpg",
+      "cloudPath": "covers/brihadaranyaka.jpg",
+      "bytes": 1098908,
+      "sha256": "bb95f40bd26743f10b66aff7457a2dd6af17cb39c6a8cd8f8e7f2706242af917"
+    },
+    {
+      "key": "assets/covers/category_gita.jpg",
+      "cloudPath": "covers/category_gita.jpg",
+      "bytes": 801552,
+      "sha256": "6708ed5283c6cf0959df316bb2cb1e9d82fe37c3ace716c7ef87b2f08e52bfab"
+    },
+    {
+      "key": "assets/covers/category_prakarana.jpg",
+      "cloudPath": "covers/category_prakarana.jpg",
+      "bytes": 988902,
+      "sha256": "e1404ff0c56dd6346d873000aedebd79023404ba23ce34ccd3e486e7b8824de0"
+    },
+    {
+      "key": "assets/covers/category_sutras.jpg",
+      "cloudPath": "covers/category_sutras.jpg",
+      "bytes": 1201306,
+      "sha256": "0d93eb03e8edf9c12722decef8d5ff116197eae15460fa8c7ee1bfdf0c27f0bd"
+    },
+    {
+      "key": "assets/covers/category_upanishads.jpg",
+      "cloudPath": "covers/category_upanishads.jpg",
+      "bytes": 983557,
+      "sha256": "968835e724a9e43fe5eed6d242eac048a6d815a2723cfb35bd740ea4a2a4ef73"
+    },
+    {
+      "key": "assets/covers/chandogya.jpg",
+      "cloudPath": "covers/chandogya.jpg",
+      "bytes": 1137433,
+      "sha256": "6ca21c823c751f0e8b7f518af51f4d2f26d6321bf67dc465527f66e3c52ea15d"
+    },
+    {
+      "key": "assets/covers/cover_default.jpg",
+      "cloudPath": "covers/cover_default.jpg",
+      "bytes": 257913,
+      "sha256": "3c70fddfd96f96aea9817c14c7abfafce9e54c285f127321ed015aa7c63634d8"
+    },
+    {
+      "key": "assets/covers/drik_drishya_viveka.jpg",
+      "cloudPath": "covers/drik_drishya_viveka.jpg",
+      "bytes": 934524,
+      "sha256": "fbfe8f63a976c14fa20a73feb9f3b2b318e27e833a7b3475c4a6323e33dabf43"
+    },
+    {
+      "key": "assets/covers/gita.jpg",
+      "cloudPath": "covers/gita.jpg",
+      "bytes": 801552,
+      "sha256": "6708ed5283c6cf0959df316bb2cb1e9d82fe37c3ace716c7ef87b2f08e52bfab"
+    },
+    {
+      "key": "assets/covers/isha.jpg",
+      "cloudPath": "covers/isha.jpg",
+      "bytes": 279245,
+      "sha256": "58c0cea43c2d3a6e796de3b89af38c1fe5c0fb77e85a54730242783fc9417b17"
+    },
+    {
+      "key": "assets/covers/kaivalya.jpg",
+      "cloudPath": "covers/kaivalya.jpg",
+      "bytes": 1113079,
+      "sha256": "aa67665d2dff519c9e74da414fdfb18d657b5fb49bd201a201466d091a96a015"
+    },
+    {
+      "key": "assets/covers/katha.jpg",
+      "cloudPath": "covers/katha.jpg",
+      "bytes": 307756,
+      "sha256": "10b14fa00e4132c245191bbdb4797684b008673f615da60875b785d6be4c22bb"
+    },
+    {
+      "key": "assets/covers/kena.jpg",
+      "cloudPath": "covers/kena.jpg",
+      "bytes": 297337,
+      "sha256": "58a7fcea7acbca7b5ed29d73fdb6aba7e579957392264fc33764c40d545b7a50"
+    },
+    {
+      "key": "assets/covers/mandukya.jpg",
+      "cloudPath": "covers/mandukya.jpg",
+      "bytes": 257913,
+      "sha256": "3c70fddfd96f96aea9817c14c7abfafce9e54c285f127321ed015aa7c63634d8"
+    },
+    {
+      "key": "assets/covers/mundaka.jpg",
+      "cloudPath": "covers/mundaka.jpg",
+      "bytes": 359956,
+      "sha256": "2856f9432c55c5af5e59b9036079dfd8bfa9dfb37fb400fa5c23b8f810d74a73"
+    },
+    {
+      "key": "assets/covers/nirvana_shatkam.jpg",
+      "cloudPath": "covers/nirvana_shatkam.jpg",
+      "bytes": 923967,
+      "sha256": "2cf530cdcbb11f7727d876364a128af8798deb32156f94eee4bccff3ffe56120"
+    },
+    {
+      "key": "assets/covers/prashna.jpg",
+      "cloudPath": "covers/prashna.jpg",
+      "bytes": 995550,
+      "sha256": "9d295a636db1aae25ddbf4316a5255057be83b5da2b4c041252bad7ac8b00514"
+    },
+    {
+      "key": "assets/covers/shvetashvatara.jpg",
+      "cloudPath": "covers/shvetashvatara.jpg",
+      "bytes": 973863,
+      "sha256": "e2ec6d8c798ce6921e28627f62d0b6e3f3d4af193b63df82f6e0a1f741955abe"
+    },
+    {
+      "key": "assets/covers/taittiriya.jpg",
+      "cloudPath": "covers/taittiriya.jpg",
+      "bytes": 1146823,
+      "sha256": "6d10d3f4971ad1a5ba505d6cfac0c3f44deee13c1fa997d3fb8d4d2a623416fe"
+    },
+    {
+      "key": "assets/covers/tattvabodha.jpg",
+      "cloudPath": "covers/tattvabodha.jpg",
+      "bytes": 941629,
+      "sha256": "533dc5c66deba3f2b7ff460faca1af1eee960c5295bb67642a0005c5ba209cbf"
+    },
+    {
+      "key": "assets/covers/vivekachudamani.jpg",
+      "cloudPath": "covers/vivekachudamani.jpg",
+      "bytes": 952804,
+      "sha256": "1e8c2728c1a84bfcebf521d94491cb9bf595866ccdfaa880ea4a13ad886cd62d"
+    },
+    {
+      "key": "assets/concepts/concept_adhyasa.jpg",
+      "cloudPath": "concepts/concept_adhyasa.jpg",
+      "bytes": 217037,
+      "sha256": "5f3fb57a9239865b5386835c47b51c92eb8cdd5e725cab01f1d492f4376fa62a"
+    },
+    {
+      "key": "assets/concepts/concept_arundhati.jpg",
+      "cloudPath": "concepts/concept_arundhati.jpg",
+      "bytes": 2502678,
+      "sha256": "a6a808492c2d4b8eac1e299f989c595025f486ddbf54df26955e608e64a7d4bc"
+    },
+    {
+      "key": "assets/concepts/concept_avastha_traya.jpg",
+      "cloudPath": "concepts/concept_avastha_traya.jpg",
+      "bytes": 131927,
+      "sha256": "e57a4c3a4588ad6df23a92e60ff0cab02e9e1d2cb0c51b45ebeb3ca7a3d7f853"
+    },
+    {
+      "key": "assets/concepts/concept_drik_drishya.jpg",
+      "cloudPath": "concepts/concept_drik_drishya.jpg",
+      "bytes": 845945,
+      "sha256": "5ba9a85fbdb631787e8fd4571a04ba2042b621def5e6457d4e1accfdc8e0d7aa"
+    },
+    {
+      "key": "assets/concepts/concept_ghatakasha.jpg",
+      "cloudPath": "concepts/concept_ghatakasha.jpg",
+      "bytes": 86457,
+      "sha256": "8ccaf1fe78836e4ee13f3f5959235956c29cb152748e4e05a15b349e490ca99a"
+    },
+    {
+      "key": "assets/concepts/concept_karma_ishvara.jpg",
+      "cloudPath": "concepts/concept_karma_ishvara.jpg",
+      "bytes": 3486557,
+      "sha256": "7191326dd8a6f7faceede8ca880fdce2e0497e6dcbffed8677d5915bf8a1c670"
+    },
+    {
+      "key": "assets/concepts/concept_karya_karana.jpg",
+      "cloudPath": "concepts/concept_karya_karana.jpg",
+      "bytes": 457884,
+      "sha256": "8d662dd70eeeb202a3aeac9711c32a09083e3586a1fc260be331237419be7e62"
+    },
+    {
+      "key": "assets/concepts/concept_pancha_koshas.jpg",
+      "cloudPath": "concepts/concept_pancha_koshas.jpg",
+      "bytes": 404475,
+      "sha256": "70cba1b31de4b62dfef28f69d970b483a1a193e308247d3ede5aaf1343b90b68"
+    },
+    {
+      "key": "assets/concepts/concept_pratibimba.jpg",
+      "cloudPath": "concepts/concept_pratibimba.jpg",
+      "bytes": 987378,
+      "sha256": "d94f78a4ea260d9150ab932a1c91237f7f8080c9d54c0538810bc552846c3032"
+    },
+    {
+      "key": "assets/concepts/concept_satya_mithya.jpg",
+      "cloudPath": "concepts/concept_satya_mithya.jpg",
+      "bytes": 286043,
+      "sha256": "080116a23ec6315c31af67ee14353979991d676c173e4e9bd4be5913a2aea8a9"
+    },
+    {
+      "key": "assets/concepts/Gemini_Generated_Image_p5jtdhp5jtdhp5jt.jpg",
+      "cloudPath": "concepts/Gemini_Generated_Image_p5jtdhp5jtdhp5jt.jpg",
+      "bytes": 2754305,
+      "sha256": "d73d3f0692b81090cd9994f6db7f330c6e5a0a0fb798b96c72788256283fc15d"
+    },
+    {
+      "key": "assets/concepts/Gemini_Generated_Image_vk84bevk84bevk84.jpg",
+      "cloudPath": "concepts/Gemini_Generated_Image_vk84bevk84bevk84.jpg",
+      "bytes": 3142986,
+      "sha256": "8883a665380bb44321a372d7c1c660d35f09f7e7a5c2775fac40353f990da251"
+    },
+    {
+      "key": "assets/inner_states/state_anger.jpg",
+      "cloudPath": "inner_states/state_anger.jpg",
+      "bytes": 418980,
+      "sha256": "025a2df70a3b33112f71f94efed7ea983ae2d8507a73a830d2aca40bbce53135"
+    },
+    {
+      "key": "assets/inner_states/state_anger_female.jpg",
+      "cloudPath": "inner_states/state_anger_female.jpg",
+      "bytes": 418980,
+      "sha256": "025a2df70a3b33112f71f94efed7ea983ae2d8507a73a830d2aca40bbce53135"
+    },
+    {
+      "key": "assets/inner_states/state_anger_male.jpg",
+      "cloudPath": "inner_states/state_anger_male.jpg",
+      "bytes": 418826,
+      "sha256": "6f8b28ed95c3c348e6f755d8cbe14fbb89b31a0a95033e2f8ffa5cce6de17947"
+    },
+    {
+      "key": "assets/inner_states/state_doubt.jpg",
+      "cloudPath": "inner_states/state_doubt.jpg",
+      "bytes": 371658,
+      "sha256": "f68edf146b5be3fbbcb247abbce6ee81d23a504bf555a38986c6accd68383f93"
+    },
+    {
+      "key": "assets/inner_states/state_doubt_female.jpg",
+      "cloudPath": "inner_states/state_doubt_female.jpg",
+      "bytes": 371658,
+      "sha256": "f68edf146b5be3fbbcb247abbce6ee81d23a504bf555a38986c6accd68383f93"
+    },
+    {
+      "key": "assets/inner_states/state_doubt_male.jpg",
+      "cloudPath": "inner_states/state_doubt_male.jpg",
+      "bytes": 346673,
+      "sha256": "16ca392d7b984f6dbb4b6eb097956cf985a692389e039ac54a6c990b806040da"
+    },
+    {
+      "key": "assets/inner_states/state_fear.jpg",
+      "cloudPath": "inner_states/state_fear.jpg",
+      "bytes": 312414,
+      "sha256": "10b0340692bb66f73aad530c228dc328d2a6463ae5fc87075e02fbbb245bda1a"
+    },
+    {
+      "key": "assets/inner_states/state_fear_female.jpg",
+      "cloudPath": "inner_states/state_fear_female.jpg",
+      "bytes": 312414,
+      "sha256": "10b0340692bb66f73aad530c228dc328d2a6463ae5fc87075e02fbbb245bda1a"
+    },
+    {
+      "key": "assets/inner_states/state_fear_male.jpg",
+      "cloudPath": "inner_states/state_fear_male.jpg",
+      "bytes": 312395,
+      "sha256": "17dd57c4766280fc6b8896385ce812665b6c63061d56a2a9f579bd8846382312"
+    },
+    {
+      "key": "assets/inner_states/state_grateful.jpg",
+      "cloudPath": "inner_states/state_grateful.jpg",
+      "bytes": 322801,
+      "sha256": "009877e69bbda099aa047dd126573b734a67d006552951a667a9ded7c86999a9"
+    },
+    {
+      "key": "assets/inner_states/state_grateful_female.jpg",
+      "cloudPath": "inner_states/state_grateful_female.jpg",
+      "bytes": 322801,
+      "sha256": "009877e69bbda099aa047dd126573b734a67d006552951a667a9ded7c86999a9"
+    },
+    {
+      "key": "assets/inner_states/state_grateful_male.jpg",
+      "cloudPath": "inner_states/state_grateful_male.jpg",
+      "bytes": 240946,
+      "sha256": "f5c19335fa15bda5eb5813db70f86fbf7d901d02be3e75ca168303b98f4ee4a2"
+    },
+    {
+      "key": "assets/inner_states/state_lonely.jpg",
+      "cloudPath": "inner_states/state_lonely.jpg",
+      "bytes": 205361,
+      "sha256": "46c9515ed33cdea171b44be2b6f76a48f1c87064d17e5b12f8c3b4ea4fae738d"
+    },
+    {
+      "key": "assets/inner_states/state_lonely_female.jpg",
+      "cloudPath": "inner_states/state_lonely_female.jpg",
+      "bytes": 205361,
+      "sha256": "46c9515ed33cdea171b44be2b6f76a48f1c87064d17e5b12f8c3b4ea4fae738d"
+    },
+    {
+      "key": "assets/inner_states/state_lonely_male.jpg",
+      "cloudPath": "inner_states/state_lonely_male.jpg",
+      "bytes": 286043,
+      "sha256": "080116a23ec6315c31af67ee14353979991d676c173e4e9bd4be5913a2aea8a9"
+    },
+    {
+      "key": "assets/inner_states/state_peace.jpg",
+      "cloudPath": "inner_states/state_peace.jpg",
+      "bytes": 274394,
+      "sha256": "5fe5812ab516febbfb9da621dc93a934bc59b80fbae38b75bbdffdd5509e3ce9"
+    },
+    {
+      "key": "assets/inner_states/state_peace_female.jpg",
+      "cloudPath": "inner_states/state_peace_female.jpg",
+      "bytes": 274394,
+      "sha256": "5fe5812ab516febbfb9da621dc93a934bc59b80fbae38b75bbdffdd5509e3ce9"
+    },
+    {
+      "key": "assets/inner_states/state_peace_male.jpg",
+      "cloudPath": "inner_states/state_peace_male.jpg",
+      "bytes": 274394,
+      "sha256": "5fe5812ab516febbfb9da621dc93a934bc59b80fbae38b75bbdffdd5509e3ce9"
+    },
+    {
+      "key": "assets/inner_states/state_restless.jpg",
+      "cloudPath": "inner_states/state_restless.jpg",
+      "bytes": 361582,
+      "sha256": "03e67d8009423e7912aca40c01fb5d7a85d6a9cf7db29182cce4828dd5abbe2a"
+    },
+    {
+      "key": "assets/inner_states/state_restless_female.jpg",
+      "cloudPath": "inner_states/state_restless_female.jpg",
+      "bytes": 361582,
+      "sha256": "03e67d8009423e7912aca40c01fb5d7a85d6a9cf7db29182cce4828dd5abbe2a"
+    },
+    {
+      "key": "assets/inner_states/state_restless_male.jpg",
+      "cloudPath": "inner_states/state_restless_male.jpg",
+      "bytes": 361499,
+      "sha256": "36daaab93d1b3fe6f8880291657b734af90d75bbecefb10b69c8cbec050451a9"
+    },
+    {
+      "key": "assets/inner_states/state_sorrow.jpg",
+      "cloudPath": "inner_states/state_sorrow.jpg",
+      "bytes": 415021,
+      "sha256": "584a1931cd090c0925480eb91cc496baec381295a766682a4f5eca9ff40ea112"
+    },
+    {
+      "key": "assets/inner_states/state_sorrow_female.jpg",
+      "cloudPath": "inner_states/state_sorrow_female.jpg",
+      "bytes": 415021,
+      "sha256": "584a1931cd090c0925480eb91cc496baec381295a766682a4f5eca9ff40ea112"
+    },
+    {
+      "key": "assets/inner_states/state_sorrow_male.jpg",
+      "cloudPath": "inner_states/state_sorrow_male.jpg",
+      "bytes": 414973,
+      "sha256": "84ffb12010b43fca28f9a3afe5974b1cd81a851e7df463e1395833dfd98ab88a"
+    },
+    {
+      "key": "assets/inner_states/state_weary.jpg",
+      "cloudPath": "inner_states/state_weary.jpg",
+      "bytes": 431036,
+      "sha256": "9a7991c637e3f25aa11a3d240ecf475c7624183b658c2db9e2a1669c2ba99ea4"
+    },
+    {
+      "key": "assets/inner_states/state_weary_female.jpg",
+      "cloudPath": "inner_states/state_weary_female.jpg",
+      "bytes": 431036,
+      "sha256": "9a7991c637e3f25aa11a3d240ecf475c7624183b658c2db9e2a1669c2ba99ea4"
+    },
+    {
+      "key": "assets/inner_states/state_weary_male.jpg",
+      "cloudPath": "inner_states/state_weary_male.jpg",
+      "bytes": 430937,
+      "sha256": "bb6ab0723c898d77a9eed2f4b61a3f539d3757eb790dd995b892de4f903077f4"
+    },
+    {
+      "key": "assets/audio/tanpura_chant_bg.mp3",
+      "cloudPath": "audio/tanpura_chant_bg.mp3",
+      "bytes": 12121965,
+      "sha256": "d30fcfb71c0c092be6609b73394b75e5169db69306d34e0fd40b5faa151d3022"
+    },
+    {
+      "key": "assets/audio/sadhana/music/sources.json",
+      "cloudPath": "audio/sadhana/music/sources.json",
+      "bytes": 7328,
+      "sha256": "bc8fa3a2bf6bb553b88dfb44e7bd14c9058a8043cb7e165911f75adead523e8e"
+    },
+    {
+      "key": "assets/audio/sadhana/music/veena.mp3",
+      "cloudPath": "audio/sadhana/music/veena.mp3",
+      "bytes": 2817087,
+      "sha256": "b1651fd0c2bf31ad191a264bfaff5528c43083526a0fd20508492bd61b30681d"
+    }
+  ],
+  "onDemandAssets": [
+    {
+      "key": "assets/audio/sadhana/music/calmant.mp3",
+      "cloudPath": "audio/sadhana/music/calmant.mp3",
+      "bytes": 8164945,
+      "sha256": "145d51e68117d5dc47b68cd2ac0577fd3c9d8c7464b49c32b3c25ad882c106c5"
+    },
+    {
+      "key": "assets/audio/sadhana/music/dikshitar.mp3",
+      "cloudPath": "audio/sadhana/music/dikshitar.mp3",
+      "bytes": 2145009,
+      "sha256": "3ad83623ac2506da1ee74c06a2d05f3555b9d36f991685e5c79d9729e84076c2"
+    },
+    {
+      "key": "assets/audio/sadhana/music/first_light.mp3",
+      "cloudPath": "audio/sadhana/music/first_light.mp3",
+      "bytes": 1857035,
+      "sha256": "a40d10335a78fdc94a1d741f96a13d8cd5ab56dbbfdd1ebf3843abf604b4956d"
+    },
+    {
+      "key": "assets/audio/sadhana/music/harp.mp3",
+      "cloudPath": "audio/sadhana/music/harp.mp3",
+      "bytes": 1793087,
+      "sha256": "7cb908deab42903bd1ad45c5ec3f023e80f08b2a0e2225235ce5541f5060fbda"
+    },
+    {
+      "key": "assets/audio/sadhana/music/himalayan_atmosphere.mp3",
+      "cloudPath": "audio/sadhana/music/himalayan_atmosphere.mp3",
+      "bytes": 9322392,
+      "sha256": "84aaaa61119066c3dba3d6881df3671910e30cb4aabe0b47a6cefde33f5eb14b"
+    },
+    {
+      "key": "assets/audio/sadhana/music/meditation_impromptu.mp3",
+      "cloudPath": "audio/sadhana/music/meditation_impromptu.mp3",
+      "bytes": 8261798,
+      "sha256": "4e7ead76cfdda0979ff7d771fbbc3dbb312ca80ce25b78f3cdcaef07fcc7c2da"
+    },
+    {
+      "key": "assets/audio/sadhana/music/morning.mp3",
+      "cloudPath": "audio/sadhana/music/morning.mp3",
+      "bytes": 2305087,
+      "sha256": "941e149e8ced880d7933930427e17877a16675995140010e25c32d2d1ee9f0c0"
+    },
+    {
+      "key": "assets/audio/sadhana/music/tanpura.mp3",
+      "cloudPath": "audio/sadhana/music/tanpura.mp3",
+      "bytes": 960931,
+      "sha256": "0915a3928c5f0da94ce64c6740245cf6d05bc9e3bf27dd156f14496c2f85403e"
+    }
+  ]
+}

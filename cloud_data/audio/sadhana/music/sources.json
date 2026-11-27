@@ -1,0 +1,150 @@
+[
+  {
+    "id": "veena",
+    "title": "Raga Kiravani",
+    "artist": "L. Ramakrishnan",
+    "source": "https://commons.wikimedia.org/wiki/File:Kiravani-L_Ramakrishnan.ogg",
+    "download": "https://archive.org/download/LR_kIravANI/kiravani_vbr.mp3",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "start": 3,
+    "seconds": 176.0,
+    "asset": "veena.mp3",
+    "originalSha256": "3dceedc0355161632e1595f513b35c3c37a8ebd3c5b5ddb5f0b27873116a64ea",
+    "assetSha256": "b1651fd0c2bf31ad191a264bfaff5528c43083526a0fd20508492bd61b30681d",
+    "peak": 0.34277,
+    "modifications": "Excerpted, low-rumble and presence EQ, normalized to -26 LUFS. Encoded as 128 kbps MP3 and crossfaded during playback."
+  },
+  {
+    "id": "dikshitar",
+    "title": "Shri Nilotpala Nayike",
+    "artist": "L. Ramakrishnan (veena); Muthuswami Dikshitar (composer)",
+    "source": "https://archive.org/details/shrInilotpalanayike",
+    "download": "https://archive.org/download/shrInilotpalanayike/3AudioTrack.mp3",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "start": 14,
+    "seconds": 134.0,
+    "asset": "dikshitar.mp3",
+    "originalSha256": "7e486ab86f6618529ac1343aac533cccd4bfa5a708b126fdd1aad254819760d7",
+    "assetSha256": "3ad83623ac2506da1ee74c06a2d05f3555b9d36f991685e5c79d9729e84076c2",
+    "peak": 0.4718,
+    "modifications": "Excerpted, low-rumble and presence EQ, normalized to -26 LUFS. Encoded as 128 kbps MP3 and crossfaded during playback."
+  },
+  {
+    "id": "tanpura",
+    "title": "Swar Sangam tanpura plucks",
+    "artist": "luckylittleraven",
+    "source": "https://freesound.org/people/luckylittleraven/sounds/416605/",
+    "recordings": [
+      {
+        "source": "https://freesound.org/people/luckylittleraven/sounds/416598/",
+        "download": "https://raw.githubusercontent.com/SimardeepSG/tabla_app/87c60e89720d932c600699c1fea6fd387e5757eb/assets/samples/tanpura/pa.mp3",
+        "sha256": "a3499392419eadaafe3819270bf7b7bede684dd28f6ccd0d360bb3e9419149b7"
+      },
+      {
+        "source": "https://freesound.org/people/luckylittleraven/sounds/416605/",
+        "download": "https://raw.githubusercontent.com/SimardeepSG/tabla_app/87c60e89720d932c600699c1fea6fd387e5757eb/assets/samples/tanpura/sa.mp3",
+        "sha256": "f64bdfd46ba791eebb6459d40444417ab58fd11efa6aca28d5c446a132523edf"
+      },
+      {
+        "source": "https://freesound.org/people/luckylittleraven/sounds/416597/",
+        "download": "https://raw.githubusercontent.com/SimardeepSG/tabla_app/87c60e89720d932c600699c1fea6fd387e5757eb/assets/samples/tanpura/sa_low.mp3",
+        "sha256": "8442d32eac5e622d08cd7739bc87bb6aaa6692e804e734f8362eb5097e63f80d"
+      }
+    ],
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "seconds": 60,
+    "asset": "tanpura.mp3",
+    "assetSha256": "0915a3928c5f0da94ce64c6740245cf6d05bc9e3bf27dd156f14496c2f85403e",
+    "modifications": "Acoustic Pa-Sa-Sa-low Sa plucks arranged into a slow cycle, softened with EQ and normalized to -28 LUFS."
+  },
+  {
+    "id": "first_light",
+    "title": "First Light Particles",
+    "artist": "Yoiyami",
+    "source": "https://opengameart.org/node/182244",
+    "download": "https://opengameart.org/sites/default/files/first_light_particles_0.wav",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "start": 2,
+    "seconds": 116.0,
+    "asset": "first_light.mp3",
+    "originalSha256": "f0538a1a67450cc1d5e305fad5bc0d5d422ad809f720d695ab356e55fbe40fc5",
+    "assetSha256": "a40d10335a78fdc94a1d741f96a13d8cd5ab56dbbfdd1ebf3843abf604b4956d",
+    "peak": 0.24358,
+    "modifications": "Excerpted, low-rumble and presence EQ, normalized to -26 LUFS. Encoded as 128 kbps MP3 and crossfaded during playback."
+  },
+  {
+    "id": "morning",
+    "title": "Morning",
+    "artist": "Kevin MacLeod",
+    "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Morning.mp3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "start": 2,
+    "seconds": 144.0,
+    "asset": "morning.mp3",
+    "originalSha256": "25a18be2e8b47ee75c336d9e27ac709bf71f0409806d696ab49ea2bddc113d80",
+    "assetSha256": "941e149e8ced880d7933930427e17877a16675995140010e25c32d2d1ee9f0c0",
+    "peak": 0.22409,
+    "modifications": "Excerpted, low-rumble and presence EQ, normalized to -26 LUFS. Encoded as 128 kbps MP3 and crossfaded during playback."
+  },
+  {
+    "id": "harp",
+    "title": "Canon in D for Autoharp",
+    "artist": "Kevin MacLeod",
+    "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000016",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Canon%20in%20D%20for%20Autoharp.mp3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "start": 3,
+    "seconds": 112.0,
+    "asset": "harp.mp3",
+    "originalSha256": "4c74076d3fa1caa5221694279b7b1253e756c0d52506d473a7c765e4e4b8e402",
+    "assetSha256": "7cb908deab42903bd1ad45c5ec3f023e80f08b2a0e2225235ce5541f5060fbda",
+    "peak": 0.27559,
+    "modifications": "Excerpted, low-rumble and presence EQ, normalized to -26 LUFS. Encoded as 128 kbps MP3 and crossfaded during playback."
+  },
+  {
+    "id": "himalayan_atmosphere",
+    "title": "Himalayan Atmosphere",
+    "artist": "Kevin MacLeod",
+    "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100208",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Himalayan%20Atmosphere.mp3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "seconds": 230,
+    "asset": "himalayan_atmosphere.mp3",
+    "assetSha256": "84aaaa61119066c3dba3d6881df3671910e30cb4aabe0b47a6cefde33f5eb14b",
+    "modifications": "Crossfaded during playback."
+  },
+  {
+    "id": "meditation_impromptu",
+    "title": "Meditation Impromptu 02",
+    "artist": "Kevin MacLeod",
+    "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100162",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Meditation%20Impromptu%2002.mp3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "seconds": 1016,
+    "asset": "meditation_impromptu.mp3",
+    "assetSha256": "4e7ead76cfdda0979ff7d771fbbc3dbb312ca80ce25b78f3cdcaef07fcc7c2da",
+    "modifications": "Crossfaded during playback."
+  },
+  {
+    "id": "calmant",
+    "title": "Calmant",
+    "artist": "Kevin MacLeod",
+    "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100859",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Calmant.mp3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "seconds": 204,
+    "asset": "calmant.mp3",
+    "assetSha256": "145d51e68117d5dc47b68cd2ac0577fd3c9d8c7464b49c32b3c25ad882c106c5",
+    "modifications": "Crossfaded during playback."
+  }
+]
