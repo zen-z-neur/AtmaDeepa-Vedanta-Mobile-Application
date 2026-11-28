@@ -1,7 +1,7 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-11-28T19:23:57.428Z",
-  "totalRequiredBytes": 73206835,
+  "generatedAt": "2026-11-28T19:13:06.466Z",
+  "totalRequiredBytes": 73488745,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
@@ -14,7 +14,7 @@
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
       "bytes": 4430987,
-      "sha256": "2dc677102ac9e7e43c0ab86da459e4de95ccc65a6f5c4f31b53a410137d14151"
+      "sha256": "68961035bf61f94c0a08439e1268ac1a5918e71573fb268f8dabc5b361fefe58"
     },
     {
       "key": "assets/covers/aitareya.jpg",
@@ -449,10 +449,10 @@
       "sha256": "6f8b28ed95c3c348e6f755d8cbe14fbb89b31a0a95033e2f8ffa5cce6de17947"
     },
     {
-      "key": "assets/inner_states/state_doubt.webp",
-      "cloudPath": "inner_states/state_doubt.webp",
-      "bytes": 89748,
-      "sha256": "6a51e744958d41d15f338a8c15616213274236f8fc10918e21f6b71d646bf5dc"
+      "key": "assets/inner_states/state_doubt.jpg",
+      "cloudPath": "inner_states/state_doubt.jpg",
+      "bytes": 371658,
+      "sha256": "f68edf146b5be3fbbcb247abbce6ee81d23a504bf555a38986c6accd68383f93"
     },
     {
       "key": "assets/inner_states/state_doubt_female.jpg",
