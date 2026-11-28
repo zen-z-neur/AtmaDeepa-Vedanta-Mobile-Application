@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AtmaDeepa Scripture Studio</title>
+  <link rel="stylesheet" href="/studio.css" />
+</head>
+<body>
+  <!-- Top Desktop Menubar / Toolbar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">ॐ</span>
+      <span class="brand-name">AtmaDeepa Scripture Studio</span>
+    </div>
+
+    <nav class="nav-tabs" id="collectionTabs">
+      <button class="nav-tab active" data-tab="scriptures">Scriptures</button>
+      <button class="nav-tab" data-tab="dictionary">Dictionary</button>
+      <button class="nav-tab" data-tab="concepts">Concepts</button>
+      <button class="nav-tab" data-tab="faqs">FAQs</button>
+      <button class="nav-tab" data-tab="canon">Canon</button>
+    </nav>
+
+    <div class="global-search-wrap">
+      <input type="text" id="globalSearch" placeholder="Search verses, scriptures, Sanskrit... (Ctrl+K)" autocomplete="off" />
+      <div class="search-dropdown hidden" id="searchDropdown"></div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="btnUndo" title="Undo last major change">↶ Undo</button>
+      <button class="btn btn-ghost" id="btnAudit" title="Check scripture errors & warnings">✓ Health</button>
+      <button class="btn btn-primary" id="btnSync">☁ Sync &amp; Publish</button>
+      <button class="btn btn-ai active" id="btnToggleAi">✦ AI Assistant</button>
+    </div>
+  </header>
+
+  <!-- Main 3-Pane Desktop Layout -->
+  <div class="workspace">
+    <!-- Left Pane: Book Explorer Tree -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header" id="sidebarHeader">
+        <input type="text" id="treeFilter" placeholder="Filter library..." />
+        <div class="sidebar-btns" id="scriptureTreeBtns">
+          <button class="btn btn-sm" id="btnNewCategory">+ Category</button>
+          <button class="btn btn-sm btn-primary" id="btnNewScripture">+ Scripture</button>
+        </div>
+      </div>
+      <div class="sidebar-body" id="sidebarBody"></div>
+    </aside>
+
+    <!-- Center Pane: Fast Context Editor -->
+    <main class="editor-pane" id="editorPane">
+      <div class="empty-state" id="emptyState">
+        <h2>AtmaDeepa Scripture Studio</h2>
+        <p>Select a category, scripture, chapter, or verse on the left — or use the AI Assistant on the right.</p>
+        <div class="quick-start-grid">
+          <button class="quick-card" id="qsNewScripture">
+            <strong>+ Create New Scripture</strong>
+            <span>Add title, category, cover &amp; chapters in seconds</span>
+          </button>
+          <button class="quick-card" id="qsNewCategory">
+            <strong>+ Add Scripture Category</strong>
+            <span>Create Puranas, Stotras, Vrata Katha, etc.</span>
+          </button>
+          <button class="quick-card" id="qsOpenAi">
+            <strong>✦ Ask AI Assistant</strong>
+            <span>Generate or parse a scripture from natural language or source text</span>
+          </button>
+          <button class="quick-card" id="qsOpenSync">
+            <strong>☁ Sync &amp; Publish</strong>
+            <span>Pull from Firebase, build free bundle, or publish live app update</span>
+          </button>
+        </div>
+      </div>
+      <div class="editor-content hidden" id="editorContent"></div>
+    </main>
+
+    <!-- Right Pane: Built-in Gemini AI Assistant -->
+    <aside class="ai-pane" id="aiPane">
+      <div class="ai-header">
+        <div class="ai-title">
+          <strong>✦ AI Scripture Assistant</strong>
+          <span class="ai-status-dot" id="aiStatusDot" title="Gemini API status"></span>
+        </div>
+        <button class="btn btn-xs btn-ghost" id="btnAiSettings" title="AI Model & API Key">⚙ Settings</button>
+      </div>
+
+      <div class="ai-mode-tabs">
+        <button class="ai-mode-tab active" data-aimode="prompt">Natural Language</button>
+        <button class="ai-mode-tab" data-aimode="source">From Source Text (100% Exact)</button>
+      </div>
+
+      <!-- Mode 1: Natural Language Prompt -->
+      <div class="ai-panel" id="aiModePrompt">
+        <div class="ai-context-chip" id="aiContextChip">Context: Whole Library</div>
+        <div class="ai-quick-chips" id="aiQuickChips"></div>
+        <textarea id="aiPromptInput" rows="4" placeholder='Example: "Create category Puranas and scripture Swasthani Brata Katha with 5 chapters and generate all shlokas and translations"'></textarea>
+        <div class="ai-submit-row">
+          <button class="btn btn-ai btn-block" id="btnAiSend">✦ Run AI Command</button>
+        </div>
+      </div>
+
+      <!-- Mode 2: Paste Authentic Source Text -->
+      <div class="ai-panel hidden" id="aiModeSource">
+        <p class="ai-hint">Paste authentic Sanskrit/Nepali shlokas below. AI keeps your exact shlokas verbatim and auto-fills transliteration, word-by-word, English, Nepali, and Hindi.</p>
+        <div class="form-row-2">
+          <label>Target Scripture
+            <select id="aiSourceScripture"></select>
+          </label>
+          <label>Chapter #
+            <input type="number" id="aiSourceChapter" min="1" value="1" />
+          </label>
+        </div>
+        <div class="form-row-2">
+          <label>Start Verse #
+            <input type="number" id="aiSourceStartVerse" min="1" value="1" />
+          </label>
+          <label>Load .txt File
+            <input type="file" id="aiSourceFile" accept=".txt,.md" />
+          </label>
+        </div>
+        <textarea id="aiSourceText" rows="7" class="devanagari" placeholder="Paste authentic shlokas here (separate verses with a blank line)..."></textarea>
+        <input type="text" id="aiSourceInstruction" placeholder="Optional instruction (e.g. 'Write simple Nepali & Hindi meanings')" />
+        <button class="btn btn-ai btn-block" id="btnAiParseSource">✦ Parse &amp; Auto-Fill Verses</button>
+      </div>
+
+      <!-- Live Multi-Chapter Job Progress -->
+      <div class="ai-job-box hidden" id="aiJobBox">
+        <div class="ai-job-top">
+          <strong id="aiJobTitle">Generating Chapters...</strong>
+          <button class="btn btn-xs btn-danger" id="btnCancelJob">Stop</button>
+        </div>
+        <div class="progress-track"><div class="progress-bar" id="aiJobBar" style="width:0%"></div></div>
+        <div class="ai-job-status" id="aiJobStatus">Starting...</div>
+        <div class="ai-job-logs" id="aiJobLogs"></div>
+      </div>
+
+      <!-- AI Response & Safe Preview Changeset -->
+      <div class="ai-output" id="aiOutput">
+        <div class="ai-welcome">
+          <p><strong>Try typing commands like:</strong></p>
+          <ul>
+            <li>"Create a scripture Swasthani Brata Katha and add all shlokas and contents"</li>
+            <li>"Translate the current verse into Nepali and Hindi with word breakdown"</li>
+            <li>"Generate 5 FAQs and 3 Vedantic concepts for this scripture"</li>
+          </ul>
+          <p class="muted">Safety: AI always shows a preview first. Nothing changes until you click <strong>Apply to Studio</strong>.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Desktop Status Bar -->
+  <footer class="statusbar">
+    <span id="statusCounts">Loading workspace...</span>
+    <span id="statusSave">Ready</span>
+  </footer>
+
+  <!-- Reusable Modal Overlay -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal" id="modalBox">
+      <div class="modal-header">
+        <h3 id="modalTitle">Dialog</h3>
+        <button class="btn btn-xs btn-ghost" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/studio.js"></script>
+</body>
+</html>

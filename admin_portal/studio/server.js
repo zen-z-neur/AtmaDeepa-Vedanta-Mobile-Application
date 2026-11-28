@@ -1,0 +1,126 @@
+'use strict';
+
+const express = require('express');
+const path = require('node:path');
+const { StudioStore, CLOUD_COVERS_DIR } = require('./store');
+const firebaseSync = require('./firebase_sync');
+const aiBot = require('./ai_bot');
+
+const PORT = Number(process.env.STUDIO_PORT || process.env.PORT || 3456);
+const HOST = '127.0.0.1';
+
+function createApp() {
+  const app = express();
+  const store = new StudioStore();
+
+  app.use(express.json({ limit: '25mb' }));
+  app.use('/covers', express.static(CLOUD_COVERS_DIR));
+  app.use(express.static(path.join(__dirname, '../public_studio')));
+
+  const wrap = fn => async (req, res) => {
+    try {
+      const data = await fn(req, res);
+      if (!res.headersSent) res.json(data);
+    } catch (err) {
+      const status = err.status || 400;
+      res.status(status).json({ error: err.message || 'Operation failed.' });
+    }
+  };
+
+  // ---- Workspace & Tree ----
+  app.get('/api/tree', wrap(() => store.getTree()));
+  app.get('/api/summary', wrap(() => store.getSummary()));
+  app.get('/api/search', wrap(req => ({ results: store.searchAll(req.query.q || '') })));
+  app.get('/api/audit', wrap(() => store.audit()));
+  app.get('/api/backups', wrap(() => ({ backups: store.listBackups() })));
+  app.post('/api/undo', wrap(req => store.restoreBackup(req.body?.name)));
+
+  // ---- Categories ----
+  app.post('/api/categories', wrap(req => store.upsertCategory(req.body)));
+  app.delete('/api/categories/:code', wrap(req => store.deleteCategory(req.params.code)));
+
+  // ---- Scriptures ----
+  app.get('/api/scriptures/:id', wrap(req => {
+    const sc = store.getScripture(req.params.id);
+    if (!sc) { const e = new Error('Scripture not found.'); e.status = 404; throw e; }
+    return sc;
+  }));
+  app.post('/api/scriptures', wrap(req => store.upsertScripture(req.body)));
+  app.delete('/api/scriptures/:id', wrap(req => store.deleteScripture(req.params.id)));
+  app.post('/api/scriptures/:id/cover', wrap(req => store.saveCoverImage(req.params.id, req.body?.dataUrl)));
+
+  // ---- Chapters ----
+  app.get('/api/chapters/:id', wrap(req => {
+    const ch = store.getChapter(req.params.id);
+    if (!ch) { const e = new Error('Chapter not found.'); e.status = 404; throw e; }
+    return ch;
+  }));
+  app.post('/api/chapters', wrap(req => store.upsertChapter(req.body)));
+  app.delete('/api/chapters/:id', wrap(req => store.deleteChapter(req.params.id)));
+
+  // ---- Verses & Bulk Paste & CSV ----
+  app.get('/api/verses/:id', wrap(req => {
+    const v = store.getVerse(req.params.id);
+    if (!v) { const e = new Error('Verse not found.'); e.status = 404; throw e; }
+    return v;
+  }));
+  app.post('/api/verses', wrap(req => store.upsertVerse(req.body)));
+  app.delete('/api/verses/:id', wrap(req => store.deleteVerse(req.params.id)));
+  app.post('/api/verses/bulk-paste', wrap(req => store.bulkPasteVerses(req.body)));
+
+  app.get('/api/csv/export', wrap((req, res) => {
+    const csv = store.exportVersesCsv({
+      scriptureId: req.query.scriptureId,
+      chapterNumber: req.query.chapterNumber ? Number(req.query.chapterNumber) : undefined,
+    });
+    const fname = `${req.query.scriptureId || 'scripture'}${req.query.chapterNumber ? `_ch${req.query.chapterNumber}` : ''}.csv`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${fname}"`);
+    res.send(csv);
+  }));
+  app.post('/api/csv/import', wrap(req => store.importVersesCsv(req.body)));
+
+  // ---- Other Collections (dictionary, concepts, faqs, canon) ----
+  app.get('/api/collection/:name', wrap(req => ({
+    items: store.listCollection(req.params.name, req.query.q || ''),
+  })));
+  app.post('/api/collection/:name', wrap(req => store.upsertGeneric(req.params.name, req.body)));
+  app.delete('/api/collection/:name/:id', wrap(req => store.deleteGeneric(req.params.name, req.params.id)));
+
+  // ---- AI Assistant Bot ----
+  app.get('/api/ai/status', wrap(() => aiBot.getAiStatus()));
+  app.post('/api/ai/config', wrap(req => aiBot.saveAiConfig(req.body || {})));
+  app.post('/api/ai/prompt', wrap(req => aiBot.runNaturalLanguagePrompt(store, req.body || {})));
+  app.post('/api/ai/source-import', wrap(req => aiBot.runSourceTextImport(store, req.body || {})));
+  app.post('/api/ai/apply', wrap(req => store.applyChangeset(req.body?.changeset || {}, req.body?.label || 'ai_apply')));
+  app.post('/api/ai/jobs', wrap(req => aiBot.startMultiChapterJob(store, req.body || {})));
+  app.get('/api/ai/jobs/:id', wrap(req => {
+    const job = aiBot.getJob(req.params.id);
+    if (!job) { const e = new Error('Job not found.'); e.status = 404; throw e; }
+    return job;
+  }));
+  app.post('/api/ai/jobs/:id/cancel', wrap(req => aiBot.cancelJob(req.params.id)));
+
+  // ---- Firebase Sync & Bundle Publish ----
+  app.get('/api/cloud/status', wrap(() => firebaseSync.getCloudStatus(store)));
+  app.post('/api/cloud/pull', wrap(req => firebaseSync.pullFromFirestore(store, { mode: req.body?.mode || 'merge' })));
+  app.post('/api/cloud/push-delta', wrap(() => firebaseSync.pushDeltaToFirestore(store)));
+  app.post('/api/cloud/export-bundle', wrap(() => firebaseSync.exportOfflineBundle(store)));
+  app.post('/api/cloud/publish-release', wrap(req => firebaseSync.publishFirestoreRelease(store, req.body || {})));
+
+  return { app, store };
+}
+
+if (require.main === module) {
+  const { app, store } = createApp();
+  const s = store.getSummary();
+  app.listen(PORT, HOST, () => {
+    console.log('==============================================================');
+    console.log('  AtmaDeepa Scripture Studio (Local Desktop Mode)');
+    console.log(`  URL: http://${HOST}:${PORT}`);
+    console.log(`  Loaded: ${s.counts.scriptures} scriptures, ${s.counts.chapters} chapters, ${s.counts.verses} verses`);
+    console.log('==============================================================');
+  });
+}
+
+module.exports = { createApp };
