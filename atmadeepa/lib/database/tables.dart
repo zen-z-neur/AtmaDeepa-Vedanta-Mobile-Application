@@ -1,12 +1,31 @@
 import 'package:drift/drift.dart';
 
 /// 1. Scriptures Table
-/// Contains metadata for Vedic scriptures, Upanishads, Gita, and manuals.
+/// Contains metadata for Core Vedanta and Sacred Heritage texts across
+/// Shloka Study, Direct Reading (Katha/Prose), and Ritual Vidhi engines.
 class Scriptures extends Table {
-  TextColumn get id => text()(); // e.g. 'gita', 'isha', 'tattvabodha'
+  TextColumn get id => text()(); // e.g. 'gita', 'isha', 'swasthani_katha'
   TextColumn get titleSanskrit => text()();
   TextColumn get titleEnglish => text()();
-  TextColumn get category => text()(); // 'UPANISHADS', 'BHAGAVAD_GITA', etc.
+  TextColumn get category => text()(); // 'UPANISHADS', 'KATHA', 'PURANAS', etc.
+  TextColumn get realm => text().withDefault(const Constant('CORE_VEDANTA'))();
+  TextColumn get contentEngine =>
+      text().withDefault(const Constant('SHLOKA_STUDY'))();
+  TextColumn get authenticityTier =>
+      text().withDefault(const Constant('CANONICAL_SHASTRIC'))();
+  BoolColumn get hasSanskrit => boolean().withDefault(const Constant(true))();
+  BoolColumn get hasShlokas => boolean().withDefault(const Constant(true))();
+  BoolColumn get hasChapters => boolean().withDefault(const Constant(true))();
+  BoolColumn get isLocalized => boolean().withDefault(const Constant(false))();
+  TextColumn get regionOrigin =>
+      text().withDefault(const Constant('UNIVERSAL'))();
+  TextColumn get primaryLanguage =>
+      text().withDefault(const Constant('sa'))();
+  TextColumn get availableLanguagesJson =>
+      text().withDefault(const Constant('["en","hi","ne"]'))();
+  TextColumn get enabledLayersJson =>
+      text().withDefault(const Constant('{}'))();
+  TextColumn get titlesJson => text().withDefault(const Constant('{}'))();
   TextColumn get vedaOrigin => text().withDefault(const Constant(''))();
   TextColumn get summary => text().withDefault(const Constant(''))();
   TextColumn get centralTheme => text().withDefault(const Constant(''))();
@@ -24,14 +43,18 @@ class Scriptures extends Table {
 }
 
 /// 2. Chapters Table
-/// Hierarchical subdivision within scriptures.
+/// Hierarchical subdivision within scriptures, stories, and ritual guides.
 class Chapters extends Table {
   TextColumn get id => text()(); // e.g. 'gita_ch_1'
   TextColumn get scriptureId => text().references(Scriptures, #id)();
   IntColumn get chapterNumber => integer()();
   TextColumn get titleSanskrit => text()();
   TextColumn get titleEnglish => text()();
+  TextColumn get titlesJson => text().withDefault(const Constant('{}'))();
   TextColumn get summary => text().withDefault(const Constant(''))();
+  TextColumn get vedanticReflectionJson =>
+      text().withDefault(const Constant('{}'))();
+  TextColumn get audioAssetUrl => text().nullable()();
   IntColumn get verseCount => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
@@ -172,4 +195,80 @@ class ContentSyncMetadata extends Table {
 
   @override
   Set<Column> get primaryKey => {keyName};
+}
+
+/// 11. Reading Blocks Table (DIRECT_READING Engine)
+/// Ordered narrative blocks for Kathas, folk stories, prose Puranas/Itihasa,
+/// and saint biographies. Supports pure vernacular prose as well as optional
+/// embedded Sanskrit shlokas and optional Vedantic notes.
+class ReadingBlocks extends Table {
+  TextColumn get id => text()();
+  TextColumn get scriptureId => text().references(Scriptures, #id)();
+  IntColumn get chapterNumber => integer().withDefault(const Constant(1))();
+  IntColumn get blockNumber => integer()();
+  TextColumn get blockType => text().withDefault(const Constant('PROSE'))();
+  TextColumn get primaryText => text().withDefault(const Constant(''))();
+  TextColumn get sanskritText => text().nullable()();
+  TextColumn get transliteration => text().nullable()();
+  TextColumn get contentTranslationsJson =>
+      text().withDefault(const Constant('{}'))();
+  TextColumn get vedanticExplanationJson =>
+      text().withDefault(const Constant('{}'))();
+  TextColumn get audioAssetUrl => text().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// 12. Vidhi Steps Table (RITUAL_VIDHI Engine)
+/// Ordered Puja, Vrata, and Samskara ritual steps with localized instructions,
+/// optional mantras, and optional symbolic Vedantic meanings.
+class VidhiSteps extends Table {
+  TextColumn get id => text()();
+  TextColumn get scriptureId => text().references(Scriptures, #id)();
+  IntColumn get chapterNumber => integer().withDefault(const Constant(1))();
+  IntColumn get stepNumber => integer()();
+  TextColumn get stepType => text().withDefault(const Constant('PUJA_STEP'))();
+  TextColumn get titleTranslationsJson =>
+      text().withDefault(const Constant('{}'))();
+  TextColumn get instructionTranslationsJson =>
+      text().withDefault(const Constant('{}'))();
+  TextColumn get mantraSanskrit => text().nullable()();
+  TextColumn get mantraTransliteration => text().nullable()();
+  TextColumn get vedanticSymbolismJson =>
+      text().withDefault(const Constant('{}'))();
+  TextColumn get audioAssetUrl => text().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// 13. Unified Library Bookmarks (for ReadingBlocks and VidhiSteps)
+class UserLibraryBookmarks extends Table {
+  TextColumn get unitId => text()();
+  TextColumn get scriptureId => text().references(Scriptures, #id)();
+  TextColumn get contentEngine => text()();
+  IntColumn get chapterNumber => integer().withDefault(const Constant(1))();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {unitId};
+}
+
+/// 14. Unified Library Reading Positions (for ReadingBlocks and VidhiSteps)
+class UserLibraryPositions extends Table {
+  TextColumn get scriptureId => text().references(Scriptures, #id)();
+  TextColumn get contentEngine => text()();
+  TextColumn get unitId => text()();
+  IntColumn get chapterNumber => integer().withDefault(const Constant(1))();
+  RealColumn get scrollOffset => real().withDefault(const Constant(0.0))();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {scriptureId};
 }

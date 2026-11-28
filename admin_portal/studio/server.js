@@ -9,9 +9,9 @@ const aiBot = require('./ai_bot');
 const PORT = Number(process.env.STUDIO_PORT || process.env.PORT || 3456);
 const HOST = '127.0.0.1';
 
-function createApp() {
+function createApp(options = {}) {
   const app = express();
-  const store = new StudioStore();
+  const store = new StudioStore(options);
 
   app.use(express.json({ limit: '25mb' }));
   app.use('/covers', express.static(CLOUD_COVERS_DIR));
@@ -47,7 +47,7 @@ function createApp() {
   }));
   app.post('/api/scriptures', wrap(req => store.upsertScripture(req.body)));
   app.delete('/api/scriptures/:id', wrap(req => store.deleteScripture(req.params.id)));
-  app.post('/api/scriptures/:id/cover', wrap(req => store.saveCoverImage(req.params.id, req.body?.dataUrl)));
+  app.post('/api/scriptures/:id/cover', wrap(req => store.saveCoverImage(req.params.id, req.body?.dataUrl, req.body?.filename)));
 
   // ---- Chapters ----
   app.get('/api/chapters/:id', wrap(req => {
@@ -67,6 +67,24 @@ function createApp() {
   app.post('/api/verses', wrap(req => store.upsertVerse(req.body)));
   app.delete('/api/verses/:id', wrap(req => store.deleteVerse(req.params.id)));
   app.post('/api/verses/bulk-paste', wrap(req => store.bulkPasteVerses(req.body)));
+
+  // ---- Direct Reading Blocks & Vidhi Steps ----
+  app.get('/api/reading-blocks/:id', wrap(req => {
+    const b = store.getReadingBlock(req.params.id);
+    if (!b) { const e = new Error('Reading block not found.'); e.status = 404; throw e; }
+    return b;
+  }));
+  app.post('/api/reading-blocks', wrap(req => store.upsertReadingBlock(req.body)));
+  app.delete('/api/reading-blocks/:id', wrap(req => store.deleteReadingBlock(req.params.id)));
+  app.post('/api/reading-blocks/bulk-paste', wrap(req => store.bulkPasteReadingBlocks(req.body)));
+
+  app.get('/api/vidhi-steps/:id', wrap(req => {
+    const st = store.getVidhiStep(req.params.id);
+    if (!st) { const e = new Error('Vidhi step not found.'); e.status = 404; throw e; }
+    return st;
+  }));
+  app.post('/api/vidhi-steps', wrap(req => store.upsertVidhiStep(req.body)));
+  app.delete('/api/vidhi-steps/:id', wrap(req => store.deleteVidhiStep(req.params.id)));
 
   app.get('/api/csv/export', wrap((req, res) => {
     const csv = store.exportVersesCsv({
@@ -91,8 +109,10 @@ function createApp() {
   app.get('/api/ai/status', wrap(() => aiBot.getAiStatus()));
   app.post('/api/ai/config', wrap(req => aiBot.saveAiConfig(req.body || {})));
   app.post('/api/ai/prompt', wrap(req => aiBot.runNaturalLanguagePrompt(store, req.body || {})));
+  app.post('/api/ai/autofill-form', wrap(req => aiBot.runFormAutoFill(store, req.body || {})));
   app.post('/api/ai/source-import', wrap(req => aiBot.runSourceTextImport(store, req.body || {})));
   app.post('/api/ai/apply', wrap(req => store.applyChangeset(req.body?.changeset || {}, req.body?.label || 'ai_apply')));
+  app.post('/api/batch-update', wrap(req => store.applyChangeset(req.body?.changeset || {}, req.body?.label || 'batch_inline_edit')));
   app.post('/api/ai/jobs', wrap(req => aiBot.startMultiChapterJob(store, req.body || {})));
   app.get('/api/ai/jobs/:id', wrap(req => {
     const job = aiBot.getJob(req.params.id);

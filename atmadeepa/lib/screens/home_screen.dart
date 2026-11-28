@@ -1033,7 +1033,12 @@ class _SacredBookshelfSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scriptures = app.catalog.scriptures;
+    final coreScriptures = app.catalog.scriptures
+        .where((s) => s.isCoreVedanta)
+        .toList();
+    final scriptures = coreScriptures.isNotEmpty
+        ? coreScriptures
+        : app.catalog.scriptures;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

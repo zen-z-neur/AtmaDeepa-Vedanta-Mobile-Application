@@ -195,7 +195,7 @@ function bindGlobalEvents() {
 async function refreshTree() {
   state.tree = await api('/api/tree');
   const c = state.tree.summary.counts;
-  $('statusCounts').textContent = `${state.tree.categories.length} Categories • ${c.scriptures} Scriptures • ${c.chapters} Chapters • ${c.verses} Verses • ${c.dictionary} Dict • ${c.concepts} Concepts • ${c.faqs} FAQs`;
+  $('statusCounts').textContent = `${state.tree.categories.length} Categories • ${c.scriptures} Scriptures • ${c.chapters} Chapters • ${c.verses} Verses • ${c.reading_blocks || 0} Blocks • ${c.vidhi_steps || 0} Steps`;
   populateSourceScriptureSelect();
   if (state.tab === 'scriptures') renderSidebar();
   refreshAuditBadge();
@@ -239,68 +239,111 @@ function renderSidebar() {
   const filter = $('treeFilter').value.trim().toLowerCase();
   const html = [];
 
-  for (const cat of state.tree.categories) {
-    const catKey = `cat:${cat.code}`;
-    const matchingScriptures = cat.scriptures.filter(sc => {
-      if (!filter) return true;
-      if (`${cat.titleEnglish} ${sc.titleEnglish} ${sc.titleSanskrit} ${sc.id}`.toLowerCase().includes(filter)) return true;
-      return sc.chapters.some(ch => `${ch.titleEnglish} ${ch.titleSanskrit} ch ${ch.chapterNumber}`.toLowerCase().includes(filter));
-    });
-    if (filter && !matchingScriptures.length && !cat.titleEnglish.toLowerCase().includes(filter)) continue;
+  const realmGroups = [
+    { code: 'CORE_VEDANTA', title: 'Core Vedanta (Priority)' },
+    { code: 'SACRED_HERITAGE', title: 'Sacred Heritage (Vedic & Cultural)' },
+  ];
 
-    const catOpen = filter ? true : state.expanded.has(catKey);
-    const catSel = state.selection?.type === 'category' && state.selection.id === cat.code;
+  for (const rg of realmGroups) {
+    const realmCats = state.tree.categories.filter(c => (c.realm || 'CORE_VEDANTA') === rg.code);
+    if (!realmCats.length) continue;
+    html.push(`<div class="tree-realm-header">${esc(rg.title)}</div>`);
 
-    html.push(`
-      <div class="tree-row tree-cat ${catSel ? 'selected' : ''}" data-action="cat" data-code="${esc(cat.code)}">
-        <span class="tree-caret" data-toggle="${esc(catKey)}">${catOpen ? '▼' : '▸'}</span>
-        <span class="tree-label">📁 ${esc(cat.titleEnglish)}</span>
-        <span class="tree-badge">${cat.scriptures.length}</span>
-        <button class="tree-inline-add" data-add-sc="${esc(cat.code)}" title="Add Scripture to ${esc(cat.titleEnglish)}">+</button>
-      </div>
-    `);
+    for (const cat of realmCats) {
+      const catKey = `cat:${cat.code}`;
+      const matchingScriptures = cat.scriptures.filter(sc => {
+        if (!filter) return true;
+        if (`${cat.titleEnglish} ${sc.titleEnglish} ${sc.titleSanskrit} ${sc.id} ${sc.regionOrigin || ''}`.toLowerCase().includes(filter)) return true;
+        return sc.chapters.some(ch => `${ch.titleEnglish} ${ch.titleSanskrit} ch ${ch.chapterNumber}`.toLowerCase().includes(filter));
+      });
+      if (filter && !matchingScriptures.length && !cat.titleEnglish.toLowerCase().includes(filter)) continue;
 
-    if (catOpen) {
-      for (const sc of matchingScriptures) {
-        const scKey = `sc:${sc.id}`;
-        const scOpen = filter ? true : state.expanded.has(scKey);
-        const scSel = state.selection?.type === 'scripture' && state.selection.id === sc.id;
-        html.push(`
-          <div class="tree-row tree-scripture ${scSel ? 'selected' : ''}" data-action="scripture" data-id="${esc(sc.id)}">
-            <span class="tree-caret" data-toggle="${esc(scKey)}">${scOpen ? '▼' : '▸'}</span>
-            <span class="tree-label">📖 ${esc(sc.titleEnglish)}</span>
-            <span class="tree-badge">${sc.totalVerses}</span>
-            <button class="tree-inline-add" data-add-ch="${esc(sc.id)}" title="Add Chapter">+Ch</button>
-          </div>
-        `);
+      const catOpen = filter ? true : state.expanded.has(catKey);
+      const catSel = state.selection?.type === 'category' && state.selection.id === cat.code;
 
-        if (scOpen) {
-          for (const ch of sc.chapters) {
-            const chKey = `ch:${ch.id}`;
-            const chOpen = state.expanded.has(chKey);
-            const chSel = state.selection?.type === 'chapter' && state.selection.id === ch.id;
-            html.push(`
-              <div class="tree-row tree-chapter ${chSel ? 'selected' : ''}" data-action="chapter" data-id="${esc(ch.id)}" data-sc="${esc(sc.id)}">
-                <span class="tree-caret" data-toggle="${esc(chKey)}">${chOpen ? '▼' : '▸'}</span>
-                <span class="tree-label">📄 Ch ${ch.chapterNumber}: ${esc(ch.titleEnglish)}</span>
-                <span class="tree-badge">${ch.verseCount}</span>
-                <button class="tree-inline-add" data-add-v="${esc(sc.id)}" data-chnum="${ch.chapterNumber}" title="Add Verse">+V</button>
-              </div>
-            `);
+      html.push(`
+        <div class="tree-row tree-cat ${catSel ? 'selected' : ''}" data-action="cat" data-code="${esc(cat.code)}">
+          <span class="tree-caret" data-toggle="${esc(catKey)}">${catOpen ? '▼' : '▸'}</span>
+          <span class="tree-label">📁 ${esc(cat.titleEnglish)}</span>
+          <span class="tree-badge">${cat.scriptures.length}</span>
+          <button class="tree-inline-add" data-add-sc="${esc(cat.code)}" title="Add Scripture to ${esc(cat.titleEnglish)}">+</button>
+        </div>
+      `);
 
-            if (chOpen) {
-              for (const v of ch.verses) {
-                const vSel = state.selection?.type === 'verse' && state.selection.id === v.id;
-                html.push(`
-                  <div class="tree-row tree-verse ${vSel ? 'selected' : ''}" data-action="verse" data-id="${esc(v.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
-                    <span class="tree-label">${ch.chapterNumber}.${v.verseNumber} ${esc(v.preview)}</span>
-                    <span class="lang-dots" title="EN / NE / HI">
-                      <span class="lang-dot ${v.hasEn ? 'on' : ''}"></span>
-                      <span class="lang-dot ${v.hasNe ? 'on' : ''}"></span>
-                      <span class="lang-dot ${v.hasHi ? 'on' : ''}"></span>
-                    </span>
-                  </div>
-                `);
+      if (catOpen) {
+        for (const sc of matchingScriptures) {
+          const scKey = `sc:${sc.id}`;
+          const scOpen = filter ? true : state.expanded.has(scKey);
+          const scSel = state.selection?.type === 'scripture' && state.selection.id === sc.id;
+          const engineTag = sc.contentEngine === 'DIRECT_READING'
+            ? `<span class="engine-pill ${sc.authenticityTier === 'FOLK_CULTURAL' ? 'folk' : 'direct'}">${sc.authenticityTier === 'FOLK_CULTURAL' ? 'Folk' : 'Direct'}</span>`
+            : sc.contentEngine === 'RITUAL_VIDHI'
+              ? '<span class="engine-pill vidhi">Vidhi</span>'
+              : '';
+          html.push(`
+            <div class="tree-row tree-scripture ${scSel ? 'selected' : ''}" data-action="scripture" data-id="${esc(sc.id)}">
+              <span class="tree-caret" data-toggle="${esc(scKey)}">${scOpen ? '▼' : '▸'}</span>
+              <span class="tree-label">📖 ${esc(sc.titleEnglish)}</span>
+              ${engineTag}
+              <span class="tree-badge">${sc.totalUnits ?? sc.totalVerses ?? 0}</span>
+              <button class="tree-inline-add" data-add-ch="${esc(sc.id)}" title="Add Chapter">+Ch</button>
+            </div>
+          `);
+
+          if (scOpen) {
+            for (const ch of sc.chapters) {
+              const chKey = `ch:${ch.id}`;
+              const chOpen = state.expanded.has(chKey);
+              const chSel = state.selection?.type === 'chapter' && state.selection.id === ch.id;
+              const addBtn = sc.contentEngine === 'DIRECT_READING'
+                ? `<button class="tree-inline-add" data-add-b="${esc(sc.id)}" data-chnum="${ch.chapterNumber}" title="Add Reading Block">+B</button>`
+                : sc.contentEngine === 'RITUAL_VIDHI'
+                  ? `<button class="tree-inline-add" data-add-st="${esc(sc.id)}" data-chnum="${ch.chapterNumber}" title="Add Vidhi Step">+S</button>`
+                  : `<button class="tree-inline-add" data-add-v="${esc(sc.id)}" data-chnum="${ch.chapterNumber}" title="Add Verse">+V</button>`;
+
+              html.push(`
+                <div class="tree-row tree-chapter ${chSel ? 'selected' : ''}" data-action="chapter" data-id="${esc(ch.id)}" data-sc="${esc(sc.id)}">
+                  <span class="tree-caret" data-toggle="${esc(chKey)}">${chOpen ? '▼' : '▸'}</span>
+                  <span class="tree-label">📄 Ch ${ch.chapterNumber}: ${esc(ch.titleEnglish)}</span>
+                  <span class="tree-badge">${ch.unitCount ?? ch.verseCount ?? 0}</span>
+                  ${addBtn}
+                </div>
+              `);
+
+              if (chOpen) {
+                if (sc.contentEngine === 'DIRECT_READING') {
+                  for (const b of (ch.readingBlocks || [])) {
+                    const bSel = state.selection?.type === 'reading_block' && state.selection.id === b.id;
+                    html.push(`
+                      <div class="tree-row tree-verse ${bSel ? 'selected' : ''}" data-action="block" data-id="${esc(b.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
+                        <span class="tree-label">§${b.blockNumber} [${esc(b.blockType)}] ${esc(b.preview)}</span>
+                      </div>
+                    `);
+                  }
+                } else if (sc.contentEngine === 'RITUAL_VIDHI') {
+                  for (const st of (ch.vidhiSteps || [])) {
+                    const stSel = state.selection?.type === 'vidhi_step' && state.selection.id === st.id;
+                    html.push(`
+                      <div class="tree-row tree-verse ${stSel ? 'selected' : ''}" data-action="step" data-id="${esc(st.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
+                        <span class="tree-label">#${st.stepNumber} [${esc(st.stepType)}] ${esc(st.preview)}</span>
+                      </div>
+                    `);
+                  }
+                } else {
+                  for (const v of ch.verses) {
+                    const vSel = state.selection?.type === 'verse' && state.selection.id === v.id;
+                    html.push(`
+                      <div class="tree-row tree-verse ${vSel ? 'selected' : ''}" data-action="verse" data-id="${esc(v.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
+                        <span class="tree-label">${ch.chapterNumber}.${v.verseNumber} ${esc(v.preview)}</span>
+                        <span class="lang-dots" title="EN / NE / HI">
+                          <span class="lang-dot ${v.hasEn ? 'on' : ''}"></span>
+                          <span class="lang-dot ${v.hasNe ? 'on' : ''}"></span>
+                          <span class="lang-dot ${v.hasHi ? 'on' : ''}"></span>
+                        </span>
+                      </div>
+                    `);
+                  }
+                }
               }
             }
           }
@@ -319,6 +362,12 @@ function renderSidebar() {
 
     const addV = e.target.closest('[data-add-v]');
     if (addV) { e.stopPropagation(); await quickAddVerse(addV.dataset.addV, Number(addV.dataset.chnum)); return; }
+
+    const addB = e.target.closest('[data-add-b]');
+    if (addB) { e.stopPropagation(); await quickAddReadingBlock(addB.dataset.addB, Number(addB.dataset.chnum)); return; }
+
+    const addSt = e.target.closest('[data-add-st]');
+    if (addSt) { e.stopPropagation(); await quickAddVidhiStep(addSt.dataset.addSt, Number(addSt.dataset.chnum)); return; }
 
     const toggle = e.target.closest('[data-toggle]');
     if (toggle) {
@@ -344,6 +393,10 @@ function renderSidebar() {
       await openChapter(row.dataset.id);
     } else if (act === 'verse') {
       await openVerse(row.dataset.id);
+    } else if (act === 'block') {
+      await openReadingBlock(row.dataset.id);
+    } else if (act === 'step') {
+      await openVidhiStep(row.dataset.id);
     }
   };
 }
@@ -381,11 +434,17 @@ function openCategoryForm(code) {
         <label>Tradition / Stream Label
           <input type="text" id="catStream" value="${esc(cat?.stream || '')}" placeholder="e.g. Smṛti / Devotional Tradition" />
         </label>
+        <label>Realm
+          <select id="catRealm">
+            <option value="CORE_VEDANTA" ${(cat?.realm || 'SACRED_HERITAGE') === 'CORE_VEDANTA' ? 'selected' : ''}>Core Vedanta</option>
+            <option value="SACRED_HERITAGE" ${(cat?.realm || 'SACRED_HERITAGE') === 'SACRED_HERITAGE' ? 'selected' : ''}>Sacred Heritage</option>
+          </select>
+        </label>
         <label>Sort Order
           <input type="number" id="catOrder" value="${cat?.sortOrder ?? (state.tree.categories.length + 1)}" min="1" />
         </label>
-        <label class="col-span-2">Short Description
-          <textarea id="catDesc" rows="3" placeholder="Brief description shown in the app...">${esc(cat?.description || '')}</textarea>
+        <label>Short Description
+          <textarea id="catDesc" rows="2" placeholder="Brief description shown in the app...">${esc(cat?.description || '')}</textarea>
         </label>
       </div>
     </div>
@@ -417,6 +476,7 @@ function openCategoryForm(code) {
         method: 'POST',
         body: JSON.stringify({
           code: cat?.code || $('catTitleEn').value,
+          realm: $('catRealm').value,
           titleEnglish: $('catTitleEn').value,
           titleSanskrit: $('catTitleSa').value,
           stream: $('catStream').value,
@@ -452,31 +512,98 @@ function openCategoryForm(code) {
 // ---- New Scripture Quick Modal ----
 function openNewScriptureModal(defaultCatCode) {
   const catOpts = state.tree.categories.map(c =>
-    `<option value="${esc(c.code)}" ${c.code === defaultCatCode ? 'selected' : ''}>${esc(c.titleEnglish)}</option>`
+    `<option value="${esc(c.code)}" ${c.code === defaultCatCode ? 'selected' : ''}>${esc(c.titleEnglish)} (${c.realm === 'CORE_VEDANTA' ? 'Vedanta' : 'Heritage'})</option>`
   ).join('');
-  openModal('Create New Scripture', `
+  const defaultCat = state.tree.categories.find(c => c.code === defaultCatCode);
+  const defaultRealm = defaultCat?.realm || 'SACRED_HERITAGE';
+  openModal('Create New Scripture / Kathā', `
     <div class="form-grid">
       <label>English Title *
-        <input type="text" id="newScEn" placeholder="e.g. Swasthani Brata Katha" autofocus />
+        <input type="text" id="newScEn" placeholder="e.g. Swasthani Vrata Katha" autofocus />
       </label>
-      <label>Sanskrit / Devanagari Title
+      <label>Native / Sanskrit / Nepali Title
         <input type="text" id="newScSa" class="devanagari" placeholder="e.g. श्री स्वस्थानी व्रत कथा" />
+      </label>
+      <label>Realm
+        <select id="newScRealm">
+          <option value="CORE_VEDANTA" ${defaultRealm === 'CORE_VEDANTA' ? 'selected' : ''}>Core Vedanta (App Priority)</option>
+          <option value="SACRED_HERITAGE" ${defaultRealm === 'SACRED_HERITAGE' ? 'selected' : ''}>Sacred Heritage (Vedic & Cultural)</option>
+        </select>
       </label>
       <label>Category
         <select id="newScCat">${catOpts}</select>
       </label>
-      <label>Author / Rishi / Tradition
-        <input type="text" id="newScAuthor" placeholder="e.g. Skanda Purana / Sage Vyasa" />
+      <label>Content Format (Engine)
+        <select id="newScEngine">
+          <option value="SHLOKA_STUDY">Shloka / Sutra Study (verses table)</option>
+          <option value="DIRECT_READING">Direct Reading / Kathā / Story (reading_blocks)</option>
+          <option value="RITUAL_VIDHI">Ritual / Pūjā Vidhi Guide (vidhi_steps)</option>
+        </select>
       </label>
-      <label class="col-span-2">Short Summary
-        <textarea id="newScSummary" rows="3" placeholder="What is this scripture about?"></textarea>
+      <label>Authenticity Tier
+        <select id="newScTier">
+          <option value="CANONICAL_SHASTRIC">Canonical Śāstric Scripture</option>
+          <option value="TRADITIONAL_PARAMPARA">Traditional Vrata & Paramparā</option>
+          <option value="FOLK_CULTURAL">Folk & Cultural Story (Lok Kathā)</option>
+          <option value="MORAL_WISDOM">Moral & Wisdom Tale</option>
+        </select>
+      </label>
+      <label>Region Origin
+        <select id="newScRegion">
+          <option value="UNIVERSAL">Universal (Pan-Vedic)</option>
+          <option value="NEPAL">Nepal</option>
+          <option value="INDIA">India</option>
+          <option value="HIMALAYAN">Himalayan</option>
+          <option value="MITHILA">Mithila</option>
+          <option value="NEWAR">Newar</option>
+        </select>
+      </label>
+      <label>Primary Authored Language
+        <select id="newScLang">
+          <option value="sa">Sanskrit (sa)</option>
+          <option value="ne">Nepali (ne)</option>
+          <option value="hi">Hindi (hi)</option>
+          <option value="en">English (en)</option>
+        </select>
+      </label>
+      <div class="col-span-2 check-grid">
+        <label class="check-inline"><input type="checkbox" id="newScHasSanskrit" checked /> Has Original Sanskrit</label>
+        <label class="check-inline"><input type="checkbox" id="newScHasShlokas" checked /> Contains Shlokas / Mantras</label>
+        <label class="check-inline"><input type="checkbox" id="newScHasChapters" checked /> Multi-Chapter Book</label>
+        <label class="check-inline"><input type="checkbox" id="newScLocalized" /> Localized / Regional Text</label>
+      </div>
+      <label>Author / Rishi / Tradition
+        <input type="text" id="newScAuthor" placeholder="e.g. Skanda Purana / Oral Tradition" />
+      </label>
+      <label>Short Summary
+        <input type="text" id="newScSummary" placeholder="Brief overview..." />
       </label>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="btnConfirmNewSc">Create Scripture &amp; Chapter 1</button>
+      <button class="btn btn-primary" id="btnConfirmNewSc">Create &amp; Open Editor</button>
     </div>
   `);
+  $('newScEngine').onchange = () => {
+    const eng = $('newScEngine').value;
+    if (eng === 'DIRECT_READING') {
+      $('newScHasSanskrit').checked = false;
+      $('newScLang').value = 'ne';
+    } else if (eng === 'SHLOKA_STUDY') {
+      $('newScHasSanskrit').checked = true;
+      $('newScHasShlokas').checked = true;
+    }
+  };
+  $('newScTier').onchange = () => {
+    if ($('newScTier').value === 'FOLK_CULTURAL') {
+      $('newScEngine').value = 'DIRECT_READING';
+      $('newScHasSanskrit').checked = false;
+      $('newScHasShlokas').checked = false;
+      $('newScLocalized').checked = true;
+      $('newScRegion').value = 'NEPAL';
+      $('newScLang').value = 'ne';
+    }
+  };
   $('btnConfirmNewSc').onclick = async () => {
     try {
       const sc = await api('/api/scriptures', {
@@ -484,7 +611,16 @@ function openNewScriptureModal(defaultCatCode) {
         body: JSON.stringify({
           titleEnglish: $('newScEn').value,
           titleSanskrit: $('newScSa').value || $('newScEn').value,
+          realm: $('newScRealm').value,
           category: $('newScCat').value,
+          contentEngine: $('newScEngine').value,
+          authenticityTier: $('newScTier').value,
+          regionOrigin: $('newScRegion').value,
+          primaryLanguage: $('newScLang').value,
+          hasSanskrit: $('newScHasSanskrit').checked,
+          hasShlokas: $('newScHasShlokas').checked,
+          hasChapters: $('newScHasChapters').checked,
+          isLocalized: $('newScLocalized').checked,
           authorOrRishi: $('newScAuthor').value,
           summary: $('newScSummary').value,
           createFirstChapter: true,
@@ -519,18 +655,24 @@ async function openScripture(id) {
     `<option value="${esc(c.code)}" ${c.code === sc.category ? 'selected' : ''}>${esc(c.titleEnglish)}</option>`
   ).join('');
   const localCover = `/covers/${encodeURIComponent(sc.id)}.jpg`;
+  const avail = Array.isArray(sc.availableLanguages) ? sc.availableLanguages : ['en', 'hi', 'ne'];
+  const layers = sc.enabledLayers || {};
+  const titles = sc.titles || {};
+  const isLayerOn = (key, def = true) => layers[key] !== undefined ? Boolean(layers[key]) : def;
 
   el.innerHTML = `
     <div class="card">
       <div class="editor-header">
         <div>
-          <div class="editor-breadcrumb">${esc(sc.category)} › Scripture</div>
+          <div class="editor-breadcrumb">${esc(sc.realm || 'CORE_VEDANTA')} › ${esc(sc.category)} › ${esc(sc.contentEngine || 'SHLOKA_STUDY')}</div>
           <h2 class="editor-title">${esc(sc.titleEnglish)} <span class="devanagari muted">${esc(sc.titleSanskrit)}</span></h2>
         </div>
         <div class="editor-actions">
-          <button class="btn btn-ai" id="btnAiGenChapters">✦ AI Generate All Chapters</button>
-          <button class="btn" id="btnExportScCsv">⬇ Export CSV</button>
-          <button class="btn" id="btnImportScCsv">⬆ Import CSV</button>
+          ${sc.contentEngine === 'SHLOKA_STUDY' ? `
+            <button class="btn btn-ai" id="btnAiGenChapters">✦ AI Generate Chapters</button>
+            <button class="btn" id="btnExportScCsv">⬇ Export CSV</button>
+            <button class="btn" id="btnImportScCsv">⬆ Import CSV</button>
+          ` : ''}
           <button class="btn btn-ok" id="btnSaveSc">Save (Ctrl+S)</button>
           <button class="btn btn-danger" id="btnDelSc">Delete</button>
         </div>
@@ -540,12 +682,74 @@ async function openScripture(id) {
         <label>English Title *
           <input type="text" id="scEn" value="${esc(sc.titleEnglish)}" />
         </label>
-        <label>Sanskrit / Devanagari Title
+        <label>Sanskrit / Native Title
           <input type="text" id="scSa" class="devanagari" value="${esc(sc.titleSanskrit)}" />
+        </label>
+        <label>Nepali Title (Optional override)
+          <input type="text" id="scTitleNe" class="devanagari" value="${esc(titles.ne || '')}" placeholder="नेपाली शीर्षक..." />
+        </label>
+        <label>Hindi Title (Optional override)
+          <input type="text" id="scTitleHi" class="devanagari" value="${esc(titles.hi || '')}" placeholder="हिन्दी शीर्षक..." />
+        </label>
+        <label>Realm
+          <select id="scRealm">
+            <option value="CORE_VEDANTA" ${sc.realm === 'CORE_VEDANTA' ? 'selected' : ''}>Core Vedanta</option>
+            <option value="SACRED_HERITAGE" ${sc.realm === 'SACRED_HERITAGE' ? 'selected' : ''}>Sacred Heritage</option>
+          </select>
         </label>
         <label>Category
           <select id="scCat">${catOpts}</select>
         </label>
+        <label>Content Format (Engine)
+          <select id="scEngine">
+            <option value="SHLOKA_STUDY" ${sc.contentEngine === 'SHLOKA_STUDY' ? 'selected' : ''}>Shloka / Sutra Study (verses)</option>
+            <option value="DIRECT_READING" ${sc.contentEngine === 'DIRECT_READING' ? 'selected' : ''}>Direct Reading / Kathā (reading_blocks)</option>
+            <option value="RITUAL_VIDHI" ${sc.contentEngine === 'RITUAL_VIDHI' ? 'selected' : ''}>Ritual / Pūjā Vidhi (vidhi_steps)</option>
+          </select>
+        </label>
+        <label>Authenticity Tier
+          <select id="scTier">
+            <option value="CANONICAL_SHASTRIC" ${sc.authenticityTier === 'CANONICAL_SHASTRIC' ? 'selected' : ''}>Canonical Śāstric</option>
+            <option value="TRADITIONAL_PARAMPARA" ${sc.authenticityTier === 'TRADITIONAL_PARAMPARA' ? 'selected' : ''}>Traditional Vrata & Paramparā</option>
+            <option value="FOLK_CULTURAL" ${sc.authenticityTier === 'FOLK_CULTURAL' ? 'selected' : ''}>Folk & Cultural Story (Lok Kathā)</option>
+            <option value="MORAL_WISDOM" ${sc.authenticityTier === 'MORAL_WISDOM' ? 'selected' : ''}>Moral & Wisdom Tale</option>
+          </select>
+        </label>
+        <label>Region Origin
+          <select id="scRegion">
+            ${['UNIVERSAL', 'NEPAL', 'INDIA', 'HIMALAYAN', 'MITHILA', 'NEWAR'].map(r => `<option value="${r}" ${sc.regionOrigin === r ? 'selected' : ''}>${r}</option>`).join('')}
+          </select>
+        </label>
+        <label>Primary Language
+          <select id="scPrimaryLang">
+            ${['sa', 'ne', 'hi', 'en'].map(l => `<option value="${l}" ${sc.primaryLanguage === l ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}
+          </select>
+        </label>
+
+        <div class="col-span-2">
+          <div class="studio-section-title">Structure &amp; Localization Capabilities</div>
+          <div class="check-grid">
+            <label class="check-inline"><input type="checkbox" id="scHasSanskrit" ${sc.hasSanskrit !== false ? 'checked' : ''} /> Has Original Sanskrit</label>
+            <label class="check-inline"><input type="checkbox" id="scHasShlokas" ${sc.hasShlokas !== false ? 'checked' : ''} /> Contains Shlokas / Mantras</label>
+            <label class="check-inline"><input type="checkbox" id="scHasChapters" ${sc.hasChapters !== false ? 'checked' : ''} /> Multi-Chapter Work</label>
+            <label class="check-inline"><input type="checkbox" id="scLocalized" ${sc.isLocalized ? 'checked' : ''} /> Localized / Regional Text</label>
+          </div>
+        </div>
+
+        <div class="col-span-2">
+          <div class="studio-section-title">Available Languages &amp; Study Layers</div>
+          <div class="check-grid">
+            <label class="check-inline"><input type="checkbox" id="scLangEn" ${avail.includes('en') ? 'checked' : ''} /> English (EN)</label>
+            <label class="check-inline"><input type="checkbox" id="scLangNe" ${avail.includes('ne') ? 'checked' : ''} /> Nepali (NE)</label>
+            <label class="check-inline"><input type="checkbox" id="scLangHi" ${avail.includes('hi') ? 'checked' : ''} /> Hindi (HI)</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerMeaning" ${isLayerOn('meaning', true) ? 'checked' : ''} /> Layer: As-It-Is Meaning</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerWords" ${isLayerOn('word_breakdown', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Word-by-Word</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerAnvaya" ${isLayerOn('anvaya', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Anvaya</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerContemplation" ${isLayerOn('contemplation', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Contemplation</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerCommentary" ${isLayerOn('commentary', true) ? 'checked' : ''} /> Layer: Vedantic Explanation</label>
+          </div>
+        </div>
+
         <label>Author / Rishi
           <input type="text" id="scAuthor" value="${esc(sc.authorOrRishi || '')}" />
         </label>
@@ -555,14 +759,14 @@ async function openScripture(id) {
         <label>Central Theme
           <input type="text" id="scTheme" value="${esc(sc.centralTheme || '')}" />
         </label>
-        <label class="col-span-2">Summary
-          <textarea id="scSummary" rows="3">${esc(sc.summary || '')}</textarea>
+        <label>Summary
+          <textarea id="scSummary" rows="2">${esc(sc.summary || '')}</textarea>
         </label>
         <div class="col-span-2 cover-box">
           <img class="cover-thumb" id="scCoverImg" src="${esc(sc.thumbnailUrl || localCover)}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2268%22 height=%2292%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23e5e7eb%22/><text x=%2250%25%22 y=%2255%25%22 text-anchor=%22middle%22 font-size=%2222%22>ॐ</text></svg>'" />
           <div style="flex:1">
-            <label>Cover Image (Upload PNG/JPG — auto-saved to cloud_data/covers)
-              <input type="file" id="scCoverFile" accept="image/png,image/jpeg,image/webp" />
+            <label>Cover Image (Any image format: JPG, PNG, WEBP, AVIF, GIF, SVG, etc. — auto-saved to cloud_data/covers)
+              <input type="file" id="scCoverFile" accept="image/*" />
             </label>
             <div class="muted" style="margin-top:4px">Badge symbol: <input type="text" id="scSymbol" value="${esc(sc.badgeSymbol || 'ॐ')}" style="width:60px;display:inline-block" /> &nbsp; Sort order: <input type="number" id="scOrder" value="${sc.sortOrder ?? 1}" style="width:70px;display:inline-block" /></div>
           </div>
@@ -572,18 +776,18 @@ async function openScripture(id) {
 
     <div class="card">
       <div class="editor-header">
-        <h3 style="margin:0">Chapters (${sc.chapters.length}) • ${sc.totalVerses || 0} Verses</h3>
+        <h3 style="margin:0">Chapters (${sc.chapters.length}) • ${sc.totalUnits ?? sc.totalVerses ?? 0} ${sc.contentEngine === 'DIRECT_READING' ? 'Reading Blocks' : sc.contentEngine === 'RITUAL_VIDHI' ? 'Vidhi Steps' : 'Verses'}</h3>
         <button class="btn btn-primary" id="btnAddChapter">+ Add Chapter</button>
       </div>
       <table class="data-table">
-        <thead><tr><th style="width:60px">#</th><th>English Title</th><th>Sanskrit Title</th><th style="width:90px">Verses</th></tr></thead>
+        <thead><tr><th style="width:60px">#</th><th>English Title</th><th>Native / Sanskrit Title</th><th style="width:90px">Units</th></tr></thead>
         <tbody>
           ${sc.chapters.map(ch => `
             <tr data-open-ch="${esc(ch.id)}">
               <td><strong>Ch ${ch.chapterNumber}</strong></td>
               <td>${esc(ch.titleEnglish)}</td>
               <td class="devanagari">${esc(ch.titleSanskrit)}</td>
-              <td>${ch.verseCount || 0}</td>
+              <td>${ch.unitCount ?? ch.verseCount ?? 0}</td>
             </tr>
           `).join('') || '<tr><td colspan="4" class="muted">No chapters yet. Click "+ Add Chapter".</td></tr>'}
         </tbody>
@@ -591,18 +795,22 @@ async function openScripture(id) {
     </div>
   `;
 
-  // Auto-save on input
   el.querySelectorAll('input:not([type=file]), select, textarea').forEach(inp => {
     inp.addEventListener('input', () => scheduleAutoSave());
+    if (inp.type === 'checkbox' || inp.tagName === 'SELECT') {
+      inp.addEventListener('change', () => scheduleAutoSave());
+    }
   });
 
   $('btnSaveSc').onclick = () => saveCurrentScripture(true);
   $('btnAddChapter').onclick = () => quickAddChapter(sc.id);
-  $('btnExportScCsv').onclick = () => {
-    window.location.href = `/api/csv/export?scriptureId=${encodeURIComponent(sc.id)}`;
-  };
-  $('btnImportScCsv').onclick = () => openCsvImportModal(sc.id);
-  $('btnAiGenChapters').onclick = () => openAiBookJobModal(sc);
+  if ($('btnExportScCsv')) {
+    $('btnExportScCsv').onclick = () => {
+      window.location.href = `/api/csv/export?scriptureId=${encodeURIComponent(sc.id)}`;
+    };
+  }
+  if ($('btnImportScCsv')) $('btnImportScCsv').onclick = () => openCsvImportModal(sc.id);
+  if ($('btnAiGenChapters')) $('btnAiGenChapters').onclick = () => openAiBookJobModal(sc);
 
   $('scCoverFile').onchange = async e => {
     const file = e.target.files?.[0];
@@ -612,7 +820,7 @@ async function openScripture(id) {
       try {
         const res = await api(`/api/scriptures/${encodeURIComponent(sc.id)}/cover`, {
           method: 'POST',
-          body: JSON.stringify({ dataUrl: reader.result }),
+          body: JSON.stringify({ dataUrl: reader.result, filename: file.name }),
         });
         $('scCoverImg').src = `/covers/${encodeURIComponent(res.filename)}?t=${Date.now()}`;
         toast('Cover image uploaded & linked!', 'ok');
@@ -622,7 +830,7 @@ async function openScripture(id) {
   };
 
   $('btnDelSc').onclick = async () => {
-    if (!confirm(`Delete "${sc.titleEnglish}" and ALL its chapters and verses? (A backup will be created so you can Undo.)`)) return;
+    if (!confirm(`Delete "${sc.titleEnglish}" and ALL its chapters and content? (A backup will be created so you can Undo.)`)) return;
     await api(`/api/scriptures/${encodeURIComponent(sc.id)}`, { method: 'DELETE' });
     state.selection = null;
     await refreshTree();
@@ -637,16 +845,44 @@ async function openScripture(id) {
 }
 
 async function saveCurrentScripture(showToast = false) {
-  if (state.selection?.type !== 'scripture') return;
+  if (state.selection?.type !== 'scripture' || !$('scEn')) return;
   setSaveStatus('Saving...');
   try {
+    const availableLanguages = [];
+    if ($('scLangEn').checked) availableLanguages.push('en');
+    if ($('scLangHi').checked) availableLanguages.push('hi');
+    if ($('scLangNe').checked) availableLanguages.push('ne');
+    if (!availableLanguages.length) availableLanguages.push($('scPrimaryLang').value || 'en');
+
+    const titles = {};
+    if ($('scTitleNe').value.trim()) titles.ne = $('scTitleNe').value.trim();
+    if ($('scTitleHi').value.trim()) titles.hi = $('scTitleHi').value.trim();
+
     const saved = await api('/api/scriptures', {
       method: 'POST',
       body: JSON.stringify({
         id: state.selection.id,
         titleEnglish: $('scEn').value,
         titleSanskrit: $('scSa').value,
+        titles,
+        realm: $('scRealm').value,
         category: $('scCat').value,
+        contentEngine: $('scEngine').value,
+        authenticityTier: $('scTier').value,
+        regionOrigin: $('scRegion').value,
+        primaryLanguage: $('scPrimaryLang').value,
+        hasSanskrit: $('scHasSanskrit').checked,
+        hasShlokas: $('scHasShlokas').checked,
+        hasChapters: $('scHasChapters').checked,
+        isLocalized: $('scLocalized').checked,
+        availableLanguages,
+        enabledLayers: {
+          meaning: $('scLayerMeaning').checked,
+          word_breakdown: $('scLayerWords').checked,
+          anvaya: $('scLayerAnvaya').checked,
+          contemplation: $('scLayerContemplation').checked,
+          commentary: $('scLayerCommentary').checked,
+        },
         authorOrRishi: $('scAuthor').value,
         vedaOrigin: $('scOrigin').value,
         centralTheme: $('scTheme').value,
@@ -682,6 +918,8 @@ async function quickAddChapter(scriptureId) {
 // ---- Chapter Editor ----
 async function openChapter(id) {
   const ch = await api(`/api/chapters/${encodeURIComponent(id)}`);
+  const sc = ch.scripture || { contentEngine: 'SHLOKA_STUDY', hasShlokas: true, hasSanskrit: true, primaryLanguage: 'sa' };
+  const engine = sc.contentEngine || 'SHLOKA_STUDY';
   state.selection = { type: 'chapter', id: ch.id, scriptureId: ch.scriptureId, chapterNumber: ch.chapterNumber };
   state.activeRecord = ch;
   state.expanded.add(`sc:${ch.scriptureId}`);
@@ -693,20 +931,118 @@ async function openChapter(id) {
   const el = $('editorContent');
   el.classList.remove('hidden');
 
+  const vr = ch.vedanticReflection || {};
+  const chTitles = ch.titles || {};
+
+  let headerActions = '';
+  let contentSection = '';
+
+  if (engine === 'DIRECT_READING') {
+    const blocks = ch.readingBlocks || [];
+    headerActions = `
+      <button class="btn btn-primary" id="btnAddBlock">+ New Story Block</button>
+      <button class="btn" id="btnBulkStory">📋 Bulk Paste Story</button>
+    `;
+    contentSection = `
+      <div class="card">
+        <div class="editor-header">
+          <h3 style="margin:0">Reading Blocks (${blocks.length})</h3>
+          <span class="muted">Continuous prose &amp; optional embedded shlokas</span>
+        </div>
+        <table class="data-table">
+          <thead><tr><th style="width:65px">Block</th><th style="width:130px">Type</th><th>Story / Narrative Text</th><th style="width:90px">Vedantic</th></tr></thead>
+          <tbody>
+            ${blocks.map(b => {
+              const preview = b.primaryText || b.contentTranslations?.ne || b.contentTranslations?.en || b.sanskritText || '';
+              const hasVed = Object.values(b.vedanticExplanation || {}).some(x => String(x || '').trim());
+              return `
+                <tr data-open-b="${esc(b.id)}">
+                  <td><strong>§${b.blockNumber}</strong></td>
+                  <td><span class="engine-pill ${b.blockType === 'EMBEDDED_SHLOKA' ? 'direct' : ''}">${esc(b.blockType)}</span></td>
+                  <td class="devanagari">${esc(String(preview).slice(0, 95))}</td>
+                  <td>${hasVed ? '✓' : '—'}</td>
+                </tr>
+              `;
+            }).join('') || '<tr><td colspan="4" class="muted">No story blocks yet. Click "+ New Story Block" or "Bulk Paste Story".</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (engine === 'RITUAL_VIDHI') {
+    const steps = ch.vidhiSteps || [];
+    headerActions = `<button class="btn btn-primary" id="btnAddStep">+ New Vidhi Step</button>`;
+    contentSection = `
+      <div class="card">
+        <div class="editor-header">
+          <h3 style="margin:0">Ritual Steps (${steps.length})</h3>
+          <span class="muted">Ordered Samagri, Sankalpa, Puja &amp; Aarti steps</span>
+        </div>
+        <table class="data-table">
+          <thead><tr><th style="width:65px">Step</th><th style="width:120px">Type</th><th>Title &amp; Instruction</th></tr></thead>
+          <tbody>
+            ${steps.map(st => `
+              <tr data-open-st="${esc(st.id)}">
+                <td><strong>#${st.stepNumber}</strong></td>
+                <td><span class="engine-pill vidhi">${esc(st.stepType)}</span></td>
+                <td><strong>${esc(st.titleTranslations?.en || st.titleTranslations?.ne || `Step ${st.stepNumber}`)}</strong><br/><span class="muted">${esc((st.instructionTranslations?.en || st.instructionTranslations?.ne || '').slice(0, 90))}</span></td>
+              </tr>
+            `).join('') || '<tr><td colspan="3" class="muted">No ritual steps yet. Click "+ New Vidhi Step".</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    headerActions = `
+      <button class="btn btn-primary" id="btnAddVerse">+ New Verse</button>
+      <button class="btn" id="btnBulkPaste">📋 Bulk Paste Shlokas</button>
+      <button class="btn btn-ai" id="btnAiTranslateCh">✦ AI Translate Chapter</button>
+      <button class="btn" id="btnExportChCsv">⬇ CSV</button>
+    `;
+    contentSection = `
+      <div class="card">
+        <div class="editor-header">
+          <h3 style="margin:0">Verses (${ch.verses.length})</h3>
+          <span class="muted">Click any row to edit • Green dots = EN / NE / HI ready</span>
+        </div>
+        <table class="data-table">
+          <thead><tr><th style="width:65px">Verse</th><th>Sanskrit / Source</th><th>Meaning</th><th style="width:75px">Langs</th></tr></thead>
+          <tbody>
+            ${ch.verses.map(v => {
+              const hasEn = Boolean((v.asItIsMeaning || v.translations?.en?.meaning || '').trim());
+              const hasNe = Boolean(v.translations?.ne?.meaning?.trim());
+              const hasHi = Boolean(v.translations?.hi?.meaning?.trim());
+              return `
+                <tr data-open-v="${esc(v.id)}">
+                  <td><strong>${ch.chapterNumber}.${v.verseNumber}</strong></td>
+                  <td class="devanagari">${esc((v.sanskritVerse || '').split('\n')[0].slice(0, 65))}</td>
+                  <td>${esc((v.asItIsMeaning || v.translations?.en?.meaning || v.translations?.ne?.meaning || '').slice(0, 80))}</td>
+                  <td>
+                    <span class="lang-dots">
+                      <span class="lang-dot ${hasEn ? 'on' : ''}" title="English"></span>
+                      <span class="lang-dot ${hasNe ? 'on' : ''}" title="Nepali"></span>
+                      <span class="lang-dot ${hasHi ? 'on' : ''}" title="Hindi"></span>
+                    </span>
+                  </td>
+                </tr>
+              `;
+            }).join('') || '<tr><td colspan="4" class="muted">No verses yet. Click "+ New Verse", "Bulk Paste Shlokas", or use the AI Assistant!</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
   el.innerHTML = `
     <div class="card">
       <div class="editor-header">
         <div>
           <div class="editor-breadcrumb">
-            <a href="#" id="bcScripture" style="color:var(--primary);text-decoration:none">${esc(ch.scriptureId)}</a> › Chapter ${ch.chapterNumber}
+            <a href="#" id="bcScripture" style="color:var(--primary);text-decoration:none">${esc(ch.scriptureId)}</a> › Chapter ${ch.chapterNumber} (${esc(engine)})
           </div>
           <h2 class="editor-title">Ch ${ch.chapterNumber}: ${esc(ch.titleEnglish)}</h2>
         </div>
         <div class="editor-actions">
-          <button class="btn btn-primary" id="btnAddVerse">+ New Verse</button>
-          <button class="btn" id="btnBulkPaste">📋 Bulk Paste Shlokas</button>
-          <button class="btn btn-ai" id="btnAiTranslateCh">✦ AI Translate Chapter</button>
-          <button class="btn" id="btnExportChCsv">⬇ CSV</button>
+          ${headerActions}
           <button class="btn btn-ok" id="btnSaveCh">Save</button>
           <button class="btn btn-danger" id="btnDelCh">Delete</button>
         </div>
@@ -716,79 +1052,93 @@ async function openChapter(id) {
         <label>English Chapter Title
           <input type="text" id="chEn" value="${esc(ch.titleEnglish)}" />
         </label>
-        <label>Sanskrit / Devanagari Title
+        <label>Sanskrit / Native Title
           <input type="text" id="chSa" class="devanagari" value="${esc(ch.titleSanskrit)}" />
+        </label>
+        <label>Nepali Chapter Title (Optional)
+          <input type="text" id="chTitleNe" class="devanagari" value="${esc(chTitles.ne || '')}" placeholder="अध्याय शीर्षक (नेपाली)..." />
+        </label>
+        <label>Hindi Chapter Title (Optional)
+          <input type="text" id="chTitleHi" class="devanagari" value="${esc(chTitles.hi || '')}" placeholder="अध्याय शीर्षक (हिन्दी)..." />
         </label>
         <label class="col-span-2">Chapter Summary
           <textarea id="chSummary" rows="2">${esc(ch.summary || '')}</textarea>
         </label>
+        ${sc.realm !== 'CORE_VEDANTA' ? `
+          <div class="col-span-2">
+            <div class="studio-section-title">Optional Chapter-End Vedantic Explanation (Shown Collapsed to Readers)</div>
+            <div class="form-grid-3">
+              <label>English Vedantic Reflection
+                <textarea id="chVedEn" rows="3" placeholder="Inner Advaita / symbolic meaning...">${esc(vr.en || '')}</textarea>
+              </label>
+              <label>नेपाली वेदान्त चिन्तन
+                <textarea id="chVedNe" class="devanagari" rows="3" placeholder="अध्यात्मिक वेदान्त अर्थ...">${esc(vr.ne || '')}</textarea>
+              </label>
+              <label>हिन्दी वेदान्त चिन्तन
+                <textarea id="chVedHi" class="devanagari" rows="3" placeholder="आध्यात्मिक वेदान्त अर्थ...">${esc(vr.hi || '')}</textarea>
+              </label>
+            </div>
+          </div>
+        ` : ''}
       </div>
     </div>
-
-    <div class="card">
-      <div class="editor-header">
-        <h3 style="margin:0">Verses (${ch.verses.length})</h3>
-        <span class="muted">Click any row to edit • Green dots = EN / NE / HI ready</span>
-      </div>
-      <table class="data-table">
-        <thead><tr><th style="width:65px">Verse</th><th>Sanskrit Shloka</th><th>English Meaning</th><th style="width:75px">Langs</th></tr></thead>
-        <tbody>
-          ${ch.verses.map(v => {
-            const hasEn = Boolean((v.asItIsMeaning || v.translations?.en?.meaning || '').trim());
-            const hasNe = Boolean(v.translations?.ne?.meaning?.trim());
-            const hasHi = Boolean(v.translations?.hi?.meaning?.trim());
-            return `
-              <tr data-open-v="${esc(v.id)}">
-                <td><strong>${ch.chapterNumber}.${v.verseNumber}</strong></td>
-                <td class="devanagari">${esc((v.sanskritVerse || '').split('\n')[0].slice(0, 65))}</td>
-                <td>${esc((v.asItIsMeaning || v.translations?.en?.meaning || '').slice(0, 80))}</td>
-                <td>
-                  <span class="lang-dots">
-                    <span class="lang-dot ${hasEn ? 'on' : ''}" title="English"></span>
-                    <span class="lang-dot ${hasNe ? 'on' : ''}" title="Nepali"></span>
-                    <span class="lang-dot ${hasHi ? 'on' : ''}" title="Hindi"></span>
-                  </span>
-                </td>
-              </tr>
-            `;
-          }).join('') || '<tr><td colspan="4" class="muted">No verses yet. Click "+ New Verse", "Bulk Paste Shlokas", or use the AI Assistant on the right!</td></tr>'}
-        </tbody>
-      </table>
-    </div>
+    ${contentSection}
   `;
 
   $('bcScripture').onclick = e => { e.preventDefault(); openScripture(ch.scriptureId); };
   el.querySelectorAll('input, textarea').forEach(inp => inp.addEventListener('input', () => scheduleAutoSave()));
   $('btnSaveCh').onclick = () => saveCurrentChapter(true);
-  $('btnAddVerse').onclick = () => quickAddVerse(ch.scriptureId, ch.chapterNumber);
-  $('btnBulkPaste').onclick = () => openBulkPasteModal(ch);
-  $('btnExportChCsv').onclick = () => {
-    window.location.href = `/api/csv/export?scriptureId=${encodeURIComponent(ch.scriptureId)}&chapterNumber=${ch.chapterNumber}`;
-  };
-  $('btnAiTranslateCh').onclick = async () => {
-    if (!ch.verses.length) return toast('Add verses to this chapter first.', 'err');
-    await startBackgroundJob({
-      type: 'translate_chapters',
-      scriptureId: ch.scriptureId,
-      chapterNumbers: [ch.chapterNumber],
-    });
-  };
   $('btnDelCh').onclick = async () => {
-    if (!confirm(`Delete Chapter ${ch.chapterNumber} and all ${ch.verses.length} verses? (Undo available)`)) return;
+    if (!confirm(`Delete Chapter ${ch.chapterNumber} and all its content? (Undo available)`)) return;
     await api(`/api/chapters/${encodeURIComponent(ch.id)}`, { method: 'DELETE' });
     await refreshTree();
     await openScripture(ch.scriptureId);
     toast('Chapter deleted');
   };
-  el.querySelectorAll('[data-open-v]').forEach(tr => {
-    tr.onclick = () => openVerse(tr.dataset.openV);
-  });
+
+  if (engine === 'DIRECT_READING') {
+    $('btnAddBlock').onclick = () => quickAddReadingBlock(ch.scriptureId, ch.chapterNumber);
+    $('btnBulkStory').onclick = () => openBulkStoryModal(ch, sc);
+    el.querySelectorAll('[data-open-b]').forEach(tr => {
+      tr.onclick = () => openReadingBlock(tr.dataset.openB);
+    });
+  } else if (engine === 'RITUAL_VIDHI') {
+    $('btnAddStep').onclick = () => quickAddVidhiStep(ch.scriptureId, ch.chapterNumber);
+    el.querySelectorAll('[data-open-st]').forEach(tr => {
+      tr.onclick = () => openVidhiStep(tr.dataset.openSt);
+    });
+  } else {
+    $('btnAddVerse').onclick = () => quickAddVerse(ch.scriptureId, ch.chapterNumber);
+    $('btnBulkPaste').onclick = () => openBulkPasteModal(ch);
+    $('btnExportChCsv').onclick = () => {
+      window.location.href = `/api/csv/export?scriptureId=${encodeURIComponent(ch.scriptureId)}&chapterNumber=${ch.chapterNumber}`;
+    };
+    $('btnAiTranslateCh').onclick = async () => {
+      if (!ch.verses.length) return toast('Add verses to this chapter first.', 'err');
+      await startBackgroundJob({
+        type: 'translate_chapters',
+        scriptureId: ch.scriptureId,
+        chapterNumbers: [ch.chapterNumber],
+      });
+    };
+    el.querySelectorAll('[data-open-v]').forEach(tr => {
+      tr.onclick = () => openVerse(tr.dataset.openV);
+    });
+  }
 }
 
 async function saveCurrentChapter(showToast = false) {
-  if (state.selection?.type !== 'chapter') return;
+  if (state.selection?.type !== 'chapter' || !$('chEn')) return;
   setSaveStatus('Saving...');
   try {
+    const titles = {};
+    if ($('chTitleNe')?.value.trim()) titles.ne = $('chTitleNe').value.trim();
+    if ($('chTitleHi')?.value.trim()) titles.hi = $('chTitleHi').value.trim();
+    const vedanticReflection = {};
+    if ($('chVedEn')?.value.trim()) vedanticReflection.en = $('chVedEn').value.trim();
+    if ($('chVedNe')?.value.trim()) vedanticReflection.ne = $('chVedNe').value.trim();
+    if ($('chVedHi')?.value.trim()) vedanticReflection.hi = $('chVedHi').value.trim();
+
     await api('/api/chapters', {
       method: 'POST',
       body: JSON.stringify({
@@ -797,12 +1147,344 @@ async function saveCurrentChapter(showToast = false) {
         chapterNumber: state.selection.chapterNumber,
         titleEnglish: $('chEn').value,
         titleSanskrit: $('chSa').value,
+        titles,
         summary: $('chSummary').value,
+        vedanticReflection,
       }),
     });
     await refreshTree();
     setSaveStatus('Saved locally ✓');
     if (showToast) toast('Chapter saved!', 'ok');
+  } catch (err) {
+    setSaveStatus('Save error');
+    toast(err.message, 'err');
+  }
+}
+
+async function quickAddReadingBlock(scriptureId, chapterNumber) {
+  try {
+    const b = await api('/api/reading-blocks', {
+      method: 'POST',
+      body: JSON.stringify({
+        scriptureId,
+        chapterNumber,
+        blockType: 'PROSE',
+        primaryText: '...',
+        contentTranslations: { ne: '...' },
+      }),
+    });
+    await refreshTree();
+    await openReadingBlock(b.id);
+    toast(`Created Reading Block ${chapterNumber}.${b.blockNumber}`, 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function openReadingBlock(id) {
+  const b = await api(`/api/reading-blocks/${encodeURIComponent(id)}`);
+  const sc = await api(`/api/scriptures/${encodeURIComponent(b.scriptureId)}`);
+  state.selection = { type: 'reading_block', id: b.id, scriptureId: b.scriptureId, chapterNumber: b.chapterNumber || 1 };
+  state.activeRecord = b;
+  state.expanded.add(`sc:${b.scriptureId}`);
+  const chId = findChapterId(b.scriptureId, b.chapterNumber || 1);
+  if (chId) state.expanded.add(`ch:${chId}`);
+  renderSidebar();
+  updateAiContext();
+
+  $('emptyState').classList.add('hidden');
+  const el = $('editorContent');
+  el.classList.remove('hidden');
+
+  const ct = b.contentTranslations || {};
+  const ve = b.vedanticExplanation || {};
+  const showShlokaFields = sc.hasShlokas || b.blockType === 'EMBEDDED_SHLOKA' || b.blockType === 'PHALASHRUTI';
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="editor-header">
+        <div>
+          <div class="editor-breadcrumb">
+            <a href="#" id="rbBcSc" style="color:var(--primary);text-decoration:none">${esc(b.scriptureId)}</a> ›
+            <a href="#" id="rbBcCh" style="color:var(--primary);text-decoration:none">Chapter ${b.chapterNumber || 1}</a> ›
+            Block ${b.blockNumber}
+          </div>
+          <h2 class="editor-title">Reading Block §${b.blockNumber}</h2>
+        </div>
+        <div class="editor-actions">
+          <button class="btn btn-ok" id="btnSaveRb">Save (Ctrl+S)</button>
+          <button class="btn btn-danger" id="btnDelRb">Delete</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label>Block Type
+          <select id="rbType">
+            ${['PROSE', 'HEADING', 'DIALOGUE', 'EMBEDDED_SHLOKA', 'PHALASHRUTI', 'MORAL'].map(t =>
+              `<option value="${t}" ${b.blockType === t ? 'selected' : ''}>${t}</option>`
+            ).join('')}
+          </select>
+        </label>
+        <label>Audio URL / Path (Optional)
+          <input type="text" id="rbAudio" value="${esc(b.audioAssetUrl || '')}" />
+        </label>
+
+        ${showShlokaFields ? `
+          <label class="col-span-2">Embedded Sanskrit Shloka / Mantra (Optional)
+            <textarea id="rbSanskrit" class="devanagari" rows="3" placeholder="Optional Sanskrit shloka or mantra...">${esc(b.sanskritText || '')}</textarea>
+          </label>
+          <label class="col-span-2">Transliteration (Optional)
+            <input type="text" id="rbTranslit" value="${esc(b.transliteration || '')}" />
+          </label>
+        ` : ''}
+
+        <label class="col-span-2">Primary Narrative Text (Used as default fallback)
+          <textarea id="rbPrimary" class="devanagari" rows="4" placeholder="Write story paragraph in Nepali/Hindi/English...">${esc(b.primaryText || '')}</textarea>
+        </label>
+        <label class="col-span-2">नेपाली (Nepali Text)
+          <textarea id="rbNe" class="devanagari" rows="4">${esc(ct.ne || '')}</textarea>
+        </label>
+        <label>हिन्दी (Hindi Text)
+          <textarea id="rbHi" class="devanagari" rows="4">${esc(ct.hi || '')}</textarea>
+        </label>
+        <label>English Text
+          <textarea id="rbEn" rows="4">${esc(ct.en || '')}</textarea>
+        </label>
+
+        <div class="col-span-2">
+          <div class="studio-section-title">Optional Block-Level Vedantic Explanation</div>
+          <div class="form-grid-3">
+            <label>English Vedantic Note
+              <textarea id="rbVedEn" rows="3">${esc(ve.en || '')}</textarea>
+            </label>
+            <label>नेपाली वेदान्त टिप्पणी
+              <textarea id="rbVedNe" class="devanagari" rows="3">${esc(ve.ne || '')}</textarea>
+            </label>
+            <label>हिन्दी वेदान्त टिप्पणी
+              <textarea id="rbVedHi" class="devanagari" rows="3">${esc(ve.hi || '')}</textarea>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  $('rbBcSc').onclick = e => { e.preventDefault(); openScripture(b.scriptureId); };
+  $('rbBcCh').onclick = e => { e.preventDefault(); if (chId) openChapter(chId); };
+  $('btnSaveRb').onclick = () => saveCurrentReadingBlock(true);
+  $('btnDelRb').onclick = async () => {
+    if (!confirm(`Delete Block §${b.blockNumber}?`)) return;
+    await api(`/api/reading-blocks/${encodeURIComponent(b.id)}`, { method: 'DELETE' });
+    await refreshTree();
+    if (chId) openChapter(chId);
+    toast('Reading block deleted');
+  };
+  el.querySelectorAll('input, select, textarea').forEach(inp => inp.addEventListener('input', () => scheduleAutoSave()));
+}
+
+async function saveCurrentReadingBlock(showToast = false) {
+  if (state.selection?.type !== 'reading_block' || !$('rbPrimary')) return;
+  const b = state.activeRecord;
+  setSaveStatus('Saving...');
+  try {
+    const contentTranslations = {};
+    if ($('rbNe').value.trim()) contentTranslations.ne = $('rbNe').value.trim();
+    if ($('rbHi').value.trim()) contentTranslations.hi = $('rbHi').value.trim();
+    if ($('rbEn').value.trim()) contentTranslations.en = $('rbEn').value.trim();
+    const vedanticExplanation = {};
+    if ($('rbVedEn').value.trim()) vedanticExplanation.en = $('rbVedEn').value.trim();
+    if ($('rbVedNe').value.trim()) vedanticExplanation.ne = $('rbVedNe').value.trim();
+    if ($('rbVedHi').value.trim()) vedanticExplanation.hi = $('rbVedHi').value.trim();
+
+    const saved = await api('/api/reading-blocks', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: b.id,
+        scriptureId: b.scriptureId,
+        chapterNumber: b.chapterNumber || 1,
+        blockNumber: b.blockNumber,
+        blockType: $('rbType').value,
+        primaryText: $('rbPrimary').value,
+        sanskritText: $('rbSanskrit')?.value || '',
+        transliteration: $('rbTranslit')?.value || '',
+        audioAssetUrl: $('rbAudio').value,
+        contentTranslations,
+        vedanticExplanation,
+      }),
+    });
+    state.activeRecord = saved;
+    await refreshTree();
+    setSaveStatus('Saved locally ✓');
+    if (showToast) toast('Reading block saved!', 'ok');
+  } catch (err) {
+    setSaveStatus('Save error');
+    toast(err.message, 'err');
+  }
+}
+
+function openBulkStoryModal(ch, sc) {
+  const defaultLang = sc.primaryLanguage || 'ne';
+  openModal(`Bulk Paste Story — ${ch.scriptureId} Ch ${ch.chapterNumber}`, `
+    <p class="muted" style="margin-top:0">Paste story paragraphs separated by a blank line. No Sanskrit required — each paragraph becomes a numbered <code>reading_block</code>.</p>
+    <div class="form-row-2" style="margin-bottom:8px">
+      <label>Language
+        <select id="bulkStoryLang">
+          <option value="ne" ${defaultLang === 'ne' ? 'selected' : ''}>Nepali (ne)</option>
+          <option value="hi" ${defaultLang === 'hi' ? 'selected' : ''}>Hindi (hi)</option>
+          <option value="en" ${defaultLang === 'en' ? 'selected' : ''}>English (en)</option>
+        </select>
+      </label>
+      <label>Block Type
+        <select id="bulkStoryType">
+          <option value="PROSE">PROSE</option>
+          <option value="DIALOGUE">DIALOGUE</option>
+          <option value="MORAL">MORAL</option>
+        </select>
+      </label>
+    </div>
+    <textarea id="bulkStoryText" class="devanagari" rows="11" placeholder="कथाको पहिलो अनुच्छेद...&#10;&#10;दोस्रो अनुच्छेद..."></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="btnRunBulkStory">Create Story Blocks</button>
+    </div>
+  `);
+  $('btnRunBulkStory').onclick = async () => {
+    try {
+      const res = await api('/api/reading-blocks/bulk-paste', {
+        method: 'POST',
+        body: JSON.stringify({
+          scriptureId: ch.scriptureId,
+          chapterNumber: ch.chapterNumber,
+          language: $('bulkStoryLang').value,
+          blockType: $('bulkStoryType').value,
+          rawText: $('bulkStoryText').value,
+        }),
+      });
+      closeModal();
+      await refreshTree();
+      await openChapter(ch.id);
+      toast(`Created ${res.count} story blocks!`, 'ok');
+    } catch (err) { toast(err.message, 'err'); }
+  };
+}
+
+async function quickAddVidhiStep(scriptureId, chapterNumber) {
+  try {
+    const st = await api('/api/vidhi-steps', {
+      method: 'POST',
+      body: JSON.stringify({
+        scriptureId,
+        chapterNumber,
+        stepType: 'PUJA_STEP',
+        titleTranslations: { en: 'New Step' },
+        instructionTranslations: { en: '...' },
+      }),
+    });
+    await refreshTree();
+    await openVidhiStep(st.id);
+    toast(`Created Vidhi Step #${st.stepNumber}`, 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function openVidhiStep(id) {
+  const st = await api(`/api/vidhi-steps/${encodeURIComponent(id)}`);
+  state.selection = { type: 'vidhi_step', id: st.id, scriptureId: st.scriptureId, chapterNumber: st.chapterNumber || 1 };
+  state.activeRecord = st;
+  const chId = findChapterId(st.scriptureId, st.chapterNumber || 1);
+  renderSidebar();
+  updateAiContext();
+
+  $('emptyState').classList.add('hidden');
+  const el = $('editorContent');
+  el.classList.remove('hidden');
+
+  const tt = st.titleTranslations || {};
+  const it = st.instructionTranslations || {};
+  const vs = st.vedanticSymbolism || {};
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="editor-header">
+        <div>
+          <div class="editor-breadcrumb">
+            <a href="#" id="stBcSc" style="color:var(--primary);text-decoration:none">${esc(st.scriptureId)}</a> ›
+            <a href="#" id="stBcCh" style="color:var(--primary);text-decoration:none">Chapter ${st.chapterNumber || 1}</a> ›
+            Step ${st.stepNumber}
+          </div>
+          <h2 class="editor-title">Vidhi Step #${st.stepNumber}</h2>
+        </div>
+        <div class="editor-actions">
+          <button class="btn btn-ok" id="btnSaveSt">Save (Ctrl+S)</button>
+          <button class="btn btn-danger" id="btnDelSt">Delete</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label>Step Type
+          <select id="stType">
+            ${['SAMAGRI', 'SANKALPA', 'PUJA_STEP', 'MANTRA', 'AARTI', 'VISARJANA'].map(t =>
+              `<option value="${t}" ${st.stepType === t ? 'selected' : ''}>${t}</option>`
+            ).join('')}
+          </select>
+        </label>
+        <label>Audio URL / Path (Optional)
+          <input type="text" id="stAudio" value="${esc(st.audioAssetUrl || '')}" />
+        </label>
+        <label>Title (English)
+          <input type="text" id="stTitleEn" value="${esc(tt.en || '')}" />
+        </label>
+        <label>Title (Nepali / Hindi)
+          <input type="text" id="stTitleNe" class="devanagari" value="${esc(tt.ne || '')}" />
+        </label>
+        <label class="col-span-2">Instruction (English)
+          <textarea id="stInstEn" rows="3">${esc(it.en || '')}</textarea>
+        </label>
+        <label class="col-span-2">निर्देश (Nepali)
+          <textarea id="stInstNe" class="devanagari" rows="3">${esc(it.ne || '')}</textarea>
+        </label>
+        <label class="col-span-2">Mantra Sanskrit (Optional)
+          <textarea id="stMantra" class="devanagari" rows="2">${esc(st.mantraSanskrit || '')}</textarea>
+        </label>
+        <label class="col-span-2">Optional Vedantic Symbolism (English)
+          <textarea id="stSymEn" rows="2">${esc(vs.en || '')}</textarea>
+        </label>
+      </div>
+    </div>
+  `;
+  $('stBcSc').onclick = e => { e.preventDefault(); openScripture(st.scriptureId); };
+  $('stBcCh').onclick = e => { e.preventDefault(); if (chId) openChapter(chId); };
+  $('btnSaveSt').onclick = () => saveCurrentVidhiStep(true);
+  $('btnDelSt').onclick = async () => {
+    if (!confirm(`Delete Step #${st.stepNumber}?`)) return;
+    await api(`/api/vidhi-steps/${encodeURIComponent(st.id)}`, { method: 'DELETE' });
+    await refreshTree();
+    if (chId) openChapter(chId);
+    toast('Step deleted');
+  };
+  el.querySelectorAll('input, select, textarea').forEach(inp => inp.addEventListener('input', () => scheduleAutoSave()));
+}
+
+async function saveCurrentVidhiStep(showToast = false) {
+  if (state.selection?.type !== 'vidhi_step' || !$('stTitleEn')) return;
+  const st = state.activeRecord;
+  setSaveStatus('Saving...');
+  try {
+    const saved = await api('/api/vidhi-steps', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: st.id,
+        scriptureId: st.scriptureId,
+        chapterNumber: st.chapterNumber || 1,
+        stepNumber: st.stepNumber,
+        stepType: $('stType').value,
+        audioAssetUrl: $('stAudio').value,
+        titleTranslations: { en: $('stTitleEn').value.trim(), ne: $('stTitleNe').value.trim() },
+        instructionTranslations: { en: $('stInstEn').value.trim(), ne: $('stInstNe').value.trim() },
+        mantraSanskrit: $('stMantra').value,
+        vedanticSymbolism: { en: $('stSymEn').value.trim() },
+      }),
+    });
+    state.activeRecord = saved;
+    await refreshTree();
+    setSaveStatus('Saved locally ✓');
+    if (showToast) toast('Vidhi step saved!', 'ok');
   } catch (err) {
     setSaveStatus('Save error');
     toast(err.message, 'err');
@@ -1155,6 +1837,8 @@ function triggerActiveSave(showToast = true) {
   if (state.selection?.type === 'scripture') return saveCurrentScripture(showToast);
   if (state.selection?.type === 'chapter') return saveCurrentChapter(showToast);
   if (state.selection?.type === 'verse') return saveCurrentVerse(showToast);
+  if (state.selection?.type === 'reading_block') return saveCurrentReadingBlock(showToast);
+  if (state.selection?.type === 'vidhi_step') return saveCurrentVidhiStep(showToast);
 }
 
 // ---- Bulk Paste & CSV Import Modals ----
@@ -1367,6 +2051,8 @@ function renderSearchResults(results) {
     if (t === 'scripture') { switchTab('scriptures'); await openScripture(id); }
     else if (t === 'chapter') { switchTab('scriptures'); await openChapter(id); }
     else if (t === 'verse') { switchTab('scriptures'); await openVerse(id); }
+    else if (t === 'reading_block') { switchTab('scriptures'); await openReadingBlock(id); }
+    else if (t === 'vidhi_step') { switchTab('scriptures'); await openVidhiStep(id); }
     else {
       switchTab(t);
       await loadGenericList(t);
@@ -1490,6 +2176,9 @@ function renderAiPreview(res) {
   for (const ch of cs.chapters || []) previewRows.push(`<div class="ai-preview-item"><strong>📄 Ch ${ch.chapterNumber}:</strong> ${esc(ch.titleEnglish)}</div>`);
   for (const v of (cs.verses || []).slice(0, 15)) {
     previewRows.push(`<div class="ai-preview-item"><strong>Verse ${v.chapterNumber}.${v.verseNumber}:</strong> <span class="devanagari">${esc((v.sanskritVerse || '').slice(0, 70))}</span><br/><span class="muted">${esc((v.asItIsMeaning || '').slice(0, 90))}</span></div>`);
+  }
+  for (const b of (cs.reading_blocks || []).slice(0, 15)) {
+    previewRows.push(`<div class="ai-preview-item"><strong>Block ${b.chapterNumber}.${b.blockNumber} (${esc(b.blockType || 'PROSE')}):</strong> <span class="devanagari">${esc((b.primaryText || b.contentTranslations?.ne || '').slice(0, 90))}</span></div>`);
   }
   if ((cs.verses || []).length > 15) previewRows.push(`<div class="ai-preview-item muted">...and ${cs.verses.length - 15} more verses</div>`);
   for (const f of cs.faqs || []) previewRows.push(`<div class="ai-preview-item"><strong>FAQ:</strong> ${esc(f.questionEnglish)}</div>`);
@@ -1710,6 +2399,8 @@ async function openAuditModal() {
       if (t === 'scripture') await openScripture(id);
       else if (t === 'chapter') await openChapter(id);
       else if (t === 'verse') await openVerse(id);
+      else if (t === 'reading_block') await openReadingBlock(id);
+      else if (t === 'vidhi_step') await openVidhiStep(id);
     };
   });
 }
@@ -1719,7 +2410,7 @@ async function openSyncModal() {
   openModal('☁ Cloud Sync & Publish to App', '<div class="muted">Connecting to Firebase project atmadipa-1b2a1...</div>');
   try {
     const st = await api('/api/cloud/status');
-    const cols = ['scriptures', 'chapters', 'verses', 'dictionary', 'concepts', 'faqs', 'canon'];
+    const cols = ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'dictionary', 'concepts', 'faqs', 'canon'];
     $('modalBody').innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <div>

@@ -260,6 +260,16 @@ class FirestorePrivateDataStore implements PrivateDataStore {
         'updatedAt': FieldValue.serverTimestamp(),
       };
       final wallet = (payload['settings'] as Map)['dipa'];
+      final milestoneWrites =
+          <({
+            DocumentReference<Map<String, dynamic>> ref,
+            Map<String, dynamic> data,
+          })>[];
+      final txWrites =
+          <({
+            DocumentReference<Map<String, dynamic>> ref,
+            Map<String, dynamic> data,
+          })>[];
       if (wallet is Map) {
         final previousWallet =
             (snapshot.data()?['settings'] as Map?)?['dipa'] as Map?;
@@ -268,13 +278,16 @@ class FirestorePrivateDataStore implements PrivateDataStore {
         for (final earned in badges.entries) {
           final badge = PracticeMilestone.byId[earned.key];
           if (badge == null || previousBadges.containsKey(earned.key)) continue;
-          tx.set(ref.parent.parent!.collection('milestones').doc(badge.id), {
-            'badgeId': badge.id,
-            'earnedDay': earned.value,
-            'path': badge.path.name,
-            'target': badge.target,
-            'reward': badge.reward,
-          });
+          milestoneWrites.add((
+            ref: ref.parent.parent!.collection('milestones').doc(badge.id),
+            data: {
+              'badgeId': badge.id,
+              'earnedDay': earned.value,
+              'path': badge.path.name,
+              'target': badge.target,
+              'reward': badge.reward,
+            },
+          ));
         }
         final previous =
             ((snapshot.data()?['settings'] as Map?)?['dipa']
@@ -285,21 +298,41 @@ class FirestorePrivateDataStore implements PrivateDataStore {
             .whereType<Map>()
             .map((item) => item['id'])
             .toSet();
+        final seenTxIds = <String>{};
         for (final entry
             in (wallet['history'] as List? ?? []).whereType<Map>()) {
           final id = entry['id'];
           if (id is String &&
               RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id) &&
-              !known.contains(id)) {
-            tx.set(
-              db
+              !known.contains(id) &&
+              seenTxIds.add(id)) {
+            txWrites.add((
+              ref: db
                   .collection('users')
                   .doc(uid)
                   .collection('dipaTransactions')
                   .doc(id),
-              Map<String, dynamic>.from(entry),
-            );
+              data: Map<String, dynamic>.from(entry),
+            ));
           }
+        }
+      }
+      // Firestore transactions require all reads before any writes; check
+      // existing immutable receipt docs first so we never issue an update.
+      final existingMilestones = await Future.wait(
+        milestoneWrites.map((item) => tx.get(item.ref)),
+      );
+      final existingTxs = await Future.wait(
+        txWrites.map((item) => tx.get(item.ref)),
+      );
+      for (var i = 0; i < milestoneWrites.length; i++) {
+        if (!existingMilestones[i].exists) {
+          tx.set(milestoneWrites[i].ref, milestoneWrites[i].data);
+        }
+      }
+      for (var i = 0; i < txWrites.length; i++) {
+        if (!existingTxs[i].exists) {
+          tx.set(txWrites[i].ref, txWrites[i].data);
         }
       }
       tx.set(ref, payload);

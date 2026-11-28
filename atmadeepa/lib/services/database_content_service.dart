@@ -41,9 +41,13 @@ class DatabaseContentService {
       'atmadeepa_cached_live_scriptures_v1';
   static const String _versesCacheKey = 'atmadeepa_cached_live_verses_v1';
   static const String _chaptersCacheKey = 'atmadeepa_cached_live_chapters_v1';
+  static const String _readingBlocksCacheKey =
+      'atmadeepa_cached_live_reading_blocks_v1';
+  static const String _vidhiStepsCacheKey =
+      'atmadeepa_cached_live_vidhi_steps_v1';
 
-  /// Loads cached scriptures, chapters, and verses from device storage into the catalog.
-  /// Runs immediately at startup before any network calls for zero-latency offline start.
+  /// Loads cached scriptures, chapters, verses, reading blocks, and vidhi steps
+  /// from device storage into the catalog.
   Future<void> restoreCachedContent(LocalCatalog catalog) async {
     final localPrefs = _prefs;
     if (localPrefs == null) return;
@@ -73,6 +77,22 @@ class DatabaseContentService {
         for (final p in passages) {
           _verseRamCache[p.id] = p;
         }
+      }
+
+      final rawBlocks = await localPrefs.getString(_readingBlocksCacheKey);
+      if (rawBlocks != null && rawBlocks.isNotEmpty) {
+        final blocks = kIsWeb
+            ? _decodeReadingBlocksWorker(rawBlocks)
+            : await compute(_decodeReadingBlocksWorker, rawBlocks);
+        catalog.mergeReadingBlocks(blocks);
+      }
+
+      final rawSteps = await localPrefs.getString(_vidhiStepsCacheKey);
+      if (rawSteps != null && rawSteps.isNotEmpty) {
+        final steps = kIsWeb
+            ? _decodeVidhiStepsWorker(rawSteps)
+            : await compute(_decodeVidhiStepsWorker, rawSteps);
+        catalog.mergeVidhiSteps(steps);
       }
     } catch (e) {
       debugPrint('Error restoring cached database content: $e');
@@ -230,6 +250,54 @@ class DatabaseContentService {
         _queueLocalCacheUpdate(_versesCacheKey, rawVerses, 'id');
       }
 
+      // 3. Fetch Direct Reading Blocks (if applicable)
+      final rbSnap = await firestore
+          .collection('reading_blocks')
+          .where('scriptureId', isEqualTo: scriptureId)
+          .get(getOptions)
+          .timeout(verseTimeout);
+      final rbDocs = rbSnap.docs
+          .where((d) => d.data()['isDeleted'] != true)
+          .toList();
+      if (rbDocs.isNotEmpty) {
+        final rawBlocks = <Map<String, dynamic>>[];
+        final blocksList = <ReadingBlock>[];
+        for (final doc in rbDocs) {
+          final data = Map<String, dynamic>.from(doc.data());
+          data['id'] = doc.id;
+          data.remove('createdAt');
+          data.remove('updatedAt');
+          rawBlocks.add(data);
+          blocksList.add(ReadingBlock(data));
+        }
+        catalog.mergeReadingBlocks(blocksList);
+        _queueLocalCacheUpdate(_readingBlocksCacheKey, rawBlocks, 'id');
+      }
+
+      // 4. Fetch Ritual Vidhi Steps (if applicable)
+      final vsSnap = await firestore
+          .collection('vidhi_steps')
+          .where('scriptureId', isEqualTo: scriptureId)
+          .get(getOptions)
+          .timeout(verseTimeout);
+      final vsDocs = vsSnap.docs
+          .where((d) => d.data()['isDeleted'] != true)
+          .toList();
+      if (vsDocs.isNotEmpty) {
+        final rawSteps = <Map<String, dynamic>>[];
+        final stepsList = <VidhiStep>[];
+        for (final doc in vsDocs) {
+          final data = Map<String, dynamic>.from(doc.data());
+          data['id'] = doc.id;
+          data.remove('createdAt');
+          data.remove('updatedAt');
+          rawSteps.add(data);
+          stepsList.add(VidhiStep(data));
+        }
+        catalog.mergeVidhiSteps(stepsList);
+        _queueLocalCacheUpdate(_vidhiStepsCacheKey, rawSteps, 'id');
+      }
+
       onUpdated?.call();
     } catch (e) {
       debugPrint('Notice fetching scripture passages for $scriptureId: $e');
@@ -363,5 +431,19 @@ List<Passage> _decodePassagesWorker(String raw) {
   final List list = jsonDecode(raw) as List;
   return list
       .map((item) => Passage(Map<String, dynamic>.from(item as Map)))
+      .toList();
+}
+
+List<ReadingBlock> _decodeReadingBlocksWorker(String raw) {
+  final List list = jsonDecode(raw) as List;
+  return list
+      .map((item) => ReadingBlock(Map<String, dynamic>.from(item as Map)))
+      .toList();
+}
+
+List<VidhiStep> _decodeVidhiStepsWorker(String raw) {
+  final List list = jsonDecode(raw) as List;
+  return list
+      .map((item) => VidhiStep(Map<String, dynamic>.from(item as Map)))
       .toList();
 }

@@ -35,9 +35,279 @@ async function loadFirebaseKeyPool() {
 const CONFIG_FILE = path.join(DATA_DIR, 'ai_settings.json');
 const AVAILABLE_MODELS = [
   { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Recommended — Ultra Fast)' },
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Balanced Reasoning)' },
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Balanced Reasoning & Speed)' },
+  { id: 'gemini-4-argon', label: 'Gemini 4 Argon (Efficient Frontier Reasoning)' },
   { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Deepest Vedanta & Sanskrit Quality)' },
+  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Frontier Scholarly & Sanskrit Depth)' },
+  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite (Lightweight High-Speed)' },
 ];
+
+const MULTILANG_WORD_ITEM_SCHEMA = {
+  type: 'object',
+  properties: {
+    sanskritWord: { type: 'string', description: 'Original Sanskrit word or compound in Devanagari.' },
+    transliteration: { type: 'string', description: 'IAST Roman transliteration.' },
+    grammaticalRole: { type: 'string', description: 'Grammatical role in English (e.g. Noun, Instrumental).' },
+    directMeaning: { type: 'string', description: 'Direct word meaning in English.' },
+    grammaticalRoleNe: { type: 'string', description: 'Grammatical role in Nepali (Devanagari).' },
+    directMeaningNe: { type: 'string', description: 'Direct word meaning in natural Nepali (Devanagari).' },
+    grammaticalRoleHi: { type: 'string', description: 'Grammatical role in Hindi (Devanagari).' },
+    directMeaningHi: { type: 'string', description: 'Direct word meaning in natural Hindi (Devanagari).' },
+  },
+  required: ['sanskritWord', 'directMeaning'],
+};
+
+const FORM_AUTOFILL_SCHEMAS = {
+  category: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      code: { type: 'string' },
+      realm: { type: 'string', description: 'CORE_VEDANTA or SACRED_HERITAGE' },
+      titleEnglish: { type: 'string' },
+      titleSanskrit: { type: 'string' },
+      titleNepali: { type: 'string' },
+      titleHindi: { type: 'string' },
+      streamEnglish: { type: 'string' },
+      streamNepali: { type: 'string' },
+      streamHindi: { type: 'string' },
+      descriptionEnglish: { type: 'string' },
+      descriptionNepali: { type: 'string' },
+      descriptionHindi: { type: 'string' },
+    },
+    required: ['reply', 'titleEnglish', 'titleSanskrit', 'titleNepali', 'titleHindi', 'descriptionEnglish', 'descriptionNepali', 'descriptionHindi'],
+  },
+  scripture: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      titleEnglish: { type: 'string' },
+      titleSanskrit: { type: 'string' },
+      titleNepali: { type: 'string' },
+      titleHindi: { type: 'string' },
+      realm: { type: 'string', description: 'CORE_VEDANTA or SACRED_HERITAGE' },
+      category: { type: 'string', description: 'One of UPANISHADS, BHAGAVAD_GITA, BRAHMA_SUTRAS, PRAKARANA_GRANTHAS, VEDAS, ITIHASA, PURANAS, KATHA, STOTRAS, DARSHANA_YOGA, AGAMA_PUJA, NITI_DHARMA' },
+      contentEngine: { type: 'string', description: 'SHLOKA_STUDY, DIRECT_READING, or RITUAL_VIDHI' },
+      authenticityTier: { type: 'string', description: 'CANONICAL_SHASTRIC, TRADITIONAL_PARAMPARA, FOLK_CULTURAL, or MORAL_WISDOM' },
+      regionOrigin: { type: 'string', description: 'UNIVERSAL, NEPAL, INDIA, HIMALAYAN, MITHILA, or NEWAR' },
+      primaryLanguage: { type: 'string', description: 'sa, ne, hi, or en' },
+      hasSanskrit: { type: 'boolean' },
+      hasShlokas: { type: 'boolean' },
+      hasChapters: { type: 'boolean' },
+      isLocalized: { type: 'boolean' },
+      badgeSymbol: { type: 'string' },
+      authorEnglish: { type: 'string' },
+      authorNepali: { type: 'string' },
+      authorHindi: { type: 'string' },
+      originEnglish: { type: 'string' },
+      originNepali: { type: 'string' },
+      originHindi: { type: 'string' },
+      centralThemeEnglish: { type: 'string' },
+      centralThemeNepali: { type: 'string' },
+      centralThemeHindi: { type: 'string' },
+      summaryEnglish: { type: 'string' },
+      summaryNepali: { type: 'string' },
+      summaryHindi: { type: 'string' },
+    },
+    required: [
+      'reply', 'titleEnglish', 'titleSanskrit', 'titleNepali', 'titleHindi',
+      'realm', 'category', 'contentEngine', 'authenticityTier',
+      'summaryEnglish', 'summaryNepali', 'summaryHindi',
+      'centralThemeEnglish', 'centralThemeNepali', 'centralThemeHindi',
+    ],
+  },
+  chapter: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      titleEnglish: { type: 'string' },
+      titleSanskrit: { type: 'string' },
+      titleNepali: { type: 'string' },
+      titleHindi: { type: 'string' },
+      summaryEnglish: { type: 'string' },
+      summaryNepali: { type: 'string' },
+      summaryHindi: { type: 'string' },
+      vedanticReflectionEnglish: { type: 'string' },
+      vedanticReflectionNepali: { type: 'string' },
+      vedanticReflectionHindi: { type: 'string' },
+    },
+    required: [
+      'reply', 'titleEnglish', 'titleSanskrit', 'titleNepali', 'titleHindi',
+      'summaryEnglish', 'summaryNepali', 'summaryHindi',
+      'vedanticReflectionEnglish', 'vedanticReflectionNepali', 'vedanticReflectionHindi',
+    ],
+  },
+  verse: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      reference: { type: 'string' },
+      sanskritVerse: { type: 'string' },
+      transliteration: { type: 'string' },
+      anvayaEnglish: { type: 'string', description: 'Prose word order in Devanagari/IAST.' },
+      anvayaNepali: { type: 'string', description: 'Prose word order / अन्वय in Nepali Devanagari.' },
+      anvayaHindi: { type: 'string', description: 'Prose word order / अन्वय in Hindi Devanagari.' },
+      englishMeaning: { type: 'string' },
+      englishCommentary: { type: 'string' },
+      englishContemplation: { type: 'string' },
+      nepaliMeaning: { type: 'string' },
+      nepaliCommentary: { type: 'string' },
+      nepaliContemplation: { type: 'string' },
+      hindiMeaning: { type: 'string' },
+      hindiCommentary: { type: 'string' },
+      hindiContemplation: { type: 'string' },
+      wordBreakdown: {
+        type: 'array',
+        items: MULTILANG_WORD_ITEM_SCHEMA,
+      },
+      keyConcepts: { type: 'array', items: { type: 'string' } },
+      isMahavakya: { type: 'boolean' },
+      mahavakyaText: { type: 'string' },
+    },
+    required: [
+      'reply', 'sanskritVerse', 'transliteration',
+      'englishMeaning', 'englishCommentary', 'englishContemplation',
+      'nepaliMeaning', 'nepaliCommentary', 'nepaliContemplation',
+      'hindiMeaning', 'hindiCommentary', 'hindiContemplation',
+      'wordBreakdown',
+    ],
+  },
+  reading_block: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      blockType: { type: 'string', description: 'PROSE, EMBEDDED_SHLOKA, HEADING, DIALOGUE, PHALASHRUTI, or MORAL' },
+      primaryText: { type: 'string' },
+      sanskritText: { type: 'string' },
+      transliteration: { type: 'string' },
+      textNepali: { type: 'string' },
+      textHindi: { type: 'string' },
+      textEnglish: { type: 'string' },
+      vedanticEnglish: { type: 'string' },
+      vedanticNepali: { type: 'string' },
+      vedanticHindi: { type: 'string' },
+    },
+    required: ['reply', 'blockType', 'primaryText', 'textNepali', 'textHindi', 'textEnglish'],
+  },
+  vidhi_step: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      stepType: { type: 'string', description: 'SAMAGRI, SANKALPA, PUJA_STEP, MANTRA, AARTI, or VISARJANA' },
+      mantraSanskrit: { type: 'string' },
+      mantraTransliteration: { type: 'string' },
+      titleEnglish: { type: 'string' },
+      titleNepali: { type: 'string' },
+      titleHindi: { type: 'string' },
+      instructionEnglish: { type: 'string' },
+      instructionNepali: { type: 'string' },
+      instructionHindi: { type: 'string' },
+      mantraMeaningEnglish: { type: 'string' },
+      mantraMeaningNepali: { type: 'string' },
+      mantraMeaningHindi: { type: 'string' },
+      symbolismEnglish: { type: 'string' },
+      symbolismNepali: { type: 'string' },
+      symbolismHindi: { type: 'string' },
+    },
+    required: [
+      'reply', 'stepType',
+      'titleEnglish', 'titleNepali', 'titleHindi',
+      'instructionEnglish', 'instructionNepali', 'instructionHindi',
+    ],
+  },
+  dictionary: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      sanskritWord: { type: 'string' },
+      transliteration: { type: 'string' },
+      rootAndBreakdown: { type: 'string' },
+      category: { type: 'string' },
+      grammaticalCategoryEnglish: { type: 'string' },
+      grammaticalCategoryNepali: { type: 'string' },
+      grammaticalCategoryHindi: { type: 'string' },
+      literalMeaningEnglish: { type: 'string' },
+      literalMeaningNepali: { type: 'string' },
+      literalMeaningHindi: { type: 'string' },
+      vedanticMeaningEnglish: { type: 'string' },
+      vedanticMeaningNepali: { type: 'string' },
+      vedanticMeaningHindi: { type: 'string' },
+      classicalAnalogyEnglish: { type: 'string' },
+      classicalAnalogyNepali: { type: 'string' },
+      classicalAnalogyHindi: { type: 'string' },
+    },
+    required: [
+      'reply', 'sanskritWord', 'transliteration',
+      'literalMeaningEnglish', 'literalMeaningNepali', 'literalMeaningHindi',
+      'vedanticMeaningEnglish', 'vedanticMeaningNepali', 'vedanticMeaningHindi',
+    ],
+  },
+  concepts: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      titleSanskrit: { type: 'string' },
+      titleEnglish: { type: 'string' },
+      titleNepali: { type: 'string' },
+      titleHindi: { type: 'string' },
+      subtitleEnglish: { type: 'string' },
+      subtitleNepali: { type: 'string' },
+      subtitleHindi: { type: 'string' },
+      coreDefinitionEnglish: { type: 'string' },
+      coreDefinitionNepali: { type: 'string' },
+      coreDefinitionHindi: { type: 'string' },
+      analogyEnglish: { type: 'string' },
+      analogyNepali: { type: 'string' },
+      analogyHindi: { type: 'string' },
+      deepExplanationEnglish: { type: 'string' },
+      deepExplanationNepali: { type: 'string' },
+      deepExplanationHindi: { type: 'string' },
+      practicalInsightEnglish: { type: 'string' },
+      practicalInsightNepali: { type: 'string' },
+      practicalInsightHindi: { type: 'string' },
+    },
+    required: [
+      'reply', 'titleSanskrit', 'titleEnglish', 'titleNepali', 'titleHindi',
+      'coreDefinitionEnglish', 'coreDefinitionNepali', 'coreDefinitionHindi',
+      'deepExplanationEnglish', 'deepExplanationNepali', 'deepExplanationHindi',
+    ],
+  },
+  faqs: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      category: { type: 'string' },
+      scriptureReference: { type: 'string' },
+      questionEnglish: { type: 'string' },
+      questionNepali: { type: 'string' },
+      questionHindi: { type: 'string' },
+      quickAnswerEnglish: { type: 'string' },
+      quickAnswerNepali: { type: 'string' },
+      quickAnswerHindi: { type: 'string' },
+    },
+    required: [
+      'reply', 'questionEnglish', 'questionNepali', 'questionHindi',
+      'quickAnswerEnglish', 'quickAnswerNepali', 'quickAnswerHindi',
+    ],
+  },
+  canon: {
+    type: 'object',
+    properties: {
+      reply: { type: 'string' },
+      number: { type: 'integer' },
+      nameEnglish: { type: 'string' },
+      nameSanskrit: { type: 'string' },
+      nameNepali: { type: 'string' },
+      nameHindi: { type: 'string' },
+      veda: { type: 'string' },
+      availableScriptureId: { type: 'string' },
+      briefThemeEnglish: { type: 'string' },
+      briefThemeNepali: { type: 'string' },
+      briefThemeHindi: { type: 'string' },
+    },
+    required: ['reply', 'nameEnglish', 'nameSanskrit', 'veda', 'briefThemeEnglish', 'briefThemeNepali', 'briefThemeHindi'],
+  },
+};
 
 const CHANGESET_SCHEMA = {
   type: 'object',
@@ -50,6 +320,7 @@ const CHANGESET_SCHEMA = {
         type: 'object',
         properties: {
           code: { type: 'string' },
+          realm: { type: 'string' },
           titleEnglish: { type: 'string' },
           titleSanskrit: { type: 'string' },
           stream: { type: 'string' },
@@ -66,14 +337,29 @@ const CHANGESET_SCHEMA = {
           id: { type: 'string' },
           titleEnglish: { type: 'string' },
           titleSanskrit: { type: 'string' },
+          titleNepali: { type: 'string' },
+          titleHindi: { type: 'string' },
           category: { type: 'string' },
           vedaOrigin: { type: 'string' },
           authorOrRishi: { type: 'string' },
           centralTheme: { type: 'string' },
           summary: { type: 'string' },
+          summaryNepali: { type: 'string' },
+          summaryHindi: { type: 'string' },
+          centralThemeNepali: { type: 'string' },
+          centralThemeHindi: { type: 'string' },
           badgeSymbol: { type: 'string' },
+          realm: { type: 'string', description: 'CORE_VEDANTA or SACRED_HERITAGE' },
+          contentEngine: { type: 'string', description: 'SHLOKA_STUDY, DIRECT_READING, or RITUAL_VIDHI' },
+          authenticityTier: { type: 'string', description: 'CANONICAL_SHASTRIC, TRADITIONAL_PARAMPARA, FOLK_CULTURAL, or MORAL_WISDOM' },
+          hasSanskrit: { type: 'boolean' },
+          hasShlokas: { type: 'boolean' },
+          hasChapters: { type: 'boolean' },
+          isLocalized: { type: 'boolean' },
+          regionOrigin: { type: 'string' },
+          primaryLanguage: { type: 'string' },
         },
-        required: ['titleEnglish', 'titleSanskrit', 'category'],
+        required: ['titleEnglish', 'category'],
       },
     },
     chapters: {
@@ -86,9 +372,82 @@ const CHANGESET_SCHEMA = {
           chapterNumber: { type: 'integer' },
           titleEnglish: { type: 'string' },
           titleSanskrit: { type: 'string' },
+          titleNepali: { type: 'string' },
+          titleHindi: { type: 'string' },
           summary: { type: 'string' },
+          summaryNepali: { type: 'string' },
+          summaryHindi: { type: 'string' },
+          vedanticReflection: {
+            type: 'object',
+            properties: {
+              en: { type: 'string' },
+              ne: { type: 'string' },
+              hi: { type: 'string' },
+            },
+          },
         },
-        required: ['scriptureId', 'chapterNumber', 'titleEnglish', 'titleSanskrit'],
+        required: ['scriptureId', 'chapterNumber', 'titleEnglish'],
+      },
+    },
+    reading_blocks: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          scriptureId: { type: 'string' },
+          chapterNumber: { type: 'integer' },
+          blockNumber: { type: 'integer' },
+          blockType: { type: 'string', description: 'PROSE, EMBEDDED_SHLOKA, HEADING, DIALOGUE, PHALASHRUTI, or MORAL' },
+          primaryText: { type: 'string' },
+          sanskritText: { type: 'string' },
+          transliteration: { type: 'string' },
+          contentTranslations: {
+            type: 'object',
+            properties: {
+              en: { type: 'string' },
+              ne: { type: 'string' },
+              hi: { type: 'string' },
+            },
+          },
+          vedanticExplanation: {
+            type: 'object',
+            properties: {
+              en: { type: 'string' },
+              ne: { type: 'string' },
+              hi: { type: 'string' },
+            },
+          },
+        },
+        required: ['scriptureId', 'chapterNumber', 'blockNumber', 'primaryText'],
+      },
+    },
+    vidhi_steps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          scriptureId: { type: 'string' },
+          chapterNumber: { type: 'integer' },
+          stepNumber: { type: 'integer' },
+          stepType: { type: 'string', description: 'SAMAGRI, SANKALPA, PUJA_STEP, MANTRA, AARTI, or VISARJANA' },
+          mantraSanskrit: { type: 'string' },
+          mantraTransliteration: { type: 'string' },
+          titleTranslations: {
+            type: 'object',
+            properties: { en: { type: 'string' }, ne: { type: 'string' }, hi: { type: 'string' } },
+          },
+          instructionTranslations: {
+            type: 'object',
+            properties: { en: { type: 'string' }, ne: { type: 'string' }, hi: { type: 'string' } },
+          },
+          vedanticSymbolism: {
+            type: 'object',
+            properties: { en: { type: 'string' }, ne: { type: 'string' }, hi: { type: 'string' } },
+          },
+        },
+        required: ['scriptureId', 'chapterNumber', 'stepNumber'],
       },
     },
     verses: {
@@ -112,16 +471,7 @@ const CHANGESET_SCHEMA = {
           mahavakyaText: { type: 'string' },
           wordBreakdown: {
             type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                sanskritWord: { type: 'string' },
-                transliteration: { type: 'string' },
-                grammaticalRole: { type: 'string' },
-                directMeaning: { type: 'string' },
-              },
-              required: ['sanskritWord', 'directMeaning'],
-            },
+            items: MULTILANG_WORD_ITEM_SCHEMA,
           },
           translations: {
             type: 'object',
@@ -132,6 +482,7 @@ const CHANGESET_SCHEMA = {
                   meaning: { type: 'string' },
                   commentary: { type: 'string' },
                   contemplation: { type: 'string' },
+                  anvaya: { type: 'string' },
                 },
               },
               ne: {
@@ -140,6 +491,7 @@ const CHANGESET_SCHEMA = {
                   meaning: { type: 'string', description: 'Natural, reverent Nepali meaning in Devanagari.' },
                   commentary: { type: 'string', description: 'Deep Nepali spiritual commentary in Devanagari.' },
                   contemplation: { type: 'string', description: 'Nepali contemplation question.' },
+                  anvaya: { type: 'string', description: 'Nepali prose word order.' },
                 },
               },
               hi: {
@@ -148,6 +500,7 @@ const CHANGESET_SCHEMA = {
                   meaning: { type: 'string', description: 'Natural, reverent Hindi meaning in Devanagari.' },
                   commentary: { type: 'string', description: 'Deep Hindi spiritual commentary in Devanagari.' },
                   contemplation: { type: 'string', description: 'Hindi contemplation question.' },
+                  anvaya: { type: 'string', description: 'Hindi prose word order.' },
                 },
               },
             },
@@ -208,7 +561,7 @@ const CHANGESET_SCHEMA = {
     },
     suggestedMultiChapterJob: {
       type: 'object',
-      description: 'Set ONLY if the user asked to generate a full multi-chapter scripture with all its verses. This lets the app generate each chapter cleanly one-by-one without truncating.',
+      description: 'Set ONLY if the user asked to generate a full multi-chapter scripture with all its verses/blocks.',
       properties: {
         scriptureId: { type: 'string' },
         scriptureTitle: { type: 'string' },
@@ -224,14 +577,12 @@ const SYSTEM_INSTRUCTION = `You are the AtmaDeepa Scripture Studio AI Assistant 
 
 CRITICAL RULES:
 1. Always return valid JSON matching the exact schema provided.
-2. Every verse MUST contain authentic Devanagari Sanskrit (or Nepali/Sanskrit devotional text if a Nepali text like Swasthani Brata Katha is requested) in 'sanskritVerse'.
-3. Always provide clean IAST transliteration, clear English meaning ('asItIsMeaning'), insightful spiritual commentary ('vedanticExplanation'), contemplation question ('contemplationQuestion'), wordBreakdown array, AND 'translations' for 'en', 'ne' (natural Nepali Devanagari), and 'hi' (natural Hindi Devanagari).
-4. Never invent fake IDs when updating existing records — use the exact IDs given in the context. For new scriptures, use clean lowercase snake_case IDs like 'swasthani_brata_katha'.
-5. If the user asks to create an ENTIRE multi-chapter scripture with ALL its shlokas/contents (for example: "create Swasthani Brata Katha and add all shlokas"), DO NOT try to cram 100+ verses into one response! Instead:
-   - Create the category (if needed), the scripture record, and the FULL chapter outline (all chapter titles & summaries), plus 3 sample verses of Chapter 1 so the user can inspect quality immediately.
-   - Set 'suggestedMultiChapterJob' with { scriptureId, scriptureTitle, versesPerChapter: 5, languages: ["en", "ne", "hi"] } so the user can click 1 button to auto-generate every chapter cleanly one-by-one.
-6. Honesty rule: In 'accuracyNote', clearly tell the owner if verses were generated from AI memory (advising review or pasting authentic source text for 100% verbatim accuracy).
-7. When SOURCE TEXT is provided by the user, NEVER alter or fabricate shlokas — preserve the exact provided Devanagari text verbatim and only add structure, transliteration, wordBreakdown, translations, and commentary.`;
+2. ALWAYS populate ALL available languages: English (en), Nepali (ne — natural, reverent Nepali in Devanagari script), and Hindi (hi — natural, reverent Hindi in Devanagari script), plus Sanskrit (sa) where applicable.
+3. For every verse / shloka, provide clean IAST transliteration, anvaya in EN/NE/HI, clear English/Nepali/Hindi meaning, insightful spiritual/Vedantic commentary in EN/NE/HI, contemplation question in EN/NE/HI, AND wordBreakdown with English (directMeaning, grammaticalRole), Nepali (directMeaningNe, grammaticalRoleNe), and Hindi (directMeaningHi, grammaticalRoleHi) meanings for each word.
+4. For Direct Reading Kathās / Folk Stories (DIRECT_READING), provide rich, engaging storytelling in Nepali (ne), Hindi (hi), and English (en), plus an optional collapsed-by-default Vedantic reflection (vedanticExplanation) in all 3 languages.
+5. For Ritual / Pūjā Vidhi steps (RITUAL_VIDHI), provide clear step titles, instructions, mantra meanings, and Vedantic symbolism in all 3 languages (en, ne, hi).
+6. Never invent fake IDs when updating existing records — use the exact IDs given in the context. For new scriptures, use clean lowercase snake_case IDs like 'swasthani_brata_katha'.
+7. When SOURCE TEXT is provided by the user, NEVER alter or fabricate shlokas or user-authored source text — preserve it verbatim and fill all other fields and languages accurately.`;
 
 function loadAiConfig() {
   let saved = {};
@@ -319,43 +670,118 @@ function sleep(ms) {
 
 async function callGeminiStructured({ prompt, modelOverride, schema = CHANGESET_SCHEMA, retries = 2 }) {
   const { keys, model } = await resolveKeyCandidates();
-  const useModel = modelOverride || model;
+  const primaryModel = modelOverride || model;
+  const candidateModels = [...new Set([
+    primaryModel,
+    'gemini-3.5-flash-lite',
+    'gemini-4-hydrogen',
+    'gemini-3.1-flash-lite',
+  ].filter(Boolean))];
 
   let lastErr;
   for (let kIdx = 0; kIdx < keys.length; kIdx++) {
     const ai = new GoogleGenAI({ apiKey: keys[kIdx] });
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        const interaction = await ai.interactions.create({
-          model: useModel,
-          input: prompt,
-          system_instruction: SYSTEM_INSTRUCTION,
-          store: false,
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema,
-          },
-        });
-        const text = interaction.output_text;
-        return parseJsonSafely(text);
-      } catch (err) {
-        lastErr = err;
-        const msg = String(err?.message || err);
-        const badKeyOrQuota = msg.includes('401') || msg.includes('403') || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('API key not valid');
-        if (badKeyOrQuota && kIdx < keys.length - 1) {
-          break; // Immediately try next key in pool!
+    for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
+      const useModel = candidateModels[mIdx];
+      for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+          const interaction = await ai.interactions.create({
+            model: useModel,
+            input: prompt,
+            system_instruction: SYSTEM_INSTRUCTION,
+            store: false,
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema,
+            },
+          });
+          const text = interaction.output_text;
+          return parseJsonSafely(text);
+        } catch (err) {
+          lastErr = err;
+          const msg = String(err?.message || err);
+          const modelUnavailable = msg.includes('404') || msg.includes('not found') || msg.includes('NOT_FOUND') || msg.includes('not supported');
+          if (modelUnavailable && mIdx < candidateModels.length - 1) {
+            break; // Try next fallback model on same key
+          }
+          const badKeyOrQuota = msg.includes('401') || msg.includes('403') || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('API key not valid');
+          if (badKeyOrQuota) {
+            mIdx = candidateModels.length; // Break out to next API key in pool
+            break;
+          }
+          const transient = msg.includes('503') || msg.includes('500') || msg.includes('ECONNRESET');
+          if (transient && attempt < retries) {
+            await sleep(attempt * 2000);
+            continue;
+          }
+          break;
         }
-        const transient = msg.includes('503') || msg.includes('500') || msg.includes('ECONNRESET');
-        if (transient && attempt < retries) {
-          await sleep(attempt * 2500);
-          continue;
-        }
-        if (!badKeyOrQuota) throw err;
       }
     }
   }
-  throw new Error(`Gemini API request failed across ${keys.length} key(s): ${lastErr?.message || 'Unknown error'}. Open AI Settings (⚙) to paste a fresh Gemini API key.`);
+  throw new Error(`Gemini API request failed across ${keys.length} key(s): ${lastErr?.message || 'Unknown error'}. Open AI Settings (⚙) to check your Gemini API key.`);
+}
+
+function splitMultilangWords(rawWords = []) {
+  const enWords = [];
+  const neWords = [];
+  const hiWords = [];
+  for (const w of Array.isArray(rawWords) ? rawWords : []) {
+    if (!w || (!w.sanskritWord && !w.directMeaning)) continue;
+    const sa = String(w.sanskritWord || '').trim();
+    const tr = String(w.transliteration || '').trim();
+    const grEn = String(w.grammaticalRole || '').trim();
+    const mnEn = String(w.directMeaning || '').trim();
+    const grNe = String(w.grammaticalRoleNe || w.grammaticalRole || '').trim();
+    const mnNe = String(w.directMeaningNe || '').trim();
+    const grHi = String(w.grammaticalRoleHi || w.grammaticalRole || '').trim();
+    const mnHi = String(w.directMeaningHi || '').trim();
+
+    enWords.push({ sanskritWord: sa, transliteration: tr, grammaticalRole: grEn, directMeaning: mnEn });
+    if (mnNe || grNe) {
+      neWords.push({ sanskritWord: sa, transliteration: tr, grammaticalRole: grNe, directMeaning: mnNe || mnEn });
+    }
+    if (mnHi || grHi) {
+      hiWords.push({ sanskritWord: sa, transliteration: tr, grammaticalRole: grHi, directMeaning: mnHi || mnEn });
+    }
+  }
+  return { enWords, neWords, hiWords };
+}
+
+// ---- Direct Form Auto-Fill Pipeline ----
+async function runFormAutoFill(store, { formType, currentFormValues = {}, selection = {}, instruction = '', model }) {
+  const schema = FORM_AUTOFILL_SCHEMAS[formType];
+  if (!schema) {
+    throw new Error(`Unsupported formType "${formType}" for AI Form Auto-Fill.`);
+  }
+
+  const contextText = buildContextSummary(store, selection);
+  const prompt = `TASK: Automatically fill all fields of the currently open "${formType.toUpperCase()}" editing form in AtmaDeepa Scripture Studio across ALL available languages (English, Nepali in Devanagari, Hindi in Devanagari, and Sanskrit where applicable).
+
+WORKSPACE CONTEXT:
+${contextText}
+
+CURRENT FORM INPUT VALUES (Preserve any authentic user-entered Sanskrit/source text or explicit titles, and expand/translate into all other languages and fields):
+${JSON.stringify(currentFormValues, null, 2)}
+
+${instruction ? `USER HINT / RAW SOURCE TEXT TO PARSE INTO THIS FORM:\n${instruction}\n` : ''}
+REQUIREMENTS:
+- Fill every field in the JSON schema completely and accurately.
+- Ensure English, Nepali (नेपाली Devanagari), and Hindi (हिन्दी Devanagari) fields are all populated with natural, high-quality, spiritually authentic text.
+- If formType is "verse", populate wordBreakdown with English (directMeaning, grammaticalRole), Nepali (directMeaningNe, grammaticalRoleNe), and Hindi (directMeaningHi, grammaticalRoleHi) for every Sanskrit word.`;
+
+  const formData = await callGeminiStructured({
+    prompt,
+    modelOverride: model,
+    schema,
+  });
+
+  return {
+    formType,
+    reply: formData.reply || `Auto-filled ${formType} form in English, Nepali, and Hindi.`,
+    formData,
+  };
 }
 
 function normalizeAiChangeset(raw, context = {}) {
@@ -368,6 +794,8 @@ function normalizeAiChangeset(raw, context = {}) {
       scriptures: [],
       chapters: [],
       verses: [],
+      reading_blocks: [],
+      vidhi_steps: [],
       dictionary: [],
       concepts: [],
       faqs: [],
@@ -380,6 +808,7 @@ function normalizeAiChangeset(raw, context = {}) {
       if (!c?.titleEnglish) continue;
       out.changeset.categories.push({
         code: categoryCode(c.code || c.titleEnglish),
+        realm: c.realm || undefined,
         titleEnglish: String(c.titleEnglish).trim(),
         titleSanskrit: String(c.titleSanskrit || '').trim(),
         stream: String(c.stream || 'Scriptural Tradition').trim(),
@@ -394,16 +823,49 @@ function normalizeAiChangeset(raw, context = {}) {
       if (!s?.titleEnglish) continue;
       const id = slugId(s.id || s.titleEnglish, 'scripture');
       if (!inferredScriptureId) inferredScriptureId = id;
+      const titles = {};
+      if (s.titleNepali) titles.ne = String(s.titleNepali).trim();
+      if (s.titleHindi) titles.hi = String(s.titleHindi).trim();
+      const translations = {
+        en: {
+          title: String(s.titleEnglish).trim(),
+          summary: String(s.summary || '').trim(),
+          centralTheme: String(s.centralTheme || '').trim(),
+          authorOrRishi: String(s.authorOrRishi || '').trim(),
+          vedaOrigin: String(s.vedaOrigin || '').trim(),
+        },
+        ne: {
+          ...(s.titleNepali ? { title: String(s.titleNepali).trim() } : {}),
+          ...(s.summaryNepali ? { summary: String(s.summaryNepali).trim() } : {}),
+          ...(s.centralThemeNepali ? { centralTheme: String(s.centralThemeNepali).trim() } : {}),
+        },
+        hi: {
+          ...(s.titleHindi ? { title: String(s.titleHindi).trim() } : {}),
+          ...(s.summaryHindi ? { summary: String(s.summaryHindi).trim() } : {}),
+          ...(s.centralThemeHindi ? { centralTheme: String(s.centralThemeHindi).trim() } : {}),
+        },
+      };
       out.changeset.scriptures.push({
         id,
         titleEnglish: String(s.titleEnglish).trim(),
         titleSanskrit: String(s.titleSanskrit || s.titleEnglish).trim(),
+        titles,
+        translations,
         category: categoryCode(s.category || 'PRAKARANA_GRANTHAS'),
         vedaOrigin: String(s.vedaOrigin || '').trim(),
         authorOrRishi: String(s.authorOrRishi || '').trim(),
         centralTheme: String(s.centralTheme || '').trim(),
         summary: String(s.summary || '').trim(),
         badgeSymbol: String(s.badgeSymbol || 'ॐ').trim() || 'ॐ',
+        realm: s.realm || undefined,
+        contentEngine: s.contentEngine || undefined,
+        authenticityTier: s.authenticityTier || undefined,
+        hasSanskrit: s.hasSanskrit,
+        hasShlokas: s.hasShlokas,
+        hasChapters: s.hasChapters,
+        isLocalized: s.isLocalized,
+        regionOrigin: s.regionOrigin || undefined,
+        primaryLanguage: s.primaryLanguage || undefined,
       });
     }
   }
@@ -412,13 +874,65 @@ function normalizeAiChangeset(raw, context = {}) {
     for (const ch of raw.chapters) {
       const scId = slugId(ch.scriptureId || inferredScriptureId, 'scripture');
       const num = Number(ch.chapterNumber) || 1;
+      const titles = {};
+      if (ch.titleNepali) titles.ne = String(ch.titleNepali).trim();
+      if (ch.titleHindi) titles.hi = String(ch.titleHindi).trim();
+      const summaries = {
+        en: String(ch.summary || '').trim(),
+        ...(ch.summaryNepali ? { ne: String(ch.summaryNepali).trim() } : {}),
+        ...(ch.summaryHindi ? { hi: String(ch.summaryHindi).trim() } : {}),
+      };
       out.changeset.chapters.push({
         id: ch.id ? slugId(ch.id, 'ch') : `${scId}_ch${num}`,
         scriptureId: scId,
         chapterNumber: num,
         titleEnglish: String(ch.titleEnglish || `Chapter ${num}`).trim(),
-        titleSanskrit: String(ch.titleSanskrit || `अध्यायः ${num}`).trim(),
+        titleSanskrit: String(ch.titleSanskrit || ch.titleEnglish || `अध्यायः ${num}`).trim(),
+        titles,
         summary: String(ch.summary || '').trim(),
+        summaries,
+        ...(ch.vedanticReflection ? { vedanticReflection: ch.vedanticReflection } : {}),
+      });
+    }
+  }
+
+  if (Array.isArray(raw.reading_blocks)) {
+    for (const b of raw.reading_blocks) {
+      if (!b?.primaryText && !b?.contentTranslations) continue;
+      const scId = slugId(b.scriptureId || inferredScriptureId, 'scripture');
+      const chNum = Number(b.chapterNumber || context.chapterNumber || 1);
+      const bNum = Number(b.blockNumber) || 1;
+      out.changeset.reading_blocks.push({
+        id: b.id ? slugId(b.id, 'rb') : `${scId}_ch${chNum}_b${bNum}`,
+        scriptureId: scId,
+        chapterNumber: chNum,
+        blockNumber: bNum,
+        blockType: String(b.blockType || 'PROSE').toUpperCase(),
+        primaryText: String(b.primaryText || '').trim(),
+        sanskritText: String(b.sanskritText || '').trim(),
+        transliteration: String(b.transliteration || '').trim(),
+        contentTranslations: b.contentTranslations || {},
+        vedanticExplanation: b.vedanticExplanation || {},
+      });
+    }
+  }
+
+  if (Array.isArray(raw.vidhi_steps)) {
+    for (const st of raw.vidhi_steps) {
+      const scId = slugId(st.scriptureId || inferredScriptureId, 'scripture');
+      const chNum = Number(st.chapterNumber || context.chapterNumber || 1);
+      const stNum = Number(st.stepNumber) || 1;
+      out.changeset.vidhi_steps.push({
+        id: st.id ? slugId(st.id, 'vs') : `${scId}_ch${chNum}_s${stNum}`,
+        scriptureId: scId,
+        chapterNumber: chNum,
+        stepNumber: stNum,
+        stepType: String(st.stepType || 'PUJA_STEP').toUpperCase(),
+        mantraSanskrit: String(st.mantraSanskrit || '').trim(),
+        mantraTransliteration: String(st.mantraTransliteration || '').trim(),
+        titleTranslations: st.titleTranslations || {},
+        instructionTranslations: st.instructionTranslations || {},
+        vedanticSymbolism: st.vedanticSymbolism || {},
       });
     }
   }
@@ -429,14 +943,19 @@ function normalizeAiChangeset(raw, context = {}) {
       const scId = slugId(v.scriptureId || inferredScriptureId, 'scripture');
       const chNum = Number(v.chapterNumber || context.chapterNumber || 1);
       const vNum = Number(v.verseNumber) || 1;
+      const { enWords, neWords, hiWords } = splitMultilangWords(v.wordBreakdown);
+
       const translations = {};
       for (const loc of ['en', 'ne', 'hi']) {
         const src = v.translations?.[loc];
-        if (src && (src.meaning || src.commentary || src.contemplation)) {
+        const locWords = loc === 'en' ? enWords : loc === 'ne' ? neWords : hiWords;
+        if (src || locWords.length) {
           translations[loc] = {
-            meaning: String(src.meaning || '').trim(),
-            commentary: String(src.commentary || '').trim(),
-            contemplation: String(src.contemplation || '').trim(),
+            meaning: String(src?.meaning || '').trim(),
+            commentary: String(src?.commentary || '').trim(),
+            contemplation: String(src?.contemplation || '').trim(),
+            anvaya: String(src?.anvaya || v.anvaya || '').trim(),
+            ...(locWords.length ? { words: locWords } : {}),
             reviewStatus: 'draft',
             source: 'ai-scripture-studio',
           };
@@ -447,6 +966,8 @@ function normalizeAiChangeset(raw, context = {}) {
           meaning: String(v.asItIsMeaning || '').trim(),
           commentary: String(v.vedanticExplanation || '').trim(),
           contemplation: String(v.contemplationQuestion || '').trim(),
+          anvaya: String(v.anvaya || '').trim(),
+          ...(enWords.length ? { words: enWords } : {}),
           reviewStatus: 'draft',
           source: 'ai-scripture-studio',
         };
@@ -460,7 +981,7 @@ function normalizeAiChangeset(raw, context = {}) {
         sanskritVerse: String(v.sanskritVerse).trim(),
         transliteration: String(v.transliteration || '').trim(),
         anvaya: String(v.anvaya || '').trim(),
-        wordBreakdown: Array.isArray(v.wordBreakdown) ? v.wordBreakdown : [],
+        wordBreakdown: enWords,
         asItIsMeaning: String(v.asItIsMeaning || translations.en?.meaning || '').trim(),
         vedanticExplanation: String(v.vedanticExplanation || translations.en?.commentary || '').trim(),
         contemplationQuestion: String(v.contemplationQuestion || translations.en?.contemplation || '').trim(),
@@ -482,8 +1003,8 @@ function normalizeAiChangeset(raw, context = {}) {
 }
 
 function buildContextSummary(store, selection = {}) {
-  const categories = store.data.categories.map(c => `${c.code} (${c.titleEnglish})`).join(', ');
-  const scriptures = store.data.scriptures.map(s => `${s.id} ("${s.titleEnglish}", ${s.category})`).join(', ');
+  const categories = store.data.categories.map(c => `${c.code} (${c.titleEnglish}, ${c.realm || 'CORE_VEDANTA'})`).join(', ');
+  const scriptures = store.data.scriptures.map(s => `${s.id} ("${s.titleEnglish}", ${s.category}, ${s.contentEngine})`).join(', ');
   const lines = [
     `Existing Categories: ${categories}`,
     `Existing Scriptures (${store.data.scriptures.length}): ${scriptures}`,
@@ -491,17 +1012,19 @@ function buildContextSummary(store, selection = {}) {
   if (selection.scriptureId) {
     const sc = store.getScripture(selection.scriptureId);
     if (sc) {
-      lines.push(`Currently Open Scripture: id="${sc.id}", title="${sc.titleEnglish}" (${sc.titleSanskrit}), chapters=${sc.chapters.length}`);
+      lines.push(`Currently Open Scripture: id="${sc.id}", title="${sc.titleEnglish}" (${sc.titleSanskrit}), realm=${sc.realm}, category=${sc.category}, engine=${sc.contentEngine}, tier=${sc.authenticityTier}, primaryLang=${sc.primaryLanguage}, chapters=${sc.chapters.length}`);
     }
   }
-  if (selection.chapterId) {
-    const ch = store.getChapter(selection.chapterId);
+  if (selection.chapterId || (selection.scriptureId && selection.chapterNumber)) {
+    const ch = selection.chapterId
+      ? store.getChapter(selection.chapterId)
+      : store.data.chapters.find(c => c.scriptureId === selection.scriptureId && c.chapterNumber === Number(selection.chapterNumber));
     if (ch) {
-      lines.push(`Currently Open Chapter: id="${ch.id}", chapterNumber=${ch.chapterNumber}, title="${ch.titleEnglish}" (${ch.titleSanskrit}), existingVerses=${ch.verses.length}`);
+      lines.push(`Currently Open Chapter: id="${ch.id}", chapterNumber=${ch.chapterNumber}, title="${ch.titleEnglish}" (${ch.titleSanskrit})`);
     }
   }
-  if (selection.verseId) {
-    const v = store.getVerse(selection.verseId);
+  if (selection.type === 'verse' && selection.id) {
+    const v = store.getVerse(selection.id);
     if (v) {
       lines.push(`Currently Open Verse: ${JSON.stringify({
         id: v.id,
@@ -514,13 +1037,23 @@ function buildContextSummary(store, selection = {}) {
         translations: v.translations,
       })}`);
     }
+  } else if (selection.type === 'reading_block' && selection.id) {
+    const b = store.getReadingBlock(selection.id);
+    if (b) {
+      lines.push(`Currently Open Reading Block: ${JSON.stringify(b)}`);
+    }
+  } else if (selection.type === 'vidhi_step' && selection.id) {
+    const st = store.getVidhiStep(selection.id);
+    if (st) {
+      lines.push(`Currently Open Vidhi Step: ${JSON.stringify(st)}`);
+    }
   }
   return lines.join('\n');
 }
 
 async function runNaturalLanguagePrompt(store, { prompt, selection = {}, model }) {
   const contextText = buildContextSummary(store, selection);
-  const fullPrompt = `WORKSPACE CONTEXT:\n${contextText}\n\nOWNER INSTRUCTION:\n${prompt}\n\nGenerate the exact structured JSON changeset to fulfill this request.`;
+  const fullPrompt = `WORKSPACE CONTEXT:\n${contextText}\n\nOWNER INSTRUCTION:\n${prompt}\n\nGenerate the exact structured JSON changeset to fulfill this request across all available languages (English, Nepali, Hindi, Sanskrit).`;
   const raw = await callGeminiStructured({ prompt: fullPrompt, modelOverride: model });
   return normalizeAiChangeset(raw, selection);
 }
@@ -532,26 +1065,33 @@ async function runSourceTextImport(store, { sourceText, instruction, scriptureId
   const text = String(sourceText || '').replace(/\r\n/g, '\n').trim();
   if (!text) throw new Error('Paste the authentic source text first.');
 
-  // Split large pasted source text into manageable blocks (~6 verses per call) so output never truncates
   let blocks = text.split(/\n\s*\n+/).map(s => s.trim()).filter(Boolean);
   if (blocks.length === 1 && /॥[०-९0-9.\s]+॥/.test(blocks[0])) {
     blocks = blocks[0].split(/(?<=॥[०-९0-9.\s]+॥)\s*/).map(s => s.trim()).filter(Boolean);
   }
 
+  const isDirect = sc.contentEngine === 'DIRECT_READING';
   const combined = {
     reply: '',
-    accuracyNote: 'All Devanagari shlokas were preserved verbatim from your pasted authentic source text.',
+    accuracyNote: 'All source text was preserved verbatim and enriched in English, Nepali, and Hindi.',
     suggestedMultiChapterJob: null,
-    changeset: { categories: [], scriptures: [], chapters: [], verses: [], dictionary: [], concepts: [], faqs: [], canon: [] },
+    changeset: { categories: [], scriptures: [], chapters: [], verses: [], reading_blocks: [], vidhi_steps: [], dictionary: [], concepts: [], faqs: [], canon: [] },
   };
 
-  let nextVerse = Number(startVerseNumber) || 1;
+  let nextUnit = Number(startVerseNumber) || 1;
   const chunkSize = 5;
   for (let i = 0; i < blocks.length; i += chunkSize) {
     const slice = blocks.slice(i, i + chunkSize);
-    const chunkPrompt = `TARGET SCRIPTURE: id="${sc.id}", title="${sc.titleEnglish}" (${sc.titleSanskrit}), Chapter ${chNum}.
-Start numbering verses from verseNumber=${nextVerse}.
-EXTRA INSTRUCTION: ${instruction || 'Preserve every original Devanagari shloka verbatim. Generate IAST transliteration, anvaya, wordBreakdown, English meaning/commentary/contemplation, Nepali (ne) translation, and Hindi (hi) translation.'}
+    const chunkPrompt = isDirect
+      ? `TARGET DIRECT-READING KATHA / SCRIPTURE: id="${sc.id}", title="${sc.titleEnglish}" (${sc.titleSanskrit}), Chapter ${chNum}.
+Start numbering reading_blocks from blockNumber=${nextUnit}.
+EXTRA INSTRUCTION: ${instruction || 'Preserve the pasted story paragraphs verbatim in primaryText and translate each block into natural Nepali (ne), Hindi (hi), and English (en) inside contentTranslations, plus optional vedanticExplanation in en/ne/hi.'}
+
+AUTHENTIC SOURCE PARAGRAPHS (${slice.length} block(s)):
+${slice.map((b, idx) => `--- Block ${idx + 1} ---\n${b}`).join('\n\n')}`
+      : `TARGET SCRIPTURE: id="${sc.id}", title="${sc.titleEnglish}" (${sc.titleSanskrit}), Chapter ${chNum}.
+Start numbering verses from verseNumber=${nextUnit}.
+EXTRA INSTRUCTION: ${instruction || 'Preserve every original Devanagari shloka verbatim. Generate IAST transliteration, anvaya (EN/NE/HI), wordBreakdown (with EN, NE, and HI word meanings), English meaning/commentary/contemplation, Nepali (ne) translation, and Hindi (hi) translation.'}
 
 AUTHENTIC SOURCE TEXT (${slice.length} verse block(s)):
 ${slice.map((b, idx) => `--- Block ${idx + 1} ---\n${b}`).join('\n\n')}`;
@@ -559,10 +1099,12 @@ ${slice.map((b, idx) => `--- Block ${idx + 1} ---\n${b}`).join('\n\n')}`;
     const raw = await callGeminiStructured({ prompt: chunkPrompt, modelOverride: model });
     const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: chNum });
     combined.changeset.verses.push(...norm.changeset.verses);
-    nextVerse += Math.max(norm.changeset.verses.length, slice.length);
+    combined.changeset.reading_blocks.push(...norm.changeset.reading_blocks);
+    nextUnit += Math.max(norm.changeset.verses.length || norm.changeset.reading_blocks.length, slice.length);
   }
 
-  combined.reply = `Parsed ${combined.changeset.verses.length} authentic verse(s) for ${sc.titleEnglish} Chapter ${chNum} with transliteration, word breakdowns, and EN/NE/HI translations. Review below and click Apply.`;
+  const totalParsed = combined.changeset.verses.length + combined.changeset.reading_blocks.length;
+  combined.reply = `Parsed ${totalParsed} authentic unit(s) for ${sc.titleEnglish} Chapter ${chNum} with full EN / NE / HI translations. Review below and click Apply.`;
   return combined;
 }
 
@@ -605,19 +1147,18 @@ function startMultiChapterJob(store, { type = 'generate_chapters', scriptureId, 
     completedSteps: 0,
     currentLabel: 'Starting...',
     versesGenerated: 0,
-    logs: [`Started ${type === 'translate_chapters' ? 'translation' : 'generation'} for ${sc.titleEnglish} (${targetChapters.length} chapter(s)).`],
+    logs: [`Started ${type === 'translate_chapters' ? 'multilingual translation' : 'generation'} for ${sc.titleEnglish} (${targetChapters.length} chapter(s)).`],
     result: {
       reply: '',
       accuracyNote: type === 'translate_chapters'
-        ? 'Translations generated from your existing authentic Sanskrit verses.'
-        : 'Verses were generated chapter-by-chapter by AI as Drafts. Review or replace with authentic source text before publishing.',
-      changeset: { categories: [], scriptures: [], chapters: [], verses: [], dictionary: [], concepts: [], faqs: [], canon: [] },
+        ? 'Translations generated across English, Nepali, and Hindi from your existing content.'
+        : 'Content generated chapter-by-chapter by AI across English, Nepali, and Hindi. Review before publishing.',
+      changeset: { categories: [], scriptures: [], chapters: [], verses: [], reading_blocks: [], vidhi_steps: [], dictionary: [], concepts: [], faqs: [], canon: [] },
     },
     error: null,
   };
   jobs.set(jobId, job);
 
-  // Run asynchronously in background
   (async () => {
     try {
       for (const ch of targetChapters) {
@@ -626,14 +1167,33 @@ function startMultiChapterJob(store, { type = 'generate_chapters', scriptureId, 
         job.logs.push(`Processing Chapter ${ch.chapterNumber} (${ch.titleEnglish})...`);
 
         if (type === 'translate_chapters') {
-          const existing = store.getChapter(ch.id)?.verses || [];
-          const batchSize = 5;
-          for (let i = 0; i < existing.length; i += batchSize) {
-            if (job.cancelled) break;
-            const slice = existing.slice(i, i + batchSize);
-            const prompt = `Translate and enrich these existing verses of ${sc.titleEnglish} Chapter ${ch.chapterNumber} (${ch.titleEnglish}).
+          const fullCh = store.getChapter(ch.id);
+          if (sc.contentEngine === 'DIRECT_READING') {
+            const existingBlocks = fullCh?.readingBlocks || [];
+            const batchSize = 5;
+            for (let i = 0; i < existingBlocks.length; i += batchSize) {
+              if (job.cancelled) break;
+              const slice = existingBlocks.slice(i, i + batchSize);
+              const prompt = `Translate and enrich these existing reading_blocks of ${sc.titleEnglish} Chapter ${ch.chapterNumber} (${ch.titleEnglish}) into ALL 3 languages: English (en), Nepali (ne), and Hindi (hi), plus optional vedanticExplanation (en, ne, hi).
+KEEP every 'id', 'scriptureId', 'chapterNumber', 'blockNumber', and 'primaryText' intact.
+${instruction ? `EXTRA INSTRUCTION: ${instruction}` : ''}
+BLOCKS:
+${JSON.stringify(slice)}`;
+              const raw = await callGeminiStructured({ prompt, modelOverride: model });
+              const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber });
+              job.result.changeset.reading_blocks.push(...norm.changeset.reading_blocks);
+              job.versesGenerated += norm.changeset.reading_blocks.length;
+              await sleep(600);
+            }
+          } else {
+            const existing = fullCh?.verses || [];
+            const batchSize = 5;
+            for (let i = 0; i < existing.length; i += batchSize) {
+              if (job.cancelled) break;
+              const slice = existing.slice(i, i + batchSize);
+              const prompt = `Translate and enrich these existing verses of ${sc.titleEnglish} Chapter ${ch.chapterNumber} (${ch.titleEnglish}).
 KEEP every 'id', 'scriptureId', 'chapterNumber', 'verseNumber', and 'sanskritVerse' EXACTLY UNCHANGED.
-Fill high-quality English (en), Nepali (ne), and Hindi (hi) meaning, commentary, contemplation, transliteration, anvaya, and wordBreakdown.
+Fill high-quality English (en), Nepali (ne), and Hindi (hi) meaning, commentary, contemplation, anvaya, transliteration, and multilingual wordBreakdown (with directMeaning, directMeaningNe, directMeaningHi).
 ${instruction ? `EXTRA INSTRUCTION: ${instruction}` : ''}
 VERSES:
 ${JSON.stringify(slice.map(v => ({
@@ -644,15 +1204,36 @@ ${JSON.stringify(slice.map(v => ({
   sanskritVerse: v.sanskritVerse,
   asItIsMeaning: v.asItIsMeaning,
 })))}`;
-            const raw = await callGeminiStructured({ prompt, modelOverride: model });
-            const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber });
-            job.result.changeset.verses.push(...norm.changeset.verses);
-            job.versesGenerated += norm.changeset.verses.length;
-            await sleep(800);
+              const raw = await callGeminiStructured({ prompt, modelOverride: model });
+              const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber });
+              job.result.changeset.verses.push(...norm.changeset.verses);
+              job.versesGenerated += norm.changeset.verses.length;
+              await sleep(600);
+            }
           }
         } else {
           const count = Math.min(Math.max(Number(versesPerChapter) || 5, 1), 15);
-          const prompt = `Generate ${count} foundational shlokas/verses (verseNumber 1 to ${count}) for:
+          if (sc.contentEngine === 'DIRECT_READING') {
+            const prompt = `Generate ${count} rich narrative reading_blocks (blockNumber 1 to ${count}) for:
+Scripture: id="${sc.id}", "${sc.titleEnglish}" (${sc.titleSanskrit}), Category: ${sc.category}, Primary Language: ${sc.primaryLanguage}
+Summary: ${sc.summary || ''}
+Chapter ${ch.chapterNumber}: "${ch.titleEnglish}" (${ch.titleSanskrit})
+Chapter Summary: ${ch.summary || ''}
+${instruction ? `EXTRA INSTRUCTION: ${instruction}` : ''}
+
+For EVERY reading_block include:
+- blockNumber (1 to ${count}), blockType ('PROSE', 'DIALOGUE', 'EMBEDDED_SHLOKA', or 'MORAL')
+- primaryText
+- contentTranslations.ne (Nepali Devanagari), contentTranslations.hi (Hindi Devanagari), contentTranslations.en (English)
+- vedanticExplanation.en, vedanticExplanation.ne, vedanticExplanation.hi
+Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.`;
+            const raw = await callGeminiStructured({ prompt, modelOverride: model });
+            const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber });
+            job.result.changeset.reading_blocks.push(...norm.changeset.reading_blocks);
+            job.versesGenerated += norm.changeset.reading_blocks.length;
+            job.logs.push(`✓ Chapter ${ch.chapterNumber}: ${norm.changeset.reading_blocks.length} story blocks ready.`);
+          } else {
+            const prompt = `Generate ${count} foundational shlokas/verses (verseNumber 1 to ${count}) for:
 Scripture: id="${sc.id}", "${sc.titleEnglish}" (${sc.titleSanskrit}), Category: ${sc.category}
 Summary: ${sc.summary || ''}
 Chapter ${ch.chapterNumber}: "${ch.titleEnglish}" (${ch.titleSanskrit})
@@ -663,17 +1244,18 @@ For EVERY verse include:
 - sanskritVerse (authentic Devanagari)
 - transliteration (IAST)
 - anvaya
-- wordBreakdown (key Sanskrit words)
+- wordBreakdown (key Sanskrit words with English directMeaning, Nepali directMeaningNe, and Hindi directMeaningHi)
 - asItIsMeaning, vedanticExplanation, contemplationQuestion (English)
 - translations.en, translations.ne (natural Nepali Devanagari), translations.hi (natural Hindi Devanagari)
 Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.`;
 
-          const raw = await callGeminiStructured({ prompt, modelOverride: model });
-          const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber });
-          job.result.changeset.verses.push(...norm.changeset.verses);
-          job.versesGenerated += norm.changeset.verses.length;
-          job.logs.push(`✓ Chapter ${ch.chapterNumber}: ${norm.changeset.verses.length} verses ready.`);
-          await sleep(1000);
+            const raw = await callGeminiStructured({ prompt, modelOverride: model });
+            const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber });
+            job.result.changeset.verses.push(...norm.changeset.verses);
+            job.versesGenerated += norm.changeset.verses.length;
+            job.logs.push(`✓ Chapter ${ch.chapterNumber}: ${norm.changeset.verses.length} verses ready.`);
+          }
+          await sleep(800);
         }
 
         job.completedSteps++;
@@ -682,8 +1264,8 @@ Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.`;
       if (!job.cancelled) {
         job.status = 'completed';
         job.currentLabel = 'Completed!';
-        job.result.reply = `Finished ${job.completedSteps} chapter(s) of ${sc.titleEnglish}: ${job.versesGenerated} verses ready to apply!`;
-        job.logs.push(`All done! Click "Apply to Studio" to save all ${job.versesGenerated} verses.`);
+        job.result.reply = `Finished ${job.completedSteps} chapter(s) of ${sc.titleEnglish}: ${job.versesGenerated} unit(s) ready to apply!`;
+        job.logs.push(`All done! Click "Apply to Studio" to save all ${job.versesGenerated} unit(s).`);
       }
     } catch (err) {
       job.status = 'failed';
@@ -697,8 +1279,10 @@ Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.`;
 
 module.exports = {
   AVAILABLE_MODELS,
+  FORM_AUTOFILL_SCHEMAS,
   getAiStatus,
   saveAiConfig,
+  runFormAutoFill,
   runNaturalLanguagePrompt,
   runSourceTextImport,
   startMultiChapterJob,

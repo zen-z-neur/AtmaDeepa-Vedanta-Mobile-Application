@@ -12,12 +12,16 @@ part 'database.g.dart';
     Scriptures,
     Chapters,
     Verses,
+    ReadingBlocks,
+    VidhiSteps,
     DictionaryEntries,
     Concepts,
     Faqs,
     UserBookmarks,
     UserReadingPositions,
     UserReflections,
+    UserLibraryBookmarks,
+    UserLibraryPositions,
     ContentSyncMetadata,
   ],
 )
@@ -25,39 +29,64 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_verses_scripture ON verses(scripture_id);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_verses_chap_num ON verses(scripture_id, chapter_number, verse_number);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_chapters_scripture ON chapters(scripture_id);',
-      );
+      await _ensureIndexes();
     },
     onUpgrade: (m, from, to) async {
-      // Future migrations will be handled here incrementally
+      if (from < 2) {
+        await m.addColumn(scriptures, scriptures.realm);
+        await m.addColumn(scriptures, scriptures.contentEngine);
+        await m.addColumn(scriptures, scriptures.authenticityTier);
+        await m.addColumn(scriptures, scriptures.hasSanskrit);
+        await m.addColumn(scriptures, scriptures.hasShlokas);
+        await m.addColumn(scriptures, scriptures.hasChapters);
+        await m.addColumn(scriptures, scriptures.isLocalized);
+        await m.addColumn(scriptures, scriptures.regionOrigin);
+        await m.addColumn(scriptures, scriptures.primaryLanguage);
+        await m.addColumn(scriptures, scriptures.availableLanguagesJson);
+        await m.addColumn(scriptures, scriptures.enabledLayersJson);
+        await m.addColumn(scriptures, scriptures.titlesJson);
+
+        await m.addColumn(chapters, chapters.titlesJson);
+        await m.addColumn(chapters, chapters.vedanticReflectionJson);
+        await m.addColumn(chapters, chapters.audioAssetUrl);
+
+        await m.createTable(readingBlocks);
+        await m.createTable(vidhiSteps);
+        await m.createTable(userLibraryBookmarks);
+        await m.createTable(userLibraryPositions);
+        await _ensureIndexes();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA journal_mode = WAL;');
       await customStatement('PRAGMA synchronous = NORMAL;');
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_verses_scripture ON verses(scripture_id);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_verses_chap_num ON verses(scripture_id, chapter_number, verse_number);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_chapters_scripture ON chapters(scripture_id);',
-      );
+      await _ensureIndexes();
     },
   );
+
+  Future<void> _ensureIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_verses_scripture ON verses(scripture_id);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_verses_chap_num ON verses(scripture_id, chapter_number, verse_number);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_chapters_scripture ON chapters(scripture_id);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_reading_blocks_chap_num ON reading_blocks(scripture_id, chapter_number, block_number);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_vidhi_steps_chap_num ON vidhi_steps(scripture_id, chapter_number, step_number);',
+    );
+  }
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
@@ -307,6 +336,8 @@ class AppDatabase extends _$AppDatabase {
     required List<DictionaryEntriesCompanion> newDictionary,
     required List<ConceptsCompanion> newConcepts,
     required List<FaqsCompanion> newFaqs,
+    List<ReadingBlocksCompanion> newReadingBlocks = const [],
+    List<VidhiStepsCompanion> newVidhiSteps = const [],
     String? contentVersion,
   }) async {
     await transaction(() async {
@@ -314,6 +345,12 @@ class AppDatabase extends _$AppDatabase {
         b.insertAllOnConflictUpdate(scriptures, newScriptures);
         b.insertAllOnConflictUpdate(chapters, newChapters);
         b.insertAllOnConflictUpdate(verses, newVerses);
+        if (newReadingBlocks.isNotEmpty) {
+          b.insertAllOnConflictUpdate(readingBlocks, newReadingBlocks);
+        }
+        if (newVidhiSteps.isNotEmpty) {
+          b.insertAllOnConflictUpdate(vidhiSteps, newVidhiSteps);
+        }
         b.insertAllOnConflictUpdate(dictionaryEntries, newDictionary);
         b.insertAllOnConflictUpdate(concepts, newConcepts);
         b.insertAllOnConflictUpdate(faqs, newFaqs);
@@ -329,5 +366,155 @@ class AppDatabase extends _$AppDatabase {
         );
       }
     });
+  }
+
+  // -------------------------------------------------------------
+  // Direct Reading Blocks & Ritual Vidhi Queries
+  // -------------------------------------------------------------
+
+  Future<List<ReadingBlock>> getReadingBlocksForScripture(String scriptureId) {
+    return (select(readingBlocks)
+          ..where((t) => t.scriptureId.equals(scriptureId))
+          ..orderBy([
+            (t) => OrderingTerm(expression: t.chapterNumber),
+            (t) => OrderingTerm(expression: t.blockNumber),
+          ]))
+        .get();
+  }
+
+  Future<List<ReadingBlock>> getReadingBlocksForChapter(
+    String scriptureId,
+    int chapterNumber,
+  ) {
+    return (select(readingBlocks)
+          ..where(
+            (t) =>
+                t.scriptureId.equals(scriptureId) &
+                t.chapterNumber.equals(chapterNumber),
+          )
+          ..orderBy([(t) => OrderingTerm(expression: t.blockNumber)]))
+        .get();
+  }
+
+  Future<List<ReadingBlock>> searchReadingBlocks(
+    String query, {
+    int limit = 100,
+  }) {
+    final pattern = '%$query%';
+    return (select(readingBlocks)
+          ..where(
+            (t) =>
+                t.primaryText.like(pattern) |
+                t.sanskritText.like(pattern) |
+                t.contentTranslationsJson.like(pattern) |
+                t.vedanticExplanationJson.like(pattern),
+          )
+          ..limit(limit))
+        .get();
+  }
+
+  Future<void> upsertReadingBlocks(List<ReadingBlocksCompanion> entries) async {
+    if (entries.isEmpty) return;
+    await batch((b) {
+      b.insertAllOnConflictUpdate(readingBlocks, entries);
+    });
+  }
+
+  Future<List<VidhiStep>> getVidhiStepsForScripture(String scriptureId) {
+    return (select(vidhiSteps)
+          ..where((t) => t.scriptureId.equals(scriptureId))
+          ..orderBy([
+            (t) => OrderingTerm(expression: t.chapterNumber),
+            (t) => OrderingTerm(expression: t.stepNumber),
+          ]))
+        .get();
+  }
+
+  Future<List<VidhiStep>> getVidhiStepsForChapter(
+    String scriptureId,
+    int chapterNumber,
+  ) {
+    return (select(vidhiSteps)
+          ..where(
+            (t) =>
+                t.scriptureId.equals(scriptureId) &
+                t.chapterNumber.equals(chapterNumber),
+          )
+          ..orderBy([(t) => OrderingTerm(expression: t.stepNumber)]))
+        .get();
+  }
+
+  Future<void> upsertVidhiSteps(List<VidhiStepsCompanion> entries) async {
+    if (entries.isEmpty) return;
+    await batch((b) {
+      b.insertAllOnConflictUpdate(vidhiSteps, entries);
+    });
+  }
+
+  // -------------------------------------------------------------
+  // Unified Library Progress & Bookmarks (Direct Reading & Vidhi)
+  // -------------------------------------------------------------
+
+  Future<UserLibraryPosition?> getLibraryPosition(String scriptureId) {
+    return (select(
+      userLibraryPositions,
+    )..where((t) => t.scriptureId.equals(scriptureId))).getSingleOrNull();
+  }
+
+  Future<void> saveLibraryPosition({
+    required String scriptureId,
+    required String contentEngine,
+    required String unitId,
+    int chapterNumber = 1,
+    double scrollOffset = 0.0,
+  }) {
+    return into(userLibraryPositions).insertOnConflictUpdate(
+      UserLibraryPositionsCompanion.insert(
+        scriptureId: scriptureId,
+        contentEngine: contentEngine,
+        unitId: unitId,
+        chapterNumber: Value(chapterNumber),
+        scrollOffset: Value(scrollOffset),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Stream<List<UserLibraryBookmark>> watchLibraryBookmarks() {
+    return (select(
+      userLibraryBookmarks,
+    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
+  }
+
+  Future<bool> isLibraryUnitBookmarked(String unitId) async {
+    final existing = await (select(
+      userLibraryBookmarks,
+    )..where((t) => t.unitId.equals(unitId))).getSingleOrNull();
+    return existing != null;
+  }
+
+  Future<void> toggleLibraryBookmark({
+    required String unitId,
+    required String scriptureId,
+    required String contentEngine,
+    int chapterNumber = 1,
+    String? note,
+  }) async {
+    final exists = await isLibraryUnitBookmarked(unitId);
+    if (exists) {
+      await (delete(
+        userLibraryBookmarks,
+      )..where((t) => t.unitId.equals(unitId))).go();
+    } else {
+      await into(userLibraryBookmarks).insertOnConflictUpdate(
+        UserLibraryBookmarksCompanion.insert(
+          unitId: unitId,
+          scriptureId: scriptureId,
+          contentEngine: contentEngine,
+          chapterNumber: Value(chapterNumber),
+          note: Value(note),
+        ),
+      );
+    }
   }
 }

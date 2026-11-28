@@ -441,7 +441,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
         onRegisterScrollController: _registerVerseScrollController,
         onUnregisterScrollController: _unregisterVerseScrollController,
         builder: (context, scrollController) {
-          if (verse.original.trim().isEmpty || chapters.isEmpty) {
+          final hasRenderableContent = scripture.isCoreVedanta
+              ? verse.original.trim().isNotEmpty
+              : (verse.original.trim().isNotEmpty ||
+                    !scripture.hasSanskrit ||
+                    verse.meaningStrict(app.readingLanguage.code).isNotEmpty);
+          if (!hasRenderableContent || chapters.isEmpty) {
             return _UniqueSacredVerseLoader(
               scriptureTitle: app.uiLanguage == AppLanguage.english
                   ? scripture.title
@@ -451,6 +456,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   : 'Verse ${verse.number}',
             );
           }
+          final languageOptions = _studyLanguageOptions(scripture);
+          final showLanguageSwitcher =
+              scripture.isCoreVedanta || languageOptions.length > 1;
           final switcherTopGap = app.fullscreen
               ? math.max(12.0, MediaQuery.paddingOf(context).top + 6.0)
               : 8.0;
@@ -631,8 +639,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               ),
                               const SizedBox(height: 10),
                               if (app.visibleLayers.contains(
-                                VerseLayer.original,
-                              )) ...[
+                                    VerseLayer.original,
+                                  ) &&
+                                  (scripture.isCoreVedanta ||
+                                      (scripture.isLayerEnabled(
+                                            VerseLayer.original,
+                                          ) &&
+                                          verse.original.trim().isNotEmpty))) ...[
                                 _layer(context, VerseLayer.original, verse),
                                 const SizedBox(height: 6),
                               ],
@@ -640,14 +653,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           ),
                         ),
                       ),
-                      SliverPersistentHeader(
-                        pinned: true,
-                        delegate: _LanguageSwitcherHeaderDelegate(
-                          topGap: switcherTopGap,
-                          height: switcherHeaderHeight,
-                          child: _verseStudyLanguageSwitcher(context),
+                      if (showLanguageSwitcher)
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: _LanguageSwitcherHeaderDelegate(
+                            topGap: switcherTopGap,
+                            height: switcherHeaderHeight,
+                            child: _verseStudyLanguageSwitcher(
+                              context,
+                              scripture: scripture,
+                            ),
+                          ),
                         ),
-                      ),
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                         sliver: SliverToBoxAdapter(
@@ -657,8 +674,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             children: [
                               for (final layer in app.layerOrder)
                                 if (layer != VerseLayer.original &&
-                                    app.visibleLayers.contains(layer)) ...[
-                                  _layer(context, layer, verse),
+                                    app.visibleLayers.contains(layer) &&
+                                    _shouldShowLayerForScripture(
+                                      scripture,
+                                      layer,
+                                      verse,
+                                    )) ...[
+                                  if (!scripture.isCoreVedanta &&
+                                      layer == VerseLayer.commentary)
+                                    _OptionalVedanticExplanationCard(
+                                      key: ValueKey(
+                                        'non_vedantic_explanation_${verse.id}',
+                                      ),
+                                      commentaryText: verse.commentaryStrict(
+                                        app.readingLanguage.code,
+                                      ),
+                                      app: app,
+                                      verse: verse,
+                                    )
+                                  else
+                                    _layer(context, layer, verse),
                                   const SizedBox(height: 12),
                                 ],
                               if (verse.concepts.isNotEmpty) ...[
@@ -1136,18 +1171,55 @@ class _ReaderScreenState extends State<ReaderScreen> {
     };
   }
 
-  Widget _verseStudyLanguageSwitcher(BuildContext context) {
+  List<(AppLanguage, String, String)> _studyLanguageOptions(
+    Scripture scripture,
+  ) {
+    const allOptions = [
+      (AppLanguage.english, 'EN', 'English'),
+      (AppLanguage.hindi, 'HI', 'Hindi · हिन्दी'),
+      (AppLanguage.nepali, 'NE', 'Nepali · नेपाली'),
+    ];
+    if (scripture.isCoreVedanta) return allOptions;
+    final filtered = allOptions
+        .where((opt) => scripture.availableLanguages.contains(opt.$1.code))
+        .toList();
+    return filtered.isEmpty ? allOptions : filtered;
+  }
+
+  bool _shouldShowLayerForScripture(
+    Scripture scripture,
+    VerseLayer layer,
+    Passage verse,
+  ) {
+    if (scripture.isCoreVedanta) return true;
+    if (!scripture.isLayerEnabled(layer)) return false;
+    final lang = app.readingLanguage.code;
+    return switch (layer) {
+      VerseLayer.original =>
+        scripture.hasSanskrit && verse.original.trim().isNotEmpty,
+      VerseLayer.transliteration => verse.transliteration.trim().isNotEmpty,
+      VerseLayer.anvaya => verse.anvayaStrict(lang).isNotEmpty,
+      VerseLayer.words =>
+        verse.words.isNotEmpty && verse.hasWordsForLanguage(lang),
+      VerseLayer.contemplation => verse.contemplationStrict(lang).isNotEmpty,
+      VerseLayer.meaning || VerseLayer.commentary => true,
+    };
+  }
+
+  Widget _verseStudyLanguageSwitcher(
+    BuildContext context, {
+    required Scripture scripture,
+  }) {
     return AnimatedBuilder(
       animation: app,
       builder: (context, _) {
         final dark = Theme.of(context).brightness == Brightness.dark;
         final current = app.readingLanguage;
 
-        const options = [
-          (AppLanguage.english, 'EN', 'English'),
-          (AppLanguage.hindi, 'HI', 'Hindi · हिन्दी'),
-          (AppLanguage.nepali, 'NE', 'Nepali · नेपाली'),
-        ];
+        final options = _studyLanguageOptions(scripture);
+        if (!scripture.isCoreVedanta && options.length <= 1) {
+          return const SizedBox.shrink();
+        }
 
         return Center(
           child: Container(
@@ -2151,6 +2223,122 @@ class _WordMeaningRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: content,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionalVedanticExplanationCard extends StatefulWidget {
+  const _OptionalVedanticExplanationCard({
+    super.key,
+    required this.commentaryText,
+    required this.app,
+    required this.verse,
+  });
+
+  final String commentaryText;
+  final AppController app;
+  final Passage verse;
+
+  @override
+  State<_OptionalVedanticExplanationCard> createState() =>
+      _OptionalVedanticExplanationCardState();
+}
+
+class _OptionalVedanticExplanationCardState
+    extends State<_OptionalVedanticExplanationCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: AtmaGlass(
+        radius: 16,
+        dense: true,
+        shadow: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              key: ValueKey('vedantic_toggle_${widget.verse.id}'),
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_outlined,
+                      size: 18,
+                      color: AtmaColors.accent(context),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AtmaText(
+                            'Vedantic Explanation (Optional)',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          AtmaText(
+                            _expanded
+                                ? 'Inner spiritual & Advaita purport'
+                                : 'Tap to explore the Vedantic perspective',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AtmaColors.muted(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      _expanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      color: AtmaColors.muted(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_expanded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(height: 1),
+                    const SizedBox(height: 12),
+                    if (widget.commentaryText.isNotEmpty) ...[
+                      CleanCommentaryView(
+                        text: widget.commentaryText,
+                        fontSize: 15.5,
+                        lineHeight: 1.65,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    AiVerseStudy(
+                      key: ValueKey(
+                        'commentary:${widget.verse.id}:${widget.app.readingLanguage.code}:${widget.app.provider}:${widget.app.model}',
+                      ),
+                      app: widget.app,
+                      verse: widget.verse,
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );

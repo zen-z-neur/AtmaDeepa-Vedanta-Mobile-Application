@@ -21,6 +21,9 @@ const contentCollections = [
   'faqs',
   'canon',
 ];
+
+const optionalV2ContentCollections = ['reading_blocks', 'vidhi_steps'];
+
 String canonicalJson(dynamic value) {
   if (value is List) return '[${value.map(canonicalJson).join(',')}]';
   if (value is Map) {
@@ -32,14 +35,21 @@ String canonicalJson(dynamic value) {
 
 /// Pure validation shared by network installation and offline cache recovery.
 LocalCatalog verifiedCatalog(Json manifest, Json corpus) {
-  if (manifest['schemaVersion'] != 1 ||
+  final schemaVersion = manifest['schemaVersion'];
+  if ((schemaVersion != 1 && schemaVersion != 2) ||
       manifest['status'] != 'published' ||
       manifest['version'] is! String) {
     throw const FormatException('Unsupported content release.');
   }
   final counts = manifest['counts'] as Map, hashes = manifest['hashes'] as Map;
-  for (final collection in contentCollections) {
-    final rows = (corpus[collection] as List)
+  final collectionsToVerify = <String>[
+    ...contentCollections,
+    if (schemaVersion == 2)
+      for (final opt in optionalV2ContentCollections)
+        if (counts.containsKey(opt)) opt,
+  ];
+  for (final collection in collectionsToVerify) {
+    final rows = (corpus[collection] as List? ?? const [])
         .map((row) => Map<String, dynamic>.from(row as Map))
         .toList();
     if (rows.length != counts[collection] || rows.length > 15000) {
@@ -72,6 +82,13 @@ LocalCatalog verifiedCatalog(Json manifest, Json corpus) {
           '${verse['scriptureId']}:${verse['chapterNumber']}',
         )) {
       throw const FormatException('Orphan verse in release.');
+    }
+  }
+  for (final opt in optionalV2ContentCollections) {
+    for (final row in (corpus[opt] as List? ?? const [])) {
+      if (!scriptures.contains(row['scriptureId'])) {
+        throw FormatException('Orphan record in $opt.');
+      }
     }
   }
   final orderedCanon = List<Json>.from(
@@ -333,7 +350,9 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       _emit();
       return;
     }
-    if (manifest['status'] != 'published' || manifest['schemaVersion'] != 1) {
+    final schemaVersion = manifest['schemaVersion'];
+    if (manifest['status'] != 'published' ||
+        (schemaVersion != 1 && schemaVersion != 2)) {
       throw const FormatException('Unsupported published manifest.');
     }
     if (manifest['version'] == downloadedVersion) {
@@ -350,7 +369,13 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     final corpus = <String, dynamic>{};
     downloadedRecords = 0;
     final counts = manifest['counts'] as Map;
-    for (final collection in contentCollections) {
+    final collectionsToDownload = <String>[
+      ...contentCollections,
+      if (schemaVersion == 2)
+        for (final opt in optionalV2ContentCollections)
+          if (counts.containsKey(opt)) opt,
+    ];
+    for (final collection in collectionsToDownload) {
       final count = counts[collection];
       if (count is! int || count < 0 || count > 15000) {
         throw const FormatException('Invalid snapshot count.');
@@ -371,7 +396,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     status = ScriptureSyncStatus.downloading;
     _emit();
     var downloadedBytes = 0;
-    for (final collection in contentCollections) {
+    for (final collection in collectionsToDownload) {
       final rows = <Json>[];
       String? after;
       while (true) {

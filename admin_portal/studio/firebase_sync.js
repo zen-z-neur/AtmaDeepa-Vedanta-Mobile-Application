@@ -356,10 +356,11 @@ async function publishFirestoreRelease(store, { version, releaseNotes = '' }) {
     throw new Error(`Release version ${version} already exists. Increment the version number.`);
   }
 
+  const releaseSchemaVersion = (store.data.reading_blocks?.length || store.data.vidhi_steps?.length) ? 2 : 1;
   await releaseRef.set({
     version,
     status: 'building',
-    schemaVersion: 1,
+    schemaVersion: releaseSchemaVersion,
     createdAt: FieldValue.serverTimestamp(),
     createdBy: 'atmadeepa-scripture-studio',
   });
@@ -387,10 +388,11 @@ async function publishFirestoreRelease(store, { version, releaseNotes = '' }) {
       hashes[col] = hash.digest('hex');
     }
 
+    const schemaVersion = (counts.reading_blocks > 0 || counts.vidhi_steps > 0) ? 2 : 1;
     const manifest = {
       version,
       releaseNotes: String(releaseNotes || '').slice(0, 10000),
-      schemaVersion: 1,
+      schemaVersion,
       counts,
       hashes,
       bundleUrl: 'https://raw.githubusercontent.com/zen-z-neur/AtmaDeepa-Vedanta-Mobile-Application/main/cloud_data/content/ui_fixture.json.gz',

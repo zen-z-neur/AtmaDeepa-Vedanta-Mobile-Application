@@ -30,6 +30,8 @@ class DatabaseSeeder {
     final rawScriptures = data['scriptures'] as List? ?? [];
     final rawChapters = data['chapters'] as List? ?? [];
     final rawVerses = data['verses'] as List? ?? [];
+    final rawReadingBlocks = data['reading_blocks'] as List? ?? [];
+    final rawVidhiSteps = data['vidhi_steps'] as List? ?? [];
     final rawDictionary = data['dictionary'] as List? ?? [];
     final rawConcepts = data['concepts'] as List? ?? [];
     final rawFaqs = data['faqs'] as List? ?? [];
@@ -43,6 +45,22 @@ class DatabaseSeeder {
           titleSanskrit: s['titleSanskrit'] as String? ?? '',
           titleEnglish: s['titleEnglish'] as String? ?? '',
           category: s['category'] as String? ?? 'PRAKARANA_GRANTHAS',
+          realm: Value(s['realm'] as String? ?? 'CORE_VEDANTA'),
+          contentEngine: Value(s['contentEngine'] as String? ?? 'SHLOKA_STUDY'),
+          authenticityTier: Value(
+            s['authenticityTier'] as String? ?? 'CANONICAL_SHASTRIC',
+          ),
+          hasSanskrit: Value(s['hasSanskrit'] as bool? ?? true),
+          hasShlokas: Value(s['hasShlokas'] as bool? ?? true),
+          hasChapters: Value(s['hasChapters'] as bool? ?? true),
+          isLocalized: Value(s['isLocalized'] as bool? ?? false),
+          regionOrigin: Value(s['regionOrigin'] as String? ?? 'UNIVERSAL'),
+          primaryLanguage: Value(s['primaryLanguage'] as String? ?? 'sa'),
+          availableLanguagesJson: Value(
+            jsonEncode(s['availableLanguages'] ?? ['en', 'hi', 'ne']),
+          ),
+          enabledLayersJson: Value(jsonEncode(s['enabledLayers'] ?? {})),
+          titlesJson: Value(jsonEncode(s['titles'] ?? {})),
           vedaOrigin: Value(s['vedaOrigin'] as String? ?? ''),
           summary: Value(s['summary'] as String? ?? ''),
           centralTheme: Value(s['centralTheme'] as String? ?? ''),
@@ -77,8 +95,65 @@ class DatabaseSeeder {
           chapterNumber: (map['chapterNumber'] as num?)?.toInt() ?? 1,
           titleSanskrit: map['titleSanskrit'] as String? ?? '',
           titleEnglish: map['titleEnglish'] as String? ?? '',
+          titlesJson: Value(jsonEncode(map['titles'] ?? {})),
           summary: Value(map['summary'] as String? ?? ''),
+          vedanticReflectionJson: Value(
+            jsonEncode(map['vedanticReflection'] ?? {}),
+          ),
+          audioAssetUrl: Value(map['audioAssetUrl'] as String?),
           verseCount: Value((map['verseCount'] as num?)?.toInt() ?? 0),
+        ),
+      );
+    }
+
+    final readingBlocks = <ReadingBlocksCompanion>[];
+    for (var i = 0; i < rawReadingBlocks.length; i++) {
+      final b = Map<String, dynamic>.from(rawReadingBlocks[i] as Map);
+      readingBlocks.add(
+        ReadingBlocksCompanion.insert(
+          id: b['id'] as String,
+          scriptureId: b['scriptureId'] as String,
+          chapterNumber: Value((b['chapterNumber'] as num?)?.toInt() ?? 1),
+          blockNumber: (b['blockNumber'] as num?)?.toInt() ?? (i + 1),
+          blockType: Value(b['blockType'] as String? ?? 'PROSE'),
+          primaryText: Value(b['primaryText'] as String? ?? ''),
+          sanskritText: Value(b['sanskritText'] as String?),
+          transliteration: Value(b['transliteration'] as String?),
+          contentTranslationsJson: Value(
+            jsonEncode(b['contentTranslations'] ?? {}),
+          ),
+          vedanticExplanationJson: Value(
+            jsonEncode(b['vedanticExplanation'] ?? {}),
+          ),
+          audioAssetUrl: Value(b['audioAssetUrl'] as String?),
+          sortOrder: Value((b['sortOrder'] as num?)?.toInt() ?? i),
+        ),
+      );
+    }
+
+    final vidhiSteps = <VidhiStepsCompanion>[];
+    for (var i = 0; i < rawVidhiSteps.length; i++) {
+      final st = Map<String, dynamic>.from(rawVidhiSteps[i] as Map);
+      vidhiSteps.add(
+        VidhiStepsCompanion.insert(
+          id: st['id'] as String,
+          scriptureId: st['scriptureId'] as String,
+          chapterNumber: Value((st['chapterNumber'] as num?)?.toInt() ?? 1),
+          stepNumber: (st['stepNumber'] as num?)?.toInt() ?? (i + 1),
+          stepType: Value(st['stepType'] as String? ?? 'PUJA_STEP'),
+          titleTranslationsJson: Value(
+            jsonEncode(st['titleTranslations'] ?? {}),
+          ),
+          instructionTranslationsJson: Value(
+            jsonEncode(st['instructionTranslations'] ?? {}),
+          ),
+          mantraSanskrit: Value(st['mantraSanskrit'] as String?),
+          mantraTransliteration: Value(st['mantraTransliteration'] as String?),
+          vedanticSymbolismJson: Value(
+            jsonEncode(st['vedanticSymbolism'] ?? {}),
+          ),
+          audioAssetUrl: Value(st['audioAssetUrl'] as String?),
+          sortOrder: Value((st['sortOrder'] as num?)?.toInt() ?? i),
         ),
       );
     }
@@ -188,10 +263,12 @@ class DatabaseSeeder {
       newScriptures: scriptures,
       newChapters: chapters,
       newVerses: verses,
+      newReadingBlocks: readingBlocks,
+      newVidhiSteps: vidhiSteps,
       newDictionary: dictionary,
       newConcepts: concepts,
       newFaqs: faqs,
-      contentVersion: '1.0.0',
+      contentVersion: '2.0.0',
     );
 
     return true;

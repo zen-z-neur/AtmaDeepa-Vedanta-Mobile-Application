@@ -51,6 +51,161 @@ class $ScripturesTable extends Scriptures
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _realmMeta = const VerificationMeta('realm');
+  @override
+  late final GeneratedColumn<String> realm = GeneratedColumn<String>(
+    'realm',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('CORE_VEDANTA'),
+  );
+  static const VerificationMeta _contentEngineMeta = const VerificationMeta(
+    'contentEngine',
+  );
+  @override
+  late final GeneratedColumn<String> contentEngine = GeneratedColumn<String>(
+    'content_engine',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('SHLOKA_STUDY'),
+  );
+  static const VerificationMeta _authenticityTierMeta = const VerificationMeta(
+    'authenticityTier',
+  );
+  @override
+  late final GeneratedColumn<String> authenticityTier = GeneratedColumn<String>(
+    'authenticity_tier',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('CANONICAL_SHASTRIC'),
+  );
+  static const VerificationMeta _hasSanskritMeta = const VerificationMeta(
+    'hasSanskrit',
+  );
+  @override
+  late final GeneratedColumn<bool> hasSanskrit = GeneratedColumn<bool>(
+    'has_sanskrit',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_sanskrit" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _hasShlokasMeta = const VerificationMeta(
+    'hasShlokas',
+  );
+  @override
+  late final GeneratedColumn<bool> hasShlokas = GeneratedColumn<bool>(
+    'has_shlokas',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_shlokas" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _hasChaptersMeta = const VerificationMeta(
+    'hasChapters',
+  );
+  @override
+  late final GeneratedColumn<bool> hasChapters = GeneratedColumn<bool>(
+    'has_chapters',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_chapters" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _isLocalizedMeta = const VerificationMeta(
+    'isLocalized',
+  );
+  @override
+  late final GeneratedColumn<bool> isLocalized = GeneratedColumn<bool>(
+    'is_localized',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_localized" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _regionOriginMeta = const VerificationMeta(
+    'regionOrigin',
+  );
+  @override
+  late final GeneratedColumn<String> regionOrigin = GeneratedColumn<String>(
+    'region_origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('UNIVERSAL'),
+  );
+  static const VerificationMeta _primaryLanguageMeta = const VerificationMeta(
+    'primaryLanguage',
+  );
+  @override
+  late final GeneratedColumn<String> primaryLanguage = GeneratedColumn<String>(
+    'primary_language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('sa'),
+  );
+  static const VerificationMeta _availableLanguagesJsonMeta =
+      const VerificationMeta('availableLanguagesJson');
+  @override
+  late final GeneratedColumn<String> availableLanguagesJson =
+      GeneratedColumn<String>(
+        'available_languages_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('["en","hi","ne"]'),
+      );
+  static const VerificationMeta _enabledLayersJsonMeta = const VerificationMeta(
+    'enabledLayersJson',
+  );
+  @override
+  late final GeneratedColumn<String> enabledLayersJson =
+      GeneratedColumn<String>(
+        'enabled_layers_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _titlesJsonMeta = const VerificationMeta(
+    'titlesJson',
+  );
+  @override
+  late final GeneratedColumn<String> titlesJson = GeneratedColumn<String>(
+    'titles_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
   static const VerificationMeta _vedaOriginMeta = const VerificationMeta(
     'vedaOrigin',
   );
@@ -187,6 +342,18 @@ class $ScripturesTable extends Scriptures
     titleSanskrit,
     titleEnglish,
     category,
+    realm,
+    contentEngine,
+    authenticityTier,
+    hasSanskrit,
+    hasShlokas,
+    hasChapters,
+    isLocalized,
+    regionOrigin,
+    primaryLanguage,
+    availableLanguagesJson,
+    enabledLayersJson,
+    titlesJson,
     vedaOrigin,
     summary,
     centralTheme,
@@ -245,6 +412,105 @@ class $ScripturesTable extends Scriptures
       );
     } else if (isInserting) {
       context.missing(_categoryMeta);
+    }
+    if (data.containsKey('realm')) {
+      context.handle(
+        _realmMeta,
+        realm.isAcceptableOrUnknown(data['realm']!, _realmMeta),
+      );
+    }
+    if (data.containsKey('content_engine')) {
+      context.handle(
+        _contentEngineMeta,
+        contentEngine.isAcceptableOrUnknown(
+          data['content_engine']!,
+          _contentEngineMeta,
+        ),
+      );
+    }
+    if (data.containsKey('authenticity_tier')) {
+      context.handle(
+        _authenticityTierMeta,
+        authenticityTier.isAcceptableOrUnknown(
+          data['authenticity_tier']!,
+          _authenticityTierMeta,
+        ),
+      );
+    }
+    if (data.containsKey('has_sanskrit')) {
+      context.handle(
+        _hasSanskritMeta,
+        hasSanskrit.isAcceptableOrUnknown(
+          data['has_sanskrit']!,
+          _hasSanskritMeta,
+        ),
+      );
+    }
+    if (data.containsKey('has_shlokas')) {
+      context.handle(
+        _hasShlokasMeta,
+        hasShlokas.isAcceptableOrUnknown(data['has_shlokas']!, _hasShlokasMeta),
+      );
+    }
+    if (data.containsKey('has_chapters')) {
+      context.handle(
+        _hasChaptersMeta,
+        hasChapters.isAcceptableOrUnknown(
+          data['has_chapters']!,
+          _hasChaptersMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_localized')) {
+      context.handle(
+        _isLocalizedMeta,
+        isLocalized.isAcceptableOrUnknown(
+          data['is_localized']!,
+          _isLocalizedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('region_origin')) {
+      context.handle(
+        _regionOriginMeta,
+        regionOrigin.isAcceptableOrUnknown(
+          data['region_origin']!,
+          _regionOriginMeta,
+        ),
+      );
+    }
+    if (data.containsKey('primary_language')) {
+      context.handle(
+        _primaryLanguageMeta,
+        primaryLanguage.isAcceptableOrUnknown(
+          data['primary_language']!,
+          _primaryLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('available_languages_json')) {
+      context.handle(
+        _availableLanguagesJsonMeta,
+        availableLanguagesJson.isAcceptableOrUnknown(
+          data['available_languages_json']!,
+          _availableLanguagesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('enabled_layers_json')) {
+      context.handle(
+        _enabledLayersJsonMeta,
+        enabledLayersJson.isAcceptableOrUnknown(
+          data['enabled_layers_json']!,
+          _enabledLayersJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('titles_json')) {
+      context.handle(
+        _titlesJsonMeta,
+        titlesJson.isAcceptableOrUnknown(data['titles_json']!, _titlesJsonMeta),
+      );
     }
     if (data.containsKey('veda_origin')) {
       context.handle(
@@ -358,6 +624,54 @@ class $ScripturesTable extends Scriptures
         DriftSqlType.string,
         data['${effectivePrefix}category'],
       )!,
+      realm: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}realm'],
+      )!,
+      contentEngine: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_engine'],
+      )!,
+      authenticityTier: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}authenticity_tier'],
+      )!,
+      hasSanskrit: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_sanskrit'],
+      )!,
+      hasShlokas: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_shlokas'],
+      )!,
+      hasChapters: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_chapters'],
+      )!,
+      isLocalized: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_localized'],
+      )!,
+      regionOrigin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}region_origin'],
+      )!,
+      primaryLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}primary_language'],
+      )!,
+      availableLanguagesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}available_languages_json'],
+      )!,
+      enabledLayersJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}enabled_layers_json'],
+      )!,
+      titlesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}titles_json'],
+      )!,
       vedaOrigin: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}veda_origin'],
@@ -416,6 +730,18 @@ class Scripture extends DataClass implements Insertable<Scripture> {
   final String titleSanskrit;
   final String titleEnglish;
   final String category;
+  final String realm;
+  final String contentEngine;
+  final String authenticityTier;
+  final bool hasSanskrit;
+  final bool hasShlokas;
+  final bool hasChapters;
+  final bool isLocalized;
+  final String regionOrigin;
+  final String primaryLanguage;
+  final String availableLanguagesJson;
+  final String enabledLayersJson;
+  final String titlesJson;
   final String vedaOrigin;
   final String summary;
   final String centralTheme;
@@ -432,6 +758,18 @@ class Scripture extends DataClass implements Insertable<Scripture> {
     required this.titleSanskrit,
     required this.titleEnglish,
     required this.category,
+    required this.realm,
+    required this.contentEngine,
+    required this.authenticityTier,
+    required this.hasSanskrit,
+    required this.hasShlokas,
+    required this.hasChapters,
+    required this.isLocalized,
+    required this.regionOrigin,
+    required this.primaryLanguage,
+    required this.availableLanguagesJson,
+    required this.enabledLayersJson,
+    required this.titlesJson,
     required this.vedaOrigin,
     required this.summary,
     required this.centralTheme,
@@ -451,6 +789,18 @@ class Scripture extends DataClass implements Insertable<Scripture> {
     map['title_sanskrit'] = Variable<String>(titleSanskrit);
     map['title_english'] = Variable<String>(titleEnglish);
     map['category'] = Variable<String>(category);
+    map['realm'] = Variable<String>(realm);
+    map['content_engine'] = Variable<String>(contentEngine);
+    map['authenticity_tier'] = Variable<String>(authenticityTier);
+    map['has_sanskrit'] = Variable<bool>(hasSanskrit);
+    map['has_shlokas'] = Variable<bool>(hasShlokas);
+    map['has_chapters'] = Variable<bool>(hasChapters);
+    map['is_localized'] = Variable<bool>(isLocalized);
+    map['region_origin'] = Variable<String>(regionOrigin);
+    map['primary_language'] = Variable<String>(primaryLanguage);
+    map['available_languages_json'] = Variable<String>(availableLanguagesJson);
+    map['enabled_layers_json'] = Variable<String>(enabledLayersJson);
+    map['titles_json'] = Variable<String>(titlesJson);
     map['veda_origin'] = Variable<String>(vedaOrigin);
     map['summary'] = Variable<String>(summary);
     map['central_theme'] = Variable<String>(centralTheme);
@@ -475,6 +825,18 @@ class Scripture extends DataClass implements Insertable<Scripture> {
       titleSanskrit: Value(titleSanskrit),
       titleEnglish: Value(titleEnglish),
       category: Value(category),
+      realm: Value(realm),
+      contentEngine: Value(contentEngine),
+      authenticityTier: Value(authenticityTier),
+      hasSanskrit: Value(hasSanskrit),
+      hasShlokas: Value(hasShlokas),
+      hasChapters: Value(hasChapters),
+      isLocalized: Value(isLocalized),
+      regionOrigin: Value(regionOrigin),
+      primaryLanguage: Value(primaryLanguage),
+      availableLanguagesJson: Value(availableLanguagesJson),
+      enabledLayersJson: Value(enabledLayersJson),
+      titlesJson: Value(titlesJson),
       vedaOrigin: Value(vedaOrigin),
       summary: Value(summary),
       centralTheme: Value(centralTheme),
@@ -503,6 +865,20 @@ class Scripture extends DataClass implements Insertable<Scripture> {
       titleSanskrit: serializer.fromJson<String>(json['titleSanskrit']),
       titleEnglish: serializer.fromJson<String>(json['titleEnglish']),
       category: serializer.fromJson<String>(json['category']),
+      realm: serializer.fromJson<String>(json['realm']),
+      contentEngine: serializer.fromJson<String>(json['contentEngine']),
+      authenticityTier: serializer.fromJson<String>(json['authenticityTier']),
+      hasSanskrit: serializer.fromJson<bool>(json['hasSanskrit']),
+      hasShlokas: serializer.fromJson<bool>(json['hasShlokas']),
+      hasChapters: serializer.fromJson<bool>(json['hasChapters']),
+      isLocalized: serializer.fromJson<bool>(json['isLocalized']),
+      regionOrigin: serializer.fromJson<String>(json['regionOrigin']),
+      primaryLanguage: serializer.fromJson<String>(json['primaryLanguage']),
+      availableLanguagesJson: serializer.fromJson<String>(
+        json['availableLanguagesJson'],
+      ),
+      enabledLayersJson: serializer.fromJson<String>(json['enabledLayersJson']),
+      titlesJson: serializer.fromJson<String>(json['titlesJson']),
       vedaOrigin: serializer.fromJson<String>(json['vedaOrigin']),
       summary: serializer.fromJson<String>(json['summary']),
       centralTheme: serializer.fromJson<String>(json['centralTheme']),
@@ -524,6 +900,20 @@ class Scripture extends DataClass implements Insertable<Scripture> {
       'titleSanskrit': serializer.toJson<String>(titleSanskrit),
       'titleEnglish': serializer.toJson<String>(titleEnglish),
       'category': serializer.toJson<String>(category),
+      'realm': serializer.toJson<String>(realm),
+      'contentEngine': serializer.toJson<String>(contentEngine),
+      'authenticityTier': serializer.toJson<String>(authenticityTier),
+      'hasSanskrit': serializer.toJson<bool>(hasSanskrit),
+      'hasShlokas': serializer.toJson<bool>(hasShlokas),
+      'hasChapters': serializer.toJson<bool>(hasChapters),
+      'isLocalized': serializer.toJson<bool>(isLocalized),
+      'regionOrigin': serializer.toJson<String>(regionOrigin),
+      'primaryLanguage': serializer.toJson<String>(primaryLanguage),
+      'availableLanguagesJson': serializer.toJson<String>(
+        availableLanguagesJson,
+      ),
+      'enabledLayersJson': serializer.toJson<String>(enabledLayersJson),
+      'titlesJson': serializer.toJson<String>(titlesJson),
       'vedaOrigin': serializer.toJson<String>(vedaOrigin),
       'summary': serializer.toJson<String>(summary),
       'centralTheme': serializer.toJson<String>(centralTheme),
@@ -543,6 +933,18 @@ class Scripture extends DataClass implements Insertable<Scripture> {
     String? titleSanskrit,
     String? titleEnglish,
     String? category,
+    String? realm,
+    String? contentEngine,
+    String? authenticityTier,
+    bool? hasSanskrit,
+    bool? hasShlokas,
+    bool? hasChapters,
+    bool? isLocalized,
+    String? regionOrigin,
+    String? primaryLanguage,
+    String? availableLanguagesJson,
+    String? enabledLayersJson,
+    String? titlesJson,
     String? vedaOrigin,
     String? summary,
     String? centralTheme,
@@ -559,6 +961,19 @@ class Scripture extends DataClass implements Insertable<Scripture> {
     titleSanskrit: titleSanskrit ?? this.titleSanskrit,
     titleEnglish: titleEnglish ?? this.titleEnglish,
     category: category ?? this.category,
+    realm: realm ?? this.realm,
+    contentEngine: contentEngine ?? this.contentEngine,
+    authenticityTier: authenticityTier ?? this.authenticityTier,
+    hasSanskrit: hasSanskrit ?? this.hasSanskrit,
+    hasShlokas: hasShlokas ?? this.hasShlokas,
+    hasChapters: hasChapters ?? this.hasChapters,
+    isLocalized: isLocalized ?? this.isLocalized,
+    regionOrigin: regionOrigin ?? this.regionOrigin,
+    primaryLanguage: primaryLanguage ?? this.primaryLanguage,
+    availableLanguagesJson:
+        availableLanguagesJson ?? this.availableLanguagesJson,
+    enabledLayersJson: enabledLayersJson ?? this.enabledLayersJson,
+    titlesJson: titlesJson ?? this.titlesJson,
     vedaOrigin: vedaOrigin ?? this.vedaOrigin,
     summary: summary ?? this.summary,
     centralTheme: centralTheme ?? this.centralTheme,
@@ -583,6 +998,40 @@ class Scripture extends DataClass implements Insertable<Scripture> {
           ? data.titleEnglish.value
           : this.titleEnglish,
       category: data.category.present ? data.category.value : this.category,
+      realm: data.realm.present ? data.realm.value : this.realm,
+      contentEngine: data.contentEngine.present
+          ? data.contentEngine.value
+          : this.contentEngine,
+      authenticityTier: data.authenticityTier.present
+          ? data.authenticityTier.value
+          : this.authenticityTier,
+      hasSanskrit: data.hasSanskrit.present
+          ? data.hasSanskrit.value
+          : this.hasSanskrit,
+      hasShlokas: data.hasShlokas.present
+          ? data.hasShlokas.value
+          : this.hasShlokas,
+      hasChapters: data.hasChapters.present
+          ? data.hasChapters.value
+          : this.hasChapters,
+      isLocalized: data.isLocalized.present
+          ? data.isLocalized.value
+          : this.isLocalized,
+      regionOrigin: data.regionOrigin.present
+          ? data.regionOrigin.value
+          : this.regionOrigin,
+      primaryLanguage: data.primaryLanguage.present
+          ? data.primaryLanguage.value
+          : this.primaryLanguage,
+      availableLanguagesJson: data.availableLanguagesJson.present
+          ? data.availableLanguagesJson.value
+          : this.availableLanguagesJson,
+      enabledLayersJson: data.enabledLayersJson.present
+          ? data.enabledLayersJson.value
+          : this.enabledLayersJson,
+      titlesJson: data.titlesJson.present
+          ? data.titlesJson.value
+          : this.titlesJson,
       vedaOrigin: data.vedaOrigin.present
           ? data.vedaOrigin.value
           : this.vedaOrigin,
@@ -620,6 +1069,18 @@ class Scripture extends DataClass implements Insertable<Scripture> {
           ..write('titleSanskrit: $titleSanskrit, ')
           ..write('titleEnglish: $titleEnglish, ')
           ..write('category: $category, ')
+          ..write('realm: $realm, ')
+          ..write('contentEngine: $contentEngine, ')
+          ..write('authenticityTier: $authenticityTier, ')
+          ..write('hasSanskrit: $hasSanskrit, ')
+          ..write('hasShlokas: $hasShlokas, ')
+          ..write('hasChapters: $hasChapters, ')
+          ..write('isLocalized: $isLocalized, ')
+          ..write('regionOrigin: $regionOrigin, ')
+          ..write('primaryLanguage: $primaryLanguage, ')
+          ..write('availableLanguagesJson: $availableLanguagesJson, ')
+          ..write('enabledLayersJson: $enabledLayersJson, ')
+          ..write('titlesJson: $titlesJson, ')
           ..write('vedaOrigin: $vedaOrigin, ')
           ..write('summary: $summary, ')
           ..write('centralTheme: $centralTheme, ')
@@ -636,11 +1097,23 @@ class Scripture extends DataClass implements Insertable<Scripture> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     titleSanskrit,
     titleEnglish,
     category,
+    realm,
+    contentEngine,
+    authenticityTier,
+    hasSanskrit,
+    hasShlokas,
+    hasChapters,
+    isLocalized,
+    regionOrigin,
+    primaryLanguage,
+    availableLanguagesJson,
+    enabledLayersJson,
+    titlesJson,
     vedaOrigin,
     summary,
     centralTheme,
@@ -652,7 +1125,7 @@ class Scripture extends DataClass implements Insertable<Scripture> {
     coverAssetPath,
     thumbnailUrl,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -661,6 +1134,18 @@ class Scripture extends DataClass implements Insertable<Scripture> {
           other.titleSanskrit == this.titleSanskrit &&
           other.titleEnglish == this.titleEnglish &&
           other.category == this.category &&
+          other.realm == this.realm &&
+          other.contentEngine == this.contentEngine &&
+          other.authenticityTier == this.authenticityTier &&
+          other.hasSanskrit == this.hasSanskrit &&
+          other.hasShlokas == this.hasShlokas &&
+          other.hasChapters == this.hasChapters &&
+          other.isLocalized == this.isLocalized &&
+          other.regionOrigin == this.regionOrigin &&
+          other.primaryLanguage == this.primaryLanguage &&
+          other.availableLanguagesJson == this.availableLanguagesJson &&
+          other.enabledLayersJson == this.enabledLayersJson &&
+          other.titlesJson == this.titlesJson &&
           other.vedaOrigin == this.vedaOrigin &&
           other.summary == this.summary &&
           other.centralTheme == this.centralTheme &&
@@ -679,6 +1164,18 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
   final Value<String> titleSanskrit;
   final Value<String> titleEnglish;
   final Value<String> category;
+  final Value<String> realm;
+  final Value<String> contentEngine;
+  final Value<String> authenticityTier;
+  final Value<bool> hasSanskrit;
+  final Value<bool> hasShlokas;
+  final Value<bool> hasChapters;
+  final Value<bool> isLocalized;
+  final Value<String> regionOrigin;
+  final Value<String> primaryLanguage;
+  final Value<String> availableLanguagesJson;
+  final Value<String> enabledLayersJson;
+  final Value<String> titlesJson;
   final Value<String> vedaOrigin;
   final Value<String> summary;
   final Value<String> centralTheme;
@@ -696,6 +1193,18 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
     this.titleSanskrit = const Value.absent(),
     this.titleEnglish = const Value.absent(),
     this.category = const Value.absent(),
+    this.realm = const Value.absent(),
+    this.contentEngine = const Value.absent(),
+    this.authenticityTier = const Value.absent(),
+    this.hasSanskrit = const Value.absent(),
+    this.hasShlokas = const Value.absent(),
+    this.hasChapters = const Value.absent(),
+    this.isLocalized = const Value.absent(),
+    this.regionOrigin = const Value.absent(),
+    this.primaryLanguage = const Value.absent(),
+    this.availableLanguagesJson = const Value.absent(),
+    this.enabledLayersJson = const Value.absent(),
+    this.titlesJson = const Value.absent(),
     this.vedaOrigin = const Value.absent(),
     this.summary = const Value.absent(),
     this.centralTheme = const Value.absent(),
@@ -714,6 +1223,18 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
     required String titleSanskrit,
     required String titleEnglish,
     required String category,
+    this.realm = const Value.absent(),
+    this.contentEngine = const Value.absent(),
+    this.authenticityTier = const Value.absent(),
+    this.hasSanskrit = const Value.absent(),
+    this.hasShlokas = const Value.absent(),
+    this.hasChapters = const Value.absent(),
+    this.isLocalized = const Value.absent(),
+    this.regionOrigin = const Value.absent(),
+    this.primaryLanguage = const Value.absent(),
+    this.availableLanguagesJson = const Value.absent(),
+    this.enabledLayersJson = const Value.absent(),
+    this.titlesJson = const Value.absent(),
     this.vedaOrigin = const Value.absent(),
     this.summary = const Value.absent(),
     this.centralTheme = const Value.absent(),
@@ -735,6 +1256,18 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
     Expression<String>? titleSanskrit,
     Expression<String>? titleEnglish,
     Expression<String>? category,
+    Expression<String>? realm,
+    Expression<String>? contentEngine,
+    Expression<String>? authenticityTier,
+    Expression<bool>? hasSanskrit,
+    Expression<bool>? hasShlokas,
+    Expression<bool>? hasChapters,
+    Expression<bool>? isLocalized,
+    Expression<String>? regionOrigin,
+    Expression<String>? primaryLanguage,
+    Expression<String>? availableLanguagesJson,
+    Expression<String>? enabledLayersJson,
+    Expression<String>? titlesJson,
     Expression<String>? vedaOrigin,
     Expression<String>? summary,
     Expression<String>? centralTheme,
@@ -753,6 +1286,19 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
       if (titleSanskrit != null) 'title_sanskrit': titleSanskrit,
       if (titleEnglish != null) 'title_english': titleEnglish,
       if (category != null) 'category': category,
+      if (realm != null) 'realm': realm,
+      if (contentEngine != null) 'content_engine': contentEngine,
+      if (authenticityTier != null) 'authenticity_tier': authenticityTier,
+      if (hasSanskrit != null) 'has_sanskrit': hasSanskrit,
+      if (hasShlokas != null) 'has_shlokas': hasShlokas,
+      if (hasChapters != null) 'has_chapters': hasChapters,
+      if (isLocalized != null) 'is_localized': isLocalized,
+      if (regionOrigin != null) 'region_origin': regionOrigin,
+      if (primaryLanguage != null) 'primary_language': primaryLanguage,
+      if (availableLanguagesJson != null)
+        'available_languages_json': availableLanguagesJson,
+      if (enabledLayersJson != null) 'enabled_layers_json': enabledLayersJson,
+      if (titlesJson != null) 'titles_json': titlesJson,
       if (vedaOrigin != null) 'veda_origin': vedaOrigin,
       if (summary != null) 'summary': summary,
       if (centralTheme != null) 'central_theme': centralTheme,
@@ -773,6 +1319,18 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
     Value<String>? titleSanskrit,
     Value<String>? titleEnglish,
     Value<String>? category,
+    Value<String>? realm,
+    Value<String>? contentEngine,
+    Value<String>? authenticityTier,
+    Value<bool>? hasSanskrit,
+    Value<bool>? hasShlokas,
+    Value<bool>? hasChapters,
+    Value<bool>? isLocalized,
+    Value<String>? regionOrigin,
+    Value<String>? primaryLanguage,
+    Value<String>? availableLanguagesJson,
+    Value<String>? enabledLayersJson,
+    Value<String>? titlesJson,
     Value<String>? vedaOrigin,
     Value<String>? summary,
     Value<String>? centralTheme,
@@ -791,6 +1349,19 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
       titleSanskrit: titleSanskrit ?? this.titleSanskrit,
       titleEnglish: titleEnglish ?? this.titleEnglish,
       category: category ?? this.category,
+      realm: realm ?? this.realm,
+      contentEngine: contentEngine ?? this.contentEngine,
+      authenticityTier: authenticityTier ?? this.authenticityTier,
+      hasSanskrit: hasSanskrit ?? this.hasSanskrit,
+      hasShlokas: hasShlokas ?? this.hasShlokas,
+      hasChapters: hasChapters ?? this.hasChapters,
+      isLocalized: isLocalized ?? this.isLocalized,
+      regionOrigin: regionOrigin ?? this.regionOrigin,
+      primaryLanguage: primaryLanguage ?? this.primaryLanguage,
+      availableLanguagesJson:
+          availableLanguagesJson ?? this.availableLanguagesJson,
+      enabledLayersJson: enabledLayersJson ?? this.enabledLayersJson,
+      titlesJson: titlesJson ?? this.titlesJson,
       vedaOrigin: vedaOrigin ?? this.vedaOrigin,
       summary: summary ?? this.summary,
       centralTheme: centralTheme ?? this.centralTheme,
@@ -820,6 +1391,44 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
     }
     if (category.present) {
       map['category'] = Variable<String>(category.value);
+    }
+    if (realm.present) {
+      map['realm'] = Variable<String>(realm.value);
+    }
+    if (contentEngine.present) {
+      map['content_engine'] = Variable<String>(contentEngine.value);
+    }
+    if (authenticityTier.present) {
+      map['authenticity_tier'] = Variable<String>(authenticityTier.value);
+    }
+    if (hasSanskrit.present) {
+      map['has_sanskrit'] = Variable<bool>(hasSanskrit.value);
+    }
+    if (hasShlokas.present) {
+      map['has_shlokas'] = Variable<bool>(hasShlokas.value);
+    }
+    if (hasChapters.present) {
+      map['has_chapters'] = Variable<bool>(hasChapters.value);
+    }
+    if (isLocalized.present) {
+      map['is_localized'] = Variable<bool>(isLocalized.value);
+    }
+    if (regionOrigin.present) {
+      map['region_origin'] = Variable<String>(regionOrigin.value);
+    }
+    if (primaryLanguage.present) {
+      map['primary_language'] = Variable<String>(primaryLanguage.value);
+    }
+    if (availableLanguagesJson.present) {
+      map['available_languages_json'] = Variable<String>(
+        availableLanguagesJson.value,
+      );
+    }
+    if (enabledLayersJson.present) {
+      map['enabled_layers_json'] = Variable<String>(enabledLayersJson.value);
+    }
+    if (titlesJson.present) {
+      map['titles_json'] = Variable<String>(titlesJson.value);
     }
     if (vedaOrigin.present) {
       map['veda_origin'] = Variable<String>(vedaOrigin.value);
@@ -867,6 +1476,18 @@ class ScripturesCompanion extends UpdateCompanion<Scripture> {
           ..write('titleSanskrit: $titleSanskrit, ')
           ..write('titleEnglish: $titleEnglish, ')
           ..write('category: $category, ')
+          ..write('realm: $realm, ')
+          ..write('contentEngine: $contentEngine, ')
+          ..write('authenticityTier: $authenticityTier, ')
+          ..write('hasSanskrit: $hasSanskrit, ')
+          ..write('hasShlokas: $hasShlokas, ')
+          ..write('hasChapters: $hasChapters, ')
+          ..write('isLocalized: $isLocalized, ')
+          ..write('regionOrigin: $regionOrigin, ')
+          ..write('primaryLanguage: $primaryLanguage, ')
+          ..write('availableLanguagesJson: $availableLanguagesJson, ')
+          ..write('enabledLayersJson: $enabledLayersJson, ')
+          ..write('titlesJson: $titlesJson, ')
           ..write('vedaOrigin: $vedaOrigin, ')
           ..write('summary: $summary, ')
           ..write('centralTheme: $centralTheme, ')
@@ -945,6 +1566,18 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _titlesJsonMeta = const VerificationMeta(
+    'titlesJson',
+  );
+  @override
+  late final GeneratedColumn<String> titlesJson = GeneratedColumn<String>(
+    'titles_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
   static const VerificationMeta _summaryMeta = const VerificationMeta(
     'summary',
   );
@@ -956,6 +1589,29 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _vedanticReflectionJsonMeta =
+      const VerificationMeta('vedanticReflectionJson');
+  @override
+  late final GeneratedColumn<String> vedanticReflectionJson =
+      GeneratedColumn<String>(
+        'vedantic_reflection_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _audioAssetUrlMeta = const VerificationMeta(
+    'audioAssetUrl',
+  );
+  @override
+  late final GeneratedColumn<String> audioAssetUrl = GeneratedColumn<String>(
+    'audio_asset_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _verseCountMeta = const VerificationMeta(
     'verseCount',
@@ -988,7 +1644,10 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
     chapterNumber,
     titleSanskrit,
     titleEnglish,
+    titlesJson,
     summary,
+    vedanticReflectionJson,
+    audioAssetUrl,
     verseCount,
     updatedAt,
   ];
@@ -1053,10 +1712,34 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
     } else if (isInserting) {
       context.missing(_titleEnglishMeta);
     }
+    if (data.containsKey('titles_json')) {
+      context.handle(
+        _titlesJsonMeta,
+        titlesJson.isAcceptableOrUnknown(data['titles_json']!, _titlesJsonMeta),
+      );
+    }
     if (data.containsKey('summary')) {
       context.handle(
         _summaryMeta,
         summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    }
+    if (data.containsKey('vedantic_reflection_json')) {
+      context.handle(
+        _vedanticReflectionJsonMeta,
+        vedanticReflectionJson.isAcceptableOrUnknown(
+          data['vedantic_reflection_json']!,
+          _vedanticReflectionJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('audio_asset_url')) {
+      context.handle(
+        _audioAssetUrlMeta,
+        audioAssetUrl.isAcceptableOrUnknown(
+          data['audio_asset_url']!,
+          _audioAssetUrlMeta,
+        ),
       );
     }
     if (data.containsKey('verse_count')) {
@@ -1100,10 +1783,22 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
         DriftSqlType.string,
         data['${effectivePrefix}title_english'],
       )!,
+      titlesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}titles_json'],
+      )!,
       summary: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}summary'],
       )!,
+      vedanticReflectionJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vedantic_reflection_json'],
+      )!,
+      audioAssetUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_asset_url'],
+      ),
       verseCount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}verse_count'],
@@ -1127,7 +1822,10 @@ class Chapter extends DataClass implements Insertable<Chapter> {
   final int chapterNumber;
   final String titleSanskrit;
   final String titleEnglish;
+  final String titlesJson;
   final String summary;
+  final String vedanticReflectionJson;
+  final String? audioAssetUrl;
   final int verseCount;
   final DateTime updatedAt;
   const Chapter({
@@ -1136,7 +1834,10 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     required this.chapterNumber,
     required this.titleSanskrit,
     required this.titleEnglish,
+    required this.titlesJson,
     required this.summary,
+    required this.vedanticReflectionJson,
+    this.audioAssetUrl,
     required this.verseCount,
     required this.updatedAt,
   });
@@ -1148,7 +1849,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     map['chapter_number'] = Variable<int>(chapterNumber);
     map['title_sanskrit'] = Variable<String>(titleSanskrit);
     map['title_english'] = Variable<String>(titleEnglish);
+    map['titles_json'] = Variable<String>(titlesJson);
     map['summary'] = Variable<String>(summary);
+    map['vedantic_reflection_json'] = Variable<String>(vedanticReflectionJson);
+    if (!nullToAbsent || audioAssetUrl != null) {
+      map['audio_asset_url'] = Variable<String>(audioAssetUrl);
+    }
     map['verse_count'] = Variable<int>(verseCount);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -1161,7 +1867,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       chapterNumber: Value(chapterNumber),
       titleSanskrit: Value(titleSanskrit),
       titleEnglish: Value(titleEnglish),
+      titlesJson: Value(titlesJson),
       summary: Value(summary),
+      vedanticReflectionJson: Value(vedanticReflectionJson),
+      audioAssetUrl: audioAssetUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(audioAssetUrl),
       verseCount: Value(verseCount),
       updatedAt: Value(updatedAt),
     );
@@ -1178,7 +1889,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       chapterNumber: serializer.fromJson<int>(json['chapterNumber']),
       titleSanskrit: serializer.fromJson<String>(json['titleSanskrit']),
       titleEnglish: serializer.fromJson<String>(json['titleEnglish']),
+      titlesJson: serializer.fromJson<String>(json['titlesJson']),
       summary: serializer.fromJson<String>(json['summary']),
+      vedanticReflectionJson: serializer.fromJson<String>(
+        json['vedanticReflectionJson'],
+      ),
+      audioAssetUrl: serializer.fromJson<String?>(json['audioAssetUrl']),
       verseCount: serializer.fromJson<int>(json['verseCount']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1192,7 +1908,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       'chapterNumber': serializer.toJson<int>(chapterNumber),
       'titleSanskrit': serializer.toJson<String>(titleSanskrit),
       'titleEnglish': serializer.toJson<String>(titleEnglish),
+      'titlesJson': serializer.toJson<String>(titlesJson),
       'summary': serializer.toJson<String>(summary),
+      'vedanticReflectionJson': serializer.toJson<String>(
+        vedanticReflectionJson,
+      ),
+      'audioAssetUrl': serializer.toJson<String?>(audioAssetUrl),
       'verseCount': serializer.toJson<int>(verseCount),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -1204,7 +1925,10 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     int? chapterNumber,
     String? titleSanskrit,
     String? titleEnglish,
+    String? titlesJson,
     String? summary,
+    String? vedanticReflectionJson,
+    Value<String?> audioAssetUrl = const Value.absent(),
     int? verseCount,
     DateTime? updatedAt,
   }) => Chapter(
@@ -1213,7 +1937,13 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     chapterNumber: chapterNumber ?? this.chapterNumber,
     titleSanskrit: titleSanskrit ?? this.titleSanskrit,
     titleEnglish: titleEnglish ?? this.titleEnglish,
+    titlesJson: titlesJson ?? this.titlesJson,
     summary: summary ?? this.summary,
+    vedanticReflectionJson:
+        vedanticReflectionJson ?? this.vedanticReflectionJson,
+    audioAssetUrl: audioAssetUrl.present
+        ? audioAssetUrl.value
+        : this.audioAssetUrl,
     verseCount: verseCount ?? this.verseCount,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1232,7 +1962,16 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       titleEnglish: data.titleEnglish.present
           ? data.titleEnglish.value
           : this.titleEnglish,
+      titlesJson: data.titlesJson.present
+          ? data.titlesJson.value
+          : this.titlesJson,
       summary: data.summary.present ? data.summary.value : this.summary,
+      vedanticReflectionJson: data.vedanticReflectionJson.present
+          ? data.vedanticReflectionJson.value
+          : this.vedanticReflectionJson,
+      audioAssetUrl: data.audioAssetUrl.present
+          ? data.audioAssetUrl.value
+          : this.audioAssetUrl,
       verseCount: data.verseCount.present
           ? data.verseCount.value
           : this.verseCount,
@@ -1248,7 +1987,10 @@ class Chapter extends DataClass implements Insertable<Chapter> {
           ..write('chapterNumber: $chapterNumber, ')
           ..write('titleSanskrit: $titleSanskrit, ')
           ..write('titleEnglish: $titleEnglish, ')
+          ..write('titlesJson: $titlesJson, ')
           ..write('summary: $summary, ')
+          ..write('vedanticReflectionJson: $vedanticReflectionJson, ')
+          ..write('audioAssetUrl: $audioAssetUrl, ')
           ..write('verseCount: $verseCount, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1262,7 +2004,10 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     chapterNumber,
     titleSanskrit,
     titleEnglish,
+    titlesJson,
     summary,
+    vedanticReflectionJson,
+    audioAssetUrl,
     verseCount,
     updatedAt,
   );
@@ -1275,7 +2020,10 @@ class Chapter extends DataClass implements Insertable<Chapter> {
           other.chapterNumber == this.chapterNumber &&
           other.titleSanskrit == this.titleSanskrit &&
           other.titleEnglish == this.titleEnglish &&
+          other.titlesJson == this.titlesJson &&
           other.summary == this.summary &&
+          other.vedanticReflectionJson == this.vedanticReflectionJson &&
+          other.audioAssetUrl == this.audioAssetUrl &&
           other.verseCount == this.verseCount &&
           other.updatedAt == this.updatedAt);
 }
@@ -1286,7 +2034,10 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
   final Value<int> chapterNumber;
   final Value<String> titleSanskrit;
   final Value<String> titleEnglish;
+  final Value<String> titlesJson;
   final Value<String> summary;
+  final Value<String> vedanticReflectionJson;
+  final Value<String?> audioAssetUrl;
   final Value<int> verseCount;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -1296,7 +2047,10 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     this.chapterNumber = const Value.absent(),
     this.titleSanskrit = const Value.absent(),
     this.titleEnglish = const Value.absent(),
+    this.titlesJson = const Value.absent(),
     this.summary = const Value.absent(),
+    this.vedanticReflectionJson = const Value.absent(),
+    this.audioAssetUrl = const Value.absent(),
     this.verseCount = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1307,7 +2061,10 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     required int chapterNumber,
     required String titleSanskrit,
     required String titleEnglish,
+    this.titlesJson = const Value.absent(),
     this.summary = const Value.absent(),
+    this.vedanticReflectionJson = const Value.absent(),
+    this.audioAssetUrl = const Value.absent(),
     this.verseCount = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1322,7 +2079,10 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     Expression<int>? chapterNumber,
     Expression<String>? titleSanskrit,
     Expression<String>? titleEnglish,
+    Expression<String>? titlesJson,
     Expression<String>? summary,
+    Expression<String>? vedanticReflectionJson,
+    Expression<String>? audioAssetUrl,
     Expression<int>? verseCount,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -1333,7 +2093,11 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
       if (chapterNumber != null) 'chapter_number': chapterNumber,
       if (titleSanskrit != null) 'title_sanskrit': titleSanskrit,
       if (titleEnglish != null) 'title_english': titleEnglish,
+      if (titlesJson != null) 'titles_json': titlesJson,
       if (summary != null) 'summary': summary,
+      if (vedanticReflectionJson != null)
+        'vedantic_reflection_json': vedanticReflectionJson,
+      if (audioAssetUrl != null) 'audio_asset_url': audioAssetUrl,
       if (verseCount != null) 'verse_count': verseCount,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1346,7 +2110,10 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     Value<int>? chapterNumber,
     Value<String>? titleSanskrit,
     Value<String>? titleEnglish,
+    Value<String>? titlesJson,
     Value<String>? summary,
+    Value<String>? vedanticReflectionJson,
+    Value<String?>? audioAssetUrl,
     Value<int>? verseCount,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1357,7 +2124,11 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
       chapterNumber: chapterNumber ?? this.chapterNumber,
       titleSanskrit: titleSanskrit ?? this.titleSanskrit,
       titleEnglish: titleEnglish ?? this.titleEnglish,
+      titlesJson: titlesJson ?? this.titlesJson,
       summary: summary ?? this.summary,
+      vedanticReflectionJson:
+          vedanticReflectionJson ?? this.vedanticReflectionJson,
+      audioAssetUrl: audioAssetUrl ?? this.audioAssetUrl,
       verseCount: verseCount ?? this.verseCount,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1382,8 +2153,19 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     if (titleEnglish.present) {
       map['title_english'] = Variable<String>(titleEnglish.value);
     }
+    if (titlesJson.present) {
+      map['titles_json'] = Variable<String>(titlesJson.value);
+    }
     if (summary.present) {
       map['summary'] = Variable<String>(summary.value);
+    }
+    if (vedanticReflectionJson.present) {
+      map['vedantic_reflection_json'] = Variable<String>(
+        vedanticReflectionJson.value,
+      );
+    }
+    if (audioAssetUrl.present) {
+      map['audio_asset_url'] = Variable<String>(audioAssetUrl.value);
     }
     if (verseCount.present) {
       map['verse_count'] = Variable<int>(verseCount.value);
@@ -1405,7 +2187,10 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
           ..write('chapterNumber: $chapterNumber, ')
           ..write('titleSanskrit: $titleSanskrit, ')
           ..write('titleEnglish: $titleEnglish, ')
+          ..write('titlesJson: $titlesJson, ')
           ..write('summary: $summary, ')
+          ..write('vedanticReflectionJson: $vedanticReflectionJson, ')
+          ..write('audioAssetUrl: $audioAssetUrl, ')
           ..write('verseCount: $verseCount, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -2560,6 +3345,1645 @@ class VersesCompanion extends UpdateCompanion<Verse> {
           ..write('contemplationQuestion: $contemplationQuestion, ')
           ..write('audioAssetUrl: $audioAssetUrl, ')
           ..write('translationsJson: $translationsJson, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReadingBlocksTable extends ReadingBlocks
+    with TableInfo<$ReadingBlocksTable, ReadingBlock> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReadingBlocksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scriptureIdMeta = const VerificationMeta(
+    'scriptureId',
+  );
+  @override
+  late final GeneratedColumn<String> scriptureId = GeneratedColumn<String>(
+    'scripture_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scriptures (id)',
+    ),
+  );
+  static const VerificationMeta _chapterNumberMeta = const VerificationMeta(
+    'chapterNumber',
+  );
+  @override
+  late final GeneratedColumn<int> chapterNumber = GeneratedColumn<int>(
+    'chapter_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _blockNumberMeta = const VerificationMeta(
+    'blockNumber',
+  );
+  @override
+  late final GeneratedColumn<int> blockNumber = GeneratedColumn<int>(
+    'block_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _blockTypeMeta = const VerificationMeta(
+    'blockType',
+  );
+  @override
+  late final GeneratedColumn<String> blockType = GeneratedColumn<String>(
+    'block_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PROSE'),
+  );
+  static const VerificationMeta _primaryTextMeta = const VerificationMeta(
+    'primaryText',
+  );
+  @override
+  late final GeneratedColumn<String> primaryText = GeneratedColumn<String>(
+    'primary_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sanskritTextMeta = const VerificationMeta(
+    'sanskritText',
+  );
+  @override
+  late final GeneratedColumn<String> sanskritText = GeneratedColumn<String>(
+    'sanskrit_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transliterationMeta = const VerificationMeta(
+    'transliteration',
+  );
+  @override
+  late final GeneratedColumn<String> transliteration = GeneratedColumn<String>(
+    'transliteration',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentTranslationsJsonMeta =
+      const VerificationMeta('contentTranslationsJson');
+  @override
+  late final GeneratedColumn<String> contentTranslationsJson =
+      GeneratedColumn<String>(
+        'content_translations_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _vedanticExplanationJsonMeta =
+      const VerificationMeta('vedanticExplanationJson');
+  @override
+  late final GeneratedColumn<String> vedanticExplanationJson =
+      GeneratedColumn<String>(
+        'vedantic_explanation_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _audioAssetUrlMeta = const VerificationMeta(
+    'audioAssetUrl',
+  );
+  @override
+  late final GeneratedColumn<String> audioAssetUrl = GeneratedColumn<String>(
+    'audio_asset_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    scriptureId,
+    chapterNumber,
+    blockNumber,
+    blockType,
+    primaryText,
+    sanskritText,
+    transliteration,
+    contentTranslationsJson,
+    vedanticExplanationJson,
+    audioAssetUrl,
+    sortOrder,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reading_blocks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReadingBlock> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('scripture_id')) {
+      context.handle(
+        _scriptureIdMeta,
+        scriptureId.isAcceptableOrUnknown(
+          data['scripture_id']!,
+          _scriptureIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scriptureIdMeta);
+    }
+    if (data.containsKey('chapter_number')) {
+      context.handle(
+        _chapterNumberMeta,
+        chapterNumber.isAcceptableOrUnknown(
+          data['chapter_number']!,
+          _chapterNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('block_number')) {
+      context.handle(
+        _blockNumberMeta,
+        blockNumber.isAcceptableOrUnknown(
+          data['block_number']!,
+          _blockNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_blockNumberMeta);
+    }
+    if (data.containsKey('block_type')) {
+      context.handle(
+        _blockTypeMeta,
+        blockType.isAcceptableOrUnknown(data['block_type']!, _blockTypeMeta),
+      );
+    }
+    if (data.containsKey('primary_text')) {
+      context.handle(
+        _primaryTextMeta,
+        primaryText.isAcceptableOrUnknown(
+          data['primary_text']!,
+          _primaryTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sanskrit_text')) {
+      context.handle(
+        _sanskritTextMeta,
+        sanskritText.isAcceptableOrUnknown(
+          data['sanskrit_text']!,
+          _sanskritTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transliteration')) {
+      context.handle(
+        _transliterationMeta,
+        transliteration.isAcceptableOrUnknown(
+          data['transliteration']!,
+          _transliterationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('content_translations_json')) {
+      context.handle(
+        _contentTranslationsJsonMeta,
+        contentTranslationsJson.isAcceptableOrUnknown(
+          data['content_translations_json']!,
+          _contentTranslationsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('vedantic_explanation_json')) {
+      context.handle(
+        _vedanticExplanationJsonMeta,
+        vedanticExplanationJson.isAcceptableOrUnknown(
+          data['vedantic_explanation_json']!,
+          _vedanticExplanationJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('audio_asset_url')) {
+      context.handle(
+        _audioAssetUrlMeta,
+        audioAssetUrl.isAcceptableOrUnknown(
+          data['audio_asset_url']!,
+          _audioAssetUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReadingBlock map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReadingBlock(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      scriptureId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scripture_id'],
+      )!,
+      chapterNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapter_number'],
+      )!,
+      blockNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}block_number'],
+      )!,
+      blockType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}block_type'],
+      )!,
+      primaryText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}primary_text'],
+      )!,
+      sanskritText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sanskrit_text'],
+      ),
+      transliteration: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transliteration'],
+      ),
+      contentTranslationsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_translations_json'],
+      )!,
+      vedanticExplanationJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vedantic_explanation_json'],
+      )!,
+      audioAssetUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_asset_url'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ReadingBlocksTable createAlias(String alias) {
+    return $ReadingBlocksTable(attachedDatabase, alias);
+  }
+}
+
+class ReadingBlock extends DataClass implements Insertable<ReadingBlock> {
+  final String id;
+  final String scriptureId;
+  final int chapterNumber;
+  final int blockNumber;
+  final String blockType;
+  final String primaryText;
+  final String? sanskritText;
+  final String? transliteration;
+  final String contentTranslationsJson;
+  final String vedanticExplanationJson;
+  final String? audioAssetUrl;
+  final int sortOrder;
+  final DateTime updatedAt;
+  const ReadingBlock({
+    required this.id,
+    required this.scriptureId,
+    required this.chapterNumber,
+    required this.blockNumber,
+    required this.blockType,
+    required this.primaryText,
+    this.sanskritText,
+    this.transliteration,
+    required this.contentTranslationsJson,
+    required this.vedanticExplanationJson,
+    this.audioAssetUrl,
+    required this.sortOrder,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['scripture_id'] = Variable<String>(scriptureId);
+    map['chapter_number'] = Variable<int>(chapterNumber);
+    map['block_number'] = Variable<int>(blockNumber);
+    map['block_type'] = Variable<String>(blockType);
+    map['primary_text'] = Variable<String>(primaryText);
+    if (!nullToAbsent || sanskritText != null) {
+      map['sanskrit_text'] = Variable<String>(sanskritText);
+    }
+    if (!nullToAbsent || transliteration != null) {
+      map['transliteration'] = Variable<String>(transliteration);
+    }
+    map['content_translations_json'] = Variable<String>(
+      contentTranslationsJson,
+    );
+    map['vedantic_explanation_json'] = Variable<String>(
+      vedanticExplanationJson,
+    );
+    if (!nullToAbsent || audioAssetUrl != null) {
+      map['audio_asset_url'] = Variable<String>(audioAssetUrl);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ReadingBlocksCompanion toCompanion(bool nullToAbsent) {
+    return ReadingBlocksCompanion(
+      id: Value(id),
+      scriptureId: Value(scriptureId),
+      chapterNumber: Value(chapterNumber),
+      blockNumber: Value(blockNumber),
+      blockType: Value(blockType),
+      primaryText: Value(primaryText),
+      sanskritText: sanskritText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sanskritText),
+      transliteration: transliteration == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transliteration),
+      contentTranslationsJson: Value(contentTranslationsJson),
+      vedanticExplanationJson: Value(vedanticExplanationJson),
+      audioAssetUrl: audioAssetUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(audioAssetUrl),
+      sortOrder: Value(sortOrder),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ReadingBlock.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReadingBlock(
+      id: serializer.fromJson<String>(json['id']),
+      scriptureId: serializer.fromJson<String>(json['scriptureId']),
+      chapterNumber: serializer.fromJson<int>(json['chapterNumber']),
+      blockNumber: serializer.fromJson<int>(json['blockNumber']),
+      blockType: serializer.fromJson<String>(json['blockType']),
+      primaryText: serializer.fromJson<String>(json['primaryText']),
+      sanskritText: serializer.fromJson<String?>(json['sanskritText']),
+      transliteration: serializer.fromJson<String?>(json['transliteration']),
+      contentTranslationsJson: serializer.fromJson<String>(
+        json['contentTranslationsJson'],
+      ),
+      vedanticExplanationJson: serializer.fromJson<String>(
+        json['vedanticExplanationJson'],
+      ),
+      audioAssetUrl: serializer.fromJson<String?>(json['audioAssetUrl']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'scriptureId': serializer.toJson<String>(scriptureId),
+      'chapterNumber': serializer.toJson<int>(chapterNumber),
+      'blockNumber': serializer.toJson<int>(blockNumber),
+      'blockType': serializer.toJson<String>(blockType),
+      'primaryText': serializer.toJson<String>(primaryText),
+      'sanskritText': serializer.toJson<String?>(sanskritText),
+      'transliteration': serializer.toJson<String?>(transliteration),
+      'contentTranslationsJson': serializer.toJson<String>(
+        contentTranslationsJson,
+      ),
+      'vedanticExplanationJson': serializer.toJson<String>(
+        vedanticExplanationJson,
+      ),
+      'audioAssetUrl': serializer.toJson<String?>(audioAssetUrl),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ReadingBlock copyWith({
+    String? id,
+    String? scriptureId,
+    int? chapterNumber,
+    int? blockNumber,
+    String? blockType,
+    String? primaryText,
+    Value<String?> sanskritText = const Value.absent(),
+    Value<String?> transliteration = const Value.absent(),
+    String? contentTranslationsJson,
+    String? vedanticExplanationJson,
+    Value<String?> audioAssetUrl = const Value.absent(),
+    int? sortOrder,
+    DateTime? updatedAt,
+  }) => ReadingBlock(
+    id: id ?? this.id,
+    scriptureId: scriptureId ?? this.scriptureId,
+    chapterNumber: chapterNumber ?? this.chapterNumber,
+    blockNumber: blockNumber ?? this.blockNumber,
+    blockType: blockType ?? this.blockType,
+    primaryText: primaryText ?? this.primaryText,
+    sanskritText: sanskritText.present ? sanskritText.value : this.sanskritText,
+    transliteration: transliteration.present
+        ? transliteration.value
+        : this.transliteration,
+    contentTranslationsJson:
+        contentTranslationsJson ?? this.contentTranslationsJson,
+    vedanticExplanationJson:
+        vedanticExplanationJson ?? this.vedanticExplanationJson,
+    audioAssetUrl: audioAssetUrl.present
+        ? audioAssetUrl.value
+        : this.audioAssetUrl,
+    sortOrder: sortOrder ?? this.sortOrder,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ReadingBlock copyWithCompanion(ReadingBlocksCompanion data) {
+    return ReadingBlock(
+      id: data.id.present ? data.id.value : this.id,
+      scriptureId: data.scriptureId.present
+          ? data.scriptureId.value
+          : this.scriptureId,
+      chapterNumber: data.chapterNumber.present
+          ? data.chapterNumber.value
+          : this.chapterNumber,
+      blockNumber: data.blockNumber.present
+          ? data.blockNumber.value
+          : this.blockNumber,
+      blockType: data.blockType.present ? data.blockType.value : this.blockType,
+      primaryText: data.primaryText.present
+          ? data.primaryText.value
+          : this.primaryText,
+      sanskritText: data.sanskritText.present
+          ? data.sanskritText.value
+          : this.sanskritText,
+      transliteration: data.transliteration.present
+          ? data.transliteration.value
+          : this.transliteration,
+      contentTranslationsJson: data.contentTranslationsJson.present
+          ? data.contentTranslationsJson.value
+          : this.contentTranslationsJson,
+      vedanticExplanationJson: data.vedanticExplanationJson.present
+          ? data.vedanticExplanationJson.value
+          : this.vedanticExplanationJson,
+      audioAssetUrl: data.audioAssetUrl.present
+          ? data.audioAssetUrl.value
+          : this.audioAssetUrl,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadingBlock(')
+          ..write('id: $id, ')
+          ..write('scriptureId: $scriptureId, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('blockNumber: $blockNumber, ')
+          ..write('blockType: $blockType, ')
+          ..write('primaryText: $primaryText, ')
+          ..write('sanskritText: $sanskritText, ')
+          ..write('transliteration: $transliteration, ')
+          ..write('contentTranslationsJson: $contentTranslationsJson, ')
+          ..write('vedanticExplanationJson: $vedanticExplanationJson, ')
+          ..write('audioAssetUrl: $audioAssetUrl, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    scriptureId,
+    chapterNumber,
+    blockNumber,
+    blockType,
+    primaryText,
+    sanskritText,
+    transliteration,
+    contentTranslationsJson,
+    vedanticExplanationJson,
+    audioAssetUrl,
+    sortOrder,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReadingBlock &&
+          other.id == this.id &&
+          other.scriptureId == this.scriptureId &&
+          other.chapterNumber == this.chapterNumber &&
+          other.blockNumber == this.blockNumber &&
+          other.blockType == this.blockType &&
+          other.primaryText == this.primaryText &&
+          other.sanskritText == this.sanskritText &&
+          other.transliteration == this.transliteration &&
+          other.contentTranslationsJson == this.contentTranslationsJson &&
+          other.vedanticExplanationJson == this.vedanticExplanationJson &&
+          other.audioAssetUrl == this.audioAssetUrl &&
+          other.sortOrder == this.sortOrder &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ReadingBlocksCompanion extends UpdateCompanion<ReadingBlock> {
+  final Value<String> id;
+  final Value<String> scriptureId;
+  final Value<int> chapterNumber;
+  final Value<int> blockNumber;
+  final Value<String> blockType;
+  final Value<String> primaryText;
+  final Value<String?> sanskritText;
+  final Value<String?> transliteration;
+  final Value<String> contentTranslationsJson;
+  final Value<String> vedanticExplanationJson;
+  final Value<String?> audioAssetUrl;
+  final Value<int> sortOrder;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ReadingBlocksCompanion({
+    this.id = const Value.absent(),
+    this.scriptureId = const Value.absent(),
+    this.chapterNumber = const Value.absent(),
+    this.blockNumber = const Value.absent(),
+    this.blockType = const Value.absent(),
+    this.primaryText = const Value.absent(),
+    this.sanskritText = const Value.absent(),
+    this.transliteration = const Value.absent(),
+    this.contentTranslationsJson = const Value.absent(),
+    this.vedanticExplanationJson = const Value.absent(),
+    this.audioAssetUrl = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReadingBlocksCompanion.insert({
+    required String id,
+    required String scriptureId,
+    this.chapterNumber = const Value.absent(),
+    required int blockNumber,
+    this.blockType = const Value.absent(),
+    this.primaryText = const Value.absent(),
+    this.sanskritText = const Value.absent(),
+    this.transliteration = const Value.absent(),
+    this.contentTranslationsJson = const Value.absent(),
+    this.vedanticExplanationJson = const Value.absent(),
+    this.audioAssetUrl = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       scriptureId = Value(scriptureId),
+       blockNumber = Value(blockNumber);
+  static Insertable<ReadingBlock> custom({
+    Expression<String>? id,
+    Expression<String>? scriptureId,
+    Expression<int>? chapterNumber,
+    Expression<int>? blockNumber,
+    Expression<String>? blockType,
+    Expression<String>? primaryText,
+    Expression<String>? sanskritText,
+    Expression<String>? transliteration,
+    Expression<String>? contentTranslationsJson,
+    Expression<String>? vedanticExplanationJson,
+    Expression<String>? audioAssetUrl,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (scriptureId != null) 'scripture_id': scriptureId,
+      if (chapterNumber != null) 'chapter_number': chapterNumber,
+      if (blockNumber != null) 'block_number': blockNumber,
+      if (blockType != null) 'block_type': blockType,
+      if (primaryText != null) 'primary_text': primaryText,
+      if (sanskritText != null) 'sanskrit_text': sanskritText,
+      if (transliteration != null) 'transliteration': transliteration,
+      if (contentTranslationsJson != null)
+        'content_translations_json': contentTranslationsJson,
+      if (vedanticExplanationJson != null)
+        'vedantic_explanation_json': vedanticExplanationJson,
+      if (audioAssetUrl != null) 'audio_asset_url': audioAssetUrl,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReadingBlocksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? scriptureId,
+    Value<int>? chapterNumber,
+    Value<int>? blockNumber,
+    Value<String>? blockType,
+    Value<String>? primaryText,
+    Value<String?>? sanskritText,
+    Value<String?>? transliteration,
+    Value<String>? contentTranslationsJson,
+    Value<String>? vedanticExplanationJson,
+    Value<String?>? audioAssetUrl,
+    Value<int>? sortOrder,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ReadingBlocksCompanion(
+      id: id ?? this.id,
+      scriptureId: scriptureId ?? this.scriptureId,
+      chapterNumber: chapterNumber ?? this.chapterNumber,
+      blockNumber: blockNumber ?? this.blockNumber,
+      blockType: blockType ?? this.blockType,
+      primaryText: primaryText ?? this.primaryText,
+      sanskritText: sanskritText ?? this.sanskritText,
+      transliteration: transliteration ?? this.transliteration,
+      contentTranslationsJson:
+          contentTranslationsJson ?? this.contentTranslationsJson,
+      vedanticExplanationJson:
+          vedanticExplanationJson ?? this.vedanticExplanationJson,
+      audioAssetUrl: audioAssetUrl ?? this.audioAssetUrl,
+      sortOrder: sortOrder ?? this.sortOrder,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (scriptureId.present) {
+      map['scripture_id'] = Variable<String>(scriptureId.value);
+    }
+    if (chapterNumber.present) {
+      map['chapter_number'] = Variable<int>(chapterNumber.value);
+    }
+    if (blockNumber.present) {
+      map['block_number'] = Variable<int>(blockNumber.value);
+    }
+    if (blockType.present) {
+      map['block_type'] = Variable<String>(blockType.value);
+    }
+    if (primaryText.present) {
+      map['primary_text'] = Variable<String>(primaryText.value);
+    }
+    if (sanskritText.present) {
+      map['sanskrit_text'] = Variable<String>(sanskritText.value);
+    }
+    if (transliteration.present) {
+      map['transliteration'] = Variable<String>(transliteration.value);
+    }
+    if (contentTranslationsJson.present) {
+      map['content_translations_json'] = Variable<String>(
+        contentTranslationsJson.value,
+      );
+    }
+    if (vedanticExplanationJson.present) {
+      map['vedantic_explanation_json'] = Variable<String>(
+        vedanticExplanationJson.value,
+      );
+    }
+    if (audioAssetUrl.present) {
+      map['audio_asset_url'] = Variable<String>(audioAssetUrl.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadingBlocksCompanion(')
+          ..write('id: $id, ')
+          ..write('scriptureId: $scriptureId, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('blockNumber: $blockNumber, ')
+          ..write('blockType: $blockType, ')
+          ..write('primaryText: $primaryText, ')
+          ..write('sanskritText: $sanskritText, ')
+          ..write('transliteration: $transliteration, ')
+          ..write('contentTranslationsJson: $contentTranslationsJson, ')
+          ..write('vedanticExplanationJson: $vedanticExplanationJson, ')
+          ..write('audioAssetUrl: $audioAssetUrl, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VidhiStepsTable extends VidhiSteps
+    with TableInfo<$VidhiStepsTable, VidhiStep> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VidhiStepsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scriptureIdMeta = const VerificationMeta(
+    'scriptureId',
+  );
+  @override
+  late final GeneratedColumn<String> scriptureId = GeneratedColumn<String>(
+    'scripture_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scriptures (id)',
+    ),
+  );
+  static const VerificationMeta _chapterNumberMeta = const VerificationMeta(
+    'chapterNumber',
+  );
+  @override
+  late final GeneratedColumn<int> chapterNumber = GeneratedColumn<int>(
+    'chapter_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _stepNumberMeta = const VerificationMeta(
+    'stepNumber',
+  );
+  @override
+  late final GeneratedColumn<int> stepNumber = GeneratedColumn<int>(
+    'step_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stepTypeMeta = const VerificationMeta(
+    'stepType',
+  );
+  @override
+  late final GeneratedColumn<String> stepType = GeneratedColumn<String>(
+    'step_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PUJA_STEP'),
+  );
+  static const VerificationMeta _titleTranslationsJsonMeta =
+      const VerificationMeta('titleTranslationsJson');
+  @override
+  late final GeneratedColumn<String> titleTranslationsJson =
+      GeneratedColumn<String>(
+        'title_translations_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _instructionTranslationsJsonMeta =
+      const VerificationMeta('instructionTranslationsJson');
+  @override
+  late final GeneratedColumn<String> instructionTranslationsJson =
+      GeneratedColumn<String>(
+        'instruction_translations_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _mantraSanskritMeta = const VerificationMeta(
+    'mantraSanskrit',
+  );
+  @override
+  late final GeneratedColumn<String> mantraSanskrit = GeneratedColumn<String>(
+    'mantra_sanskrit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mantraTransliterationMeta =
+      const VerificationMeta('mantraTransliteration');
+  @override
+  late final GeneratedColumn<String> mantraTransliteration =
+      GeneratedColumn<String>(
+        'mantra_transliteration',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _vedanticSymbolismJsonMeta =
+      const VerificationMeta('vedanticSymbolismJson');
+  @override
+  late final GeneratedColumn<String> vedanticSymbolismJson =
+      GeneratedColumn<String>(
+        'vedantic_symbolism_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _audioAssetUrlMeta = const VerificationMeta(
+    'audioAssetUrl',
+  );
+  @override
+  late final GeneratedColumn<String> audioAssetUrl = GeneratedColumn<String>(
+    'audio_asset_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    scriptureId,
+    chapterNumber,
+    stepNumber,
+    stepType,
+    titleTranslationsJson,
+    instructionTranslationsJson,
+    mantraSanskrit,
+    mantraTransliteration,
+    vedanticSymbolismJson,
+    audioAssetUrl,
+    sortOrder,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'vidhi_steps';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VidhiStep> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('scripture_id')) {
+      context.handle(
+        _scriptureIdMeta,
+        scriptureId.isAcceptableOrUnknown(
+          data['scripture_id']!,
+          _scriptureIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scriptureIdMeta);
+    }
+    if (data.containsKey('chapter_number')) {
+      context.handle(
+        _chapterNumberMeta,
+        chapterNumber.isAcceptableOrUnknown(
+          data['chapter_number']!,
+          _chapterNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('step_number')) {
+      context.handle(
+        _stepNumberMeta,
+        stepNumber.isAcceptableOrUnknown(data['step_number']!, _stepNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepNumberMeta);
+    }
+    if (data.containsKey('step_type')) {
+      context.handle(
+        _stepTypeMeta,
+        stepType.isAcceptableOrUnknown(data['step_type']!, _stepTypeMeta),
+      );
+    }
+    if (data.containsKey('title_translations_json')) {
+      context.handle(
+        _titleTranslationsJsonMeta,
+        titleTranslationsJson.isAcceptableOrUnknown(
+          data['title_translations_json']!,
+          _titleTranslationsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('instruction_translations_json')) {
+      context.handle(
+        _instructionTranslationsJsonMeta,
+        instructionTranslationsJson.isAcceptableOrUnknown(
+          data['instruction_translations_json']!,
+          _instructionTranslationsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('mantra_sanskrit')) {
+      context.handle(
+        _mantraSanskritMeta,
+        mantraSanskrit.isAcceptableOrUnknown(
+          data['mantra_sanskrit']!,
+          _mantraSanskritMeta,
+        ),
+      );
+    }
+    if (data.containsKey('mantra_transliteration')) {
+      context.handle(
+        _mantraTransliterationMeta,
+        mantraTransliteration.isAcceptableOrUnknown(
+          data['mantra_transliteration']!,
+          _mantraTransliterationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('vedantic_symbolism_json')) {
+      context.handle(
+        _vedanticSymbolismJsonMeta,
+        vedanticSymbolismJson.isAcceptableOrUnknown(
+          data['vedantic_symbolism_json']!,
+          _vedanticSymbolismJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('audio_asset_url')) {
+      context.handle(
+        _audioAssetUrlMeta,
+        audioAssetUrl.isAcceptableOrUnknown(
+          data['audio_asset_url']!,
+          _audioAssetUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VidhiStep map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VidhiStep(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      scriptureId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scripture_id'],
+      )!,
+      chapterNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapter_number'],
+      )!,
+      stepNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}step_number'],
+      )!,
+      stepType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}step_type'],
+      )!,
+      titleTranslationsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_translations_json'],
+      )!,
+      instructionTranslationsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instruction_translations_json'],
+      )!,
+      mantraSanskrit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mantra_sanskrit'],
+      ),
+      mantraTransliteration: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mantra_transliteration'],
+      ),
+      vedanticSymbolismJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vedantic_symbolism_json'],
+      )!,
+      audioAssetUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_asset_url'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $VidhiStepsTable createAlias(String alias) {
+    return $VidhiStepsTable(attachedDatabase, alias);
+  }
+}
+
+class VidhiStep extends DataClass implements Insertable<VidhiStep> {
+  final String id;
+  final String scriptureId;
+  final int chapterNumber;
+  final int stepNumber;
+  final String stepType;
+  final String titleTranslationsJson;
+  final String instructionTranslationsJson;
+  final String? mantraSanskrit;
+  final String? mantraTransliteration;
+  final String vedanticSymbolismJson;
+  final String? audioAssetUrl;
+  final int sortOrder;
+  final DateTime updatedAt;
+  const VidhiStep({
+    required this.id,
+    required this.scriptureId,
+    required this.chapterNumber,
+    required this.stepNumber,
+    required this.stepType,
+    required this.titleTranslationsJson,
+    required this.instructionTranslationsJson,
+    this.mantraSanskrit,
+    this.mantraTransliteration,
+    required this.vedanticSymbolismJson,
+    this.audioAssetUrl,
+    required this.sortOrder,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['scripture_id'] = Variable<String>(scriptureId);
+    map['chapter_number'] = Variable<int>(chapterNumber);
+    map['step_number'] = Variable<int>(stepNumber);
+    map['step_type'] = Variable<String>(stepType);
+    map['title_translations_json'] = Variable<String>(titleTranslationsJson);
+    map['instruction_translations_json'] = Variable<String>(
+      instructionTranslationsJson,
+    );
+    if (!nullToAbsent || mantraSanskrit != null) {
+      map['mantra_sanskrit'] = Variable<String>(mantraSanskrit);
+    }
+    if (!nullToAbsent || mantraTransliteration != null) {
+      map['mantra_transliteration'] = Variable<String>(mantraTransliteration);
+    }
+    map['vedantic_symbolism_json'] = Variable<String>(vedanticSymbolismJson);
+    if (!nullToAbsent || audioAssetUrl != null) {
+      map['audio_asset_url'] = Variable<String>(audioAssetUrl);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  VidhiStepsCompanion toCompanion(bool nullToAbsent) {
+    return VidhiStepsCompanion(
+      id: Value(id),
+      scriptureId: Value(scriptureId),
+      chapterNumber: Value(chapterNumber),
+      stepNumber: Value(stepNumber),
+      stepType: Value(stepType),
+      titleTranslationsJson: Value(titleTranslationsJson),
+      instructionTranslationsJson: Value(instructionTranslationsJson),
+      mantraSanskrit: mantraSanskrit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mantraSanskrit),
+      mantraTransliteration: mantraTransliteration == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mantraTransliteration),
+      vedanticSymbolismJson: Value(vedanticSymbolismJson),
+      audioAssetUrl: audioAssetUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(audioAssetUrl),
+      sortOrder: Value(sortOrder),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory VidhiStep.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VidhiStep(
+      id: serializer.fromJson<String>(json['id']),
+      scriptureId: serializer.fromJson<String>(json['scriptureId']),
+      chapterNumber: serializer.fromJson<int>(json['chapterNumber']),
+      stepNumber: serializer.fromJson<int>(json['stepNumber']),
+      stepType: serializer.fromJson<String>(json['stepType']),
+      titleTranslationsJson: serializer.fromJson<String>(
+        json['titleTranslationsJson'],
+      ),
+      instructionTranslationsJson: serializer.fromJson<String>(
+        json['instructionTranslationsJson'],
+      ),
+      mantraSanskrit: serializer.fromJson<String?>(json['mantraSanskrit']),
+      mantraTransliteration: serializer.fromJson<String?>(
+        json['mantraTransliteration'],
+      ),
+      vedanticSymbolismJson: serializer.fromJson<String>(
+        json['vedanticSymbolismJson'],
+      ),
+      audioAssetUrl: serializer.fromJson<String?>(json['audioAssetUrl']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'scriptureId': serializer.toJson<String>(scriptureId),
+      'chapterNumber': serializer.toJson<int>(chapterNumber),
+      'stepNumber': serializer.toJson<int>(stepNumber),
+      'stepType': serializer.toJson<String>(stepType),
+      'titleTranslationsJson': serializer.toJson<String>(titleTranslationsJson),
+      'instructionTranslationsJson': serializer.toJson<String>(
+        instructionTranslationsJson,
+      ),
+      'mantraSanskrit': serializer.toJson<String?>(mantraSanskrit),
+      'mantraTransliteration': serializer.toJson<String?>(
+        mantraTransliteration,
+      ),
+      'vedanticSymbolismJson': serializer.toJson<String>(vedanticSymbolismJson),
+      'audioAssetUrl': serializer.toJson<String?>(audioAssetUrl),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  VidhiStep copyWith({
+    String? id,
+    String? scriptureId,
+    int? chapterNumber,
+    int? stepNumber,
+    String? stepType,
+    String? titleTranslationsJson,
+    String? instructionTranslationsJson,
+    Value<String?> mantraSanskrit = const Value.absent(),
+    Value<String?> mantraTransliteration = const Value.absent(),
+    String? vedanticSymbolismJson,
+    Value<String?> audioAssetUrl = const Value.absent(),
+    int? sortOrder,
+    DateTime? updatedAt,
+  }) => VidhiStep(
+    id: id ?? this.id,
+    scriptureId: scriptureId ?? this.scriptureId,
+    chapterNumber: chapterNumber ?? this.chapterNumber,
+    stepNumber: stepNumber ?? this.stepNumber,
+    stepType: stepType ?? this.stepType,
+    titleTranslationsJson: titleTranslationsJson ?? this.titleTranslationsJson,
+    instructionTranslationsJson:
+        instructionTranslationsJson ?? this.instructionTranslationsJson,
+    mantraSanskrit: mantraSanskrit.present
+        ? mantraSanskrit.value
+        : this.mantraSanskrit,
+    mantraTransliteration: mantraTransliteration.present
+        ? mantraTransliteration.value
+        : this.mantraTransliteration,
+    vedanticSymbolismJson: vedanticSymbolismJson ?? this.vedanticSymbolismJson,
+    audioAssetUrl: audioAssetUrl.present
+        ? audioAssetUrl.value
+        : this.audioAssetUrl,
+    sortOrder: sortOrder ?? this.sortOrder,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  VidhiStep copyWithCompanion(VidhiStepsCompanion data) {
+    return VidhiStep(
+      id: data.id.present ? data.id.value : this.id,
+      scriptureId: data.scriptureId.present
+          ? data.scriptureId.value
+          : this.scriptureId,
+      chapterNumber: data.chapterNumber.present
+          ? data.chapterNumber.value
+          : this.chapterNumber,
+      stepNumber: data.stepNumber.present
+          ? data.stepNumber.value
+          : this.stepNumber,
+      stepType: data.stepType.present ? data.stepType.value : this.stepType,
+      titleTranslationsJson: data.titleTranslationsJson.present
+          ? data.titleTranslationsJson.value
+          : this.titleTranslationsJson,
+      instructionTranslationsJson: data.instructionTranslationsJson.present
+          ? data.instructionTranslationsJson.value
+          : this.instructionTranslationsJson,
+      mantraSanskrit: data.mantraSanskrit.present
+          ? data.mantraSanskrit.value
+          : this.mantraSanskrit,
+      mantraTransliteration: data.mantraTransliteration.present
+          ? data.mantraTransliteration.value
+          : this.mantraTransliteration,
+      vedanticSymbolismJson: data.vedanticSymbolismJson.present
+          ? data.vedanticSymbolismJson.value
+          : this.vedanticSymbolismJson,
+      audioAssetUrl: data.audioAssetUrl.present
+          ? data.audioAssetUrl.value
+          : this.audioAssetUrl,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VidhiStep(')
+          ..write('id: $id, ')
+          ..write('scriptureId: $scriptureId, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('stepNumber: $stepNumber, ')
+          ..write('stepType: $stepType, ')
+          ..write('titleTranslationsJson: $titleTranslationsJson, ')
+          ..write('instructionTranslationsJson: $instructionTranslationsJson, ')
+          ..write('mantraSanskrit: $mantraSanskrit, ')
+          ..write('mantraTransliteration: $mantraTransliteration, ')
+          ..write('vedanticSymbolismJson: $vedanticSymbolismJson, ')
+          ..write('audioAssetUrl: $audioAssetUrl, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    scriptureId,
+    chapterNumber,
+    stepNumber,
+    stepType,
+    titleTranslationsJson,
+    instructionTranslationsJson,
+    mantraSanskrit,
+    mantraTransliteration,
+    vedanticSymbolismJson,
+    audioAssetUrl,
+    sortOrder,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VidhiStep &&
+          other.id == this.id &&
+          other.scriptureId == this.scriptureId &&
+          other.chapterNumber == this.chapterNumber &&
+          other.stepNumber == this.stepNumber &&
+          other.stepType == this.stepType &&
+          other.titleTranslationsJson == this.titleTranslationsJson &&
+          other.instructionTranslationsJson ==
+              this.instructionTranslationsJson &&
+          other.mantraSanskrit == this.mantraSanskrit &&
+          other.mantraTransliteration == this.mantraTransliteration &&
+          other.vedanticSymbolismJson == this.vedanticSymbolismJson &&
+          other.audioAssetUrl == this.audioAssetUrl &&
+          other.sortOrder == this.sortOrder &&
+          other.updatedAt == this.updatedAt);
+}
+
+class VidhiStepsCompanion extends UpdateCompanion<VidhiStep> {
+  final Value<String> id;
+  final Value<String> scriptureId;
+  final Value<int> chapterNumber;
+  final Value<int> stepNumber;
+  final Value<String> stepType;
+  final Value<String> titleTranslationsJson;
+  final Value<String> instructionTranslationsJson;
+  final Value<String?> mantraSanskrit;
+  final Value<String?> mantraTransliteration;
+  final Value<String> vedanticSymbolismJson;
+  final Value<String?> audioAssetUrl;
+  final Value<int> sortOrder;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const VidhiStepsCompanion({
+    this.id = const Value.absent(),
+    this.scriptureId = const Value.absent(),
+    this.chapterNumber = const Value.absent(),
+    this.stepNumber = const Value.absent(),
+    this.stepType = const Value.absent(),
+    this.titleTranslationsJson = const Value.absent(),
+    this.instructionTranslationsJson = const Value.absent(),
+    this.mantraSanskrit = const Value.absent(),
+    this.mantraTransliteration = const Value.absent(),
+    this.vedanticSymbolismJson = const Value.absent(),
+    this.audioAssetUrl = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  VidhiStepsCompanion.insert({
+    required String id,
+    required String scriptureId,
+    this.chapterNumber = const Value.absent(),
+    required int stepNumber,
+    this.stepType = const Value.absent(),
+    this.titleTranslationsJson = const Value.absent(),
+    this.instructionTranslationsJson = const Value.absent(),
+    this.mantraSanskrit = const Value.absent(),
+    this.mantraTransliteration = const Value.absent(),
+    this.vedanticSymbolismJson = const Value.absent(),
+    this.audioAssetUrl = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       scriptureId = Value(scriptureId),
+       stepNumber = Value(stepNumber);
+  static Insertable<VidhiStep> custom({
+    Expression<String>? id,
+    Expression<String>? scriptureId,
+    Expression<int>? chapterNumber,
+    Expression<int>? stepNumber,
+    Expression<String>? stepType,
+    Expression<String>? titleTranslationsJson,
+    Expression<String>? instructionTranslationsJson,
+    Expression<String>? mantraSanskrit,
+    Expression<String>? mantraTransliteration,
+    Expression<String>? vedanticSymbolismJson,
+    Expression<String>? audioAssetUrl,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (scriptureId != null) 'scripture_id': scriptureId,
+      if (chapterNumber != null) 'chapter_number': chapterNumber,
+      if (stepNumber != null) 'step_number': stepNumber,
+      if (stepType != null) 'step_type': stepType,
+      if (titleTranslationsJson != null)
+        'title_translations_json': titleTranslationsJson,
+      if (instructionTranslationsJson != null)
+        'instruction_translations_json': instructionTranslationsJson,
+      if (mantraSanskrit != null) 'mantra_sanskrit': mantraSanskrit,
+      if (mantraTransliteration != null)
+        'mantra_transliteration': mantraTransliteration,
+      if (vedanticSymbolismJson != null)
+        'vedantic_symbolism_json': vedanticSymbolismJson,
+      if (audioAssetUrl != null) 'audio_asset_url': audioAssetUrl,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  VidhiStepsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? scriptureId,
+    Value<int>? chapterNumber,
+    Value<int>? stepNumber,
+    Value<String>? stepType,
+    Value<String>? titleTranslationsJson,
+    Value<String>? instructionTranslationsJson,
+    Value<String?>? mantraSanskrit,
+    Value<String?>? mantraTransliteration,
+    Value<String>? vedanticSymbolismJson,
+    Value<String?>? audioAssetUrl,
+    Value<int>? sortOrder,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return VidhiStepsCompanion(
+      id: id ?? this.id,
+      scriptureId: scriptureId ?? this.scriptureId,
+      chapterNumber: chapterNumber ?? this.chapterNumber,
+      stepNumber: stepNumber ?? this.stepNumber,
+      stepType: stepType ?? this.stepType,
+      titleTranslationsJson:
+          titleTranslationsJson ?? this.titleTranslationsJson,
+      instructionTranslationsJson:
+          instructionTranslationsJson ?? this.instructionTranslationsJson,
+      mantraSanskrit: mantraSanskrit ?? this.mantraSanskrit,
+      mantraTransliteration:
+          mantraTransliteration ?? this.mantraTransliteration,
+      vedanticSymbolismJson:
+          vedanticSymbolismJson ?? this.vedanticSymbolismJson,
+      audioAssetUrl: audioAssetUrl ?? this.audioAssetUrl,
+      sortOrder: sortOrder ?? this.sortOrder,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (scriptureId.present) {
+      map['scripture_id'] = Variable<String>(scriptureId.value);
+    }
+    if (chapterNumber.present) {
+      map['chapter_number'] = Variable<int>(chapterNumber.value);
+    }
+    if (stepNumber.present) {
+      map['step_number'] = Variable<int>(stepNumber.value);
+    }
+    if (stepType.present) {
+      map['step_type'] = Variable<String>(stepType.value);
+    }
+    if (titleTranslationsJson.present) {
+      map['title_translations_json'] = Variable<String>(
+        titleTranslationsJson.value,
+      );
+    }
+    if (instructionTranslationsJson.present) {
+      map['instruction_translations_json'] = Variable<String>(
+        instructionTranslationsJson.value,
+      );
+    }
+    if (mantraSanskrit.present) {
+      map['mantra_sanskrit'] = Variable<String>(mantraSanskrit.value);
+    }
+    if (mantraTransliteration.present) {
+      map['mantra_transliteration'] = Variable<String>(
+        mantraTransliteration.value,
+      );
+    }
+    if (vedanticSymbolismJson.present) {
+      map['vedantic_symbolism_json'] = Variable<String>(
+        vedanticSymbolismJson.value,
+      );
+    }
+    if (audioAssetUrl.present) {
+      map['audio_asset_url'] = Variable<String>(audioAssetUrl.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VidhiStepsCompanion(')
+          ..write('id: $id, ')
+          ..write('scriptureId: $scriptureId, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('stepNumber: $stepNumber, ')
+          ..write('stepType: $stepType, ')
+          ..write('titleTranslationsJson: $titleTranslationsJson, ')
+          ..write('instructionTranslationsJson: $instructionTranslationsJson, ')
+          ..write('mantraSanskrit: $mantraSanskrit, ')
+          ..write('mantraTransliteration: $mantraTransliteration, ')
+          ..write('vedanticSymbolismJson: $vedanticSymbolismJson, ')
+          ..write('audioAssetUrl: $audioAssetUrl, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -5457,6 +7881,876 @@ class UserReflectionsCompanion extends UpdateCompanion<UserReflection> {
   }
 }
 
+class $UserLibraryBookmarksTable extends UserLibraryBookmarks
+    with TableInfo<$UserLibraryBookmarksTable, UserLibraryBookmark> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserLibraryBookmarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
+  @override
+  late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
+    'unit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scriptureIdMeta = const VerificationMeta(
+    'scriptureId',
+  );
+  @override
+  late final GeneratedColumn<String> scriptureId = GeneratedColumn<String>(
+    'scripture_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scriptures (id)',
+    ),
+  );
+  static const VerificationMeta _contentEngineMeta = const VerificationMeta(
+    'contentEngine',
+  );
+  @override
+  late final GeneratedColumn<String> contentEngine = GeneratedColumn<String>(
+    'content_engine',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chapterNumberMeta = const VerificationMeta(
+    'chapterNumber',
+  );
+  @override
+  late final GeneratedColumn<int> chapterNumber = GeneratedColumn<int>(
+    'chapter_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    unitId,
+    scriptureId,
+    contentEngine,
+    chapterNumber,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_library_bookmarks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserLibraryBookmark> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('unit_id')) {
+      context.handle(
+        _unitIdMeta,
+        unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitIdMeta);
+    }
+    if (data.containsKey('scripture_id')) {
+      context.handle(
+        _scriptureIdMeta,
+        scriptureId.isAcceptableOrUnknown(
+          data['scripture_id']!,
+          _scriptureIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scriptureIdMeta);
+    }
+    if (data.containsKey('content_engine')) {
+      context.handle(
+        _contentEngineMeta,
+        contentEngine.isAcceptableOrUnknown(
+          data['content_engine']!,
+          _contentEngineMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_contentEngineMeta);
+    }
+    if (data.containsKey('chapter_number')) {
+      context.handle(
+        _chapterNumberMeta,
+        chapterNumber.isAcceptableOrUnknown(
+          data['chapter_number']!,
+          _chapterNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {unitId};
+  @override
+  UserLibraryBookmark map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserLibraryBookmark(
+      unitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit_id'],
+      )!,
+      scriptureId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scripture_id'],
+      )!,
+      contentEngine: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_engine'],
+      )!,
+      chapterNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapter_number'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserLibraryBookmarksTable createAlias(String alias) {
+    return $UserLibraryBookmarksTable(attachedDatabase, alias);
+  }
+}
+
+class UserLibraryBookmark extends DataClass
+    implements Insertable<UserLibraryBookmark> {
+  final String unitId;
+  final String scriptureId;
+  final String contentEngine;
+  final int chapterNumber;
+  final String? note;
+  final DateTime createdAt;
+  const UserLibraryBookmark({
+    required this.unitId,
+    required this.scriptureId,
+    required this.contentEngine,
+    required this.chapterNumber,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['unit_id'] = Variable<String>(unitId);
+    map['scripture_id'] = Variable<String>(scriptureId);
+    map['content_engine'] = Variable<String>(contentEngine);
+    map['chapter_number'] = Variable<int>(chapterNumber);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  UserLibraryBookmarksCompanion toCompanion(bool nullToAbsent) {
+    return UserLibraryBookmarksCompanion(
+      unitId: Value(unitId),
+      scriptureId: Value(scriptureId),
+      contentEngine: Value(contentEngine),
+      chapterNumber: Value(chapterNumber),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory UserLibraryBookmark.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserLibraryBookmark(
+      unitId: serializer.fromJson<String>(json['unitId']),
+      scriptureId: serializer.fromJson<String>(json['scriptureId']),
+      contentEngine: serializer.fromJson<String>(json['contentEngine']),
+      chapterNumber: serializer.fromJson<int>(json['chapterNumber']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'unitId': serializer.toJson<String>(unitId),
+      'scriptureId': serializer.toJson<String>(scriptureId),
+      'contentEngine': serializer.toJson<String>(contentEngine),
+      'chapterNumber': serializer.toJson<int>(chapterNumber),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  UserLibraryBookmark copyWith({
+    String? unitId,
+    String? scriptureId,
+    String? contentEngine,
+    int? chapterNumber,
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+  }) => UserLibraryBookmark(
+    unitId: unitId ?? this.unitId,
+    scriptureId: scriptureId ?? this.scriptureId,
+    contentEngine: contentEngine ?? this.contentEngine,
+    chapterNumber: chapterNumber ?? this.chapterNumber,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  UserLibraryBookmark copyWithCompanion(UserLibraryBookmarksCompanion data) {
+    return UserLibraryBookmark(
+      unitId: data.unitId.present ? data.unitId.value : this.unitId,
+      scriptureId: data.scriptureId.present
+          ? data.scriptureId.value
+          : this.scriptureId,
+      contentEngine: data.contentEngine.present
+          ? data.contentEngine.value
+          : this.contentEngine,
+      chapterNumber: data.chapterNumber.present
+          ? data.chapterNumber.value
+          : this.chapterNumber,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserLibraryBookmark(')
+          ..write('unitId: $unitId, ')
+          ..write('scriptureId: $scriptureId, ')
+          ..write('contentEngine: $contentEngine, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    unitId,
+    scriptureId,
+    contentEngine,
+    chapterNumber,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserLibraryBookmark &&
+          other.unitId == this.unitId &&
+          other.scriptureId == this.scriptureId &&
+          other.contentEngine == this.contentEngine &&
+          other.chapterNumber == this.chapterNumber &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class UserLibraryBookmarksCompanion
+    extends UpdateCompanion<UserLibraryBookmark> {
+  final Value<String> unitId;
+  final Value<String> scriptureId;
+  final Value<String> contentEngine;
+  final Value<int> chapterNumber;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const UserLibraryBookmarksCompanion({
+    this.unitId = const Value.absent(),
+    this.scriptureId = const Value.absent(),
+    this.contentEngine = const Value.absent(),
+    this.chapterNumber = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserLibraryBookmarksCompanion.insert({
+    required String unitId,
+    required String scriptureId,
+    required String contentEngine,
+    this.chapterNumber = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : unitId = Value(unitId),
+       scriptureId = Value(scriptureId),
+       contentEngine = Value(contentEngine);
+  static Insertable<UserLibraryBookmark> custom({
+    Expression<String>? unitId,
+    Expression<String>? scriptureId,
+    Expression<String>? contentEngine,
+    Expression<int>? chapterNumber,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (unitId != null) 'unit_id': unitId,
+      if (scriptureId != null) 'scripture_id': scriptureId,
+      if (contentEngine != null) 'content_engine': contentEngine,
+      if (chapterNumber != null) 'chapter_number': chapterNumber,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserLibraryBookmarksCompanion copyWith({
+    Value<String>? unitId,
+    Value<String>? scriptureId,
+    Value<String>? contentEngine,
+    Value<int>? chapterNumber,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return UserLibraryBookmarksCompanion(
+      unitId: unitId ?? this.unitId,
+      scriptureId: scriptureId ?? this.scriptureId,
+      contentEngine: contentEngine ?? this.contentEngine,
+      chapterNumber: chapterNumber ?? this.chapterNumber,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (unitId.present) {
+      map['unit_id'] = Variable<String>(unitId.value);
+    }
+    if (scriptureId.present) {
+      map['scripture_id'] = Variable<String>(scriptureId.value);
+    }
+    if (contentEngine.present) {
+      map['content_engine'] = Variable<String>(contentEngine.value);
+    }
+    if (chapterNumber.present) {
+      map['chapter_number'] = Variable<int>(chapterNumber.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserLibraryBookmarksCompanion(')
+          ..write('unitId: $unitId, ')
+          ..write('scriptureId: $scriptureId, ')
+          ..write('contentEngine: $contentEngine, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UserLibraryPositionsTable extends UserLibraryPositions
+    with TableInfo<$UserLibraryPositionsTable, UserLibraryPosition> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserLibraryPositionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _scriptureIdMeta = const VerificationMeta(
+    'scriptureId',
+  );
+  @override
+  late final GeneratedColumn<String> scriptureId = GeneratedColumn<String>(
+    'scripture_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scriptures (id)',
+    ),
+  );
+  static const VerificationMeta _contentEngineMeta = const VerificationMeta(
+    'contentEngine',
+  );
+  @override
+  late final GeneratedColumn<String> contentEngine = GeneratedColumn<String>(
+    'content_engine',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
+  @override
+  late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
+    'unit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chapterNumberMeta = const VerificationMeta(
+    'chapterNumber',
+  );
+  @override
+  late final GeneratedColumn<int> chapterNumber = GeneratedColumn<int>(
+    'chapter_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _scrollOffsetMeta = const VerificationMeta(
+    'scrollOffset',
+  );
+  @override
+  late final GeneratedColumn<double> scrollOffset = GeneratedColumn<double>(
+    'scroll_offset',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    scriptureId,
+    contentEngine,
+    unitId,
+    chapterNumber,
+    scrollOffset,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_library_positions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserLibraryPosition> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('scripture_id')) {
+      context.handle(
+        _scriptureIdMeta,
+        scriptureId.isAcceptableOrUnknown(
+          data['scripture_id']!,
+          _scriptureIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scriptureIdMeta);
+    }
+    if (data.containsKey('content_engine')) {
+      context.handle(
+        _contentEngineMeta,
+        contentEngine.isAcceptableOrUnknown(
+          data['content_engine']!,
+          _contentEngineMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_contentEngineMeta);
+    }
+    if (data.containsKey('unit_id')) {
+      context.handle(
+        _unitIdMeta,
+        unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitIdMeta);
+    }
+    if (data.containsKey('chapter_number')) {
+      context.handle(
+        _chapterNumberMeta,
+        chapterNumber.isAcceptableOrUnknown(
+          data['chapter_number']!,
+          _chapterNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scroll_offset')) {
+      context.handle(
+        _scrollOffsetMeta,
+        scrollOffset.isAcceptableOrUnknown(
+          data['scroll_offset']!,
+          _scrollOffsetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {scriptureId};
+  @override
+  UserLibraryPosition map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserLibraryPosition(
+      scriptureId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scripture_id'],
+      )!,
+      contentEngine: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_engine'],
+      )!,
+      unitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit_id'],
+      )!,
+      chapterNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapter_number'],
+      )!,
+      scrollOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}scroll_offset'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserLibraryPositionsTable createAlias(String alias) {
+    return $UserLibraryPositionsTable(attachedDatabase, alias);
+  }
+}
+
+class UserLibraryPosition extends DataClass
+    implements Insertable<UserLibraryPosition> {
+  final String scriptureId;
+  final String contentEngine;
+  final String unitId;
+  final int chapterNumber;
+  final double scrollOffset;
+  final DateTime updatedAt;
+  const UserLibraryPosition({
+    required this.scriptureId,
+    required this.contentEngine,
+    required this.unitId,
+    required this.chapterNumber,
+    required this.scrollOffset,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['scripture_id'] = Variable<String>(scriptureId);
+    map['content_engine'] = Variable<String>(contentEngine);
+    map['unit_id'] = Variable<String>(unitId);
+    map['chapter_number'] = Variable<int>(chapterNumber);
+    map['scroll_offset'] = Variable<double>(scrollOffset);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  UserLibraryPositionsCompanion toCompanion(bool nullToAbsent) {
+    return UserLibraryPositionsCompanion(
+      scriptureId: Value(scriptureId),
+      contentEngine: Value(contentEngine),
+      unitId: Value(unitId),
+      chapterNumber: Value(chapterNumber),
+      scrollOffset: Value(scrollOffset),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory UserLibraryPosition.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserLibraryPosition(
+      scriptureId: serializer.fromJson<String>(json['scriptureId']),
+      contentEngine: serializer.fromJson<String>(json['contentEngine']),
+      unitId: serializer.fromJson<String>(json['unitId']),
+      chapterNumber: serializer.fromJson<int>(json['chapterNumber']),
+      scrollOffset: serializer.fromJson<double>(json['scrollOffset']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'scriptureId': serializer.toJson<String>(scriptureId),
+      'contentEngine': serializer.toJson<String>(contentEngine),
+      'unitId': serializer.toJson<String>(unitId),
+      'chapterNumber': serializer.toJson<int>(chapterNumber),
+      'scrollOffset': serializer.toJson<double>(scrollOffset),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  UserLibraryPosition copyWith({
+    String? scriptureId,
+    String? contentEngine,
+    String? unitId,
+    int? chapterNumber,
+    double? scrollOffset,
+    DateTime? updatedAt,
+  }) => UserLibraryPosition(
+    scriptureId: scriptureId ?? this.scriptureId,
+    contentEngine: contentEngine ?? this.contentEngine,
+    unitId: unitId ?? this.unitId,
+    chapterNumber: chapterNumber ?? this.chapterNumber,
+    scrollOffset: scrollOffset ?? this.scrollOffset,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  UserLibraryPosition copyWithCompanion(UserLibraryPositionsCompanion data) {
+    return UserLibraryPosition(
+      scriptureId: data.scriptureId.present
+          ? data.scriptureId.value
+          : this.scriptureId,
+      contentEngine: data.contentEngine.present
+          ? data.contentEngine.value
+          : this.contentEngine,
+      unitId: data.unitId.present ? data.unitId.value : this.unitId,
+      chapterNumber: data.chapterNumber.present
+          ? data.chapterNumber.value
+          : this.chapterNumber,
+      scrollOffset: data.scrollOffset.present
+          ? data.scrollOffset.value
+          : this.scrollOffset,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserLibraryPosition(')
+          ..write('scriptureId: $scriptureId, ')
+          ..write('contentEngine: $contentEngine, ')
+          ..write('unitId: $unitId, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('scrollOffset: $scrollOffset, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    scriptureId,
+    contentEngine,
+    unitId,
+    chapterNumber,
+    scrollOffset,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserLibraryPosition &&
+          other.scriptureId == this.scriptureId &&
+          other.contentEngine == this.contentEngine &&
+          other.unitId == this.unitId &&
+          other.chapterNumber == this.chapterNumber &&
+          other.scrollOffset == this.scrollOffset &&
+          other.updatedAt == this.updatedAt);
+}
+
+class UserLibraryPositionsCompanion
+    extends UpdateCompanion<UserLibraryPosition> {
+  final Value<String> scriptureId;
+  final Value<String> contentEngine;
+  final Value<String> unitId;
+  final Value<int> chapterNumber;
+  final Value<double> scrollOffset;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const UserLibraryPositionsCompanion({
+    this.scriptureId = const Value.absent(),
+    this.contentEngine = const Value.absent(),
+    this.unitId = const Value.absent(),
+    this.chapterNumber = const Value.absent(),
+    this.scrollOffset = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserLibraryPositionsCompanion.insert({
+    required String scriptureId,
+    required String contentEngine,
+    required String unitId,
+    this.chapterNumber = const Value.absent(),
+    this.scrollOffset = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : scriptureId = Value(scriptureId),
+       contentEngine = Value(contentEngine),
+       unitId = Value(unitId);
+  static Insertable<UserLibraryPosition> custom({
+    Expression<String>? scriptureId,
+    Expression<String>? contentEngine,
+    Expression<String>? unitId,
+    Expression<int>? chapterNumber,
+    Expression<double>? scrollOffset,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (scriptureId != null) 'scripture_id': scriptureId,
+      if (contentEngine != null) 'content_engine': contentEngine,
+      if (unitId != null) 'unit_id': unitId,
+      if (chapterNumber != null) 'chapter_number': chapterNumber,
+      if (scrollOffset != null) 'scroll_offset': scrollOffset,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserLibraryPositionsCompanion copyWith({
+    Value<String>? scriptureId,
+    Value<String>? contentEngine,
+    Value<String>? unitId,
+    Value<int>? chapterNumber,
+    Value<double>? scrollOffset,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return UserLibraryPositionsCompanion(
+      scriptureId: scriptureId ?? this.scriptureId,
+      contentEngine: contentEngine ?? this.contentEngine,
+      unitId: unitId ?? this.unitId,
+      chapterNumber: chapterNumber ?? this.chapterNumber,
+      scrollOffset: scrollOffset ?? this.scrollOffset,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (scriptureId.present) {
+      map['scripture_id'] = Variable<String>(scriptureId.value);
+    }
+    if (contentEngine.present) {
+      map['content_engine'] = Variable<String>(contentEngine.value);
+    }
+    if (unitId.present) {
+      map['unit_id'] = Variable<String>(unitId.value);
+    }
+    if (chapterNumber.present) {
+      map['chapter_number'] = Variable<int>(chapterNumber.value);
+    }
+    if (scrollOffset.present) {
+      map['scroll_offset'] = Variable<double>(scrollOffset.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserLibraryPositionsCompanion(')
+          ..write('scriptureId: $scriptureId, ')
+          ..write('contentEngine: $contentEngine, ')
+          ..write('unitId: $unitId, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('scrollOffset: $scrollOffset, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ContentSyncMetadataTable extends ContentSyncMetadata
     with TableInfo<$ContentSyncMetadataTable, ContentSyncMetadataData> {
   @override
@@ -5798,6 +9092,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ScripturesTable scriptures = $ScripturesTable(this);
   late final $ChaptersTable chapters = $ChaptersTable(this);
   late final $VersesTable verses = $VersesTable(this);
+  late final $ReadingBlocksTable readingBlocks = $ReadingBlocksTable(this);
+  late final $VidhiStepsTable vidhiSteps = $VidhiStepsTable(this);
   late final $DictionaryEntriesTable dictionaryEntries =
       $DictionaryEntriesTable(this);
   late final $ConceptsTable concepts = $ConceptsTable(this);
@@ -5808,6 +9104,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $UserReflectionsTable userReflections = $UserReflectionsTable(
     this,
   );
+  late final $UserLibraryBookmarksTable userLibraryBookmarks =
+      $UserLibraryBookmarksTable(this);
+  late final $UserLibraryPositionsTable userLibraryPositions =
+      $UserLibraryPositionsTable(this);
   late final $ContentSyncMetadataTable contentSyncMetadata =
       $ContentSyncMetadataTable(this);
   @override
@@ -5818,12 +9118,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scriptures,
     chapters,
     verses,
+    readingBlocks,
+    vidhiSteps,
     dictionaryEntries,
     concepts,
     faqs,
     userBookmarks,
     userReadingPositions,
     userReflections,
+    userLibraryBookmarks,
+    userLibraryPositions,
     contentSyncMetadata,
   ];
 }
@@ -5833,6 +9137,18 @@ typedef $$ScripturesTableCreateCompanionBuilder = ScripturesCompanion Function({
   required String titleSanskrit,
   required String titleEnglish,
   required String category,
+  Value<String> realm,
+  Value<String> contentEngine,
+  Value<String> authenticityTier,
+  Value<bool> hasSanskrit,
+  Value<bool> hasShlokas,
+  Value<bool> hasChapters,
+  Value<bool> isLocalized,
+  Value<String> regionOrigin,
+  Value<String> primaryLanguage,
+  Value<String> availableLanguagesJson,
+  Value<String> enabledLayersJson,
+  Value<String> titlesJson,
   Value<String> vedaOrigin,
   Value<String> summary,
   Value<String> centralTheme,
@@ -5851,6 +9167,18 @@ typedef $$ScripturesTableUpdateCompanionBuilder = ScripturesCompanion Function({
   Value<String> titleSanskrit,
   Value<String> titleEnglish,
   Value<String> category,
+  Value<String> realm,
+  Value<String> contentEngine,
+  Value<String> authenticityTier,
+  Value<bool> hasSanskrit,
+  Value<bool> hasShlokas,
+  Value<bool> hasChapters,
+  Value<bool> isLocalized,
+  Value<String> regionOrigin,
+  Value<String> primaryLanguage,
+  Value<String> availableLanguagesJson,
+  Value<String> enabledLayersJson,
+  Value<String> titlesJson,
   Value<String> vedaOrigin,
   Value<String> summary,
   Value<String> centralTheme,
@@ -5907,6 +9235,42 @@ final class $$ScripturesTableReferences
     );
   }
 
+  static MultiTypedResultKey<$ReadingBlocksTable, List<ReadingBlock>>
+  _readingBlocksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.readingBlocks,
+    aliasName: 'scriptures__id__reading_blocks__scripture_id',
+  );
+
+  $$ReadingBlocksTableProcessedTableManager get readingBlocksRefs {
+    final manager = $$ReadingBlocksTableTableManager(
+      $_db,
+      $_db.readingBlocks,
+    ).filter((f) => f.scriptureId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_readingBlocksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$VidhiStepsTable, List<VidhiStep>>
+  _vidhiStepsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.vidhiSteps,
+    aliasName: 'scriptures__id__vidhi_steps__scripture_id',
+  );
+
+  $$VidhiStepsTableProcessedTableManager get vidhiStepsRefs {
+    final manager = $$VidhiStepsTableTableManager(
+      $_db,
+      $_db.vidhiSteps,
+    ).filter((f) => f.scriptureId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_vidhiStepsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<
     $UserReadingPositionsTable,
     List<UserReadingPosition>
@@ -5926,6 +9290,56 @@ final class $$ScripturesTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _userReadingPositionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $UserLibraryBookmarksTable,
+    List<UserLibraryBookmark>
+  >
+  _userLibraryBookmarksRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.userLibraryBookmarks,
+        aliasName: 'scriptures__id__user_library_bookmarks__scripture_id',
+      );
+
+  $$UserLibraryBookmarksTableProcessedTableManager
+  get userLibraryBookmarksRefs {
+    final manager = $$UserLibraryBookmarksTableTableManager(
+      $_db,
+      $_db.userLibraryBookmarks,
+    ).filter((f) => f.scriptureId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _userLibraryBookmarksRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $UserLibraryPositionsTable,
+    List<UserLibraryPosition>
+  >
+  _userLibraryPositionsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.userLibraryPositions,
+        aliasName: 'scriptures__id__user_library_positions__scripture_id',
+      );
+
+  $$UserLibraryPositionsTableProcessedTableManager
+  get userLibraryPositionsRefs {
+    final manager = $$UserLibraryPositionsTableTableManager(
+      $_db,
+      $_db.userLibraryPositions,
+    ).filter((f) => f.scriptureId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _userLibraryPositionsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -5959,6 +9373,66 @@ class $$ScripturesTableFilterComposer
 
   ColumnFilters<String> get category => $composableBuilder(
     column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get realm => $composableBuilder(
+    column: $table.realm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authenticityTier => $composableBuilder(
+    column: $table.authenticityTier,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasSanskrit => $composableBuilder(
+    column: $table.hasSanskrit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasShlokas => $composableBuilder(
+    column: $table.hasShlokas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasChapters => $composableBuilder(
+    column: $table.hasChapters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLocalized => $composableBuilder(
+    column: $table.isLocalized,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get regionOrigin => $composableBuilder(
+    column: $table.regionOrigin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get primaryLanguage => $composableBuilder(
+    column: $table.primaryLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get availableLanguagesJson => $composableBuilder(
+    column: $table.availableLanguagesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get enabledLayersJson => $composableBuilder(
+    column: $table.enabledLayersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titlesJson => $composableBuilder(
+    column: $table.titlesJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6067,6 +9541,56 @@ class $$ScripturesTableFilterComposer
     return f(composer);
   }
 
+  Expression<bool> readingBlocksRefs(
+    Expression<bool> Function($$ReadingBlocksTableFilterComposer f) f,
+  ) {
+    final $$ReadingBlocksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.readingBlocks,
+      getReferencedColumn: (t) => t.scriptureId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReadingBlocksTableFilterComposer(
+            $db: $db,
+            $table: $db.readingBlocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> vidhiStepsRefs(
+    Expression<bool> Function($$VidhiStepsTableFilterComposer f) f,
+  ) {
+    final $$VidhiStepsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.vidhiSteps,
+      getReferencedColumn: (t) => t.scriptureId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VidhiStepsTableFilterComposer(
+            $db: $db,
+            $table: $db.vidhiSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<bool> userReadingPositionsRefs(
     Expression<bool> Function($$UserReadingPositionsTableFilterComposer f) f,
   ) {
@@ -6083,6 +9607,56 @@ class $$ScripturesTableFilterComposer
           }) => $$UserReadingPositionsTableFilterComposer(
             $db: $db,
             $table: $db.userReadingPositions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> userLibraryBookmarksRefs(
+    Expression<bool> Function($$UserLibraryBookmarksTableFilterComposer f) f,
+  ) {
+    final $$UserLibraryBookmarksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.userLibraryBookmarks,
+      getReferencedColumn: (t) => t.scriptureId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserLibraryBookmarksTableFilterComposer(
+            $db: $db,
+            $table: $db.userLibraryBookmarks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> userLibraryPositionsRefs(
+    Expression<bool> Function($$UserLibraryPositionsTableFilterComposer f) f,
+  ) {
+    final $$UserLibraryPositionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.userLibraryPositions,
+      getReferencedColumn: (t) => t.scriptureId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserLibraryPositionsTableFilterComposer(
+            $db: $db,
+            $table: $db.userLibraryPositions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6119,6 +9693,66 @@ class $$ScripturesTableOrderingComposer
 
   ColumnOrderings<String> get category => $composableBuilder(
     column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get realm => $composableBuilder(
+    column: $table.realm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authenticityTier => $composableBuilder(
+    column: $table.authenticityTier,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasSanskrit => $composableBuilder(
+    column: $table.hasSanskrit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasShlokas => $composableBuilder(
+    column: $table.hasShlokas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasChapters => $composableBuilder(
+    column: $table.hasChapters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isLocalized => $composableBuilder(
+    column: $table.isLocalized,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get regionOrigin => $composableBuilder(
+    column: $table.regionOrigin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get primaryLanguage => $composableBuilder(
+    column: $table.primaryLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get availableLanguagesJson => $composableBuilder(
+    column: $table.availableLanguagesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get enabledLayersJson => $composableBuilder(
+    column: $table.enabledLayersJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titlesJson => $composableBuilder(
+    column: $table.titlesJson,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6202,6 +9836,64 @@ class $$ScripturesTableAnnotationComposer
 
   GeneratedColumn<String> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get realm =>
+      $composableBuilder(column: $table.realm, builder: (column) => column);
+
+  GeneratedColumn<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get authenticityTier => $composableBuilder(
+    column: $table.authenticityTier,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasSanskrit => $composableBuilder(
+    column: $table.hasSanskrit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasShlokas => $composableBuilder(
+    column: $table.hasShlokas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasChapters => $composableBuilder(
+    column: $table.hasChapters,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isLocalized => $composableBuilder(
+    column: $table.isLocalized,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get regionOrigin => $composableBuilder(
+    column: $table.regionOrigin,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get primaryLanguage => $composableBuilder(
+    column: $table.primaryLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get availableLanguagesJson => $composableBuilder(
+    column: $table.availableLanguagesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get enabledLayersJson => $composableBuilder(
+    column: $table.enabledLayersJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get titlesJson => $composableBuilder(
+    column: $table.titlesJson,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get vedaOrigin => $composableBuilder(
     column: $table.vedaOrigin,
@@ -6302,6 +9994,56 @@ class $$ScripturesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> readingBlocksRefs<T extends Object>(
+    Expression<T> Function($$ReadingBlocksTableAnnotationComposer a) f,
+  ) {
+    final $$ReadingBlocksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.readingBlocks,
+      getReferencedColumn: (t) => t.scriptureId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReadingBlocksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.readingBlocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> vidhiStepsRefs<T extends Object>(
+    Expression<T> Function($$VidhiStepsTableAnnotationComposer a) f,
+  ) {
+    final $$VidhiStepsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.vidhiSteps,
+      getReferencedColumn: (t) => t.scriptureId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VidhiStepsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.vidhiSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> userReadingPositionsRefs<T extends Object>(
     Expression<T> Function($$UserReadingPositionsTableAnnotationComposer a) f,
   ) {
@@ -6319,6 +10061,58 @@ class $$ScripturesTableAnnotationComposer
               }) => $$UserReadingPositionsTableAnnotationComposer(
                 $db: $db,
                 $table: $db.userReadingPositions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> userLibraryBookmarksRefs<T extends Object>(
+    Expression<T> Function($$UserLibraryBookmarksTableAnnotationComposer a) f,
+  ) {
+    final $$UserLibraryBookmarksTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.userLibraryBookmarks,
+          getReferencedColumn: (t) => t.scriptureId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$UserLibraryBookmarksTableAnnotationComposer(
+                $db: $db,
+                $table: $db.userLibraryBookmarks,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> userLibraryPositionsRefs<T extends Object>(
+    Expression<T> Function($$UserLibraryPositionsTableAnnotationComposer a) f,
+  ) {
+    final $$UserLibraryPositionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.userLibraryPositions,
+          getReferencedColumn: (t) => t.scriptureId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$UserLibraryPositionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.userLibraryPositions,
                 $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
                 joinBuilder: joinBuilder,
                 $removeJoinBuilderFromRootComposer:
@@ -6345,7 +10139,11 @@ class $$ScripturesTableTableManager
           PrefetchHooks Function({
             bool chaptersRefs,
             bool versesRefs,
+            bool readingBlocksRefs,
+            bool vidhiStepsRefs,
             bool userReadingPositionsRefs,
+            bool userLibraryBookmarksRefs,
+            bool userLibraryPositionsRefs,
           })
         > {
   $$ScripturesTableTableManager(_$AppDatabase db, $ScripturesTable table)
@@ -6365,6 +10163,18 @@ class $$ScripturesTableTableManager
                 Value<String> titleSanskrit = const Value.absent(),
                 Value<String> titleEnglish = const Value.absent(),
                 Value<String> category = const Value.absent(),
+                Value<String> realm = const Value.absent(),
+                Value<String> contentEngine = const Value.absent(),
+                Value<String> authenticityTier = const Value.absent(),
+                Value<bool> hasSanskrit = const Value.absent(),
+                Value<bool> hasShlokas = const Value.absent(),
+                Value<bool> hasChapters = const Value.absent(),
+                Value<bool> isLocalized = const Value.absent(),
+                Value<String> regionOrigin = const Value.absent(),
+                Value<String> primaryLanguage = const Value.absent(),
+                Value<String> availableLanguagesJson = const Value.absent(),
+                Value<String> enabledLayersJson = const Value.absent(),
+                Value<String> titlesJson = const Value.absent(),
                 Value<String> vedaOrigin = const Value.absent(),
                 Value<String> summary = const Value.absent(),
                 Value<String> centralTheme = const Value.absent(),
@@ -6382,6 +10192,18 @@ class $$ScripturesTableTableManager
                 titleSanskrit: titleSanskrit,
                 titleEnglish: titleEnglish,
                 category: category,
+                realm: realm,
+                contentEngine: contentEngine,
+                authenticityTier: authenticityTier,
+                hasSanskrit: hasSanskrit,
+                hasShlokas: hasShlokas,
+                hasChapters: hasChapters,
+                isLocalized: isLocalized,
+                regionOrigin: regionOrigin,
+                primaryLanguage: primaryLanguage,
+                availableLanguagesJson: availableLanguagesJson,
+                enabledLayersJson: enabledLayersJson,
+                titlesJson: titlesJson,
                 vedaOrigin: vedaOrigin,
                 summary: summary,
                 centralTheme: centralTheme,
@@ -6401,6 +10223,18 @@ class $$ScripturesTableTableManager
                 required String titleSanskrit,
                 required String titleEnglish,
                 required String category,
+                Value<String> realm = const Value.absent(),
+                Value<String> contentEngine = const Value.absent(),
+                Value<String> authenticityTier = const Value.absent(),
+                Value<bool> hasSanskrit = const Value.absent(),
+                Value<bool> hasShlokas = const Value.absent(),
+                Value<bool> hasChapters = const Value.absent(),
+                Value<bool> isLocalized = const Value.absent(),
+                Value<String> regionOrigin = const Value.absent(),
+                Value<String> primaryLanguage = const Value.absent(),
+                Value<String> availableLanguagesJson = const Value.absent(),
+                Value<String> enabledLayersJson = const Value.absent(),
+                Value<String> titlesJson = const Value.absent(),
                 Value<String> vedaOrigin = const Value.absent(),
                 Value<String> summary = const Value.absent(),
                 Value<String> centralTheme = const Value.absent(),
@@ -6418,6 +10252,18 @@ class $$ScripturesTableTableManager
                 titleSanskrit: titleSanskrit,
                 titleEnglish: titleEnglish,
                 category: category,
+                realm: realm,
+                contentEngine: contentEngine,
+                authenticityTier: authenticityTier,
+                hasSanskrit: hasSanskrit,
+                hasShlokas: hasShlokas,
+                hasChapters: hasChapters,
+                isLocalized: isLocalized,
+                regionOrigin: regionOrigin,
+                primaryLanguage: primaryLanguage,
+                availableLanguagesJson: availableLanguagesJson,
+                enabledLayersJson: enabledLayersJson,
+                titlesJson: titlesJson,
                 vedaOrigin: vedaOrigin,
                 summary: summary,
                 centralTheme: centralTheme,
@@ -6443,14 +10289,22 @@ class $$ScripturesTableTableManager
               ({
                 chaptersRefs = false,
                 versesRefs = false,
+                readingBlocksRefs = false,
+                vidhiStepsRefs = false,
                 userReadingPositionsRefs = false,
+                userLibraryBookmarksRefs = false,
+                userLibraryPositionsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (chaptersRefs) db.chapters,
                     if (versesRefs) db.verses,
+                    if (readingBlocksRefs) db.readingBlocks,
+                    if (vidhiStepsRefs) db.vidhiSteps,
                     if (userReadingPositionsRefs) db.userReadingPositions,
+                    if (userLibraryBookmarksRefs) db.userLibraryBookmarks,
+                    if (userLibraryPositionsRefs) db.userLibraryPositions,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -6495,6 +10349,46 @@ class $$ScripturesTableTableManager
                           referencedColumn: 'scripture_id',
                           typedResults: items,
                         ),
+                      if (readingBlocksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Scripture,
+                          $ScripturesTable,
+                          ReadingBlock,
+                          $ReadingBlocksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ScripturesTableReferences
+                              ._readingBlocksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ScripturesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).readingBlocksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'scripture_id',
+                          typedResults: items,
+                        ),
+                      if (vidhiStepsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Scripture,
+                          $ScripturesTable,
+                          VidhiStep,
+                          $VidhiStepsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ScripturesTableReferences
+                              ._vidhiStepsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ScripturesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).vidhiStepsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'scripture_id',
+                          typedResults: items,
+                        ),
                       if (userReadingPositionsRefs)
                         await $_getPrefetchedDataByColumns<
                           Scripture,
@@ -6511,6 +10405,46 @@ class $$ScripturesTableTableManager
                                 table,
                                 p0,
                               ).userReadingPositionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'scripture_id',
+                          typedResults: items,
+                        ),
+                      if (userLibraryBookmarksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Scripture,
+                          $ScripturesTable,
+                          UserLibraryBookmark,
+                          $UserLibraryBookmarksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ScripturesTableReferences
+                              ._userLibraryBookmarksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ScripturesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).userLibraryBookmarksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'scripture_id',
+                          typedResults: items,
+                        ),
+                      if (userLibraryPositionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Scripture,
+                          $ScripturesTable,
+                          UserLibraryPosition,
+                          $UserLibraryPositionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ScripturesTableReferences
+                              ._userLibraryPositionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ScripturesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).userLibraryPositionsRefs,
                           currentColumn: 'id',
                           referencedColumn: 'scripture_id',
                           typedResults: items,
@@ -6538,7 +10472,11 @@ typedef $$ScripturesTableProcessedTableManager =
       PrefetchHooks Function({
         bool chaptersRefs,
         bool versesRefs,
+        bool readingBlocksRefs,
+        bool vidhiStepsRefs,
         bool userReadingPositionsRefs,
+        bool userLibraryBookmarksRefs,
+        bool userLibraryPositionsRefs,
       })
     >;
 typedef $$ChaptersTableCreateCompanionBuilder = ChaptersCompanion Function({
@@ -6547,7 +10485,10 @@ typedef $$ChaptersTableCreateCompanionBuilder = ChaptersCompanion Function({
   required int chapterNumber,
   required String titleSanskrit,
   required String titleEnglish,
+  Value<String> titlesJson,
   Value<String> summary,
+  Value<String> vedanticReflectionJson,
+  Value<String?> audioAssetUrl,
   Value<int> verseCount,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -6558,7 +10499,10 @@ typedef $$ChaptersTableUpdateCompanionBuilder = ChaptersCompanion Function({
   Value<int> chapterNumber,
   Value<String> titleSanskrit,
   Value<String> titleEnglish,
+  Value<String> titlesJson,
   Value<String> summary,
+  Value<String> vedanticReflectionJson,
+  Value<String?> audioAssetUrl,
   Value<int> verseCount,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -6615,8 +10559,23 @@ class $$ChaptersTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get titlesJson => $composableBuilder(
+    column: $table.titlesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get summary => $composableBuilder(
     column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vedanticReflectionJson => $composableBuilder(
+    column: $table.vedanticReflectionJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6683,8 +10642,23 @@ class $$ChaptersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get titlesJson => $composableBuilder(
+    column: $table.titlesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get summary => $composableBuilder(
     column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vedanticReflectionJson => $composableBuilder(
+    column: $table.vedanticReflectionJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6749,8 +10723,23 @@ class $$ChaptersTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get titlesJson => $composableBuilder(
+    column: $table.titlesJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get summary =>
       $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<String> get vedanticReflectionJson => $composableBuilder(
+    column: $table.vedanticReflectionJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get verseCount => $composableBuilder(
     column: $table.verseCount,
@@ -6817,7 +10806,10 @@ class $$ChaptersTableTableManager
                 Value<int> chapterNumber = const Value.absent(),
                 Value<String> titleSanskrit = const Value.absent(),
                 Value<String> titleEnglish = const Value.absent(),
+                Value<String> titlesJson = const Value.absent(),
                 Value<String> summary = const Value.absent(),
+                Value<String> vedanticReflectionJson = const Value.absent(),
+                Value<String?> audioAssetUrl = const Value.absent(),
                 Value<int> verseCount = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6827,7 +10819,10 @@ class $$ChaptersTableTableManager
                 chapterNumber: chapterNumber,
                 titleSanskrit: titleSanskrit,
                 titleEnglish: titleEnglish,
+                titlesJson: titlesJson,
                 summary: summary,
+                vedanticReflectionJson: vedanticReflectionJson,
+                audioAssetUrl: audioAssetUrl,
                 verseCount: verseCount,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -6839,7 +10834,10 @@ class $$ChaptersTableTableManager
                 required int chapterNumber,
                 required String titleSanskrit,
                 required String titleEnglish,
+                Value<String> titlesJson = const Value.absent(),
                 Value<String> summary = const Value.absent(),
+                Value<String> vedanticReflectionJson = const Value.absent(),
+                Value<String?> audioAssetUrl = const Value.absent(),
                 Value<int> verseCount = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6849,7 +10847,10 @@ class $$ChaptersTableTableManager
                 chapterNumber: chapterNumber,
                 titleSanskrit: titleSanskrit,
                 titleEnglish: titleEnglish,
+                titlesJson: titlesJson,
                 summary: summary,
+                vedanticReflectionJson: vedanticReflectionJson,
+                audioAssetUrl: audioAssetUrl,
                 verseCount: verseCount,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -7839,6 +11840,976 @@ typedef $$VersesTableProcessedTableManager =
         bool userReadingPositionsRefs,
         bool userReflectionsRefs,
       })
+    >;
+typedef $$ReadingBlocksTableCreateCompanionBuilder =
+    ReadingBlocksCompanion Function({
+      required String id,
+      required String scriptureId,
+      Value<int> chapterNumber,
+      required int blockNumber,
+      Value<String> blockType,
+      Value<String> primaryText,
+      Value<String?> sanskritText,
+      Value<String?> transliteration,
+      Value<String> contentTranslationsJson,
+      Value<String> vedanticExplanationJson,
+      Value<String?> audioAssetUrl,
+      Value<int> sortOrder,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ReadingBlocksTableUpdateCompanionBuilder =
+    ReadingBlocksCompanion Function({
+      Value<String> id,
+      Value<String> scriptureId,
+      Value<int> chapterNumber,
+      Value<int> blockNumber,
+      Value<String> blockType,
+      Value<String> primaryText,
+      Value<String?> sanskritText,
+      Value<String?> transliteration,
+      Value<String> contentTranslationsJson,
+      Value<String> vedanticExplanationJson,
+      Value<String?> audioAssetUrl,
+      Value<int> sortOrder,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$ReadingBlocksTableReferences
+    extends BaseReferences<_$AppDatabase, $ReadingBlocksTable, ReadingBlock> {
+  $$ReadingBlocksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ScripturesTable _scriptureIdTable(_$AppDatabase db) =>
+      db.scriptures.createAlias('reading_blocks__scripture_id__scriptures__id');
+
+  $$ScripturesTableProcessedTableManager get scriptureId {
+    final $_column = $_itemColumn<String>('scripture_id')!;
+
+    final manager = $$ScripturesTableTableManager(
+      $_db,
+      $_db.scriptures,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_scriptureIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ReadingBlocksTableFilterComposer
+    extends Composer<_$AppDatabase, $ReadingBlocksTable> {
+  $$ReadingBlocksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get blockNumber => $composableBuilder(
+    column: $table.blockNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get blockType => $composableBuilder(
+    column: $table.blockType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get primaryText => $composableBuilder(
+    column: $table.primaryText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sanskritText => $composableBuilder(
+    column: $table.sanskritText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transliteration => $composableBuilder(
+    column: $table.transliteration,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentTranslationsJson => $composableBuilder(
+    column: $table.contentTranslationsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vedanticExplanationJson => $composableBuilder(
+    column: $table.vedanticExplanationJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ScripturesTableFilterComposer get scriptureId {
+    final $$ScripturesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableFilterComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReadingBlocksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReadingBlocksTable> {
+  $$ReadingBlocksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get blockNumber => $composableBuilder(
+    column: $table.blockNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get blockType => $composableBuilder(
+    column: $table.blockType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get primaryText => $composableBuilder(
+    column: $table.primaryText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sanskritText => $composableBuilder(
+    column: $table.sanskritText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transliteration => $composableBuilder(
+    column: $table.transliteration,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentTranslationsJson => $composableBuilder(
+    column: $table.contentTranslationsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vedanticExplanationJson => $composableBuilder(
+    column: $table.vedanticExplanationJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ScripturesTableOrderingComposer get scriptureId {
+    final $$ScripturesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableOrderingComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReadingBlocksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReadingBlocksTable> {
+  $$ReadingBlocksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get blockNumber => $composableBuilder(
+    column: $table.blockNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get blockType =>
+      $composableBuilder(column: $table.blockType, builder: (column) => column);
+
+  GeneratedColumn<String> get primaryText => $composableBuilder(
+    column: $table.primaryText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sanskritText => $composableBuilder(
+    column: $table.sanskritText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get transliteration => $composableBuilder(
+    column: $table.transliteration,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get contentTranslationsJson => $composableBuilder(
+    column: $table.contentTranslationsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get vedanticExplanationJson => $composableBuilder(
+    column: $table.vedanticExplanationJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ScripturesTableAnnotationComposer get scriptureId {
+    final $$ScripturesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReadingBlocksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReadingBlocksTable,
+          ReadingBlock,
+          $$ReadingBlocksTableFilterComposer,
+          $$ReadingBlocksTableOrderingComposer,
+          $$ReadingBlocksTableAnnotationComposer,
+          $$ReadingBlocksTableCreateCompanionBuilder,
+          $$ReadingBlocksTableUpdateCompanionBuilder,
+          (ReadingBlock, $$ReadingBlocksTableReferences),
+          ReadingBlock,
+          PrefetchHooks Function({bool scriptureId})
+        > {
+  $$ReadingBlocksTableTableManager(_$AppDatabase db, $ReadingBlocksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReadingBlocksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReadingBlocksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReadingBlocksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> scriptureId = const Value.absent(),
+                Value<int> chapterNumber = const Value.absent(),
+                Value<int> blockNumber = const Value.absent(),
+                Value<String> blockType = const Value.absent(),
+                Value<String> primaryText = const Value.absent(),
+                Value<String?> sanskritText = const Value.absent(),
+                Value<String?> transliteration = const Value.absent(),
+                Value<String> contentTranslationsJson = const Value.absent(),
+                Value<String> vedanticExplanationJson = const Value.absent(),
+                Value<String?> audioAssetUrl = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReadingBlocksCompanion(
+                id: id,
+                scriptureId: scriptureId,
+                chapterNumber: chapterNumber,
+                blockNumber: blockNumber,
+                blockType: blockType,
+                primaryText: primaryText,
+                sanskritText: sanskritText,
+                transliteration: transliteration,
+                contentTranslationsJson: contentTranslationsJson,
+                vedanticExplanationJson: vedanticExplanationJson,
+                audioAssetUrl: audioAssetUrl,
+                sortOrder: sortOrder,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String scriptureId,
+                Value<int> chapterNumber = const Value.absent(),
+                required int blockNumber,
+                Value<String> blockType = const Value.absent(),
+                Value<String> primaryText = const Value.absent(),
+                Value<String?> sanskritText = const Value.absent(),
+                Value<String?> transliteration = const Value.absent(),
+                Value<String> contentTranslationsJson = const Value.absent(),
+                Value<String> vedanticExplanationJson = const Value.absent(),
+                Value<String?> audioAssetUrl = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReadingBlocksCompanion.insert(
+                id: id,
+                scriptureId: scriptureId,
+                chapterNumber: chapterNumber,
+                blockNumber: blockNumber,
+                blockType: blockType,
+                primaryText: primaryText,
+                sanskritText: sanskritText,
+                transliteration: transliteration,
+                contentTranslationsJson: contentTranslationsJson,
+                vedanticExplanationJson: vedanticExplanationJson,
+                audioAssetUrl: audioAssetUrl,
+                sortOrder: sortOrder,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReadingBlocksTable, ReadingBlock>(table),
+                  $$ReadingBlocksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({scriptureId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (scriptureId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.scriptureId,
+                        referencedTable: $$ReadingBlocksTableReferences
+                            ._scriptureIdTable(db),
+                        referencedColumn: $$ReadingBlocksTableReferences
+                            ._scriptureIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ReadingBlocksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReadingBlocksTable,
+      ReadingBlock,
+      $$ReadingBlocksTableFilterComposer,
+      $$ReadingBlocksTableOrderingComposer,
+      $$ReadingBlocksTableAnnotationComposer,
+      $$ReadingBlocksTableCreateCompanionBuilder,
+      $$ReadingBlocksTableUpdateCompanionBuilder,
+      (ReadingBlock, $$ReadingBlocksTableReferences),
+      ReadingBlock,
+      PrefetchHooks Function({bool scriptureId})
+    >;
+typedef $$VidhiStepsTableCreateCompanionBuilder = VidhiStepsCompanion Function({
+  required String id,
+  required String scriptureId,
+  Value<int> chapterNumber,
+  required int stepNumber,
+  Value<String> stepType,
+  Value<String> titleTranslationsJson,
+  Value<String> instructionTranslationsJson,
+  Value<String?> mantraSanskrit,
+  Value<String?> mantraTransliteration,
+  Value<String> vedanticSymbolismJson,
+  Value<String?> audioAssetUrl,
+  Value<int> sortOrder,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+typedef $$VidhiStepsTableUpdateCompanionBuilder = VidhiStepsCompanion Function({
+  Value<String> id,
+  Value<String> scriptureId,
+  Value<int> chapterNumber,
+  Value<int> stepNumber,
+  Value<String> stepType,
+  Value<String> titleTranslationsJson,
+  Value<String> instructionTranslationsJson,
+  Value<String?> mantraSanskrit,
+  Value<String?> mantraTransliteration,
+  Value<String> vedanticSymbolismJson,
+  Value<String?> audioAssetUrl,
+  Value<int> sortOrder,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+final class $$VidhiStepsTableReferences
+    extends BaseReferences<_$AppDatabase, $VidhiStepsTable, VidhiStep> {
+  $$VidhiStepsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ScripturesTable _scriptureIdTable(_$AppDatabase db) =>
+      db.scriptures.createAlias('vidhi_steps__scripture_id__scriptures__id');
+
+  $$ScripturesTableProcessedTableManager get scriptureId {
+    final $_column = $_itemColumn<String>('scripture_id')!;
+
+    final manager = $$ScripturesTableTableManager(
+      $_db,
+      $_db.scriptures,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_scriptureIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$VidhiStepsTableFilterComposer
+    extends Composer<_$AppDatabase, $VidhiStepsTable> {
+  $$VidhiStepsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stepNumber => $composableBuilder(
+    column: $table.stepNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stepType => $composableBuilder(
+    column: $table.stepType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titleTranslationsJson => $composableBuilder(
+    column: $table.titleTranslationsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get instructionTranslationsJson => $composableBuilder(
+    column: $table.instructionTranslationsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mantraSanskrit => $composableBuilder(
+    column: $table.mantraSanskrit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mantraTransliteration => $composableBuilder(
+    column: $table.mantraTransliteration,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vedanticSymbolismJson => $composableBuilder(
+    column: $table.vedanticSymbolismJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ScripturesTableFilterComposer get scriptureId {
+    final $$ScripturesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableFilterComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VidhiStepsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VidhiStepsTable> {
+  $$VidhiStepsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get stepNumber => $composableBuilder(
+    column: $table.stepNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stepType => $composableBuilder(
+    column: $table.stepType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titleTranslationsJson => $composableBuilder(
+    column: $table.titleTranslationsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get instructionTranslationsJson => $composableBuilder(
+    column: $table.instructionTranslationsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mantraSanskrit => $composableBuilder(
+    column: $table.mantraSanskrit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mantraTransliteration => $composableBuilder(
+    column: $table.mantraTransliteration,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vedanticSymbolismJson => $composableBuilder(
+    column: $table.vedanticSymbolismJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ScripturesTableOrderingComposer get scriptureId {
+    final $$ScripturesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableOrderingComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VidhiStepsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VidhiStepsTable> {
+  $$VidhiStepsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get stepNumber => $composableBuilder(
+    column: $table.stepNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stepType =>
+      $composableBuilder(column: $table.stepType, builder: (column) => column);
+
+  GeneratedColumn<String> get titleTranslationsJson => $composableBuilder(
+    column: $table.titleTranslationsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get instructionTranslationsJson => $composableBuilder(
+    column: $table.instructionTranslationsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mantraSanskrit => $composableBuilder(
+    column: $table.mantraSanskrit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mantraTransliteration => $composableBuilder(
+    column: $table.mantraTransliteration,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get vedanticSymbolismJson => $composableBuilder(
+    column: $table.vedanticSymbolismJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get audioAssetUrl => $composableBuilder(
+    column: $table.audioAssetUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ScripturesTableAnnotationComposer get scriptureId {
+    final $$ScripturesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VidhiStepsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VidhiStepsTable,
+          VidhiStep,
+          $$VidhiStepsTableFilterComposer,
+          $$VidhiStepsTableOrderingComposer,
+          $$VidhiStepsTableAnnotationComposer,
+          $$VidhiStepsTableCreateCompanionBuilder,
+          $$VidhiStepsTableUpdateCompanionBuilder,
+          (VidhiStep, $$VidhiStepsTableReferences),
+          VidhiStep,
+          PrefetchHooks Function({bool scriptureId})
+        > {
+  $$VidhiStepsTableTableManager(_$AppDatabase db, $VidhiStepsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VidhiStepsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VidhiStepsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VidhiStepsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> scriptureId = const Value.absent(),
+                Value<int> chapterNumber = const Value.absent(),
+                Value<int> stepNumber = const Value.absent(),
+                Value<String> stepType = const Value.absent(),
+                Value<String> titleTranslationsJson = const Value.absent(),
+                Value<String> instructionTranslationsJson =
+                    const Value.absent(),
+                Value<String?> mantraSanskrit = const Value.absent(),
+                Value<String?> mantraTransliteration = const Value.absent(),
+                Value<String> vedanticSymbolismJson = const Value.absent(),
+                Value<String?> audioAssetUrl = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VidhiStepsCompanion(
+                id: id,
+                scriptureId: scriptureId,
+                chapterNumber: chapterNumber,
+                stepNumber: stepNumber,
+                stepType: stepType,
+                titleTranslationsJson: titleTranslationsJson,
+                instructionTranslationsJson: instructionTranslationsJson,
+                mantraSanskrit: mantraSanskrit,
+                mantraTransliteration: mantraTransliteration,
+                vedanticSymbolismJson: vedanticSymbolismJson,
+                audioAssetUrl: audioAssetUrl,
+                sortOrder: sortOrder,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String scriptureId,
+                Value<int> chapterNumber = const Value.absent(),
+                required int stepNumber,
+                Value<String> stepType = const Value.absent(),
+                Value<String> titleTranslationsJson = const Value.absent(),
+                Value<String> instructionTranslationsJson =
+                    const Value.absent(),
+                Value<String?> mantraSanskrit = const Value.absent(),
+                Value<String?> mantraTransliteration = const Value.absent(),
+                Value<String> vedanticSymbolismJson = const Value.absent(),
+                Value<String?> audioAssetUrl = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VidhiStepsCompanion.insert(
+                id: id,
+                scriptureId: scriptureId,
+                chapterNumber: chapterNumber,
+                stepNumber: stepNumber,
+                stepType: stepType,
+                titleTranslationsJson: titleTranslationsJson,
+                instructionTranslationsJson: instructionTranslationsJson,
+                mantraSanskrit: mantraSanskrit,
+                mantraTransliteration: mantraTransliteration,
+                vedanticSymbolismJson: vedanticSymbolismJson,
+                audioAssetUrl: audioAssetUrl,
+                sortOrder: sortOrder,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VidhiStepsTable, VidhiStep>(table),
+                  $$VidhiStepsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({scriptureId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (scriptureId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.scriptureId,
+                        referencedTable: $$VidhiStepsTableReferences
+                            ._scriptureIdTable(db),
+                        referencedColumn: $$VidhiStepsTableReferences
+                            ._scriptureIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$VidhiStepsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VidhiStepsTable,
+      VidhiStep,
+      $$VidhiStepsTableFilterComposer,
+      $$VidhiStepsTableOrderingComposer,
+      $$VidhiStepsTableAnnotationComposer,
+      $$VidhiStepsTableCreateCompanionBuilder,
+      $$VidhiStepsTableUpdateCompanionBuilder,
+      (VidhiStep, $$VidhiStepsTableReferences),
+      VidhiStep,
+      PrefetchHooks Function({bool scriptureId})
     >;
 typedef $$DictionaryEntriesTableCreateCompanionBuilder =
     DictionaryEntriesCompanion Function({
@@ -9796,6 +14767,722 @@ typedef $$UserReflectionsTableProcessedTableManager =
       UserReflection,
       PrefetchHooks Function({bool verseId})
     >;
+typedef $$UserLibraryBookmarksTableCreateCompanionBuilder =
+    UserLibraryBookmarksCompanion Function({
+      required String unitId,
+      required String scriptureId,
+      required String contentEngine,
+      Value<int> chapterNumber,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$UserLibraryBookmarksTableUpdateCompanionBuilder =
+    UserLibraryBookmarksCompanion Function({
+      Value<String> unitId,
+      Value<String> scriptureId,
+      Value<String> contentEngine,
+      Value<int> chapterNumber,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$UserLibraryBookmarksTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $UserLibraryBookmarksTable,
+          UserLibraryBookmark
+        > {
+  $$UserLibraryBookmarksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ScripturesTable _scriptureIdTable(_$AppDatabase db) => db.scriptures
+      .createAlias('user_library_bookmarks__scripture_id__scriptures__id');
+
+  $$ScripturesTableProcessedTableManager get scriptureId {
+    final $_column = $_itemColumn<String>('scripture_id')!;
+
+    final manager = $$ScripturesTableTableManager(
+      $_db,
+      $_db.scriptures,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_scriptureIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$UserLibraryBookmarksTableFilterComposer
+    extends Composer<_$AppDatabase, $UserLibraryBookmarksTable> {
+  $$UserLibraryBookmarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get unitId => $composableBuilder(
+    column: $table.unitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ScripturesTableFilterComposer get scriptureId {
+    final $$ScripturesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableFilterComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserLibraryBookmarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserLibraryBookmarksTable> {
+  $$UserLibraryBookmarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get unitId => $composableBuilder(
+    column: $table.unitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ScripturesTableOrderingComposer get scriptureId {
+    final $$ScripturesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableOrderingComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserLibraryBookmarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserLibraryBookmarksTable> {
+  $$UserLibraryBookmarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get unitId =>
+      $composableBuilder(column: $table.unitId, builder: (column) => column);
+
+  GeneratedColumn<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ScripturesTableAnnotationComposer get scriptureId {
+    final $$ScripturesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserLibraryBookmarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserLibraryBookmarksTable,
+          UserLibraryBookmark,
+          $$UserLibraryBookmarksTableFilterComposer,
+          $$UserLibraryBookmarksTableOrderingComposer,
+          $$UserLibraryBookmarksTableAnnotationComposer,
+          $$UserLibraryBookmarksTableCreateCompanionBuilder,
+          $$UserLibraryBookmarksTableUpdateCompanionBuilder,
+          (UserLibraryBookmark, $$UserLibraryBookmarksTableReferences),
+          UserLibraryBookmark,
+          PrefetchHooks Function({bool scriptureId})
+        > {
+  $$UserLibraryBookmarksTableTableManager(
+    _$AppDatabase db,
+    $UserLibraryBookmarksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserLibraryBookmarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserLibraryBookmarksTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$UserLibraryBookmarksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> unitId = const Value.absent(),
+                Value<String> scriptureId = const Value.absent(),
+                Value<String> contentEngine = const Value.absent(),
+                Value<int> chapterNumber = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserLibraryBookmarksCompanion(
+                unitId: unitId,
+                scriptureId: scriptureId,
+                contentEngine: contentEngine,
+                chapterNumber: chapterNumber,
+                note: note,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String unitId,
+                required String scriptureId,
+                required String contentEngine,
+                Value<int> chapterNumber = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserLibraryBookmarksCompanion.insert(
+                unitId: unitId,
+                scriptureId: scriptureId,
+                contentEngine: contentEngine,
+                chapterNumber: chapterNumber,
+                note: note,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserLibraryBookmarksTable, UserLibraryBookmark>(
+                    table,
+                  ),
+                  $$UserLibraryBookmarksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({scriptureId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (scriptureId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.scriptureId,
+                        referencedTable: $$UserLibraryBookmarksTableReferences
+                            ._scriptureIdTable(db),
+                        referencedColumn: $$UserLibraryBookmarksTableReferences
+                            ._scriptureIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$UserLibraryBookmarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserLibraryBookmarksTable,
+      UserLibraryBookmark,
+      $$UserLibraryBookmarksTableFilterComposer,
+      $$UserLibraryBookmarksTableOrderingComposer,
+      $$UserLibraryBookmarksTableAnnotationComposer,
+      $$UserLibraryBookmarksTableCreateCompanionBuilder,
+      $$UserLibraryBookmarksTableUpdateCompanionBuilder,
+      (UserLibraryBookmark, $$UserLibraryBookmarksTableReferences),
+      UserLibraryBookmark,
+      PrefetchHooks Function({bool scriptureId})
+    >;
+typedef $$UserLibraryPositionsTableCreateCompanionBuilder =
+    UserLibraryPositionsCompanion Function({
+      required String scriptureId,
+      required String contentEngine,
+      required String unitId,
+      Value<int> chapterNumber,
+      Value<double> scrollOffset,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$UserLibraryPositionsTableUpdateCompanionBuilder =
+    UserLibraryPositionsCompanion Function({
+      Value<String> scriptureId,
+      Value<String> contentEngine,
+      Value<String> unitId,
+      Value<int> chapterNumber,
+      Value<double> scrollOffset,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$UserLibraryPositionsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $UserLibraryPositionsTable,
+          UserLibraryPosition
+        > {
+  $$UserLibraryPositionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ScripturesTable _scriptureIdTable(_$AppDatabase db) => db.scriptures
+      .createAlias('user_library_positions__scripture_id__scriptures__id');
+
+  $$ScripturesTableProcessedTableManager get scriptureId {
+    final $_column = $_itemColumn<String>('scripture_id')!;
+
+    final manager = $$ScripturesTableTableManager(
+      $_db,
+      $_db.scriptures,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_scriptureIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$UserLibraryPositionsTableFilterComposer
+    extends Composer<_$AppDatabase, $UserLibraryPositionsTable> {
+  $$UserLibraryPositionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unitId => $composableBuilder(
+    column: $table.unitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scrollOffset => $composableBuilder(
+    column: $table.scrollOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ScripturesTableFilterComposer get scriptureId {
+    final $$ScripturesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableFilterComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserLibraryPositionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserLibraryPositionsTable> {
+  $$UserLibraryPositionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unitId => $composableBuilder(
+    column: $table.unitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scrollOffset => $composableBuilder(
+    column: $table.scrollOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ScripturesTableOrderingComposer get scriptureId {
+    final $$ScripturesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableOrderingComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserLibraryPositionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserLibraryPositionsTable> {
+  $$UserLibraryPositionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get contentEngine => $composableBuilder(
+    column: $table.contentEngine,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get unitId =>
+      $composableBuilder(column: $table.unitId, builder: (column) => column);
+
+  GeneratedColumn<int> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get scrollOffset => $composableBuilder(
+    column: $table.scrollOffset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ScripturesTableAnnotationComposer get scriptureId {
+    final $$ScripturesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.scriptureId,
+      referencedTable: $db.scriptures,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScripturesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.scriptures,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserLibraryPositionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserLibraryPositionsTable,
+          UserLibraryPosition,
+          $$UserLibraryPositionsTableFilterComposer,
+          $$UserLibraryPositionsTableOrderingComposer,
+          $$UserLibraryPositionsTableAnnotationComposer,
+          $$UserLibraryPositionsTableCreateCompanionBuilder,
+          $$UserLibraryPositionsTableUpdateCompanionBuilder,
+          (UserLibraryPosition, $$UserLibraryPositionsTableReferences),
+          UserLibraryPosition,
+          PrefetchHooks Function({bool scriptureId})
+        > {
+  $$UserLibraryPositionsTableTableManager(
+    _$AppDatabase db,
+    $UserLibraryPositionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserLibraryPositionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserLibraryPositionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$UserLibraryPositionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> scriptureId = const Value.absent(),
+                Value<String> contentEngine = const Value.absent(),
+                Value<String> unitId = const Value.absent(),
+                Value<int> chapterNumber = const Value.absent(),
+                Value<double> scrollOffset = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserLibraryPositionsCompanion(
+                scriptureId: scriptureId,
+                contentEngine: contentEngine,
+                unitId: unitId,
+                chapterNumber: chapterNumber,
+                scrollOffset: scrollOffset,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String scriptureId,
+                required String contentEngine,
+                required String unitId,
+                Value<int> chapterNumber = const Value.absent(),
+                Value<double> scrollOffset = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserLibraryPositionsCompanion.insert(
+                scriptureId: scriptureId,
+                contentEngine: contentEngine,
+                unitId: unitId,
+                chapterNumber: chapterNumber,
+                scrollOffset: scrollOffset,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserLibraryPositionsTable, UserLibraryPosition>(
+                    table,
+                  ),
+                  $$UserLibraryPositionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({scriptureId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (scriptureId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.scriptureId,
+                        referencedTable: $$UserLibraryPositionsTableReferences
+                            ._scriptureIdTable(db),
+                        referencedColumn: $$UserLibraryPositionsTableReferences
+                            ._scriptureIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$UserLibraryPositionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserLibraryPositionsTable,
+      UserLibraryPosition,
+      $$UserLibraryPositionsTableFilterComposer,
+      $$UserLibraryPositionsTableOrderingComposer,
+      $$UserLibraryPositionsTableAnnotationComposer,
+      $$UserLibraryPositionsTableCreateCompanionBuilder,
+      $$UserLibraryPositionsTableUpdateCompanionBuilder,
+      (UserLibraryPosition, $$UserLibraryPositionsTableReferences),
+      UserLibraryPosition,
+      PrefetchHooks Function({bool scriptureId})
+    >;
 typedef $$ContentSyncMetadataTableCreateCompanionBuilder =
     ContentSyncMetadataCompanion Function({
       required String keyName,
@@ -10019,6 +15706,10 @@ class $AppDatabaseManager {
       $$ChaptersTableTableManager(_db, _db.chapters);
   $$VersesTableTableManager get verses =>
       $$VersesTableTableManager(_db, _db.verses);
+  $$ReadingBlocksTableTableManager get readingBlocks =>
+      $$ReadingBlocksTableTableManager(_db, _db.readingBlocks);
+  $$VidhiStepsTableTableManager get vidhiSteps =>
+      $$VidhiStepsTableTableManager(_db, _db.vidhiSteps);
   $$DictionaryEntriesTableTableManager get dictionaryEntries =>
       $$DictionaryEntriesTableTableManager(_db, _db.dictionaryEntries);
   $$ConceptsTableTableManager get concepts =>
@@ -10030,6 +15721,10 @@ class $AppDatabaseManager {
       $$UserReadingPositionsTableTableManager(_db, _db.userReadingPositions);
   $$UserReflectionsTableTableManager get userReflections =>
       $$UserReflectionsTableTableManager(_db, _db.userReflections);
+  $$UserLibraryBookmarksTableTableManager get userLibraryBookmarks =>
+      $$UserLibraryBookmarksTableTableManager(_db, _db.userLibraryBookmarks);
+  $$UserLibraryPositionsTableTableManager get userLibraryPositions =>
+      $$UserLibraryPositionsTableTableManager(_db, _db.userLibraryPositions);
   $$ContentSyncMetadataTableTableManager get contentSyncMetadata =>
       $$ContentSyncMetadataTableTableManager(_db, _db.contentSyncMetadata);
 }

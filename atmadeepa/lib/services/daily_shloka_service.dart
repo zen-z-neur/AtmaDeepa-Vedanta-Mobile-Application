@@ -428,12 +428,25 @@ class DailyShlokaService {
     if (cached != null && cached.count == passageCount) {
       return cached.groups;
     }
-    final books = catalog.scriptures.map((s) => s.id).toSet();
+    final coreBooks = catalog.scriptures
+        .where((s) => s.isCoreVedanta)
+        .map((s) => s.id)
+        .toSet();
+    final allBooks = catalog.scriptures.map((s) => s.id).toSet();
+    final books = coreBooks.isNotEmpty ? coreBooks : allBooks;
     final groups = <String, List<Passage>>{};
     for (final passage in catalog.passages) {
       if (passage.original.trim().isNotEmpty &&
           books.contains(passage.scriptureId)) {
         groups.putIfAbsent(passage.scriptureId, () => []).add(passage);
+      }
+    }
+    if (groups.isEmpty && coreBooks.isNotEmpty) {
+      for (final passage in catalog.passages) {
+        if (passage.original.trim().isNotEmpty &&
+            allBooks.contains(passage.scriptureId)) {
+          groups.putIfAbsent(passage.scriptureId, () => []).add(passage);
+        }
       }
     }
     if (groups.isEmpty) throw StateError('Catalog has no readable passages.');

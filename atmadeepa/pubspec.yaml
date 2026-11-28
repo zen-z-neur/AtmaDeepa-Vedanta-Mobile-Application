@@ -170,4 +170,9 @@ flutter:
 hooks:
   user_defines:
     sqlite3:
-      source: system
+      source:
+        android: sqlite3
+        ios: sqlite3
+        macos: sqlite3
+        linux: sqlite3
+        windows: system

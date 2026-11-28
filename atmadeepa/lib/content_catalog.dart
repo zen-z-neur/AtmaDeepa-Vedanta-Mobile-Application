@@ -86,6 +86,80 @@ String _flattenSearchValue(Object? value) {
   return value.toString();
 }
 
+enum ScriptureRealm {
+  coreVedanta('CORE_VEDANTA', 'Vedanta'),
+  sacredHeritage('SACRED_HERITAGE', 'Sacred Heritage');
+
+  const ScriptureRealm(this.code, this.label);
+  final String code, label;
+
+  static ScriptureRealm fromCode(String? code, {ScriptureRealm? fallback}) {
+    final normalized = (code ?? '').trim().toUpperCase().replaceAll(' ', '_');
+    if (normalized == 'CORE_VEDANTA' || normalized == 'VEDANTA') {
+      return ScriptureRealm.coreVedanta;
+    }
+    if (normalized == 'SACRED_HERITAGE' ||
+        normalized == 'HERITAGE' ||
+        normalized == 'TRADITION') {
+      return ScriptureRealm.sacredHeritage;
+    }
+    return fallback ?? ScriptureRealm.coreVedanta;
+  }
+}
+
+enum ContentEngine {
+  shlokaStudy('SHLOKA_STUDY', 'Shloka Study'),
+  directReading('DIRECT_READING', 'Direct Reading'),
+  ritualVidhi('RITUAL_VIDHI', 'Pūjā & Vidhi');
+
+  const ContentEngine(this.code, this.label);
+  final String code, label;
+
+  static ContentEngine fromCode(String? code) {
+    final normalized = (code ?? '').trim().toUpperCase().replaceAll(' ', '_');
+    if (normalized == 'DIRECT_READING' ||
+        normalized == 'DIRECT' ||
+        normalized == 'KATHA' ||
+        normalized == 'PROSE') {
+      return ContentEngine.directReading;
+    }
+    if (normalized == 'RITUAL_VIDHI' ||
+        normalized == 'VIDHI' ||
+        normalized == 'PUJA') {
+      return ContentEngine.ritualVidhi;
+    }
+    return ContentEngine.shlokaStudy;
+  }
+}
+
+enum AuthenticityTier {
+  canonicalShastric('CANONICAL_SHASTRIC', 'Canonical Śāstra'),
+  traditionalParampara('TRADITIONAL_PARAMPARA', 'Vrata & Paramparā'),
+  folkCultural('FOLK_CULTURAL', 'Folk & Cultural Story'),
+  moralWisdom('MORAL_WISDOM', 'Moral & Wisdom Tale');
+
+  const AuthenticityTier(this.code, this.label);
+  final String code, label;
+
+  static AuthenticityTier fromCode(String? code) {
+    final normalized = (code ?? '').trim().toUpperCase().replaceAll(' ', '_');
+    if (normalized == 'TRADITIONAL_PARAMPARA' ||
+        normalized == 'PARAMPARA' ||
+        normalized == 'VRATA') {
+      return AuthenticityTier.traditionalParampara;
+    }
+    if (normalized == 'FOLK_CULTURAL' ||
+        normalized == 'FOLK' ||
+        normalized == 'LOK_KATHA') {
+      return AuthenticityTier.folkCultural;
+    }
+    if (normalized == 'MORAL_WISDOM' || normalized == 'MORAL') {
+      return AuthenticityTier.moralWisdom;
+    }
+    return AuthenticityTier.canonicalShastric;
+  }
+}
+
 enum ScriptureCategory {
   upanishads(
     'UPANISHADS',
@@ -114,6 +188,62 @@ enum ScriptureCategory {
     'Prakarana Granthas',
     'Foundational manuals',
     'Treatises introducing discrimination, inquiry and the foundations of Vedanta.',
+  ),
+  vedas(
+    'VEDAS',
+    'वेदाः',
+    'Vedas & Sūktas',
+    'Śruti Saṃhitā',
+    'Vedic hymns, Śānti Mantras, and foundational Sūktas of Sanātana tradition.',
+  ),
+  itihasa(
+    'ITIHASA',
+    'इतिहासः',
+    'Itihāsa (Epics)',
+    'Epic Heritage',
+    'Rāmāyaṇa, Mahābhārata, Bhānubhakta Rāmāyaṇa, and Yoga Vāsiṣṭha.',
+  ),
+  puranas(
+    'PURANAS',
+    'पुराणानि',
+    'Purāṇas & Māhātmyas',
+    'Paurāṇika Tradition',
+    'Devī Māhātmya (Durgā Saptaśatī), Bhāgavata, Nepāl Māhātmya, and sacred chronicles.',
+  ),
+  katha(
+    'KATHA',
+    'कथाः',
+    'Kathā (Sacred & Folk)',
+    'Storytelling & Vrata',
+    'Swasthani Vrata Kathā, Satyanārāyaṇa, Nepali & Indian legends, and moral tales.',
+  ),
+  stotras(
+    'STOTRAS',
+    'स्तोत्राणि',
+    'Stotras & Mantras',
+    'Devotional Chants',
+    'Hanumān Chālīsā, Sahasranāmas, Aṣṭakams, Kavachas, and daily Āratīs.',
+  ),
+  darshanaYoga(
+    'DARSHANA_YOGA',
+    'दर्शनं योगश्च',
+    'Darśana & Yoga',
+    'Contemplative Philosophy',
+    'Patañjali Yoga Sūtras, Sāṃkhya, Bhakti Sūtras, and Eastern contemplative wisdom.',
+  ),
+  agamaPuja(
+    'AGAMA_PUJA',
+    'आगमः पूजा च',
+    'Āgama, Tantra & Pūjā',
+    'Sacred Ritual & Practice',
+    'Śiva Sūtras, Vijñāna Bhairava, and festival Pūjā Vidhi guides.',
+  ),
+  nitiDharma(
+    'NITI_DHARMA',
+    'नीतिः शास्त्रं च',
+    'Nīti, Dharma & Śāstras',
+    'Ethics & Classical Sciences',
+    'Chāṇakya Nīti, Vidura Nīti, Subhāṣitas, Saṃskāras, and classical sciences.',
   );
 
   const ScriptureCategory(
@@ -124,6 +254,17 @@ enum ScriptureCategory {
     this.description,
   );
   final String code, sanskrit, title, stream, description;
+
+  bool get isCoreVedanta =>
+      this == upanishads ||
+      this == gita ||
+      this == sutras ||
+      this == prakarana;
+
+  ScriptureRealm get defaultRealm => isCoreVedanta
+      ? ScriptureRealm.coreVedanta
+      : ScriptureRealm.sacredHeritage;
+
   static ScriptureCategory fromCode(String code) {
     final normalized = code.trim().toUpperCase().replaceAll(' ', '_');
     if (normalized == 'UPANISHAD' ||
@@ -151,6 +292,58 @@ enum ScriptureCategory {
         normalized == 'PRAKARANA') {
       return ScriptureCategory.prakarana;
     }
+    if (normalized == 'VEDAS' ||
+        normalized == 'VEDA' ||
+        normalized == 'SAMHITA' ||
+        normalized == 'SUKTA') {
+      return ScriptureCategory.vedas;
+    }
+    if (normalized == 'ITIHASA' ||
+        normalized == 'EPICS' ||
+        normalized == 'RAMAYANA' ||
+        normalized == 'MAHABHARATA') {
+      return ScriptureCategory.itihasa;
+    }
+    if (normalized == 'PURANAS' ||
+        normalized == 'PURANA' ||
+        normalized == 'MAHATMYA' ||
+        normalized == 'CHANDI') {
+      return ScriptureCategory.puranas;
+    }
+    if (normalized == 'KATHA' ||
+        normalized == 'KATHAS' ||
+        normalized == 'VRATA_KATHA' ||
+        normalized == 'LOK_KATHA' ||
+        normalized == 'STORY' ||
+        normalized == 'STORIES') {
+      return ScriptureCategory.katha;
+    }
+    if (normalized == 'STOTRAS' ||
+        normalized == 'STOTRA' ||
+        normalized == 'CHALISA' ||
+        normalized == 'MANTRA' ||
+        normalized == 'MANTRAS') {
+      return ScriptureCategory.stotras;
+    }
+    if (normalized == 'DARSHANA_YOGA' ||
+        normalized == 'YOGA' ||
+        normalized == 'DARSHANA') {
+      return ScriptureCategory.darshanaYoga;
+    }
+    if (normalized == 'AGAMA_PUJA' ||
+        normalized == 'AGAMA' ||
+        normalized == 'TANTRA' ||
+        normalized == 'PUJA' ||
+        normalized == 'VIDHI') {
+      return ScriptureCategory.agamaPuja;
+    }
+    if (normalized == 'NITI_DHARMA' ||
+        normalized == 'NITI' ||
+        normalized == 'DHARMA' ||
+        normalized == 'SHASTRA' ||
+        normalized == 'SHASTRA_VIDYA') {
+      return ScriptureCategory.nitiDharma;
+    }
     return values.firstWhere(
       (v) => v.code == normalized,
       orElse: () => prakarana,
@@ -162,7 +355,47 @@ enum ScriptureCategory {
     ScriptureCategory.gita => 'assets/covers/category_gita.jpg',
     ScriptureCategory.sutras => 'assets/covers/category_sutras.jpg',
     ScriptureCategory.prakarana => 'assets/covers/category_prakarana.jpg',
+    ScriptureCategory.vedas => 'assets/covers/category_upanishads.jpg',
+    ScriptureCategory.itihasa => 'assets/covers/category_gita.jpg',
+    ScriptureCategory.puranas => 'assets/covers/category_gita.jpg',
+    ScriptureCategory.katha => 'assets/covers/category_prakarana.jpg',
+    ScriptureCategory.stotras => 'assets/covers/category_prakarana.jpg',
+    ScriptureCategory.darshanaYoga => 'assets/covers/category_sutras.jpg',
+    ScriptureCategory.agamaPuja => 'assets/covers/category_upanishads.jpg',
+    ScriptureCategory.nitiDharma => 'assets/covers/category_prakarana.jpg',
   };
+}
+
+List<String> _parseStringList(Object? raw, List<String> fallback) {
+  if (raw is List) {
+    final items = raw
+        .map((e) => e?.toString().trim() ?? '')
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (items.isNotEmpty) return items;
+  }
+  return fallback;
+}
+
+Map<String, bool> _parseBoolMap(Object? raw) {
+  if (raw is Map) {
+    return {
+      for (final entry in raw.entries)
+        if (entry.value is bool) entry.key.toString(): entry.value as bool,
+    };
+  }
+  return const {};
+}
+
+Map<String, String> _parseStringMap(Object? raw) {
+  if (raw is Map) {
+    return {
+      for (final entry in raw.entries)
+        if (entry.value is String && (entry.value as String).trim().isNotEmpty)
+          entry.key.toString(): (entry.value as String).trim(),
+    };
+  }
+  return const {};
 }
 
 class Scripture {
@@ -173,6 +406,32 @@ class Scripture {
       sanskrit =
           j['titleSanskrit'] as String? ?? j['sanskritTitle'] as String? ?? '',
       category = ScriptureCategory.fromCode(j['category'] as String? ?? ''),
+      realm = ScriptureRealm.fromCode(
+        j['realm'] as String?,
+        fallback: ScriptureCategory.fromCode(
+          j['category'] as String? ?? '',
+        ).defaultRealm,
+      ),
+      contentEngine = ContentEngine.fromCode(j['contentEngine'] as String?),
+      authenticityTier = AuthenticityTier.fromCode(
+        j['authenticityTier'] as String?,
+      ),
+      hasSanskrit = j['hasSanskrit'] as bool? ?? true,
+      hasShlokas = j['hasShlokas'] as bool? ?? true,
+      hasChapters = j['hasChapters'] as bool? ?? true,
+      isLocalized = j['isLocalized'] as bool? ?? false,
+      regionOrigin = (j['regionOrigin'] as String? ?? 'UNIVERSAL')
+          .trim()
+          .toUpperCase(),
+      primaryLanguage = (j['primaryLanguage'] as String? ?? 'sa')
+          .trim()
+          .toLowerCase(),
+      availableLanguages = _parseStringList(
+        j['availableLanguages'],
+        const ['en', 'hi', 'ne'],
+      ),
+      enabledLayers = _parseBoolMap(j['enabledLayers']),
+      titles = _parseStringMap(j['titles']),
       origin = j['vedaOrigin'] as String? ?? '',
       summary = j['summary'] as String? ?? j['description'] as String? ?? '',
       theme = j['centralTheme'] as String? ?? '',
@@ -198,10 +457,42 @@ class Scripture {
       summary,
       theme,
       symbol,
-      author;
+      author,
+      regionOrigin,
+      primaryLanguage;
   final String? thumbnailUrl;
   final int totalChapters, totalVerses;
   final ScriptureCategory category;
+  final ScriptureRealm realm;
+  final ContentEngine contentEngine;
+  final AuthenticityTier authenticityTier;
+  final bool hasSanskrit, hasShlokas, hasChapters, isLocalized;
+  final List<String> availableLanguages;
+  final Map<String, bool> enabledLayers;
+  final Map<String, String> titles;
+
+  bool get isCoreVedanta =>
+      realm == ScriptureRealm.coreVedanta && category.isCoreVedanta;
+
+  bool get isDirectReading => contentEngine == ContentEngine.directReading;
+
+  bool get isRitualVidhi => contentEngine == ContentEngine.ritualVidhi;
+
+  bool isLayerEnabled(VerseLayer layer) {
+    final explicit = enabledLayers[layer.id];
+    if (explicit != null) return explicit;
+    if (isCoreVedanta) return true;
+    if (layer == VerseLayer.original) return hasSanskrit || hasShlokas;
+    return true;
+  }
+
+  String localizedTitle(AppLanguage language) {
+    final direct = titles[language.code];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+    if (language == AppLanguage.english) return title;
+    final sa = titles['sa'] ?? sanskrit;
+    return sa.trim().isNotEmpty ? sa.trim() : title;
+  }
 
   /// Traditional chapter (adhyāya) and verse counts for the well-known texts.
   /// These stay authoritative even when a stale Firestore document or on-device
@@ -265,6 +556,18 @@ class Scripture {
     'titleEnglish': titleEnglish,
     'titleSanskrit': sanskrit,
     'category': category.code,
+    'realm': realm.code,
+    'contentEngine': contentEngine.code,
+    'authenticityTier': authenticityTier.code,
+    'hasSanskrit': hasSanskrit,
+    'hasShlokas': hasShlokas,
+    'hasChapters': hasChapters,
+    'isLocalized': isLocalized,
+    'regionOrigin': regionOrigin,
+    'primaryLanguage': primaryLanguage,
+    'availableLanguages': availableLanguages,
+    if (enabledLayers.isNotEmpty) 'enabledLayers': enabledLayers,
+    if (titles.isNotEmpty) 'titles': titles,
     'vedaOrigin': origin,
     'summary': summary,
     'centralTheme': theme,
@@ -367,7 +670,11 @@ class Scripture {
     titleEnglish,
     title,
     sanskrit,
+    _flattenSearchValue(titles),
     _searchAliases[id],
+    category.title,
+    authenticityTier.label,
+    regionOrigin,
     summary,
     theme,
     author,
@@ -811,13 +1118,23 @@ class ChapterInfo {
     this.title,
     this.sanskrit,
     this.summary,
-    this.verses,
-  );
+    this.verses, {
+    this.titles = const {},
+    this.vedanticReflection = const {},
+    this.audioAssetUrl,
+    this.unitCount = 0,
+  });
   final int number;
   final String title, sanskrit, summary;
   final List<Passage> verses;
+  final Map<String, String> titles;
+  final Map<String, String> vedanticReflection;
+  final String? audioAssetUrl;
+  final int unitCount;
 
   String titleFor(AppLanguage language) {
+    final direct = titles[language.code];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
     if (language == AppLanguage.english) {
       return title.isEmpty ? 'Chapter $number' : title;
     }
@@ -825,6 +1142,157 @@ class ChapterInfo {
         ? sanskrit
         : (title.isEmpty ? 'Chapter $number' : title);
   }
+
+  String vedanticReflectionFor(String languageCode) {
+    final direct = vedanticReflection[languageCode];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+    final en = vedanticReflection['en'];
+    if (en != null && en.trim().isNotEmpty) return en.trim();
+    for (final v in vedanticReflection.values) {
+      if (v.trim().isNotEmpty) return v.trim();
+    }
+    return '';
+  }
+}
+
+class ReadingBlock {
+  ReadingBlock(Json j)
+    : id = j['id'] as String,
+      scriptureId = j['scriptureId'] as String,
+      chapter = (j['chapterNumber'] as num? ?? 1).toInt(),
+      number = (j['blockNumber'] as num? ?? 1).toInt(),
+      blockType = (j['blockType'] as String? ?? 'PROSE').trim().toUpperCase(),
+      primaryText = j['primaryText'] as String? ?? '',
+      sanskritText = j['sanskritText'] as String? ?? '',
+      transliteration = j['transliteration'] as String? ?? '',
+      contentTranslations = _parseStringMap(j['contentTranslations']),
+      vedanticExplanation = _parseStringMap(j['vedanticExplanation']),
+      audioAssetUrl = j['audioAssetUrl'] as String?,
+      sortOrder = (j['sortOrder'] as num? ?? 0).toInt();
+
+  final String id,
+      scriptureId,
+      blockType,
+      primaryText,
+      sanskritText,
+      transliteration;
+  final int chapter, number, sortOrder;
+  final Map<String, String> contentTranslations;
+  final Map<String, String> vedanticExplanation;
+  final String? audioAssetUrl;
+
+  bool get isEmbeddedShloka =>
+      blockType == 'EMBEDDED_SHLOKA' || blockType == 'PHALASHRUTI';
+
+  String textFor(String languageCode) {
+    final direct = contentTranslations[languageCode];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+    if (primaryText.trim().isNotEmpty) return primaryText.trim();
+    final en = contentTranslations['en'];
+    if (en != null && en.trim().isNotEmpty) return en.trim();
+    for (final val in contentTranslations.values) {
+      if (val.trim().isNotEmpty) return val.trim();
+    }
+    return '';
+  }
+
+  String vedanticNoteFor(String languageCode) {
+    final direct = vedanticExplanation[languageCode];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+    final en = vedanticExplanation['en'];
+    if (en != null && en.trim().isNotEmpty) return en.trim();
+    for (final val in vedanticExplanation.values) {
+      if (val.trim().isNotEmpty) return val.trim();
+    }
+    return '';
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'scriptureId': scriptureId,
+    'chapterNumber': chapter,
+    'blockNumber': number,
+    'blockType': blockType,
+    'primaryText': primaryText,
+    if (sanskritText.isNotEmpty) 'sanskritText': sanskritText,
+    if (transliteration.isNotEmpty) 'transliteration': transliteration,
+    if (contentTranslations.isNotEmpty)
+      'contentTranslations': contentTranslations,
+    if (vedanticExplanation.isNotEmpty)
+      'vedanticExplanation': vedanticExplanation,
+    if (audioAssetUrl != null) 'audioAssetUrl': audioAssetUrl,
+    'sortOrder': sortOrder,
+  };
+}
+
+class VidhiStep {
+  VidhiStep(Json j)
+    : id = j['id'] as String,
+      scriptureId = j['scriptureId'] as String,
+      chapter = (j['chapterNumber'] as num? ?? 1).toInt(),
+      number = (j['stepNumber'] as num? ?? 1).toInt(),
+      stepType = (j['stepType'] as String? ?? 'PUJA_STEP')
+          .trim()
+          .toUpperCase(),
+      titleTranslations = _parseStringMap(j['titleTranslations']),
+      instructionTranslations = _parseStringMap(j['instructionTranslations']),
+      mantraSanskrit = j['mantraSanskrit'] as String? ?? '',
+      mantraTransliteration = j['mantraTransliteration'] as String? ?? '',
+      vedanticSymbolism = _parseStringMap(j['vedanticSymbolism']),
+      audioAssetUrl = j['audioAssetUrl'] as String?,
+      sortOrder = (j['sortOrder'] as num? ?? 0).toInt();
+
+  final String id,
+      scriptureId,
+      stepType,
+      mantraSanskrit,
+      mantraTransliteration;
+  final int chapter, number, sortOrder;
+  final Map<String, String> titleTranslations;
+  final Map<String, String> instructionTranslations;
+  final Map<String, String> vedanticSymbolism;
+  final String? audioAssetUrl;
+
+  String titleFor(String languageCode) {
+    final direct = titleTranslations[languageCode];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+    return titleTranslations['en'] ??
+        titleTranslations.values.firstOrNull ??
+        'Step $number';
+  }
+
+  String instructionFor(String languageCode) {
+    final direct = instructionTranslations[languageCode];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+    return instructionTranslations['en'] ??
+        instructionTranslations.values.firstOrNull ??
+        '';
+  }
+
+  String vedanticSymbolismFor(String languageCode) {
+    final direct = vedanticSymbolism[languageCode];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+    return vedanticSymbolism['en'] ??
+        vedanticSymbolism.values.firstOrNull ??
+        '';
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'scriptureId': scriptureId,
+    'chapterNumber': chapter,
+    'stepNumber': number,
+    'stepType': stepType,
+    if (titleTranslations.isNotEmpty) 'titleTranslations': titleTranslations,
+    if (instructionTranslations.isNotEmpty)
+      'instructionTranslations': instructionTranslations,
+    if (mantraSanskrit.isNotEmpty) 'mantraSanskrit': mantraSanskrit,
+    if (mantraTransliteration.isNotEmpty)
+      'mantraTransliteration': mantraTransliteration,
+    if (vedanticSymbolism.isNotEmpty) 'vedanticSymbolism': vedanticSymbolism,
+    if (audioAssetUrl != null) 'audioAssetUrl': audioAssetUrl,
+    'sortOrder': sortOrder,
+  };
 }
 
 extension FaqJsonX on Map<String, dynamic> {
@@ -880,6 +1348,8 @@ extension FaqJsonX on Map<String, dynamic> {
 abstract interface class ContentCatalog {
   List<Scripture> get scriptures;
   List<Passage> get passages;
+  List<ReadingBlock> get readingBlocks;
+  List<VidhiStep> get vidhiSteps;
   List<Json> get dictionary;
   List<Json> get concepts;
   List<Json> get faqs;
@@ -887,6 +1357,10 @@ abstract interface class ContentCatalog {
   Scripture scripture(String id);
   Passage? findPassage(String id);
   List<Passage> versesFor(String scriptureId);
+  List<ReadingBlock> readingBlocksFor(String scriptureId);
+  List<ReadingBlock> readingBlocksForChapter(String scriptureId, int chapter);
+  List<VidhiStep> vidhiStepsFor(String scriptureId);
+  List<VidhiStep> vidhiStepsForChapter(String scriptureId, int chapter);
   List<ChapterInfo> chaptersFor(String scriptureId);
 }
 
@@ -894,6 +1368,8 @@ class LocalCatalog implements ContentCatalog {
   LocalCatalog.empty()
     : scriptures = [],
       passages = [],
+      readingBlocks = [],
+      vidhiSteps = [],
       _chapterMetadata = [],
       dictionary = [],
       concepts = [],
@@ -923,6 +1399,40 @@ class LocalCatalog implements ContentCatalog {
       _byScripture.putIfAbsent(v.scriptureId, () => []).add(v);
     }
     for (final list in _byScripture.values) {
+      list.sort(
+        (a, b) => a.chapter != b.chapter
+            ? a.chapter.compareTo(b.chapter)
+            : a.number.compareTo(b.number),
+      );
+    }
+    readingBlocks = (json['reading_blocks'] as List? ?? const [])
+        .map(
+          (v) => ReadingBlock(
+            v is Map<String, dynamic> ? v : Map<String, dynamic>.from(v as Map),
+          ),
+        )
+        .toList();
+    for (final b in readingBlocks) {
+      _readingBlocksByScripture.putIfAbsent(b.scriptureId, () => []).add(b);
+    }
+    for (final list in _readingBlocksByScripture.values) {
+      list.sort(
+        (a, b) => a.chapter != b.chapter
+            ? a.chapter.compareTo(b.chapter)
+            : a.number.compareTo(b.number),
+      );
+    }
+    vidhiSteps = (json['vidhi_steps'] as List? ?? const [])
+        .map(
+          (v) => VidhiStep(
+            v is Map<String, dynamic> ? v : Map<String, dynamic>.from(v as Map),
+          ),
+        )
+        .toList();
+    for (final st in vidhiSteps) {
+      _vidhiStepsByScripture.putIfAbsent(st.scriptureId, () => []).add(st);
+    }
+    for (final list in _vidhiStepsByScripture.values) {
       list.sort(
         (a, b) => a.chapter != b.chapter
             ? a.chapter.compareTo(b.chapter)
@@ -974,11 +1484,17 @@ class LocalCatalog implements ContentCatalog {
   @override
   late List<Passage> passages;
   @override
+  late List<ReadingBlock> readingBlocks;
+  @override
+  late List<VidhiStep> vidhiSteps;
+  @override
   late List<Json> dictionary, concepts, faqs, canon;
   late List<Json> _chapterMetadata;
   final Map<String, Scripture> _scripturesById = {};
   final Map<String, Passage> _byId = {};
   final Map<String, List<Passage>> _byScripture = {};
+  final Map<String, List<ReadingBlock>> _readingBlocksByScripture = {};
+  final Map<String, List<VidhiStep>> _vidhiStepsByScripture = {};
   final Map<String, List<ChapterInfo>> _chapters = {};
 
   void mergeScriptures(List<Scripture> newScriptures) {
@@ -1066,6 +1582,73 @@ class LocalCatalog implements ContentCatalog {
     _chapters.clear();
   }
 
+  void mergeReadingBlocks(List<ReadingBlock> newBlocks) {
+    final indexes = <String, int>{
+      for (var i = 0; i < readingBlocks.length; i++) readingBlocks[i].id: i,
+    };
+    final touched = <String>{};
+    for (final b in newBlocks) {
+      final idx = indexes[b.id];
+      if (idx != null) {
+        readingBlocks[idx] = b;
+      } else {
+        indexes[b.id] = readingBlocks.length;
+        readingBlocks.add(b);
+      }
+      final list = _readingBlocksByScripture.putIfAbsent(
+        b.scriptureId,
+        () => [],
+      );
+      final sIdx = list.indexWhere((existing) => existing.id == b.id);
+      if (sIdx >= 0) {
+        list[sIdx] = b;
+      } else {
+        list.add(b);
+      }
+      touched.add(b.scriptureId);
+    }
+    for (final scId in touched) {
+      _readingBlocksByScripture[scId]?.sort(
+        (a, b) => a.chapter != b.chapter
+            ? a.chapter.compareTo(b.chapter)
+            : a.number.compareTo(b.number),
+      );
+    }
+    _chapters.clear();
+  }
+
+  void mergeVidhiSteps(List<VidhiStep> newSteps) {
+    final indexes = <String, int>{
+      for (var i = 0; i < vidhiSteps.length; i++) vidhiSteps[i].id: i,
+    };
+    final touched = <String>{};
+    for (final st in newSteps) {
+      final idx = indexes[st.id];
+      if (idx != null) {
+        vidhiSteps[idx] = st;
+      } else {
+        indexes[st.id] = vidhiSteps.length;
+        vidhiSteps.add(st);
+      }
+      final list = _vidhiStepsByScripture.putIfAbsent(st.scriptureId, () => []);
+      final sIdx = list.indexWhere((existing) => existing.id == st.id);
+      if (sIdx >= 0) {
+        list[sIdx] = st;
+      } else {
+        list.add(st);
+      }
+      touched.add(st.scriptureId);
+    }
+    for (final scId in touched) {
+      _vidhiStepsByScripture[scId]?.sort(
+        (a, b) => a.chapter != b.chapter
+            ? a.chapter.compareTo(b.chapter)
+            : a.number.compareTo(b.number),
+      );
+    }
+    _chapters.clear();
+  }
+
   void updatePassage(Passage passage) {
     _byId[passage.id] = passage;
     final pIdx = passages.indexWhere((p) => p.id == passage.id);
@@ -1093,27 +1676,71 @@ class LocalCatalog implements ContentCatalog {
   List<Passage> versesFor(String scriptureId) =>
       _byScripture[scriptureId] ?? const [];
   @override
+  List<ReadingBlock> readingBlocksFor(String scriptureId) =>
+      _readingBlocksByScripture[scriptureId] ?? const [];
+  @override
+  List<ReadingBlock> readingBlocksForChapter(String scriptureId, int chapter) =>
+      readingBlocksFor(
+        scriptureId,
+      ).where((b) => b.chapter == chapter).toList(growable: false);
+  @override
+  List<VidhiStep> vidhiStepsFor(String scriptureId) =>
+      _vidhiStepsByScripture[scriptureId] ?? const [];
+  @override
+  List<VidhiStep> vidhiStepsForChapter(String scriptureId, int chapter) =>
+      vidhiStepsFor(
+        scriptureId,
+      ).where((s) => s.chapter == chapter).toList(growable: false);
+  @override
   List<ChapterInfo> chaptersFor(String scriptureId) =>
       _chapters.putIfAbsent(scriptureId, () {
-        final grouped = <int, List<Passage>>{};
+        final groupedVerses = <int, List<Passage>>{};
         for (final verse in versesFor(scriptureId)) {
-          grouped.putIfAbsent(verse.chapter, () => []).add(verse);
+          groupedVerses.putIfAbsent(verse.chapter, () => []).add(verse);
         }
-        return grouped.entries.map((entry) {
-          final metadata = _chapterMetadata
-              .where(
-                (m) =>
-                    m['scriptureId'] == scriptureId &&
-                    m['chapterNumber'] == entry.key,
-              )
-              .firstOrNull;
+        final blockCounts = <int, int>{};
+        for (final b in readingBlocksFor(scriptureId)) {
+          blockCounts[b.chapter] = (blockCounts[b.chapter] ?? 0) + 1;
+        }
+        final stepCounts = <int, int>{};
+        for (final s in vidhiStepsFor(scriptureId)) {
+          stepCounts[s.chapter] = (stepCounts[s.chapter] ?? 0) + 1;
+        }
+        final metaByNumber = <int, Json>{};
+        for (final m in _chapterMetadata) {
+          if (m['scriptureId'] == scriptureId) {
+            final chNum = (m['chapterNumber'] as num?)?.toInt();
+            if (chNum != null) metaByNumber[chNum] = m;
+          }
+        }
+        final numbers = <int>{
+          ...groupedVerses.keys,
+          ...blockCounts.keys,
+          ...stepCounts.keys,
+          ...metaByNumber.keys,
+        }.toList()..sort();
+
+        return numbers.map((chNum) {
+          final metadata = metaByNumber[chNum];
+          final chVerses = groupedVerses[chNum] ?? const <Passage>[];
+          final fallbackTitle = chVerses.isNotEmpty
+              ? chVerses.first.chapterTitle
+              : 'Chapter $chNum';
+          final count = chVerses.isNotEmpty
+              ? chVerses.length
+              : (blockCounts[chNum] ?? stepCounts[chNum] ?? 0);
           return ChapterInfo(
-            entry.key,
-            metadata?['titleEnglish'] as String? ??
-                entry.value.first.chapterTitle,
+            chNum,
+            metadata?['titleEnglish'] as String? ?? fallbackTitle,
             metadata?['titleSanskrit'] as String? ?? '',
             metadata?['summary'] as String? ?? '',
-            entry.value,
+            chVerses,
+            titles: _parseStringMap(metadata?['titles']),
+            vedanticReflection: _parseStringMap(
+              metadata?['vedanticReflection'],
+            ),
+            audioAssetUrl: metadata?['audioAssetUrl'] as String?,
+            unitCount: count,
           );
         }).toList();
       });

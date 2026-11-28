@@ -28,6 +28,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/preparing_sanctuary_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/reader_screen.dart';
+import 'screens/direct_reader_screen.dart';
 import 'screens/guided_sadhana_screen.dart';
 import 'screens/sadhana_screen.dart';
 import 'screens/settings_screen.dart';
@@ -666,6 +667,10 @@ class _ApplicationShellState extends State<ApplicationShell> {
         scripture: app.catalog.scripture(route.id!),
       ),
       Destination.reader || Destination.verseDetail => ReaderScreen(app: app),
+      Destination.directReader => DirectReaderScreen(
+        app: app,
+        scriptureId: route.id ?? app.activeDirectScriptureId ?? '',
+      ),
       Destination.granthaVaani => GranthaVaaniScreen(
         app: app,
         scriptureId: route.id,

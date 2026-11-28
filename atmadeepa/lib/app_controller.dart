@@ -72,6 +72,7 @@ enum Destination {
   category,
   scripture,
   reader,
+  directReader,
   granthaVaani,
   dictionary,
   wordDetail,
@@ -100,6 +101,132 @@ enum Destination {
 }
 
 enum NavDirection { forward, back, tabLeft, tabRight, modalUp, modalDown }
+
+class HeritageFilterPrefs {
+  const HeritageFilterPrefs({
+    this.showCanonicalShastric = true,
+    this.showTraditionalParampara = true,
+    this.showFolkCultural = true,
+    this.showMoralWisdom = true,
+    this.includeShlokaTexts = true,
+    this.includeDirectReading = true,
+    this.includeRitualVidhi = true,
+    this.includeLocalized = true,
+    this.regionFilter = 'ALL',
+  });
+
+  final bool showCanonicalShastric;
+  final bool showTraditionalParampara;
+  final bool showFolkCultural;
+  final bool showMoralWisdom;
+  final bool includeShlokaTexts;
+  final bool includeDirectReading;
+  final bool includeRitualVidhi;
+  final bool includeLocalized;
+  final String regionFilter;
+
+  bool get isDefault =>
+      showCanonicalShastric &&
+      showTraditionalParampara &&
+      showFolkCultural &&
+      showMoralWisdom &&
+      includeShlokaTexts &&
+      includeDirectReading &&
+      includeRitualVidhi &&
+      includeLocalized &&
+      regionFilter == 'ALL';
+
+  int get activeFilterCount {
+    var count = 0;
+    if (!showCanonicalShastric) count++;
+    if (!showTraditionalParampara) count++;
+    if (!showFolkCultural) count++;
+    if (!showMoralWisdom) count++;
+    if (!includeShlokaTexts) count++;
+    if (!includeDirectReading) count++;
+    if (!includeRitualVidhi) count++;
+    if (!includeLocalized) count++;
+    if (regionFilter != 'ALL') count++;
+    return count;
+  }
+
+  bool matchesHeritageScripture(Scripture s) {
+    final tierOk = switch (s.authenticityTier) {
+      AuthenticityTier.canonicalShastric => showCanonicalShastric,
+      AuthenticityTier.traditionalParampara => showTraditionalParampara,
+      AuthenticityTier.folkCultural => showFolkCultural,
+      AuthenticityTier.moralWisdom => showMoralWisdom,
+    };
+    if (!tierOk) return false;
+
+    final engineOk = switch (s.contentEngine) {
+      ContentEngine.shlokaStudy => includeShlokaTexts,
+      ContentEngine.directReading => includeDirectReading,
+      ContentEngine.ritualVidhi => includeRitualVidhi,
+    };
+    if (!engineOk) return false;
+
+    if (s.isLocalized && !includeLocalized) return false;
+    if (regionFilter != 'ALL' && s.regionOrigin != regionFilter) return false;
+    return true;
+  }
+
+  HeritageFilterPrefs copyWith({
+    bool? showCanonicalShastric,
+    bool? showTraditionalParampara,
+    bool? showFolkCultural,
+    bool? showMoralWisdom,
+    bool? includeShlokaTexts,
+    bool? includeDirectReading,
+    bool? includeRitualVidhi,
+    bool? includeLocalized,
+    String? regionFilter,
+  }) {
+    return HeritageFilterPrefs(
+      showCanonicalShastric:
+          showCanonicalShastric ?? this.showCanonicalShastric,
+      showTraditionalParampara:
+          showTraditionalParampara ?? this.showTraditionalParampara,
+      showFolkCultural: showFolkCultural ?? this.showFolkCultural,
+      showMoralWisdom: showMoralWisdom ?? this.showMoralWisdom,
+      includeShlokaTexts: includeShlokaTexts ?? this.includeShlokaTexts,
+      includeDirectReading: includeDirectReading ?? this.includeDirectReading,
+      includeRitualVidhi: includeRitualVidhi ?? this.includeRitualVidhi,
+      includeLocalized: includeLocalized ?? this.includeLocalized,
+      regionFilter: regionFilter ?? this.regionFilter,
+    );
+  }
+
+  Json toJson() => {
+    'showCanonicalShastric': showCanonicalShastric,
+    'showTraditionalParampara': showTraditionalParampara,
+    'showFolkCultural': showFolkCultural,
+    'showMoralWisdom': showMoralWisdom,
+    'includeShlokaTexts': includeShlokaTexts,
+    'includeDirectReading': includeDirectReading,
+    'includeRitualVidhi': includeRitualVidhi,
+    'includeLocalized': includeLocalized,
+    'regionFilter': regionFilter,
+  };
+
+  factory HeritageFilterPrefs.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const HeritageFilterPrefs();
+    return HeritageFilterPrefs(
+      showCanonicalShastric: json['showCanonicalShastric'] as bool? ?? true,
+      showTraditionalParampara:
+          json['showTraditionalParampara'] as bool? ?? true,
+      showFolkCultural: json['showFolkCultural'] as bool? ?? true,
+      showMoralWisdom: json['showMoralWisdom'] as bool? ?? true,
+      includeShlokaTexts: json['includeShlokaTexts'] as bool? ?? true,
+      includeDirectReading: json['includeDirectReading'] as bool? ?? true,
+      includeRitualVidhi: json['includeRitualVidhi'] as bool? ?? true,
+      includeLocalized: json['includeLocalized'] as bool? ?? true,
+      regionFilter: (json['regionFilter'] as String? ?? 'ALL')
+          .trim()
+          .toUpperCase(),
+    );
+  }
+}
 
 class AppRoute {
   const AppRoute(this.destination, {this.id, this.category});
@@ -302,6 +429,11 @@ class AppController extends ChangeNotifier {
     granthaVaaniShowMeaning = p['granthaVaaniShowMeaning'] as bool? ?? true;
     granthaVaaniPauseSeconds =
         ((p['granthaVaaniPauseSeconds'] as num?)?.toInt() ?? 2).clamp(1, 10);
+    heritageFilters = HeritageFilterPrefs.fromJson(
+      p['heritageFilters'] is Map
+          ? Map<String, dynamic>.from(p['heritageFilters'] as Map)
+          : null,
+    );
     pace = p['pace'] as String? ?? 'Quick';
     language = p['language'] as String? ?? 'Auto';
     provider = p['provider'] as String? ?? 'Gemini';
@@ -425,6 +557,9 @@ class AppController extends ChangeNotifier {
   final Map<String, String> positions = {};
   final Map<String, int> positionTimestamps = {};
   final Map<String, String> verseNotes = {};
+  HeritageFilterPrefs heritageFilters = const HeritageFilterPrefs();
+  String? activeDirectScriptureId;
+  int activeDirectChapterNumber = 1;
   final Map<String, int> sadhanaPracticeCounts = {};
   final Map<String, String> sadhanaLastPracticedDay = {};
   final List<Json> chatHistoryRecords = [];
@@ -2514,6 +2649,7 @@ class AppController extends ChangeNotifier {
       'tanpuraEnabled': tanpuraEnabled,
       'granthaVaaniShowMeaning': granthaVaaniShowMeaning,
       'granthaVaaniPauseSeconds': granthaVaaniPauseSeconds,
+    'heritageFilters': heritageFilters.toJson(),
       'pace': pace,
       'dipa': dipti.toJson(),
       'verseNotes': Map<String, String>.from(verseNotes),
@@ -2691,7 +2827,29 @@ class AppController extends ChangeNotifier {
     changed();
   }
 
+  void updateHeritageFilters(HeritageFilterPrefs next) {
+    heritageFilters = next;
+    changed();
+  }
+
+  void openDirectScripture(String scriptureId, {int chapterNumber = 1}) {
+    activeDirectScriptureId = scriptureId;
+    activeDirectChapterNumber = chapterNumber < 1 ? 1 : chapterNumber;
+    lastScriptureId = scriptureId;
+    positions[scriptureId] = '$activeDirectChapterNumber';
+    positionTimestamps[scriptureId] = DateTime.now().millisecondsSinceEpoch;
+    go(Destination.directReader, id: scriptureId);
+    changed();
+    unawaited(ensureScriptureLoaded(scriptureId));
+  }
+
   void openScripture(String id) {
+    final sc = catalog.scriptures.where((s) => s.id == id).firstOrNull;
+    if (sc != null && (sc.isDirectReading || sc.isRitualVidhi)) {
+      final rememberedChapter = int.tryParse(positions[id] ?? '') ?? 1;
+      openDirectScripture(id, chapterNumber: rememberedChapter);
+      return;
+    }
     final verses = catalog.versesFor(id);
     if (verses.isEmpty) {
       unawaited(
@@ -2863,7 +3021,11 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> ensureScriptureLoaded(String scriptureId) async {
-    if (catalog.versesFor(scriptureId).isEmpty && catalog is LocalCatalog) {
+    final hasAnyUnits =
+        catalog.versesFor(scriptureId).isNotEmpty ||
+        catalog.readingBlocksFor(scriptureId).isNotEmpty ||
+        catalog.vidhiStepsFor(scriptureId).isNotEmpty;
+    if (!hasAnyUnits && catalog is LocalCatalog) {
       final existing = _scriptureFetches[scriptureId];
       if (existing != null) return existing;
       final offline = connectivity.isOffline;
@@ -3216,6 +3378,7 @@ class AppController extends ChangeNotifier {
     'tanpuraEnabled': tanpuraEnabled,
     'granthaVaaniShowMeaning': granthaVaaniShowMeaning,
     'granthaVaaniPauseSeconds': granthaVaaniPauseSeconds,
+    'heritageFilters': heritageFilters.toJson(),
     'pace': pace,
     'provider': provider,
     'model': model,
