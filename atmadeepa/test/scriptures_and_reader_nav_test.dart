@@ -50,7 +50,7 @@ void main() {
       await tester.tap(upanishadsChip);
       await tester.pumpAndSettle();
 
-      await tester.drag(find.byType(ContentList), const Offset(0, -600));
+      await tester.drag(find.byType(ContentList), const Offset(0, -1200));
       await tester.pumpAndSettle();
 
       expect(find.text('By theme'), findsOneWidget);

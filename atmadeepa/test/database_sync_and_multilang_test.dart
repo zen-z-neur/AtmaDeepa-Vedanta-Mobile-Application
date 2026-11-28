@@ -40,6 +40,25 @@ void main() {
         ScriptureCategory.fromCode('PRAKARANA'),
         ScriptureCategory.prakarana,
       );
+      expect(
+        ScriptureCategory.fromCode('PURANAS_VRATA'),
+        ScriptureCategory.puranas,
+      );
+      expect(
+        ScriptureCategory.fromCode(
+          'CUSTOM_HERITAGE_CAT',
+          realmHint: ScriptureRealm.sacredHeritage,
+        ).isCoreVedanta,
+        isFalse,
+      );
+      final swasthani = Scripture({
+        'id': 'swasthani_brata_katha',
+        'titleEnglish': 'Swasthani Brata Katha',
+        'category': 'PURANAS_VRATA',
+        'realm': 'SACRED_HERITAGE',
+      });
+      expect(swasthani.isCoreVedanta, isFalse);
+      expect(swasthani.categoryGroupCode, 'PURANAS_VRATA');
     });
   });
 

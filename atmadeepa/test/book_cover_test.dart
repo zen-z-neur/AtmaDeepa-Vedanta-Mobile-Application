@@ -126,11 +126,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(DarshanamScreen), findsOneWidget);
-      expect(find.textContaining('Prasthāna Trayī'), findsWidgets);
-      expect(find.textContaining('Prakaraṇa Granthas'), findsWidgets);
-      expect(find.text('Upanishads'), findsWidgets);
       await tester.scrollUntilVisible(
-        find.text('Bhagavad Gītā'),
+        find.textContaining('Prasthāna Trayī'),
         200,
         scrollable: find
             .byWidgetPredicate(
@@ -140,6 +137,11 @@ void main() {
             )
             .first,
       );
+      expect(find.textContaining('Prasthāna Trayī'), findsWidgets);
+      expect(find.textContaining('Prakaraṇa Granthas'), findsWidgets);
+      expect(find.text('Upanishads'), findsWidgets);
+      await tester.drag(find.byType(NestedScrollView), const Offset(0, -400));
+      await tester.pumpAndSettle();
       expect(find.text('Bhagavad Gītā'), findsWidgets);
 
       await tester.pumpWidget(const SizedBox.shrink());

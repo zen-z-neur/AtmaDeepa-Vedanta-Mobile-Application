@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +13,23 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud_asset_manifest.g.dart';
+
+/// Summary of a delta asset sync against remote `cloud_data/manifest.json`.
+class AssetSyncResult {
+  const AssetSyncResult({
+    this.added = 0,
+    this.updated = 0,
+    this.deleted = 0,
+    this.unchanged = 0,
+  });
+
+  final int added;
+  final int updated;
+  final int deleted;
+  final int unchanged;
+
+  bool get hasChanges => added > 0 || updated > 0 || deleted > 0;
+}
 
 /// Byte-accurate download progress snapshot for [CloudAssetManager].
 class CloudDownloadProgress {
@@ -69,6 +87,12 @@ class CloudAssetManager {
   String? _cacheDirPath;
   bool _initialized = false;
   final Map<String, Future<File?>> _activeDownloads = {};
+  final Map<String, File> _fileMemo = {};
+  final Map<String, int> _negativeCooldownMs = {};
+
+  /// Monotonically incremented whenever delta sync adds, updates, or deletes
+  /// an asset so widgets using [CloudAssetImage] or cover thumbnails rebuild.
+  final ValueNotifier<int> assetRevision = ValueNotifier<int>(0);
 
   /// Compressed scripture & quiz corpora hosted in cloud_data/
   static const List<String> contentAssets = [
@@ -214,6 +238,24 @@ class CloudAssetManager {
     return knownAssetKeys.contains(key);
   }
 
+  @visibleForTesting
+  void resetForTesting({
+    http.Client? httpClient,
+    String? cacheDirPath,
+    bool ignoreWorkspace = false,
+  }) {
+    _client = httpClient ?? http.Client();
+    _cacheDirPath = cacheDirPath;
+    _initialized = false;
+    _isCached = false;
+    isAssetsCachedOverride = null;
+    ignoreWorkspaceFiles = ignoreWorkspace;
+    _activeDownloads.clear();
+    _activeManifestSync = null;
+    _fileMemo.clear();
+    _negativeCooldownMs.clear();
+  }
+
   /// Initialize the manager. Safe to call multiple times.
   Future<void> initialize({
     http.Client? client,
@@ -344,25 +386,65 @@ class CloudAssetManager {
     return null;
   }
 
+  static const List<String> _imageExtensions = [
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.webp',
+    '.gif',
+    '.avif',
+    '.bmp',
+  ];
+
   /// Synchronously checks if an asset exists in App Data (or local dev workspace).
   File? getCachedFile(String pathOrUrl) {
-    if (kIsWeb) return null;
+    if (kIsWeb || pathOrUrl.trim().isEmpty) return null;
     final key = normalizeKey(pathOrUrl);
-    final exact = _lookupKeyOnDisk(key);
-    if (exact != null) return exact;
+    final memo = _fileMemo[key];
+    if (memo != null) {
+      if (memo.existsSync() && memo.lengthSync() > 0) return memo;
+      _fileMemo.remove(key);
+    }
 
-    // Check with alternate image extension (.png vs .jpg)
-    final altKey = key.endsWith('.jpg') || key.endsWith('.jpeg')
-        ? key.replaceAll(RegExp(r'\.jpe?g$', caseSensitive: false), '.png')
-        : (key.endsWith('.png')
-              ? key.replaceAll(RegExp(r'\.png$', caseSensitive: false), '.jpg')
-              : null);
-    if (altKey != null) {
-      final alt = _lookupKeyOnDisk(altKey);
-      if (alt != null) return alt;
+    final exact = _lookupKeyOnDisk(key);
+    if (exact != null) {
+      _fileMemo[key] = exact;
+      return exact;
+    }
+
+    // Check alternate image extensions (.jpg, .png, .webp, .avif, .gif, .bmp, etc.)
+    final dotIdx = key.lastIndexOf('.');
+    if (dotIdx > key.lastIndexOf('/')) {
+      final currentExt = key.substring(dotIdx).toLowerCase();
+      if (_imageExtensions.contains(currentExt)) {
+        final stem = key.substring(0, dotIdx);
+        for (final ext in _imageExtensions) {
+          if (ext == currentExt) continue;
+          final alt = _lookupKeyOnDisk('$stem$ext');
+          if (alt != null) {
+            _fileMemo[key] = alt;
+            return alt;
+          }
+        }
+      }
     }
 
     return null;
+  }
+
+  /// Triggers a deduplicated non-blocking background download into App Data
+  /// when a cloud/network asset is not yet cached locally.
+  void cacheAssetInBackground(String pathOrUrl) {
+    if (kIsWeb || pathOrUrl.trim().isEmpty) return;
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    final key = normalizeKey(pathOrUrl);
+    if (_activeDownloads.containsKey(key) || getCachedFile(pathOrUrl) != null) {
+      return;
+    }
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final blockedUntil = _negativeCooldownMs[key] ?? 0;
+    if (nowMs < blockedUntil) return;
+    unawaited(downloadAsset(pathOrUrl));
   }
 
   /// Returns true if the file is cached locally on device.
@@ -372,19 +454,24 @@ class CloudAssetManager {
 
   /// Streams and caches an asset from GitHub cloud into App Data.
   /// Deduplicates parallel requests for the same asset and avoids buffering
-  /// large files in RAM.
+  /// large files in RAM. Set [forceRefresh] to overwrite an updated file.
   Future<File?> downloadAsset(
     String pathOrUrl, {
+    bool forceRefresh = false,
+    bool notifyRevision = true,
+    String? cacheBuster,
     void Function(int deltaBytes)? onBytesReceived,
   }) async {
     if (kIsWeb) return null;
-    final cached = getCachedFile(pathOrUrl);
-    if (cached != null) {
-      return cached;
+    if (!forceRefresh) {
+      final cached = getCachedFile(pathOrUrl);
+      if (cached != null) {
+        return cached;
+      }
     }
 
     final key = normalizeKey(pathOrUrl);
-    if (_activeDownloads.containsKey(key)) {
+    if (!forceRefresh && _activeDownloads.containsKey(key)) {
       return _activeDownloads[key];
     }
 
@@ -401,16 +488,41 @@ class CloudAssetManager {
         parent.createSync(recursive: true);
       }
 
-      var downloaded = await _streamToFile(
-        Uri.parse(getCloudUrl(key)),
+      Uri buildUri(String rawUrl) {
+        final uri = Uri.parse(rawUrl);
+        if (cacheBuster == null || cacheBuster.isEmpty) return uri;
+        return uri.replace(
+          queryParameters: {...uri.queryParameters, 'v': cacheBuster},
+        );
+      }
+
+      final trimmedInput = pathOrUrl.trim();
+      final isDirectHttp =
+          trimmedInput.startsWith('http://') ||
+          trimmedInput.startsWith('https://');
+      final wasAlreadyCached = !forceRefresh && getCachedFile(key) != null;
+
+      File? downloaded;
+      if (isDirectHttp) {
+        try {
+          downloaded = await _streamToFile(
+            buildUri(trimmedInput),
+            dest,
+            onBytesReceived: onBytesReceived,
+          );
+        } catch (_) {}
+      }
+
+      downloaded ??= await _streamToFile(
+        buildUri(getCloudUrl(key)),
         dest,
         onBytesReceived: onBytesReceived,
       );
 
       // Fallback to legacy path if cloud_data returned 404 for older assets
       if (downloaded == null && !key.endsWith('.gz')) {
-        final legacyUri = Uri.parse(_legacyCloudUrl(key));
-        if (legacyUri.toString() != getCloudUrl(key)) {
+        final legacyUri = buildUri(_legacyCloudUrl(key));
+        if (legacyUri.toString() != buildUri(getCloudUrl(key)).toString()) {
           downloaded = await _streamToFile(
             legacyUri,
             dest,
@@ -420,12 +532,25 @@ class CloudAssetManager {
       }
 
       if (downloaded != null && downloaded.existsSync()) {
+        _fileMemo[key] = downloaded;
+        _negativeCooldownMs.remove(key);
+        if (forceRefresh) {
+          try {
+            FileImage(downloaded).evict();
+          } catch (_) {}
+        }
+        if (notifyRevision && (!wasAlreadyCached || forceRefresh)) {
+          assetRevision.value++;
+        }
         if (checkAllAssetsOnDisk()) {
           _isCached = true;
           try {
             await _prefs?.setBool(cachePrefKey, true);
           } catch (_) {}
         }
+      } else {
+        _negativeCooldownMs[key] =
+            DateTime.now().millisecondsSinceEpoch + 60000;
       }
 
       completer.complete(downloaded);
@@ -658,6 +783,208 @@ class CloudAssetManager {
     }
   }
 
+  Future<AssetSyncResult>? _activeManifestSync;
+
+  /// Fast SHA-256 delta sync against remote `cloud_data/manifest.json`.
+  ///
+  /// - **Added assets** (e.g. a newly added scripture cover): downloaded in parallel.
+  /// - **Updated assets** (same filename, changed SHA-256): force re-downloaded & image cache evicted.
+  /// - **Deleted assets** (removed from manifest): deleted from local App Data cache.
+  /// - **Unchanged assets** (matching SHA-256): skipped with 0 network bytes.
+  Future<AssetSyncResult> syncAssetsFromManifest({
+    String? cacheBuster,
+    bool includeContentBundles = false,
+    VoidCallback? onAssetsChanged,
+  }) {
+    if (kIsWeb) return Future.value(const AssetSyncResult());
+    return _activeManifestSync ??= _runManifestDeltaSync(
+      cacheBuster: cacheBuster,
+      includeContentBundles: includeContentBundles,
+      onAssetsChanged: onAssetsChanged,
+    ).whenComplete(() => _activeManifestSync = null);
+  }
+
+  Future<AssetSyncResult> _runManifestDeltaSync({
+    String? cacheBuster,
+    required bool includeContentBundles,
+    VoidCallback? onAssetsChanged,
+  }) async {
+    try {
+      if (!_initialized || _cacheDirPath == null) {
+        await initialize();
+      }
+      final cacheDir = _cacheDirPath;
+      if (cacheDir == null) return const AssetSyncResult();
+
+      final bust =
+          cacheBuster ?? DateTime.now().millisecondsSinceEpoch.toString();
+      final manifestUri = Uri.parse(
+        '$githubRawBaseUrl/manifest.json',
+      ).replace(queryParameters: {'v': bust});
+
+      final response = await _client
+          .get(manifestUri, headers: const {'Cache-Control': 'no-cache'})
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) {
+        return const AssetSyncResult();
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return const AssetSyncResult();
+      final rawRequired = decoded['requiredAssets'];
+      if (rawRequired is! List) return const AssetSyncResult();
+
+      final indexFile = File(p.join(cacheDir, 'asset_manifest_index.json'));
+      final localIndex = <String, String>{};
+      if (indexFile.existsSync()) {
+        try {
+          final parsed = jsonDecode(await indexFile.readAsString());
+          if (parsed is Map) {
+            for (final e in parsed.entries) {
+              if (e.key is String && e.value is String) {
+                localIndex[e.key as String] = e.value as String;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      final remoteMap = <String, String>{};
+      for (final item in rawRequired) {
+        if (item is! Map) continue;
+        final rawKey = item['key'] as String?;
+        final sha = item['sha256'] as String?;
+        if (rawKey == null || rawKey.isEmpty || sha == null || sha.isEmpty) {
+          continue;
+        }
+        final key = normalizeKey(rawKey);
+        if (!includeContentBundles && key.startsWith('assets/content/')) {
+          continue;
+        }
+        remoteMap[key] = sha;
+      }
+
+      final toAdd = <MapEntry<String, String>>[];
+      final toUpdate = <MapEntry<String, String>>[];
+      var unchanged = 0;
+
+      for (final entry in remoteMap.entries) {
+        final key = entry.key;
+        final remoteSha = entry.value;
+        var localSha = localIndex[key];
+        final exactOnDisk = _existingNonEmptyFile(p.join(cacheDir, key));
+
+        if (exactOnDisk == null) {
+          toAdd.add(entry);
+        } else {
+          if (localSha == null) {
+            try {
+              localSha = sha256
+                  .convert(exactOnDisk.readAsBytesSync())
+                  .toString();
+            } catch (_) {}
+          }
+          if (localSha != remoteSha) {
+            toUpdate.add(entry);
+          } else {
+            localIndex[key] = remoteSha;
+            unchanged++;
+          }
+        }
+      }
+
+      // Remove assets that were previously synced and removed from manifest
+      var deleted = 0;
+      final staleKeys = localIndex.keys
+          .where((k) => !remoteMap.containsKey(k))
+          .where(
+            (k) =>
+                k.startsWith('assets/covers/') ||
+                k.startsWith('assets/concepts/') ||
+                k.startsWith('assets/inner_states/'),
+          )
+          .toList();
+      for (final staleKey in staleKeys) {
+        final file = File(p.join(cacheDir, staleKey));
+        if (file.existsSync()) {
+          try {
+            FileImage(file).evict();
+            file.deleteSync();
+            _fileMemo.remove(staleKey);
+            deleted++;
+          } catch (_) {}
+        }
+        localIndex.remove(staleKey);
+      }
+
+      var added = 0;
+      var updated = 0;
+      final queue = <({String key, String sha, bool isUpdate})>[
+        for (final e in toAdd) (key: e.key, sha: e.value, isUpdate: false),
+        for (final e in toUpdate) (key: e.key, sha: e.value, isUpdate: true),
+      ];
+
+      const concurrency = 3;
+      for (var i = 0; i < queue.length; i += concurrency) {
+        final chunk = queue.sublist(
+          i,
+          (i + concurrency > queue.length) ? queue.length : i + concurrency,
+        );
+        await Future.wait(
+          chunk.map((item) async {
+            final shortSha = item.sha.length >= 8
+                ? item.sha.substring(0, 8)
+                : item.sha;
+            final file = await downloadAsset(
+              item.key,
+              forceRefresh: item.isUpdate,
+              notifyRevision: false,
+              cacheBuster: shortSha,
+            );
+            if (file != null && file.existsSync()) {
+              localIndex[item.key] = item.sha;
+              if (item.isUpdate) {
+                updated++;
+              } else {
+                added++;
+              }
+            }
+          }),
+        );
+      }
+
+      // Persist updated index atomically
+      try {
+        final tmp = File('${indexFile.path}.tmp');
+        await tmp.writeAsString(jsonEncode(localIndex));
+        if (indexFile.existsSync()) indexFile.deleteSync();
+        await tmp.rename(indexFile.path);
+      } catch (_) {}
+
+      final result = AssetSyncResult(
+        added: added,
+        updated: updated,
+        deleted: deleted,
+        unchanged: unchanged,
+      );
+      if (result.hasChanges) {
+        try {
+          PaintingBinding.instance.imageCache.clear();
+          PaintingBinding.instance.imageCache.clearLiveImages();
+        } catch (_) {}
+        assetRevision.value++;
+        onAssetsChanged?.call();
+      }
+      debugPrint(
+        'CloudAssetManager delta sync: +$added added, ~$updated updated, -$deleted deleted, $unchanged unchanged',
+      );
+      return result;
+    } catch (e) {
+      debugPrint('CloudAssetManager delta sync skipped: $e');
+      return const AssetSyncResult();
+    }
+  }
+
   /// Backward-compatible alias
   Future<void> prefetchOnFirstLaunch({
     void Function(int completed, int total)? onProgress,
@@ -666,7 +993,8 @@ class CloudAssetManager {
   }
 
   /// Builds a widget displaying the asset, checking local device cache first,
-  /// streaming from GitHub cloud if not yet cached, and falling back gracefully.
+  /// streaming from GitHub cloud if not yet cached (and persisting to App Data
+  /// in the background), and falling back gracefully.
   Widget buildImage({
     required String assetPath,
     BoxFit fit = BoxFit.cover,
@@ -692,41 +1020,49 @@ class CloudAssetManager {
             ? (height * 2.5).round().clamp(64, 1024)
             : null);
 
-    final cached = getCachedFile(assetPath);
-    if (cached != null) {
-      return Image.file(
-        cached,
-        width: width,
-        height: height,
-        fit: fit,
-        alignment: alignment,
-        cacheWidth: effectiveCacheWidth,
-        cacheHeight: effectiveCacheHeight,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-        errorBuilder: errorBuilder,
-      );
-    }
+    return ValueListenableBuilder<int>(
+      valueListenable: assetRevision,
+      builder: (context, rev, _) {
+        final cached = getCachedFile(assetPath);
+        if (cached != null) {
+          return Image.file(
+            cached,
+            key: ValueKey('cam-file:${cached.path}#$rev'),
+            width: width,
+            height: height,
+            fit: fit,
+            alignment: alignment,
+            cacheWidth: effectiveCacheWidth,
+            cacheHeight: effectiveCacheHeight,
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+            errorBuilder: errorBuilder,
+          );
+        }
 
-    final cloudUrl = getCloudUrl(assetPath);
-    return Image.network(
-      cloudUrl,
-      width: width,
-      height: height,
-      fit: fit,
-      alignment: alignment,
-      cacheWidth: effectiveCacheWidth,
-      cacheHeight: effectiveCacheHeight,
-      gaplessPlayback: true,
-      excludeFromSemantics: true,
-      errorBuilder: (context, error, stackTrace) {
-        if (errorBuilder != null) {
-          return errorBuilder(context, error, stackTrace);
-        }
-        if (placeholderBuilder != null) {
-          return placeholderBuilder(context);
-        }
-        return SizedBox(width: width, height: height);
+        cacheAssetInBackground(assetPath);
+        final cloudUrl = getCloudUrl(assetPath);
+        return Image.network(
+          cloudUrl,
+          key: ValueKey('cam-net:$cloudUrl#$rev'),
+          width: width,
+          height: height,
+          fit: fit,
+          alignment: alignment,
+          cacheWidth: effectiveCacheWidth,
+          cacheHeight: effectiveCacheHeight,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+          errorBuilder: (context, error, stackTrace) {
+            if (errorBuilder != null) {
+              return errorBuilder(context, error, stackTrace);
+            }
+            if (placeholderBuilder != null) {
+              return placeholderBuilder(context);
+            }
+            return SizedBox(width: width, height: height);
+          },
+        );
       },
     );
   }

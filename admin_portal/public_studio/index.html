@@ -11,38 +11,46 @@
 <body>
   <!-- Top Desktop Menubar / Toolbar -->
   <header class="topbar">
-    <div class="brand">
+    <div class="brand" id="brandHome" title="AtmaDeepa Scripture Studio — Go Home" style="cursor:pointer">
       <img class="brand-logo" src="/logo-round-dark.png" alt="AtmaDeepa" />
-      <span class="brand-name">AtmaDeepa Scripture Studio</span>
+      <span class="brand-name">AtmaDeepa</span>
+    </div>
+
+    <div class="nav-history-group">
+      <button class="btn btn-sm btn-ghost icon-btn" id="btnToggleSidebar" title="Toggle Left Library Panel (Ctrl+B)">◧</button>
+      <button class="btn btn-sm btn-ghost icon-btn" id="btnNavBack" title="Back (Ctrl+[ or Mouse Back)" disabled>◀</button>
+      <button class="btn btn-sm btn-ghost icon-btn" id="btnNavForward" title="Forward (Ctrl+] or Mouse Forward)" disabled>▶</button>
     </div>
 
     <nav class="nav-tabs" id="collectionTabs">
-      <button class="nav-tab active" data-tab="scriptures">Scriptures</button>
+      <button class="nav-tab active" data-tab="home">Home</button>
+      <button class="nav-tab" data-tab="scriptures">Scriptures</button>
       <button class="nav-tab" data-tab="dictionary">Dictionary</button>
       <button class="nav-tab" data-tab="concepts">Concepts</button>
       <button class="nav-tab" data-tab="faqs">FAQs</button>
       <button class="nav-tab" data-tab="canon">Canon</button>
+      <button class="nav-tab" data-tab="assets">Assets</button>
     </nav>
 
     <div class="global-search-wrap">
-      <input type="text" id="globalSearch" placeholder="Search verses, scriptures, Sanskrit, Nepali, Hindi... (Ctrl+K)" autocomplete="off" />
+      <input type="text" id="globalSearch" placeholder="Search... (Ctrl+K)" autocomplete="off" />
       <div class="search-dropdown hidden" id="searchDropdown"></div>
     </div>
 
-    <div class="lang-switch-bar" id="studioLangBar" title="Switch Studio display &amp; editing language view">
-      <span class="lang-switch-label">Language View:</span>
-      <button class="lang-pill active" data-langview="all">🌐 All (EN·NE·HI)</button>
-      <button class="lang-pill" data-langview="en">EN</button>
-      <button class="lang-pill" data-langview="ne">NE नेपाली</button>
-      <button class="lang-pill" data-langview="hi">HI हिन्दी</button>
-      <button class="lang-pill" data-langview="sa">SA संस्कृत</button>
-    </div>
+    <select id="studioLangSelect" class="lang-combo" title="Studio display &amp; editing language view">
+      <option value="all">🌐 All</option>
+      <option value="en">EN</option>
+      <option value="ne">NE नेपाली</option>
+      <option value="hi">HI हिन्दी</option>
+      <option value="sa">SA संस्कृत</option>
+    </select>
 
     <div class="topbar-actions">
-      <button class="btn btn-ghost" id="btnUndo" title="Undo last major change">↶ Undo</button>
-      <button class="btn btn-ghost" id="btnAudit" title="Check scripture errors & warnings">✓ Health</button>
-      <button class="btn btn-primary" id="btnSync">☁ Sync &amp; Publish</button>
-      <button class="btn btn-ai active" id="btnToggleAi">✦ AI Assistant</button>
+      <button class="btn btn-sm btn-ghost icon-btn" id="btnUndo" title="Undo last major change">↶</button>
+      <button class="btn btn-sm btn-ghost" id="btnAudit" title="Database Health Check">✓</button>
+      <button class="btn btn-sm btn-primary" id="btnSync">☁ Sync</button>
+      <button class="btn btn-sm btn-ghost icon-btn" id="btnStudioSettings" title="Studio Settings (Theme, Font, Editor, AI)">⚙</button>
+      <button class="btn btn-sm btn-ai active" id="btnToggleAi" title="Toggle AI Scripture Assistant">✦ AI</button>
     </div>
   </header>
 
@@ -109,7 +117,7 @@
         <textarea id="aiPromptInput" rows="4" placeholder='Example: "Fill the open form in English, Nepali, and Hindi" or "Create scripture Swasthani Brata Katha with 5 chapters"'></textarea>
         <div class="ai-submit-row" style="display:flex;gap:6px">
           <button class="btn btn-ai solid" style="flex:1;justify-content:center" id="btnAiAutoFillActive" title="Directly auto-fill the currently open editing form in all languages">✦ Auto-Fill Open Form</button>
-          <button class="btn btn-ai" style="flex:1;justify-content:center" id="btnAiSend" title="Generate a multi-record database changeset preview">✦ Run DB Command</button>
+          <button class="btn btn-ai" style="flex:1;justify-content:center" id="btnAiSend" title="Generate a multi-record database changeset preview">✦ Run AI Command</button>
         </div>
       </div>
 

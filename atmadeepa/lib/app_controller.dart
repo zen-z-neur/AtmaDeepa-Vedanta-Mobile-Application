@@ -2925,15 +2925,24 @@ class AppController extends ChangeNotifier {
 
   Future<void> syncDatabaseScriptures() async {
     if (connectivity.isOffline) return;
+    final tasks = <Future<void>>[
+      CloudAssetManager.instance.syncAssetsFromManifest(
+        onAssetsChanged: notifyListeners,
+      ),
+    ];
     if (catalog is LocalCatalog) {
-      await databaseContent.syncScriptures(
-        catalog as LocalCatalog,
-        onUpdated: notifyListeners,
+      tasks.add(
+        databaseContent.syncScriptures(
+          catalog as LocalCatalog,
+          onUpdated: notifyListeners,
+        ),
       );
     }
+    await Future.wait(tasks);
   }
 
   final Map<String, Future<void>> _scriptureFetches = {};
+  final Set<String> _checkedScriptureDeltas = {};
 
   bool isVerseLoading(String verseId, [String? languageCode]) {
     final lang = languageCode ?? readingLanguage.code;
@@ -3025,7 +3034,21 @@ class AppController extends ChangeNotifier {
         catalog.versesFor(scriptureId).isNotEmpty ||
         catalog.readingBlocksFor(scriptureId).isNotEmpty ||
         catalog.vidhiStepsFor(scriptureId).isNotEmpty;
-    if (!hasAnyUnits && catalog is LocalCatalog) {
+    if (hasAnyUnits) {
+      if (catalog is LocalCatalog &&
+          connectivity.isOnline &&
+          _checkedScriptureDeltas.add(scriptureId)) {
+        unawaited(
+          databaseContent.syncScriptureUpdates(
+            scriptureId,
+            catalog as LocalCatalog,
+            onUpdated: changed,
+          ),
+        );
+      }
+      return;
+    }
+    if (catalog is LocalCatalog) {
       final existing = _scriptureFetches[scriptureId];
       if (existing != null) return existing;
       final offline = connectivity.isOffline;

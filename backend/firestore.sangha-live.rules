@@ -6,7 +6,7 @@ rules_version = '2';
 //
 // Collection: content_releases/{version}/{collection}/{id}
 //   Public read-only immutable scripture/reference snapshots when status == 'published'.
-//   Allowed subcollections: scriptures, chapters, verses, reading_blocks, vidhi_steps, dictionary, concepts, faqs, canon.
+//   Allowed subcollections: scriptures, chapters, verses, reading_blocks, vidhi_steps, dictionary, concepts, faqs, canon, delta.
 //
 // Collections: scriptures/{id}, chapters/{id}, verses/{id}, reading_blocks/{id}, vidhi_steps/{id}
 //   Public read-only live scripture catalog collections synced by the mobile client (write: false; Admin SDK only).
@@ -68,7 +68,7 @@ service cloud.firestore {
       allow get: if resource.data.status == 'published';
       allow list, write: if false;
       match /{collection}/{id} {
-        allow get, list: if collection in ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'dictionary', 'concepts', 'faqs', 'canon']
+        allow get, list: if collection in ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'dictionary', 'concepts', 'faqs', 'canon', 'delta']
           && get(/databases/$(database)/documents/content_releases/$(version)).data.status == 'published';
         allow write: if false;
       }

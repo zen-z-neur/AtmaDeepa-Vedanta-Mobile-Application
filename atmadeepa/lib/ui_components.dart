@@ -3,6 +3,7 @@ import 'dart:io' as io;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart' as material;
@@ -1638,8 +1639,10 @@ class ContentList extends StatefulWidget {
     this.physics,
     this.pageStorageKey,
     this.reverse = false,
+    this.nestedScrollBody = false,
   });
   final bool reverse;
+  final bool nestedScrollBody;
   final List<Widget> children;
   final ScrollController? controller;
   final EdgeInsets padding;
@@ -1663,25 +1666,57 @@ class _ContentListState extends State<ContentList> {
   }
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 780),
-      child: ListView(
-        key: widget.pageStorageKey,
-        reverse: widget.reverse,
-        controller: _effectiveController,
-        physics: widget.physics ?? AtmaScrollPhysics.elastic,
-        padding: widget.padding,
-        scrollCacheExtent: widget.cacheExtent != null
-            ? ScrollCacheExtent.pixels(widget.cacheExtent!)
-            : const ScrollCacheExtent.pixels(1000),
-        children: widget.reverse
-            ? widget.children.reversed.toList()
-            : widget.children,
+  Widget build(BuildContext context) {
+    if (widget.nestedScrollBody) {
+      final items = widget.reverse
+          ? widget.children.reversed.toList()
+          : widget.children;
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: CustomScrollView(
+            key: widget.pageStorageKey,
+            reverse: widget.reverse,
+            physics: widget.physics ?? AtmaScrollPhysics.elastic,
+            scrollCacheExtent: widget.cacheExtent != null
+                ? ScrollCacheExtent.pixels(widget.cacheExtent!)
+                : const ScrollCacheExtent.pixels(1000),
+            slivers: [
+              SliverOverlapInjector(
+                handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                  context,
+                ),
+              ),
+              SliverPadding(
+                padding: widget.padding,
+                sliver: SliverList(delegate: SliverChildListDelegate(items)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 780),
+        child: ListView(
+          key: widget.pageStorageKey,
+          reverse: widget.reverse,
+          controller: _effectiveController,
+          physics: widget.physics ?? AtmaScrollPhysics.elastic,
+          padding: widget.padding,
+          scrollCacheExtent: widget.cacheExtent != null
+              ? ScrollCacheExtent.pixels(widget.cacheExtent!)
+              : const ScrollCacheExtent.pixels(1000),
+          children: widget.reverse
+              ? widget.children.reversed.toList()
+              : widget.children,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class Panel extends StatelessWidget {
@@ -1900,7 +1935,11 @@ class BookThumbnail extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               // 1. Genuine Book Cover Art or Elegant Vedic Placeholder
-              _buildCoverContent(context, width, computedHeight),
+              ValueListenableBuilder<int>(
+                valueListenable: CloudAssetManager.instance.assetRevision,
+                builder: (context, rev, _) =>
+                    _buildCoverContent(context, width, computedHeight, rev),
+              ),
 
               // 2. Realistic 3D Left Spine Lighting
               if (showSpine)
@@ -1955,7 +1994,7 @@ class BookThumbnail extends StatelessWidget {
         .join(' ');
   }
 
-  Widget _buildCoverContent(BuildContext context, double w, double h) {
+  Widget _buildCoverContent(BuildContext context, double w, double h, int rev) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cWidth = (w * dpr).round();
     final cHeight = (h * dpr).round();
@@ -1965,6 +2004,7 @@ class BookThumbnail extends StatelessWidget {
     if (cached != null && cached.existsSync()) {
       return Image.file(
         cached,
+        key: ValueKey('file:${cached.path}#$rev'),
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
         cacheWidth: cWidth,
@@ -1975,10 +2015,12 @@ class BookThumbnail extends StatelessWidget {
       );
     }
 
-    // 2. Network URL
+    // 2. Network URL — cache in App Data in the background for future offline opens
     if (assetPath.startsWith('http://') || assetPath.startsWith('https://')) {
+      CloudAssetManager.instance.cacheAssetInBackground(assetPath);
       return Image.network(
         assetPath,
+        key: ValueKey('net:$assetPath#$rev'),
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
         cacheWidth: cWidth,
@@ -1991,10 +2033,6 @@ class BookThumbnail extends StatelessWidget {
 
     // 3. Bundled or local workspace asset
     final resolvedPath = BookCoverRegistry.resolveCoverPath(assetPath);
-    if (!BookCoverRegistry.isAssetAvailable(assetPath) &&
-        !BookCoverRegistry.isAssetAvailable(resolvedPath)) {
-      return _buildPlaceholder(context, w, h);
-    }
     if (resolvedPath.isNotEmpty &&
         BookCoverRegistry.isAssetAvailable(resolvedPath)) {
       final diskFile = io.File(resolvedPath);
@@ -2011,11 +2049,19 @@ class BookThumbnail extends StatelessWidget {
         );
       }
     }
+    if (!BookCoverRegistry.isAssetAvailable(assetPath) &&
+        !BookCoverRegistry.isAssetAvailable(resolvedPath)) {
+      if (!kIsWeb && io.Platform.environment.containsKey('FLUTTER_TEST')) {
+        return _buildPlaceholder(context, w, h);
+      }
+    }
 
-    // 4. Remote cloud asset fallback
+    // 4. Remote cloud asset fallback (cache to App Data in background)
+    CloudAssetManager.instance.cacheAssetInBackground(assetPath);
     final cloudUrl = CloudAssetManager.instance.getCloudUrl(assetPath);
     return Image.network(
       cloudUrl,
+      key: ValueKey('cloud:$cloudUrl#$rev'),
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
       cacheWidth: cWidth,

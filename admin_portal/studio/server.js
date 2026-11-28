@@ -13,8 +13,9 @@ function createApp(options = {}) {
   const app = express();
   const store = new StudioStore(options);
 
-  app.use(express.json({ limit: '25mb' }));
+  app.use(express.json({ limit: '60mb' }));
   app.use('/covers', express.static(CLOUD_COVERS_DIR));
+  app.use('/cloud_data', express.static(path.join(__dirname, '../../cloud_data')));
   app.use(express.static(path.join(__dirname, '../public_studio')));
 
   const wrap = fn => async (req, res) => {
@@ -27,7 +28,25 @@ function createApp(options = {}) {
     }
   };
 
-  // ---- Workspace & Tree ----
+  // ---- Workspace, Dashboard & Tree ----
+  app.get('/api/dashboard', wrap(async () => {
+    const [stats, assetsInfo] = await Promise.all([
+      Promise.resolve(store.getDashboardStats()),
+      firebaseSync.listAssets(store, { folder: 'all' }),
+    ]);
+    const audit = store.audit();
+    return {
+      ...stats,
+      audit: { ok: audit.ok, errorCount: audit.errorCount, warningCount: audit.warningCount },
+      assets: {
+        total: assetsInfo.foldersCount?.all || 0,
+        covers: assetsInfo.foldersCount?.covers || 0,
+        audio: assetsInfo.foldersCount?.audio || 0,
+        pendingPushCount: assetsInfo.pendingPushCount || 0,
+        missingCovers: assetsInfo.missingCovers || [],
+      },
+    };
+  }));
   app.get('/api/tree', wrap(() => store.getTree()));
   app.get('/api/summary', wrap(() => store.getSummary()));
   app.get('/api/search', wrap(req => ({ results: store.searchAll(req.query.q || '') })));
@@ -47,7 +66,11 @@ function createApp(options = {}) {
   }));
   app.post('/api/scriptures', wrap(req => store.upsertScripture(req.body)));
   app.delete('/api/scriptures/:id', wrap(req => store.deleteScripture(req.params.id)));
-  app.post('/api/scriptures/:id/cover', wrap(req => store.saveCoverImage(req.params.id, req.body?.dataUrl, req.body?.filename)));
+  app.post('/api/scriptures/:id/cover', wrap(req => {
+    const res = store.saveCoverImage(req.params.id, req.body?.dataUrl, req.body?.filename);
+    res.manifest = firebaseSync.rebuildAssetManifest();
+    return res;
+  }));
 
   // ---- Chapters ----
   app.get('/api/chapters/:id', wrap(req => {
@@ -121,11 +144,18 @@ function createApp(options = {}) {
   }));
   app.post('/api/ai/jobs/:id/cancel', wrap(req => aiBot.cancelJob(req.params.id)));
 
-  // ---- Firebase Sync & Bundle Publish ----
+  // ---- Firebase Sync, Asset Manager & Bundle Publish ----
+  app.get('/api/assets', wrap(req => firebaseSync.listAssets(store, { folder: req.query.folder || 'all', q: req.query.q || '' })));
+  app.post('/api/assets/upload', wrap(req => firebaseSync.saveAssetFile(store, req.body || {})));
+  app.post('/api/assets/delete', wrap(req => firebaseSync.deleteAssetFile(store, req.body || {})));
+
   app.get('/api/cloud/status', wrap(() => firebaseSync.getCloudStatus(store)));
   app.post('/api/cloud/pull', wrap(req => firebaseSync.pullFromFirestore(store, { mode: req.body?.mode || 'merge' })));
-  app.post('/api/cloud/push-delta', wrap(() => firebaseSync.pushDeltaToFirestore(store)));
+  app.post('/api/cloud/push-delta', wrap(req => firebaseSync.pushDeltaToFirestore(store, {
+    pushAssets: req.body?.pushAssets ?? 'if_media_changed',
+  })));
   app.post('/api/cloud/export-bundle', wrap(() => firebaseSync.exportOfflineBundle(store)));
+  app.post('/api/cloud/push-github', wrap(req => firebaseSync.pushAssetsToGitHub({ store, ...(req.body || {}) })));
   app.post('/api/cloud/publish-release', wrap(req => firebaseSync.publishFirestoreRelease(store, req.body || {})));
 
   return { app, store };

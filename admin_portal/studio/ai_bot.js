@@ -33,14 +33,7 @@ async function loadFirebaseKeyPool() {
 }
 
 const CONFIG_FILE = path.join(DATA_DIR, 'ai_settings.json');
-const AVAILABLE_MODELS = [
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Recommended — Ultra Fast)' },
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Balanced Reasoning & Speed)' },
-  { id: 'gemini-4-argon', label: 'Gemini 4 Argon (Efficient Frontier Reasoning)' },
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Deepest Vedanta & Sanskrit Quality)' },
-  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Frontier Scholarly & Sanskrit Depth)' },
-  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite (Lightweight High-Speed)' },
-];
+const { PROVIDERS, providerById, publicProviders, callExternal } = require('./ai_providers');
 
 const MULTILANG_WORD_ITEM_SCHEMA = {
   type: 'object',
@@ -145,8 +138,8 @@ const FORM_AUTOFILL_SCHEMAS = {
       sanskritVerse: { type: 'string' },
       transliteration: { type: 'string' },
       anvayaEnglish: { type: 'string', description: 'Prose word order in Devanagari/IAST.' },
-      anvayaNepali: { type: 'string', description: 'Prose word order / अन्वय in Nepali Devanagari.' },
-      anvayaHindi: { type: 'string', description: 'Prose word order / अन्वय in Hindi Devanagari.' },
+      anvayaNepali: { type: 'string', description: 'Prose word order / à¤…à¤¨à¥à¤µà¤¯ in Nepali Devanagari.' },
+      anvayaHindi: { type: 'string', description: 'Prose word order / à¤…à¤¨à¥à¤µà¤¯ in Hindi Devanagari.' },
       englishMeaning: { type: 'string' },
       englishCommentary: { type: 'string' },
       englishContemplation: { type: 'string' },
@@ -573,62 +566,92 @@ const CHANGESET_SCHEMA = {
   required: ['reply'],
 };
 
-const SYSTEM_INSTRUCTION = `You are the AtmaDeepa Scripture Studio AI Assistant — a meticulous Sanskrit, Advaita Vedanta, Nepali, and Hindi scholar + structured database engineer.
+const SYSTEM_INSTRUCTION = `You are the AtmaDeepa Scripture Studio AI Assistant â€” a meticulous Sanskrit, Advaita Vedanta, Nepali, and Hindi scholar + structured database engineer.
 
 CRITICAL RULES:
 1. Always return valid JSON matching the exact schema provided.
-2. ALWAYS populate ALL available languages: English (en), Nepali (ne — natural, reverent Nepali in Devanagari script), and Hindi (hi — natural, reverent Hindi in Devanagari script), plus Sanskrit (sa) where applicable.
+2. ALWAYS populate ALL available languages: English (en), Nepali (ne â€” natural, reverent Nepali in Devanagari script), and Hindi (hi â€” natural, reverent Hindi in Devanagari script), plus Sanskrit (sa) where applicable.
 3. For every verse / shloka, provide clean IAST transliteration, anvaya in EN/NE/HI, clear English/Nepali/Hindi meaning, insightful spiritual/Vedantic commentary in EN/NE/HI, contemplation question in EN/NE/HI, AND wordBreakdown with English (directMeaning, grammaticalRole), Nepali (directMeaningNe, grammaticalRoleNe), and Hindi (directMeaningHi, grammaticalRoleHi) meanings for each word.
-4. For Direct Reading Kathās / Folk Stories (DIRECT_READING), provide rich, engaging storytelling in Nepali (ne), Hindi (hi), and English (en), plus an optional collapsed-by-default Vedantic reflection (vedanticExplanation) in all 3 languages.
-5. For Ritual / Pūjā Vidhi steps (RITUAL_VIDHI), provide clear step titles, instructions, mantra meanings, and Vedantic symbolism in all 3 languages (en, ne, hi).
-6. Never invent fake IDs when updating existing records — use the exact IDs given in the context. For new scriptures, use clean lowercase snake_case IDs like 'swasthani_brata_katha'.
-7. When SOURCE TEXT is provided by the user, NEVER alter or fabricate shlokas or user-authored source text — preserve it verbatim and fill all other fields and languages accurately.`;
+4. For Direct Reading KathÄs / Folk Stories (DIRECT_READING), provide rich, engaging storytelling in Nepali (ne), Hindi (hi), and English (en), plus an optional collapsed-by-default Vedantic reflection (vedanticExplanation) in all 3 languages.
+5. For Ritual / PÅ«jÄ Vidhi steps (RITUAL_VIDHI), provide clear step titles, instructions, mantra meanings, and Vedantic symbolism in all 3 languages (en, ne, hi).
+6. Never invent fake IDs when updating existing records â€” use the exact IDs given in the context. For new scriptures, use clean lowercase snake_case IDs like 'swasthani_brata_katha'.
+7. When SOURCE TEXT is provided by the user, NEVER alter or fabricate shlokas or user-authored source text â€” preserve it verbatim and fill all other fields and languages accurately.`;
+
+function readSaved() {
+  if (!fs.existsSync(CONFIG_FILE)) return {};
+  try { return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch { return {}; }
+}
 
 function loadAiConfig() {
-  let saved = {};
-  if (fs.existsSync(CONFIG_FILE)) {
-    try { saved = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch {}
-  }
+  const saved = readSaved();
+  const provider = providerById(saved.provider || 'gemini').id;
+  const keys = { ...(saved.keys || {}) };
+  if (saved.apiKey && !keys.gemini) keys.gemini = saved.apiKey; // legacy single Gemini key
+  const envGemini = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+  const models = { ...(saved.models || {}) };
+  if (saved.model && !models.gemini) models.gemini = saved.model; // legacy
+  const def = providerById(provider);
   return {
-    model: saved.model || 'gemini-3.5-flash-lite',
-    apiKey: saved.apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '',
-    hasEnvKey: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
-    hasCustomKey: Boolean(saved.apiKey),
+    provider,
+    model: models[provider] || (def.models[0] && def.models[0].id) || '',
+    models,
+    keys,
+    baseUrls: { ...(saved.baseUrls || {}) },
+    apiKey: keys.gemini || envGemini,
+    hasEnvKey: Boolean(envGemini),
+    hasCustomKey: Boolean(keys.gemini),
   };
 }
 
-function saveAiConfig({ model, apiKey }) {
-  const current = fs.existsSync(CONFIG_FILE) ? JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) : {};
-  const next = { ...current };
-  if (model && AVAILABLE_MODELS.some(m => m.id === model)) next.model = model;
-  if (apiKey !== undefined) {
-    const trimmed = String(apiKey).trim();
-    if (trimmed) next.apiKey = trimmed;
-    else delete next.apiKey;
+function summarize(cfg, poolSize = 0) {
+  const def = providerById(cfg.provider);
+  const keysSet = {};
+  for (const p of PROVIDERS) keysSet[p.id] = Boolean(cfg.keys[p.id]);
+  const configured = def.noKey
+    ? true
+    : def.id === 'gemini'
+      ? Boolean(cfg.apiKey || poolSize)
+      : Boolean(cfg.keys[def.id]);
+  return {
+    provider: cfg.provider,
+    model: cfg.model,
+    savedModels: cfg.models,
+    baseUrls: cfg.baseUrls,
+    configured,
+    hasEnvKey: cfg.hasEnvKey,
+    hasCustomKey: cfg.hasCustomKey,
+    firebasePoolSize: poolSize,
+    models: def.models,
+    providers: publicProviders(keysSet),
+  };
+}
+
+function saveAiConfig({ provider, model, apiKey, baseUrl, clearKey }) {
+  const current = readSaved();
+  const next = { ...current, keys: { ...(current.keys || {}) }, models: { ...(current.models || {}) }, baseUrls: { ...(current.baseUrls || {}) } };
+  if (current.apiKey && !next.keys.gemini) next.keys.gemini = current.apiKey;
+  if (current.model && !next.models.gemini) next.models.gemini = current.model;
+  delete next.apiKey;
+  delete next.model;
+  if (provider && PROVIDERS.some(p => p.id === provider)) next.provider = provider;
+  const pid = providerById(next.provider || 'gemini').id;
+  next.provider = pid;
+  if (model && String(model).trim()) next.models[pid] = String(model).trim().slice(0, 200);
+  if (baseUrl !== undefined) {
+    const b = String(baseUrl).trim();
+    if (b) next.baseUrls[pid] = b; else delete next.baseUrls[pid];
   }
+  if (apiKey !== undefined && String(apiKey).trim()) next.keys[pid] = String(apiKey).trim();
+  if (clearKey) delete next.keys[pid];
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(next, null, 2), 'utf8');
-  const resolved = loadAiConfig();
-  return {
-    model: resolved.model,
-    configured: Boolean(resolved.apiKey),
-    hasEnvKey: resolved.hasEnvKey,
-    hasCustomKey: resolved.hasCustomKey,
-    models: AVAILABLE_MODELS,
-  };
+  return summarize(loadAiConfig(), firebaseKeyPoolCache.keys ? firebaseKeyPoolCache.keys.length : 0);
 }
 
 async function getAiStatus() {
   const cfg = loadAiConfig();
-  const pool = await loadFirebaseKeyPool();
-  return {
-    model: cfg.model,
-    configured: Boolean(cfg.apiKey || pool.length),
-    hasEnvKey: cfg.hasEnvKey,
-    hasCustomKey: cfg.hasCustomKey,
-    firebasePoolSize: pool.length,
-    models: AVAILABLE_MODELS,
-  };
+  const pool = cfg.provider === 'gemini' ? await loadFirebaseKeyPool() : [];
+  return summarize(cfg, pool.length);
 }
 
 async function resolveKeyCandidates() {
@@ -639,14 +662,21 @@ async function resolveKeyCandidates() {
     const t = String(k || '').trim();
     if (t && !seen.has(t)) { seen.add(t); list.push(t); }
   };
+  const def = providerById(cfg.provider);
+  if (def.id !== 'gemini') {
+    if (!def.noKey && !cfg.keys[def.id]) {
+      throw new Error(`No ${def.label} API key found. Open AI Settings (âš™), use "Get API key" to open the ${def.label} key page, then paste the key.`);
+    }
+    return { keys: [cfg.keys[def.id] || ''], model: cfg.model, provider: def.id, baseUrl: cfg.baseUrls[def.id] || def.baseUrl };
+  }
   if (cfg.hasCustomKey) add(cfg.apiKey);
   const pool = await loadFirebaseKeyPool();
   for (const k of pool) add(k);
   if (!cfg.hasCustomKey && cfg.apiKey) add(cfg.apiKey);
   if (!list.length) {
-    throw new Error('No Gemini API key found. Open AI Settings (⚙) and paste your Gemini API key.');
+    throw new Error('No Gemini API key found. Open AI Settings (âš™) and paste your Gemini API key.');
   }
-  return { keys: list, model: cfg.model };
+  return { keys: list, model: cfg.model, provider: 'gemini' };
 }
 
 function parseJsonSafely(text) {
@@ -668,8 +698,36 @@ function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
 
+
+async function callExternalStructured({ prompt, modelOverride, schema, retries, resolved }) {
+  const def = providerById(resolved.provider);
+  const useModel = modelOverride && !/^gemini/i.test(modelOverride) ? modelOverride : resolved.model;
+  if (!useModel) throw new Error(`No model selected for ${def.label}. Open AI Settings (âš™) and pick or type a model.`);
+  let lastErr;
+  for (let attempt = 1; attempt <= retries + 1; attempt++) {
+    try {
+      const text = await callExternal({
+        provider: def.id, apiKey: resolved.keys[0], model: useModel, baseUrl: resolved.baseUrl,
+        system: SYSTEM_INSTRUCTION, prompt, schema,
+      });
+      return parseJsonSafely(text);
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err?.message || err);
+      const transient = /^(429|500|502|503|504)|ECONNRESET|fetch failed|Could not parse/.test(msg);
+      if (transient && attempt <= retries) { await sleep(attempt * 2000); continue; }
+      break;
+    }
+  }
+  throw new Error(`${def.label} request failed (model ${useModel}): ${lastErr?.message || 'Unknown error'}. Open AI Settings (âš™) to check your ${def.label} API key / model.`);
+}
+
 async function callGeminiStructured({ prompt, modelOverride, schema = CHANGESET_SCHEMA, retries = 2 }) {
-  const { keys, model } = await resolveKeyCandidates();
+  const resolved = await resolveKeyCandidates();
+  if (resolved.provider !== 'gemini') {
+    return callExternalStructured({ prompt, modelOverride, schema, retries, resolved });
+  }
+  const { keys, model } = resolved;
   const primaryModel = modelOverride || model;
   const candidateModels = [...new Set([
     primaryModel,
@@ -720,7 +778,7 @@ async function callGeminiStructured({ prompt, modelOverride, schema = CHANGESET_
       }
     }
   }
-  throw new Error(`Gemini API request failed across ${keys.length} key(s): ${lastErr?.message || 'Unknown error'}. Open AI Settings (⚙) to check your Gemini API key.`);
+  throw new Error(`Gemini API request failed across ${keys.length} key(s): ${lastErr?.message || 'Unknown error'}. Open AI Settings (âš™) to check your Gemini API key.`);
 }
 
 function splitMultilangWords(rawWords = []) {
@@ -768,7 +826,7 @@ ${JSON.stringify(currentFormValues, null, 2)}
 ${instruction ? `USER HINT / RAW SOURCE TEXT TO PARSE INTO THIS FORM:\n${instruction}\n` : ''}
 REQUIREMENTS:
 - Fill every field in the JSON schema completely and accurately.
-- Ensure English, Nepali (नेपाली Devanagari), and Hindi (हिन्दी Devanagari) fields are all populated with natural, high-quality, spiritually authentic text.
+- Ensure English, Nepali (à¤¨à¥‡à¤ªà¤¾à¤²à¥€ Devanagari), and Hindi (à¤¹à¤¿à¤¨à¥à¤¦à¥€ Devanagari) fields are all populated with natural, high-quality, spiritually authentic text.
 - If formType is "verse", populate wordBreakdown with English (directMeaning, grammaticalRole), Nepali (directMeaningNe, grammaticalRoleNe), and Hindi (directMeaningHi, grammaticalRoleHi) for every Sanskrit word.`;
 
   const formData = await callGeminiStructured({
@@ -856,7 +914,7 @@ function normalizeAiChangeset(raw, context = {}) {
         authorOrRishi: String(s.authorOrRishi || '').trim(),
         centralTheme: String(s.centralTheme || '').trim(),
         summary: String(s.summary || '').trim(),
-        badgeSymbol: String(s.badgeSymbol || 'ॐ').trim() || 'ॐ',
+        badgeSymbol: String(s.badgeSymbol || 'à¥').trim() || 'à¥',
         realm: s.realm || undefined,
         contentEngine: s.contentEngine || undefined,
         authenticityTier: s.authenticityTier || undefined,
@@ -887,7 +945,7 @@ function normalizeAiChangeset(raw, context = {}) {
         scriptureId: scId,
         chapterNumber: num,
         titleEnglish: String(ch.titleEnglish || `Chapter ${num}`).trim(),
-        titleSanskrit: String(ch.titleSanskrit || ch.titleEnglish || `अध्यायः ${num}`).trim(),
+        titleSanskrit: String(ch.titleSanskrit || ch.titleEnglish || `à¤…à¤§à¥à¤¯à¤¾à¤¯à¤ƒ ${num}`).trim(),
         titles,
         summary: String(ch.summary || '').trim(),
         summaries,
@@ -1066,8 +1124,8 @@ async function runSourceTextImport(store, { sourceText, instruction, scriptureId
   if (!text) throw new Error('Paste the authentic source text first.');
 
   let blocks = text.split(/\n\s*\n+/).map(s => s.trim()).filter(Boolean);
-  if (blocks.length === 1 && /॥[०-९0-9.\s]+॥/.test(blocks[0])) {
-    blocks = blocks[0].split(/(?<=॥[०-९0-9.\s]+॥)\s*/).map(s => s.trim()).filter(Boolean);
+  if (blocks.length === 1 && /à¥¥[à¥¦-à¥¯0-9.\s]+à¥¥/.test(blocks[0])) {
+    blocks = blocks[0].split(/(?<=à¥¥[à¥¦-à¥¯0-9.\s]+à¥¥)\s*/).map(s => s.trim()).filter(Boolean);
   }
 
   const isDirect = sc.contentEngine === 'DIRECT_READING';
@@ -1231,7 +1289,7 @@ Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.`;
             const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber });
             job.result.changeset.reading_blocks.push(...norm.changeset.reading_blocks);
             job.versesGenerated += norm.changeset.reading_blocks.length;
-            job.logs.push(`✓ Chapter ${ch.chapterNumber}: ${norm.changeset.reading_blocks.length} story blocks ready.`);
+            job.logs.push(`âœ“ Chapter ${ch.chapterNumber}: ${norm.changeset.reading_blocks.length} story blocks ready.`);
           } else {
             const prompt = `Generate ${count} foundational shlokas/verses (verseNumber 1 to ${count}) for:
 Scripture: id="${sc.id}", "${sc.titleEnglish}" (${sc.titleSanskrit}), Category: ${sc.category}
@@ -1253,7 +1311,7 @@ Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.`;
             const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber });
             job.result.changeset.verses.push(...norm.changeset.verses);
             job.versesGenerated += norm.changeset.verses.length;
-            job.logs.push(`✓ Chapter ${ch.chapterNumber}: ${norm.changeset.verses.length} verses ready.`);
+            job.logs.push(`âœ“ Chapter ${ch.chapterNumber}: ${norm.changeset.verses.length} verses ready.`);
           }
           await sleep(800);
         }
@@ -1278,7 +1336,7 @@ Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.`;
 }
 
 module.exports = {
-  AVAILABLE_MODELS,
+  PROVIDERS,
   FORM_AUTOFILL_SCHEMAS,
   getAiStatus,
   saveAiConfig,

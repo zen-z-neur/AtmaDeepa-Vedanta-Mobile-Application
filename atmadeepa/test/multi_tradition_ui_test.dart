@@ -8,6 +8,7 @@ import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/screens/direct_reader_screen.dart';
 import 'package:atmadeepa/screens/library_screens.dart';
 import 'package:atmadeepa/screens/reader_screen.dart';
+import 'package:atmadeepa/ui_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -356,6 +357,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Default realm MUST be Vedanta (non-Vedantic books must not clutter default view)
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -700));
+    await tester.pumpAndSettle();
     expect(find.text('Prasthāna Trayī'), findsAtLeastNWidgets(1));
     expect(find.text('Swasthani Vrata Katha'), findsNothing);
     await _saveScreenshot(tester, key, 'app_vedanta_library.png');
@@ -383,6 +386,144 @@ void main() {
     expect(find.text('Rato Machhindranath Lok Katha'), findsNothing);
     expect(find.text('Swasthani Vrata Katha'), findsOneWidget);
     expect(find.text('Devi Mahatmya (Durga Saptashati)'), findsOneWidget);
+  });
+
+  testWidgets('Custom Sacred Heritage category like PURANAS_VRATA stays out of Vedanta and shows in Sacred Heritage', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 892);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final catalog = LocalCatalog.fromJson({
+      'categories': [
+        {
+          'code': 'PURANAS_VRATA',
+          'titleEnglish': 'Puranas & Vrata Katha',
+          'titleSanskrit': 'पुराण-व्रत-कथाः',
+        },
+      ],
+      'scriptures': [
+        {
+          'id': 'tattvabodha',
+          'titleEnglish': 'Tattvabodha',
+          'titleSanskrit': 'तत्त्वबोधः',
+          'category': 'PRAKARANA_GRANTHAS',
+          'realm': 'CORE_VEDANTA',
+          'totalChapters': 1,
+          'totalVerses': 1,
+        },
+        {
+          'id': 'swasthani_brata_katha',
+          'titleEnglish': 'Swasthani Brata Katha',
+          'titleSanskrit': 'स्वस्थानी व्रत कथा',
+          'category': 'PURANAS_VRATA',
+          'realm': 'SACRED_HERITAGE',
+          'contentEngine': 'SHLOKA_STUDY',
+          'authenticityTier': 'CANONICAL_SHASTRIC',
+          'regionOrigin': 'NEPAL',
+          'totalChapters': 31,
+          'totalVerses': 4,
+        },
+      ],
+      'chapters': const [],
+      'verses': const [],
+    });
+
+    final app = AppController(catalog);
+    addTearDown(app.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: atmaTheme(Brightness.light, AppLanguage.english),
+        home: DarshanamScreen(app: app),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Must NOT leak into Core Vedanta (Prakarana Granthas)
+    expect(find.text('Tattvabodhaḥ'), findsOneWidget);
+    expect(find.text('Swasthani Brata Katha'), findsNothing);
+
+    // Switch to Sacred Heritage -> must appear under Puranas & Vrata Katha
+    await tester.tap(find.byKey(const ValueKey('realm_tab_heritage')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Puranas & Vrata Katha'), findsAtLeastNWidgets(1));
+    expect(find.text('Swasthani Brata Katha'), findsOneWidget);
+
+    // Filter chip for PURANAS_VRATA works cleanly
+    await tester.tap(find.byKey(const ValueKey('heritage_cat_PURANAS_VRATA')));
+    await tester.pumpAndSettle();
+    expect(find.text('Swasthani Brata Katha'), findsOneWidget);
+  });
+
+  testWidgets('Realm tabs sit below My Books, anchor below heading on scroll, and swipe horizontally', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 892);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final app = AppController(_buildPilotCatalog());
+    addTearDown(app.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: atmaTheme(Brightness.light, AppLanguage.english),
+        home: DarshanamScreen(app: app),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final headerBottom = tester.getBottomLeft(find.byType(PageHeader)).dy;
+    final myBooksBottom = tester.getBottomLeft(find.text('My Books')).dy;
+    final tabsTopInitial = tester
+        .getTopLeft(find.byKey(const ValueKey('realm_tab_vedanta')))
+        .dy;
+
+    // Tabs start below My Books section and Prasthana Trayi sits below the tabs header
+    expect(tabsTopInitial, greaterThan(myBooksBottom));
+    final tabsHeaderBottomInitial = tester
+        .getBottomLeft(find.byKey(const ValueKey('realm_tabs_header')))
+        .dy;
+    final prasthanaTopInitial = tester
+        .getTopLeft(find.text('Prasthāna Trayī').last)
+        .dy;
+    expect(prasthanaTopInitial, greaterThanOrEqualTo(tabsHeaderBottomInitial));
+
+    // Scroll down so My Books scrolls away and tabs anchor directly below PageHeader
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -800));
+    await tester.pumpAndSettle();
+
+    final tabsTopPinned = tester
+        .getTopLeft(find.byKey(const ValueKey('realm_tab_vedanta')))
+        .dy;
+    expect(tabsTopPinned, closeTo(headerBottom + 10, 4.0));
+
+    // Header bar remains completely opaque so scrolling cards never show through
+    final headerDecoratedBox = tester.widget<DecoratedBox>(
+      find.ancestor(
+        of: find.byKey(const ValueKey('realm_tabs_header')),
+        matching: find.byType(DecoratedBox),
+      ).first,
+    );
+    final decoration = headerDecoratedBox.decoration as BoxDecoration;
+    expect(decoration.color?.a, 1.0);
+
+    // Swipe left on TabBarView to switch from Vedanta to Sacred Heritage
+    await tester.drag(find.byType(TabBarView), const Offset(-320, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Swasthani Vrata Katha'), findsOneWidget);
+
+    // Swipe right to return to Vedanta
+    await tester.drag(find.byType(TabBarView), const Offset(320, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Prasthāna Trayī'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('DirectReaderScreen renders Nepali/English Katha & collapsed Vedantic Perspective', (

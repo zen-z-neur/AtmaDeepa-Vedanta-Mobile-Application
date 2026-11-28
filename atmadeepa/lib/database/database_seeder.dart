@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../content_catalog.dart';
 import '../services/cloud_asset_manager.dart';
 import 'database.dart';
 
@@ -39,13 +40,17 @@ class DatabaseSeeder {
     final scriptures = <ScripturesCompanion>[];
     for (var i = 0; i < rawScriptures.length; i++) {
       final s = Map<String, dynamic>.from(rawScriptures[i] as Map);
+      final rawCategory = s['category'] as String? ?? 'PRAKARANA_GRANTHAS';
+      final defaultRealm = ScriptureCategory.fromCode(
+        rawCategory,
+      ).defaultRealm.code;
       scriptures.add(
         ScripturesCompanion.insert(
           id: s['id'] as String,
           titleSanskrit: s['titleSanskrit'] as String? ?? '',
           titleEnglish: s['titleEnglish'] as String? ?? '',
-          category: s['category'] as String? ?? 'PRAKARANA_GRANTHAS',
-          realm: Value(s['realm'] as String? ?? 'CORE_VEDANTA'),
+          category: rawCategory,
+          realm: Value(s['realm'] as String? ?? defaultRealm),
           contentEngine: Value(s['contentEngine'] as String? ?? 'SHLOKA_STUDY'),
           authenticityTier: Value(
             s['authenticityTier'] as String? ?? 'CANONICAL_SHASTRIC',

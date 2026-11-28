@@ -316,6 +316,11 @@ class StudioStore {
         if (match && !match.realm) match.realm = def.realm;
       }
     }
+    for (const cat of out.categories) {
+      if (!cat.realm) {
+        cat.realm = defaultRealmForCategory(categoryCode(cat.code));
+      }
+    }
     for (const col of COLLECTIONS) {
       out[col] = Array.isArray(input?.[col]) ? input[col].filter(r => r && r.isDeleted !== true) : [];
     }
@@ -472,6 +477,66 @@ class StudioStore {
       categoriesCount: this.data.categories.length,
       counts: Object.fromEntries(COLLECTIONS.map(c => [c, this.data[c].length])),
       backupsCount: this.listBackups().length,
+    };
+  }
+
+  getDashboardStats() {
+    const totalVerses = this.data.verses.length;
+    let enVerses = 0, neVerses = 0, hiVerses = 0;
+    for (const v of this.data.verses) {
+      if ((v.asItIsMeaning || v.translations?.en?.meaning || '').trim()) enVerses++;
+      if ((v.translations?.ne?.meaning || '').trim()) neVerses++;
+      if ((v.translations?.hi?.meaning || '').trim()) hiVerses++;
+    }
+    const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
+
+    const coverFiles = new Set(fs.existsSync(CLOUD_COVERS_DIR) ? fs.readdirSync(CLOUD_COVERS_DIR) : []);
+    const findLocalCover = id => {
+      for (const f of coverFiles) {
+        if (f.startsWith(`${id}.`)) return `/cloud_data/covers/${f}`;
+      }
+      return null;
+    };
+
+    const missingMetadata = [];
+    const bookshelf = [...this.data.scriptures]
+      .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+      .map(s => {
+        const titles = s.titles || {};
+        const trNe = s.translations?.ne || {};
+        const trHi = s.translations?.hi || {};
+        const hasNeMeta = Boolean((titles.ne || trNe.title || '').trim() && (trNe.summary || '').trim());
+        const hasHiMeta = Boolean((titles.hi || trHi.title || '').trim() && (trHi.summary || '').trim());
+        if (!hasNeMeta || !hasHiMeta) {
+          missingMetadata.push({ id: s.id, titleEnglish: s.titleEnglish, hasNeMeta, hasHiMeta });
+        }
+        return {
+          id: s.id,
+          titleEnglish: s.titleEnglish,
+          titleSanskrit: s.titleSanskrit,
+          titles: s.titles || {},
+          category: s.category,
+          contentEngine: s.contentEngine || 'SHLOKA_STUDY',
+          totalChapters: s.totalChapters || 0,
+          totalUnits: s.totalUnits ?? s.totalVerses ?? 0,
+          badgeSymbol: s.badgeSymbol || 'ॐ',
+          coverUrl: findLocalCover(s.id),
+          hasNeMeta,
+          hasHiMeta,
+        };
+      });
+
+    return {
+      summary: this.getSummary(),
+      coverage: {
+        totalVerses,
+        en: { count: enVerses, pct: pct(enVerses, totalVerses) },
+        ne: { count: neVerses, pct: pct(neVerses, totalVerses) },
+        hi: { count: hiVerses, pct: pct(hiVerses, totalVerses) },
+      },
+      missingMetadataCount: missingMetadata.length,
+      missingMetadata: missingMetadata.slice(0, 10),
+      bookshelf,
     };
   }
 
@@ -1562,14 +1627,21 @@ class StudioStore {
     const ext = extMap[subtype] || fallbackExt || subtype.replace(/[^a-z0-9]/g, '') || 'img';
     const buf = Buffer.from(match[2], 'base64');
     if (buf.length > 10 * 1024 * 1024) throw new Error('Image must be under 10 MB.');
+    // Remove any previous cover file with a different extension for this scripture
+    for (const existingFile of fs.readdirSync(CLOUD_COVERS_DIR)) {
+      if (existingFile.startsWith(`${scriptureId}.`) && existingFile !== `${scriptureId}.${ext}`) {
+        try { fs.unlinkSync(path.join(CLOUD_COVERS_DIR, existingFile)); } catch {}
+      }
+    }
     const filename = `${scriptureId}.${ext}`;
     fs.writeFileSync(path.join(CLOUD_COVERS_DIR, filename), buf);
-    const url = `${GITHUB_RAW_BASE}/covers/${filename}`;
+    const shortHash = createHash('sha256').update(buf).digest('hex').slice(0, 8);
+    const url = `${GITHUB_RAW_BASE}/covers/${filename}?v=${shortHash}`;
     sc.coverAssetPath = url;
     sc.thumbnailUrl = url;
     sc.imageUrl = url;
     this.save();
-    return { filename, url, scripture: sc };
+    return { filename, url, sizeBytes: buf.length, scripture: sc };
   }
 }
 

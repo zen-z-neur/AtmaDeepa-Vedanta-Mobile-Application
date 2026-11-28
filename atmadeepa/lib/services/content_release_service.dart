@@ -8,9 +8,11 @@ import 'package:crypto/crypto.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../content_catalog.dart';
+import 'cloud_asset_manager.dart';
 
 const contentCollections = [
   'scriptures',
@@ -110,6 +112,72 @@ _decodeCachedRelease(String source) {
   );
 }
 
+Json _cloneCorpusMap(Json rawCorpus, List<String> collections) => {
+  for (final col in collections)
+    col: [
+      for (final row in (rawCorpus[col] as List? ?? const []))
+        Map<String, dynamic>.from(row as Map),
+    ],
+};
+
+Json _decodeGzipBundleCorpus(
+  Uint8List gzBytes,
+  String expectedSha256,
+  List<String> collections,
+) {
+  final actualSha = sha256.convert(gzBytes).toString();
+  if (actualSha != expectedSha256) {
+    throw const FormatException('Bundle SHA-256 mismatch.');
+  }
+  final decodedJson = utf8.decode(gzip.decode(gzBytes));
+  final parsed = jsonDecode(decodedJson) as Json;
+  return _cloneCorpusMap(parsed, collections);
+}
+
+Json _applyDeltaHopsToCorpus(
+  String? cachedSource,
+  Json? fallbackCorpus,
+  List<List<Json>> deltaHops,
+  List<String> collections,
+) {
+  final baseRaw = cachedSource != null
+      ? ((jsonDecode(cachedSource) as Json)['corpus'] as Json)
+      : fallbackCorpus!;
+  final corpus = _cloneCorpusMap(baseRaw, collections);
+  final byColId = <String, Map<String, Json>>{};
+  for (final col in collections) {
+    final map = <String, Json>{};
+    for (final row in corpus[col] as List<Json>) {
+      final id = row['id'] as String?;
+      if (id != null && id.isNotEmpty) map[id] = row;
+    }
+    byColId[col] = map;
+  }
+
+  for (final hopOps in deltaHops) {
+    for (final item in hopOps) {
+      final col = item['collection'] as String?;
+      final op = item['op'] as String?;
+      final docId = (item['docId'] as String?) ?? (item['id'] as String?);
+      if (col == null || docId == null || docId.isEmpty) continue;
+      final map = byColId[col];
+      if (map == null) continue;
+      if (op == 'delete') {
+        map.remove(docId);
+      } else if (op == 'upsert') {
+        final rawData = item['data'];
+        if (rawData is Map) {
+          final record = Map<String, dynamic>.from(rawData);
+          record['id'] ??= docId;
+          map[docId] = record;
+        }
+      }
+    }
+  }
+
+  return {for (final col in collections) col: byColId[col]!.values.toList()};
+}
+
 enum ScriptureSyncStatus {
   idle,
   checking,
@@ -129,9 +197,20 @@ abstract interface class ContentReleaseSource {
   Stream<String?> watchVersions();
 }
 
-class FirestoreContentReleaseSource implements ContentReleaseSource {
-  FirestoreContentReleaseSource(this.db);
+/// Optional extension for release sources supporting incremental delta patches
+/// and single-file compressed bundle fallback downloads.
+abstract interface class IncrementalContentReleaseSource
+    implements ContentReleaseSource {
+  Future<Json?> releaseManifest(String version);
+  Future<Uint8List> downloadBundleBytes(String url);
+}
+
+class FirestoreContentReleaseSource
+    implements IncrementalContentReleaseSource {
+  FirestoreContentReleaseSource(this.db, {http.Client? httpClient})
+    : _http = httpClient ?? http.Client();
   final FirebaseFirestore db;
+  final http.Client _http;
   @override
   Future<Json?> latest() async =>
       (await db
@@ -139,6 +218,27 @@ class FirestoreContentReleaseSource implements ContentReleaseSource {
               .get(const GetOptions(source: Source.server))
               .timeout(const Duration(seconds: 15)))
           .data();
+
+  @override
+  Future<Json?> releaseManifest(String version) async =>
+      (await db
+              .collection('content_releases')
+              .doc(version)
+              .get(const GetOptions(source: Source.server))
+              .timeout(const Duration(seconds: 15)))
+          .data();
+
+  @override
+  Future<Uint8List> downloadBundleBytes(String url) async {
+    final res = await _http
+        .get(Uri.parse(url))
+        .timeout(const Duration(seconds: 30));
+    if (res.statusCode != 200) {
+      throw HttpException('Bundle HTTP ${res.statusCode}');
+    }
+    return res.bodyBytes;
+  }
+
   @override
   Future<List<Json>> page(
     String version,
@@ -356,6 +456,12 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       throw const FormatException('Unsupported published manifest.');
     }
     if (manifest['version'] == downloadedVersion) {
+      unawaited(
+        CloudAssetManager.instance.syncAssetsFromManifest(
+          cacheBuster: downloadedVersion,
+          onAssetsChanged: _emit,
+        ),
+      );
       status = pendingCatalog == null
           ? ScriptureSyncStatus.upToDate
           : ScriptureSyncStatus.ready;
@@ -366,7 +472,6 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version)) {
       throw const FormatException('Invalid release version.');
     }
-    final corpus = <String, dynamic>{};
     downloadedRecords = 0;
     final counts = manifest['counts'] as Map;
     final collectionsToDownload = <String>[
@@ -395,37 +500,108 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     totalRecords = counts.values.cast<int>().fold(0, (a, b) => a + b);
     status = ScriptureSyncStatus.downloading;
     _emit();
-    var downloadedBytes = 0;
-    for (final collection in collectionsToDownload) {
-      final rows = <Json>[];
-      String? after;
-      while (true) {
-        final page = await _source!.page(version, collection, after);
-        if (_disposed) return;
-        for (final row in page) {
-          downloadedBytes += utf8.encode(jsonEncode(row)).length;
-          if (downloadedBytes > 50 * 1024 * 1024) {
-            throw const FormatException(
-              'Release exceeds the offline cache limit.',
-            );
-          }
-          rows.add(row);
-        }
-        if (rows.length > 15000) {
-          throw const FormatException('Release exceeds client limits.');
-        }
-        downloadedRecords += page.length;
-        _emit();
-        if (page.length < 250) break;
-        final cursor = page.last['id'] as String;
-        if (after != null && cursor.compareTo(after) <= 0) {
-          throw const FormatException('Snapshot cursor did not advance.');
-        }
-        after = cursor;
+
+    Json? corpus;
+    LocalCatalog? nextCatalog;
+
+    // 0. Zero-network Path: If cached Release does not exist yet, check if
+    // PreparingSanctuaryScreen / CloudAssetManager already cached `ui_fixture.json.gz`
+    // in App Data with matching collection hashes.
+    if (!await target.exists() &&
+        !Platform.environment.containsKey('FLUTTER_TEST')) {
+      final promoted = await _tryPromoteAppDataBundle(
+        targetManifest: manifest,
+        collections: collectionsToDownload,
+      );
+      if (_disposed) return;
+      if (promoted != null) {
+        corpus = promoted.corpus;
+        nextCatalog = promoted.catalog;
       }
-      corpus[collection] = rows;
     }
-    final nextCatalog = verifiedCatalog(manifest, corpus);
+
+    // 1. Fast Path: Incremental delta patch chain from cached release version
+    if (corpus == null && downloadedVersion != null && await target.exists()) {
+      final deltaResult = await _tryDeltaPatchFromCache(
+        target: target,
+        targetManifest: manifest,
+        currentVersion: downloadedVersion!,
+        collections: collectionsToDownload,
+      );
+      if (_disposed) return;
+      if (deltaResult != null) {
+        corpus = deltaResult.corpus;
+        nextCatalog = deltaResult.catalog;
+      }
+    }
+
+    // 2. Fast Fallback: Single compressed gzip bundle HTTP GET (0 Firestore collection reads)
+    if (corpus == null && _source is IncrementalContentReleaseSource) {
+      final bundleResult = await _tryBundleHttpFallback(
+        source: _source as IncrementalContentReleaseSource,
+        targetManifest: manifest,
+        collections: collectionsToDownload,
+      );
+      if (_disposed) return;
+      if (bundleResult != null) {
+        corpus = bundleResult.corpus;
+        nextCatalog = bundleResult.catalog;
+      }
+    }
+
+    // 3. Full Snapshot / Legacy Path:
+    // If target release is a delta release and neither cache-patch nor HTTP bundle succeeded,
+    // download its `fullSnapshotVersion` first and replay deltas on top!
+    if (corpus == null) {
+      final isDeltaRelease = manifest['releaseMode'] == 'delta';
+      final fullVer = manifest['fullSnapshotVersion'] as String?;
+      if (isDeltaRelease && fullVer != null && fullVer != version) {
+        final baseCorpus = await _downloadPaginatedSnapshot(
+          fullVer,
+          collectionsToDownload,
+          enforceByteLimit: true,
+        );
+        if (_disposed) return;
+        final hops = await _resolveDeltaHopVersions(
+          targetManifest: manifest,
+          knownBaseVersion: fullVer,
+          maxHops: 15,
+        );
+        if (hops != null) {
+          final deltaOpsList = <List<Json>>[];
+          for (final hopVer in hops) {
+            deltaOpsList.add(await _downloadAllPages(hopVer, 'delta'));
+            if (_disposed) return;
+          }
+          final patched = await Isolate.run(
+            () => _applyDeltaHopsToCorpus(
+              null,
+              baseCorpus,
+              deltaOpsList,
+              collectionsToDownload,
+            ),
+          );
+          corpus = patched;
+          nextCatalog = verifiedCatalog(manifest, corpus);
+        }
+      }
+    }
+
+    if (corpus == null) {
+      corpus = await _downloadPaginatedSnapshot(
+        version,
+        collectionsToDownload,
+        enforceByteLimit: true,
+      );
+      if (_disposed) return;
+      nextCatalog = verifiedCatalog(manifest, corpus);
+    }
+
+    nextCatalog ??= verifiedCatalog(manifest, corpus);
+    // Sync any newly added, updated, or deleted cover/media assets in parallel.
+    await CloudAssetManager.instance.syncAssetsFromManifest(
+      cacheBuster: version,
+    );
     // Persist only JSON-safe public manifest fields, never Firestore Timestamps.
     final publicManifest = {
       for (final k in [
@@ -436,6 +612,9 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
         'hashes',
       ])
         k: manifest[k],
+      'releaseMode': ?manifest['releaseMode'],
+      'baseVersion': ?manifest['baseVersion'],
+      'fullSnapshotVersion': ?manifest['fullSnapshotVersion'],
     };
     final syncedAt = DateTime.now();
     final encoded = jsonEncode({
@@ -458,6 +637,199 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
         ? ScriptureSyncStatus.upToDate
         : ScriptureSyncStatus.ready;
     _emit();
+  }
+
+  Future<List<String>?> _resolveDeltaHopVersions({
+    required Json targetManifest,
+    required String knownBaseVersion,
+    int maxHops = 10,
+  }) async {
+    final reverseHops = <String>[];
+    var cursor = targetManifest;
+    for (var i = 0; i < maxHops; i++) {
+      if (cursor['releaseMode'] != 'delta') return null;
+      final ver = cursor['version'] as String?;
+      final base = cursor['baseVersion'] as String?;
+      if (ver == null || base == null || base.isEmpty) return null;
+      reverseHops.add(ver);
+      if (base == knownBaseVersion) {
+        return reverseHops.reversed.toList(growable: false);
+      }
+      if (_source is! IncrementalContentReleaseSource) return null;
+      final prevManifest =
+          await (_source as IncrementalContentReleaseSource).releaseManifest(
+            base,
+          );
+      if (prevManifest == null || prevManifest['status'] != 'published') {
+        return null;
+      }
+      cursor = prevManifest;
+    }
+    return null;
+  }
+
+  Future<({Json corpus, LocalCatalog catalog})?> _tryDeltaPatchFromCache({
+    required File target,
+    required Json targetManifest,
+    required String currentVersion,
+    required List<String> collections,
+  }) async {
+    if (targetManifest['releaseMode'] != 'delta') return null;
+    try {
+      final hops = await _resolveDeltaHopVersions(
+        targetManifest: targetManifest,
+        knownBaseVersion: currentVersion,
+        maxHops: 10,
+      );
+      if (hops == null || hops.isEmpty) return null;
+
+      final deltaOpsList = <List<Json>>[];
+      var totalOps = 0;
+      for (final hopVer in hops) {
+        final ops = await _downloadAllPages(hopVer, 'delta');
+        if (_disposed) return null;
+        totalOps += ops.length;
+        if (totalOps > 1500) {
+          return null; // Prefer compressed bundle above 1,500 changed records
+        }
+        deltaOpsList.add(ops);
+      }
+
+      final cachedSource = await target.readAsString();
+      final patchedCorpus = await Isolate.run(
+        () => _applyDeltaHopsToCorpus(
+          cachedSource,
+          null,
+          deltaOpsList,
+          collections,
+        ),
+      );
+      final catalog = verifiedCatalog(targetManifest, patchedCorpus);
+      downloadedRecords = totalRecords;
+      _emit();
+      return (corpus: patchedCorpus, catalog: catalog);
+    } catch (e) {
+      debugPrint('Delta patch fallback triggered: $e');
+      return null;
+    }
+  }
+
+  Future<({Json corpus, LocalCatalog catalog})?> _tryPromoteAppDataBundle({
+    required Json targetManifest,
+    required List<String> collections,
+  }) async {
+    try {
+      final cachedFile = CloudAssetManager.instance.getCachedFile(
+        CloudAssetManager.scriptureCorpusAssetKey,
+      );
+      if (cachedFile == null || !cachedFile.existsSync()) return null;
+      final filePath = cachedFile.path;
+      final expectedSha = targetManifest['bundleSha256'] as String?;
+      final corpus = await Isolate.run(() {
+        final bytes = File(filePath).readAsBytesSync();
+        if (expectedSha != null && expectedSha.isNotEmpty) {
+          final actualSha = sha256.convert(bytes).toString();
+          if (actualSha != expectedSha) return null;
+        }
+        final decodedJson = filePath.endsWith('.gz')
+            ? utf8.decode(gzip.decode(bytes))
+            : utf8.decode(bytes);
+        final parsed = jsonDecode(decodedJson) as Json;
+        return _cloneCorpusMap(parsed, collections);
+      });
+      if (corpus == null) return null;
+      final catalog = verifiedCatalog(targetManifest, corpus);
+      downloadedRecords = totalRecords;
+      _emit();
+      return (corpus: corpus, catalog: catalog);
+    } catch (e) {
+      debugPrint('App Data bundle promotion skipped: $e');
+      return null;
+    }
+  }
+
+  Future<({Json corpus, LocalCatalog catalog})?> _tryBundleHttpFallback({
+    required IncrementalContentReleaseSource source,
+    required Json targetManifest,
+    required List<String> collections,
+  }) async {
+    final url = targetManifest['bundleUrl'] as String?;
+    final sha = targetManifest['bundleSha256'] as String?;
+    if (url == null || url.isEmpty || sha == null || sha.isEmpty) return null;
+    try {
+      final bytes = await source.downloadBundleBytes(url);
+      if (_disposed) return null;
+      final corpus = await Isolate.run(
+        () => _decodeGzipBundleCorpus(bytes, sha, collections),
+      );
+      final catalog = verifiedCatalog(targetManifest, corpus);
+      downloadedRecords = totalRecords;
+      _emit();
+      return (corpus: corpus, catalog: catalog);
+    } catch (e) {
+      debugPrint('HTTP bundle fallback skipped: $e');
+      return null;
+    }
+  }
+
+  Future<List<Json>> _downloadAllPages(String version, String collection) async {
+    final rows = <Json>[];
+    String? after;
+    while (true) {
+      final page = await _source!.page(version, collection, after);
+      if (_disposed) return rows;
+      rows.addAll(page);
+      downloadedRecords += page.length;
+      _emit();
+      if (page.length < 250) break;
+      final cursor = page.last['id'] as String;
+      if (after != null && cursor.compareTo(after) <= 0) {
+        throw const FormatException('Snapshot cursor did not advance.');
+      }
+      after = cursor;
+    }
+    return rows;
+  }
+
+  Future<Json> _downloadPaginatedSnapshot(
+    String version,
+    List<String> collectionsToDownload, {
+    bool enforceByteLimit = true,
+  }) async {
+    final corpus = <String, dynamic>{};
+    var downloadedBytes = 0;
+    for (final collection in collectionsToDownload) {
+      final rows = <Json>[];
+      String? after;
+      while (true) {
+        final page = await _source!.page(version, collection, after);
+        if (_disposed) return corpus;
+        for (final row in page) {
+          if (enforceByteLimit) {
+            downloadedBytes += utf8.encode(jsonEncode(row)).length;
+            if (downloadedBytes > 50 * 1024 * 1024) {
+              throw const FormatException(
+                'Release exceeds the offline cache limit.',
+              );
+            }
+          }
+          rows.add(row);
+        }
+        if (rows.length > 15000) {
+          throw const FormatException('Release exceeds client limits.');
+        }
+        downloadedRecords += page.length;
+        _emit();
+        if (page.length < 250) break;
+        final cursor = page.last['id'] as String;
+        if (after != null && cursor.compareTo(after) <= 0) {
+          throw const FormatException('Snapshot cursor did not advance.');
+        }
+        after = cursor;
+      }
+      corpus[collection] = rows;
+    }
+    return corpus;
   }
 
   @override

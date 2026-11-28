@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../content_catalog.dart';
+import 'cloud_asset_manager.dart';
 
 /// DatabaseContentService connects the mobile client directly to Cloud Firestore
 /// collections ('scriptures', 'chapters', 'verses').
@@ -39,6 +40,8 @@ class DatabaseContentService {
 
   static const String _scripturesCacheKey =
       'atmadeepa_cached_live_scriptures_v1';
+  static const String _scripturesLastSyncMsKey =
+      'atmadeepa_scriptures_last_sync_ms_v1';
   static const String _versesCacheKey = 'atmadeepa_cached_live_verses_v1';
   static const String _chaptersCacheKey = 'atmadeepa_cached_live_chapters_v1';
   static const String _readingBlocksCacheKey =
@@ -99,7 +102,8 @@ class DatabaseContentService {
     }
   }
 
-  /// Fetches all active scriptures directly from Firestore and merges them into catalog.
+  /// Fetches only newly updated scriptures (incremental `updatedAt` delta when cached)
+  /// or full list on first sync, then merges them into catalog.
   Future<List<Scripture>> syncScriptures(
     LocalCatalog catalog, {
     VoidCallback? onUpdated,
@@ -108,31 +112,83 @@ class DatabaseContentService {
     if (firestore == null) return catalog.scriptures;
 
     try {
-      final snap = await firestore
-          .collection('scriptures')
+      final cachedRaw = await _prefs?.getString(_scripturesCacheKey);
+      final lastSyncMs = await _prefs?.getInt(_scripturesLastSyncMsKey);
+      final hasBaseline =
+          cachedRaw != null && cachedRaw.isNotEmpty && lastSyncMs != null;
+
+      Query<Map<String, dynamic>> query = firestore.collection('scriptures');
+      if (hasBaseline) {
+        query = query.where(
+          'updatedAt',
+          isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(lastSyncMs),
+        );
+      }
+
+      final snap = await query
           .get(const GetOptions(source: Source.serverAndCache))
           .timeout(const Duration(seconds: 10));
 
-      final docs = snap.docs
-          .where((d) => d.data()['isDeleted'] != true)
-          .toList();
-      if (docs.isEmpty) return catalog.scriptures;
+      if (snap.docs.isEmpty) {
+        return catalog.scriptures;
+      }
 
-      final List<Map<String, dynamic>> rawList = [];
-      final List<Scripture> liveScriptures = [];
+      int maxUpdatedMs = lastSyncMs ?? 0;
+      final List<Map<String, dynamic>> changedList = [];
+      final List<Scripture> changedScriptures = [];
+      final Set<String> deletedIds = {};
 
-      for (final doc in docs) {
-        final data = Map<String, dynamic>.from(doc.data());
+      for (final doc in snap.docs) {
+        final rawData = doc.data();
+        final ts = rawData['updatedAt'];
+        if (ts is Timestamp) {
+          final ms = ts.millisecondsSinceEpoch;
+          if (ms > maxUpdatedMs) maxUpdatedMs = ms;
+        }
+        if (rawData['isDeleted'] == true) {
+          deletedIds.add(doc.id);
+          continue;
+        }
+        final data = Map<String, dynamic>.from(rawData);
         data['id'] = doc.id;
         // Strip Firestore Timestamps before JSON encoding
         data.remove('createdAt');
         data.remove('updatedAt');
-        rawList.add(data);
-        liveScriptures.add(Scripture(data));
+        changedList.add(data);
+        changedScriptures.add(Scripture(data));
       }
 
-      catalog.mergeScriptures(liveScriptures);
-      await _prefs?.setString(_scripturesCacheKey, jsonEncode(rawList));
+      if (hasBaseline) {
+        final existingList = (jsonDecode(cachedRaw) as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final byId = <String, Map<String, dynamic>>{
+          for (final item in existingList)
+            if (item['id'] is String && !deletedIds.contains(item['id']))
+              item['id'] as String: item,
+        };
+        for (final item in changedList) {
+          byId[item['id'] as String] = item;
+        }
+        if (changedScriptures.isNotEmpty) {
+          catalog.mergeScriptures(changedScriptures);
+        }
+        if (deletedIds.isNotEmpty) {
+          catalog.removeScripturesByIds(deletedIds);
+        }
+        await _prefs?.setString(
+          _scripturesCacheKey,
+          jsonEncode(byId.values.toList()),
+        );
+      } else {
+        if (changedScriptures.isEmpty) return catalog.scriptures;
+        catalog.mergeScriptures(changedScriptures);
+        await _prefs?.setString(_scripturesCacheKey, jsonEncode(changedList));
+      }
+
+      if (maxUpdatedMs > 0) {
+        await _prefs?.setInt(_scripturesLastSyncMsKey, maxUpdatedMs);
+      }
       onUpdated?.call();
       return catalog.scriptures;
     } catch (e) {
@@ -175,6 +231,11 @@ class DatabaseContentService {
               catalog.mergeScriptures(liveScriptures);
               await _prefs?.setString(_scripturesCacheKey, jsonEncode(rawList));
               onUpdated();
+              unawaited(
+                CloudAssetManager.instance.syncAssetsFromManifest(
+                  onAssetsChanged: onUpdated,
+                ),
+              );
             },
             onError: (e) {
               debugPrint('Real-time scriptures watch error: $e');
@@ -225,6 +286,18 @@ class DatabaseContentService {
         _queueLocalCacheUpdate(_chaptersCacheKey, chaptersList, 'id');
       }
 
+      var maxUpdatedMs = 0;
+      void trackMax(QueryDocumentSnapshot<Map<String, dynamic>> d) {
+        final ts = d.data()['updatedAt'];
+        if (ts is Timestamp && ts.millisecondsSinceEpoch > maxUpdatedMs) {
+          maxUpdatedMs = ts.millisecondsSinceEpoch;
+        }
+      }
+
+      for (final d in chSnap.docs) {
+        trackMax(d);
+      }
+
       // 2. Fetch Verses
       final vSnap = await firestore
           .collection('verses')
@@ -235,6 +308,9 @@ class DatabaseContentService {
       final vDocs = vSnap.docs
           .where((d) => d.data()['isDeleted'] != true)
           .toList();
+      for (final d in vSnap.docs) {
+        trackMax(d);
+      }
       final List<Passage> passagesList = [];
       final List<Map<String, dynamic>> rawVerses = [];
       for (final doc in vDocs) {
@@ -259,6 +335,9 @@ class DatabaseContentService {
       final rbDocs = rbSnap.docs
           .where((d) => d.data()['isDeleted'] != true)
           .toList();
+      for (final d in rbSnap.docs) {
+        trackMax(d);
+      }
       if (rbDocs.isNotEmpty) {
         final rawBlocks = <Map<String, dynamic>>[];
         final blocksList = <ReadingBlock>[];
@@ -283,6 +362,9 @@ class DatabaseContentService {
       final vsDocs = vsSnap.docs
           .where((d) => d.data()['isDeleted'] != true)
           .toList();
+      for (final d in vsSnap.docs) {
+        trackMax(d);
+      }
       if (vsDocs.isNotEmpty) {
         final rawSteps = <Map<String, dynamic>>[];
         final stepsList = <VidhiStep>[];
@@ -298,9 +380,122 @@ class DatabaseContentService {
         _queueLocalCacheUpdate(_vidhiStepsCacheKey, rawSteps, 'id');
       }
 
+      final recordedMs = maxUpdatedMs > 0
+          ? maxUpdatedMs
+          : DateTime.now().millisecondsSinceEpoch;
+      await _prefs?.setInt('atmadeepa_sc_sync_ms_$scriptureId', recordedMs);
       onUpdated?.call();
     } catch (e) {
       debugPrint('Notice fetching scripture passages for $scriptureId: $e');
+    }
+  }
+
+  /// Background incremental update for a scripture that is already cached locally.
+  /// Queries only documents with `updatedAt > lastSyncMs`, avoiding full re-fetches.
+  Future<void> syncScriptureUpdates(
+    String scriptureId,
+    LocalCatalog catalog, {
+    VoidCallback? onUpdated,
+  }) async {
+    final firestore = db;
+    final prefs = _prefs;
+    if (firestore == null || prefs == null) return;
+
+    final syncKey = 'atmadeepa_sc_sync_ms_$scriptureId';
+    final lastMs = await prefs.getInt(syncKey);
+    if (lastMs == null) {
+      // Establish baseline silently so subsequent opens only pull newer updates.
+      await prefs.setInt(syncKey, DateTime.now().millisecondsSinceEpoch);
+      return;
+    }
+
+    try {
+      final since = Timestamp.fromMillisecondsSinceEpoch(lastMs);
+      final scList = catalog.scriptures.where((s) => s.id == scriptureId);
+      final sc = scList.isEmpty ? null : scList.first;
+      final unitCol = sc != null && sc.isDirectReading
+          ? 'reading_blocks'
+          : (sc != null && sc.isRitualVidhi ? 'vidhi_steps' : 'verses');
+
+      final results = await Future.wait([
+        firestore
+            .collection('chapters')
+            .where('scriptureId', isEqualTo: scriptureId)
+            .where('updatedAt', isGreaterThan: since)
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 8)),
+        firestore
+            .collection(unitCol)
+            .where('scriptureId', isEqualTo: scriptureId)
+            .where('updatedAt', isGreaterThan: since)
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 8)),
+      ]);
+
+      final chDocs = results[0].docs;
+      final unitDocs = results[1].docs;
+      if (chDocs.isEmpty && unitDocs.isEmpty) return;
+
+      var maxMs = lastMs;
+      void trackTs(Map<String, dynamic> d) {
+        final ts = d['updatedAt'];
+        if (ts is Timestamp && ts.millisecondsSinceEpoch > maxMs) {
+          maxMs = ts.millisecondsSinceEpoch;
+        }
+      }
+
+      if (chDocs.isNotEmpty) {
+        final changedChapters = <Map<String, dynamic>>[];
+        for (final doc in chDocs) {
+          final raw = doc.data();
+          trackTs(raw);
+          if (raw['isDeleted'] == true) continue;
+          final data = Map<String, dynamic>.from(raw)..['id'] = doc.id;
+          data.remove('createdAt');
+          data.remove('updatedAt');
+          changedChapters.add(data);
+        }
+        if (changedChapters.isNotEmpty) {
+          catalog.mergeChapters(changedChapters);
+          _queueLocalCacheUpdate(_chaptersCacheKey, changedChapters, 'id');
+        }
+      }
+
+      if (unitDocs.isNotEmpty) {
+        final rawUnits = <Map<String, dynamic>>[];
+        for (final doc in unitDocs) {
+          final raw = doc.data();
+          trackTs(raw);
+          if (raw['isDeleted'] == true) continue;
+          final data = Map<String, dynamic>.from(raw)..['id'] = doc.id;
+          data.remove('createdAt');
+          data.remove('updatedAt');
+          rawUnits.add(data);
+        }
+        if (rawUnits.isNotEmpty) {
+          if (unitCol == 'reading_blocks') {
+            catalog.mergeReadingBlocks(
+              rawUnits.map(ReadingBlock.new).toList(),
+            );
+            _queueLocalCacheUpdate(_readingBlocksCacheKey, rawUnits, 'id');
+          } else if (unitCol == 'vidhi_steps') {
+            catalog.mergeVidhiSteps(rawUnits.map(VidhiStep.new).toList());
+            _queueLocalCacheUpdate(_vidhiStepsCacheKey, rawUnits, 'id');
+          } else {
+            final passages = rawUnits.map(Passage.new).toList();
+            catalog.mergePassages(passages);
+            for (final p in passages) {
+              _verseRamCache[p.id] = p;
+            }
+            _queueLocalCacheUpdate(_versesCacheKey, rawUnits, 'id');
+          }
+        }
+      }
+
+      await prefs.setInt(syncKey, maxMs);
+      onUpdated?.call();
+    } catch (e) {
+      debugPrint('Incremental scripture check skipped for $scriptureId: $e');
     }
   }
 
