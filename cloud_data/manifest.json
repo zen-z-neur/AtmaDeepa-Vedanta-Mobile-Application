@@ -1,9 +1,15 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-11-28T20:04:40.268Z",
-  "totalRequiredBytes": 73488745,
+  "generatedAt": "2026-11-30T14:07:22.023Z",
+  "totalRequiredBytes": 79144221,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
+    {
+      "key": "assets/content/catalog_index.json.gz",
+      "cloudPath": "content/catalog_index.json.gz",
+      "bytes": 110687,
+      "sha256": "37eeb9da1b8e262f1654075f3da014d4c6d798111d8df0d5330eb20f496cb0a6"
+    },
     {
       "key": "assets/content/quiz_references.json.gz",
       "cloudPath": "content/quiz_references.json.gz",
@@ -11,10 +17,160 @@
       "sha256": "9ad102a579335dbaba2b46ec565e5187868e6fea0ccc2c18d4db70947578add4"
     },
     {
+      "key": "assets/content/scriptures/aitareya.json.gz",
+      "cloudPath": "content/scriptures/aitareya.json.gz",
+      "bytes": 45964,
+      "sha256": "e8bd12a37e2d436f0cead01f4f331ba08f7823deb7de72363f4308af8c9383f7"
+    },
+    {
+      "key": "assets/content/scriptures/aparokshanubhuti.json.gz",
+      "cloudPath": "content/scriptures/aparokshanubhuti.json.gz",
+      "bytes": 131373,
+      "sha256": "0bfc797c114b260aee9b09c17d3a62adfbf333fd25f42a223d0a931ed0a1f398"
+    },
+    {
+      "key": "assets/content/scriptures/ashtavakra_gita.json.gz",
+      "cloudPath": "content/scriptures/ashtavakra_gita.json.gz",
+      "bytes": 217196,
+      "sha256": "76427c47532fa402e70970e6eadb79cda1e2dac984c16dfe8b7b601ca4f2c136"
+    },
+    {
+      "key": "assets/content/scriptures/atmabodha.json.gz",
+      "cloudPath": "content/scriptures/atmabodha.json.gz",
+      "bytes": 75973,
+      "sha256": "ec18c45378cccfadc3dd186feb0f81eac509ec8618f33fa751444f6433891d24"
+    },
+    {
+      "key": "assets/content/scriptures/avadhuta_gita.json.gz",
+      "cloudPath": "content/scriptures/avadhuta_gita.json.gz",
+      "bytes": 317889,
+      "sha256": "8997dacca180f5dcc419067f7523151081a3487b2b14d7e26f544c050ede2b65"
+    },
+    {
+      "key": "assets/content/scriptures/bhaja_govindam.json.gz",
+      "cloudPath": "content/scriptures/bhaja_govindam.json.gz",
+      "bytes": 53007,
+      "sha256": "1b4b0bc0b5501772b1d569977f192ce3c3594235e44100c21ee330b644b41c31"
+    },
+    {
+      "key": "assets/content/scriptures/brahma_sutras.json.gz",
+      "cloudPath": "content/scriptures/brahma_sutras.json.gz",
+      "bytes": 339289,
+      "sha256": "4d4f4f31e68e93c6377d224bb80a530850c2785c4501a439335dd3ce164b4e71"
+    },
+    {
+      "key": "assets/content/scriptures/brihadaranyaka.json.gz",
+      "cloudPath": "content/scriptures/brihadaranyaka.json.gz",
+      "bytes": 235088,
+      "sha256": "2b713a9b50a72068c60583a39e21aa6b44a17372b4a1f5eef0f4ca1b7b7b49ee"
+    },
+    {
+      "key": "assets/content/scriptures/chandogya.json.gz",
+      "cloudPath": "content/scriptures/chandogya.json.gz",
+      "bytes": 356575,
+      "sha256": "63115d34b390498b62139e935e40791947076871426ab70d10a2c8bcf0ee1210"
+    },
+    {
+      "key": "assets/content/scriptures/drik_drishya_viveka.json.gz",
+      "cloudPath": "content/scriptures/drik_drishya_viveka.json.gz",
+      "bytes": 56870,
+      "sha256": "d0840d3c1e8fcaebe27dfb6c5d3be929cf0850c10eb82802e836d8f23a469b7f"
+    },
+    {
+      "key": "assets/content/scriptures/gita.json.gz",
+      "cloudPath": "content/scriptures/gita.json.gz",
+      "bytes": 1460216,
+      "sha256": "16a1dc854d8fde29e15b906178b538199315762febdf9ecec795a73eab326222"
+    },
+    {
+      "key": "assets/content/scriptures/isha.json.gz",
+      "cloudPath": "content/scriptures/isha.json.gz",
+      "bytes": 29331,
+      "sha256": "58f9fe58776a29c0dd08bd307f532e5c961da38030eae9255903bb0aac31deed"
+    },
+    {
+      "key": "assets/content/scriptures/kaivalya.json.gz",
+      "cloudPath": "content/scriptures/kaivalya.json.gz",
+      "bytes": 86,
+      "sha256": "29ce7bc1df5d3901c14bd3f31b1bf45f8caf73af2190f0b2209d299a36e75a87"
+    },
+    {
+      "key": "assets/content/scriptures/katha.json.gz",
+      "cloudPath": "content/scriptures/katha.json.gz",
+      "bytes": 188284,
+      "sha256": "4eaa6751e49013d1f622c06ab7feee4ba2173ff308a83b24e49f3413762b88fc"
+    },
+    {
+      "key": "assets/content/scriptures/kena.json.gz",
+      "cloudPath": "content/scriptures/kena.json.gz",
+      "bytes": 46730,
+      "sha256": "f98c61decf79a05a2419b4fa5bd1b5e2796948243032ed0e2c6c49d4e4276946"
+    },
+    {
+      "key": "assets/content/scriptures/mandukya.json.gz",
+      "cloudPath": "content/scriptures/mandukya.json.gz",
+      "bytes": 19580,
+      "sha256": "82cf7b18d4c7f1317b8069024005dec1876a0cb7f51f637b37fb4b3d59466e57"
+    },
+    {
+      "key": "assets/content/scriptures/mundaka.json.gz",
+      "cloudPath": "content/scriptures/mundaka.json.gz",
+      "bytes": 119439,
+      "sha256": "2c0ed8b0b8e9b842a6d6f75ae91932012bd58d7fbad21ac62c094142e28acea9"
+    },
+    {
+      "key": "assets/content/scriptures/nirvana_shatkam.json.gz",
+      "cloudPath": "content/scriptures/nirvana_shatkam.json.gz",
+      "bytes": 14240,
+      "sha256": "bd2b6db9b48520854e2021f5129eb5a18cdc51ba3e053b39f64f7dddf039843b"
+    },
+    {
+      "key": "assets/content/scriptures/prashna.json.gz",
+      "cloudPath": "content/scriptures/prashna.json.gz",
+      "bytes": 131436,
+      "sha256": "84853c8fb2f28a72c7a2426bb71e9168d7b37060963552a9cd209b1122c201ee"
+    },
+    {
+      "key": "assets/content/scriptures/shree_swasthani_vrata_katha.json.gz",
+      "cloudPath": "content/scriptures/shree_swasthani_vrata_katha.json.gz",
+      "bytes": 100,
+      "sha256": "f1c6461cc0697d102cb45c9663fe7e7539ac2e828af3613ae59b7fdc77e4cebb"
+    },
+    {
+      "key": "assets/content/scriptures/shvetashvatara.json.gz",
+      "cloudPath": "content/scriptures/shvetashvatara.json.gz",
+      "bytes": 213738,
+      "sha256": "3573d95977521dd4a8d54f044bfef24d58b3c3d7494d87d5d6f8d735211fc957"
+    },
+    {
+      "key": "assets/content/scriptures/taittiriya.json.gz",
+      "cloudPath": "content/scriptures/taittiriya.json.gz",
+      "bytes": 89104,
+      "sha256": "48266340dd86537c5865f1428137397f88d6bf688636307c08cc637ec85dfa94"
+    },
+    {
+      "key": "assets/content/scriptures/tattvabodha.json.gz",
+      "cloudPath": "content/scriptures/tattvabodha.json.gz",
+      "bytes": 64243,
+      "sha256": "f2c651d5654b3fec9c3dd44d01d27071979d164a3bc1a675dd106454ac4412cf"
+    },
+    {
+      "key": "assets/content/scriptures/vivekachudamani.json.gz",
+      "cloudPath": "content/scriptures/vivekachudamani.json.gz",
+      "bytes": 272405,
+      "sha256": "ef90f0b2b1a147fc973622df857419425317827dbdf744e3b79764602d052881"
+    },
+    {
+      "key": "assets/content/search_index.json.gz",
+      "cloudPath": "content/search_index.json.gz",
+      "bytes": 819976,
+      "sha256": "d9a53edf98825339cc7b9a4dd55af67998e62586152d922f072b89895318259c"
+    },
+    {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4430987,
-      "sha256": "e16f4606f20878dda2396ddda80c617529f450f6591dd4cced38158822fde07b"
+      "bytes": 4569984,
+      "sha256": "56131699755a7a95dd07873c17912bd5f97d896bdd6fd9158c30f83658fe300d"
     },
     {
       "key": "assets/covers/aitareya.jpg",
@@ -303,6 +459,12 @@
       "cloudPath": "covers/prashna.png",
       "bytes": 201489,
       "sha256": "c1e4fade8b6947f62eb8b3159b891454806aa7bc56de6ce03d5a1d8fec9e0a3b"
+    },
+    {
+      "key": "assets/covers/shree_swasthani_vrata_katha.webp",
+      "cloudPath": "covers/shree_swasthani_vrata_katha.webp",
+      "bytes": 107660,
+      "sha256": "7a2b7288fcda17a73da85c1247d53905235d4aa94843431cb70df9c280d9d41d"
     },
     {
       "key": "assets/covers/shvetashvatara.jpg",
