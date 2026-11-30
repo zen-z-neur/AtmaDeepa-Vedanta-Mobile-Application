@@ -1,7 +1,7 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-11-30T07:26:09.195Z",
-  "totalRequiredBytes": 73531915,
+  "generatedAt": "2026-11-30T08:07:25.184Z",
+  "totalRequiredBytes": 73494722,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
@@ -13,8 +13,8 @@
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4474157,
-      "sha256": "4b4361649becd47351af449c2c32cae84a3ec021bb7b14a145bf4a7b97cd89f4"
+      "bytes": 4436964,
+      "sha256": "54efeef1660d8fa998e0691a9c2afe18e30339a58737460f46c2b855db8bf761"
     },
     {
       "key": "assets/covers/aitareya.jpg",
