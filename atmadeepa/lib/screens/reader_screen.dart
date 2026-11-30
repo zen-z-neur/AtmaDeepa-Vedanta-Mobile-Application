@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
@@ -14,6 +13,9 @@ import '../ui_components.dart';
 import '../widgets/access_notice.dart';
 import '../widgets/ai_verse_study.dart';
 import '../widgets/dipa_widgets.dart';
+import '../widgets/quick_read_view.dart';
+import '../widgets/reader_shared_ui.dart';
+import '../widgets/scripture_approach_bar.dart';
 import '../widgets/verse_note_section.dart';
 import '../widgets/voice_engine_settings.dart';
 import 'sangha_screens.dart';
@@ -36,6 +38,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   };
 
   final scaffold = GlobalKey<ScaffoldState>();
+  final _quickReadKey = GlobalKey<QuickReadViewState>();
   final drawerSearch = TextEditingController();
   final readerIsScrolling = ValueNotifier<bool>(false);
   PageStorageBucket _sessionBucket = PageStorageBucket();
@@ -106,6 +109,49 @@ class _ReaderScreenState extends State<ReaderScreen> {
         curve: Curves.easeOutCubic,
       );
     }
+  }
+
+  void _toggleVerseBookmark(Passage verse) {
+    if (app.isGuest) {
+      showFeatureUnavailableSheet(
+        context: context,
+        app: app,
+        feature: RestrictedFeature.saved,
+      );
+      return;
+    }
+    app.toggleSaved(verse.id);
+    showMessage(
+      context,
+      app.savedIds.contains(verse.id) ? 'Verse saved' : 'Bookmark removed',
+    );
+  }
+
+  void _onSelectApproachMode(ScriptureReadingMode mode) {
+    if (mode == app.readerMode) return;
+    if (mode == ScriptureReadingMode.granthaVaani) {
+      app.openGranthaVaaniFromReader(
+        scriptureId: app.current.scriptureId,
+        verseId: app.currentId,
+      );
+      return;
+    }
+    if (mode == ScriptureReadingMode.verseReading) {
+      final verses = app.catalog.versesFor(app.current.scriptureId);
+      final idx = verses.indexWhere((v) => v.id == app.currentId);
+      final safeIdx = idx >= 0 ? idx : 0;
+      final oldController = _pageController;
+      _currentPageIndex = safeIdx;
+      _lastSettledVerseId = app.currentId;
+      _pendingVerseId = null;
+      _pageController = PageController(initialPage: safeIdx);
+      if (oldController != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          oldController.dispose();
+        });
+      }
+    }
+    app.setReaderMode(mode);
   }
 
   void _goToAdjacentPage(int delta) {
@@ -200,10 +246,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
       MediaQuery.textScalerOf(context).scale(28) * 1.3 + 12,
     );
 
+    final isQuickRead = app.readerMode == ScriptureReadingMode.quickRead;
+    final showChapterDock = isQuickRead && chapters.length > 1;
+    final languageOptions = _studyLanguageOptions(scripture);
+    final showLanguageSwitcher =
+        scripture.isCoreVedanta || languageOptions.length > 1;
+    final switcherTopGap = app.fullscreen
+        ? math.max(12.0, MediaQuery.paddingOf(context).top + 6.0)
+        : 8.0;
+    final pillHeight = math.max(
+      38.0,
+      MediaQuery.textScalerOf(context).scale(12.5) * 1.3 + 20.0,
+    );
+    final switcherHeaderHeight = switcherTopGap + pillHeight + 6.0;
+
     return PageStorage(
       bucket: _sessionBucket,
       child: AtmaToastInset(
-        extraBottom: 74.0,
+        extraBottom: (isQuickRead && !showChapterDock) ? 74.0 : 122.0,
         child: Scaffold(
           key: scaffold,
           extendBody: true,
@@ -228,7 +288,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
           bottomNavigationBar: RepaintBoundary(
             child: SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: _verseNavigation(context, chapters.length),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ScriptureApproachBar(
+                    current: app.readerMode == ScriptureReadingMode.granthaVaani
+                        ? ScriptureReadingMode.verseReading
+                        : app.readerMode,
+                    onSelect: _onSelectApproachMode,
+                  ),
+                  if (!isQuickRead) ...[
+                    const SizedBox(height: 8),
+                    _verseNavigation(context, chapters.length),
+                  ] else if (showChapterDock) ...[
+                    const SizedBox(height: 8),
+                    _chapterNavigation(context, chapters),
+                  ],
+                ],
+              ),
             ),
           ),
           appBar: PreferredSize(
@@ -253,7 +330,25 @@ class _ReaderScreenState extends State<ReaderScreen> {
           body: SafeArea(
             top: false,
             bottom: false,
-            child: PageView.builder(
+            child: isQuickRead
+                ? QuickReadView(
+                    key: _quickReadKey,
+                    app: app,
+                    scripture: scripture,
+                    chapters: chapters,
+                    onOpenToc: () => scaffold.currentState?.openDrawer(),
+                    onBookmarkVerse: () => _toggleVerseBookmark(verse),
+                    languageSwitcher: showLanguageSwitcher
+                        ? _verseStudyLanguageSwitcher(
+                            context,
+                            scripture: scripture,
+                          )
+                        : null,
+                    languageSwitcherHeight: showLanguageSwitcher
+                        ? switcherHeaderHeight
+                        : 0,
+                  )
+                : PageView.builder(
               key: ValueKey('reader_page_view_${scripture.id}'),
               controller: _pageController,
               itemCount: verses.length,
@@ -548,9 +643,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                                 const SizedBox(width: 8),
                                                 Flexible(
                                                   child: AtmaText(
-                                                    chapters.length > 1
-                                                        ? 'Chapter ${verse.chapter}. Verse ${verse.number}'
-                                                        : 'Verse ${verse.number}',
+                                                    !chapter.isChapter
+                                                        ? '${chapter.titleFor(app.readingLanguage)} · ${context.tr('Verse')} ${context.localizeNumbers(verse.number)}'
+                                                        : (chapters
+                                                                      .where(
+                                                                        (c) => c
+                                                                            .isChapter,
+                                                                      )
+                                                                      .length >
+                                                                  1
+                                                              ? 'Chapter ${chapter.effectiveChapterNumber}. Verse ${verse.number}'
+                                                              : 'Verse ${verse.number}'),
+                                                    translate: chapter.isChapter,
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                     maxLines: 1,
@@ -591,24 +695,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                               app.savedIds.contains(verse.id)
                                               ? context.tr('Remove bookmark')
                                               : context.tr('Bookmark verse'),
-                                          onPressed: () {
-                                            if (app.isGuest) {
-                                              showFeatureUnavailableSheet(
-                                                context: context,
-                                                app: app,
-                                                feature:
-                                                    RestrictedFeature.saved,
-                                              );
-                                              return;
-                                            }
-                                            app.toggleSaved(verse.id);
-                                            showMessage(
-                                              context,
-                                              app.savedIds.contains(verse.id)
-                                                  ? 'Verse saved'
-                                                  : 'Bookmark removed',
-                                            );
-                                          },
+                                          onPressed: () =>
+                                              _toggleVerseBookmark(verse),
                                           icon: Icon(
                                             app.savedIds.contains(verse.id)
                                                 ? Icons.bookmark_rounded
@@ -627,9 +715,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 ),
                               ),
                               AtmaText(
-                                chapter.title.isEmpty
-                                    ? scripture.title
-                                    : chapter.title,
+                                !chapter.isChapter
+                                    ? chapter.titleFor(app.readingLanguage)
+                                    : (chapter.title.isEmpty
+                                          ? scripture.title
+                                          : chapter.title),
+                                translate: chapter.isChapter,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -656,7 +747,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       if (showLanguageSwitcher)
                         SliverPersistentHeader(
                           pinned: true,
-                          delegate: _LanguageSwitcherHeaderDelegate(
+                          delegate: PinnedLanguageSwitcherDelegate(
                             topGap: switcherTopGap,
                             height: switcherHeaderHeight,
                             child: _verseStudyLanguageSwitcher(
@@ -666,7 +757,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           ),
                         ),
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 132),
                         sliver: SliverToBoxAdapter(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -825,152 +916,88 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final activeVerse = (index >= 0 && index < verses.length)
         ? verses[index]
         : app.current;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final actionGradient = AtmaColors.actionGradient(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
-        child: Container(
-          key: const ValueKey('verse_navigation'),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: dark
-                ? const Color(0xFF231610).withValues(alpha: 0.35)
-                : Colors.white.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? 0.16 : 0.03),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                decoration: ShapeDecoration(
-                  gradient: index > 0 ? AtmaColors.actionFill(context) : null,
-                  color: index > 0
-                      ? null
-                      : (dark
-                            ? Colors.white.withValues(alpha: 0.04)
-                            : Colors.black.withValues(alpha: 0.03)),
-                  shape: const CircleBorder(),
-                  shadows: index > 0
-                      ? [
-                          BoxShadow(
-                            color: actionGradient[0].withValues(
-                              alpha: dark ? 0.12 : 0.06,
-                            ),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: IconButton(
-                  style: IconButton.styleFrom(
-                    foregroundColor: AtmaColors.onAction,
-                    disabledForegroundColor:
-                        (dark ? Colors.white : Colors.black).withValues(
-                          alpha: 0.25,
-                        ),
-                    shape: const CircleBorder(),
-                    padding: const EdgeInsets.all(10),
-                  ),
-                  tooltip: context.tr('Previous verse'),
-                  onPressed: index > 0 ? () => _goToAdjacentPage(-1) : null,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _jump(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AtmaText(
-                          'Current verse',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            height: 1.2,
-                            color: AtmaColors.muted(context),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        AtmaText(
-                          chapterCount > 1
-                              ? '${activeVerse.chapter}.${activeVerse.number}'
-                              : 'Verse ${activeVerse.number}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            height: 1.2,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                decoration: ShapeDecoration(
-                  gradient: index < verses.length - 1
-                      ? AtmaColors.actionFill(context)
-                      : null,
-                  color: index < verses.length - 1
-                      ? null
-                      : (dark
-                            ? Colors.white.withValues(alpha: 0.04)
-                            : Colors.black.withValues(alpha: 0.03)),
-                  shape: const CircleBorder(),
-                  shadows: index < verses.length - 1
-                      ? [
-                          BoxShadow(
-                            color: actionGradient[0].withValues(
-                              alpha: dark ? 0.12 : 0.06,
-                            ),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: IconButton(
-                  style: IconButton.styleFrom(
-                    foregroundColor: AtmaColors.onAction,
-                    disabledForegroundColor:
-                        (dark ? Colors.white : Colors.black).withValues(
-                          alpha: 0.25,
-                        ),
-                    shape: const CircleBorder(),
-                    padding: const EdgeInsets.all(10),
-                  ),
-                  tooltip: context.tr('Next verse'),
-                  onPressed: index < verses.length - 1
-                      ? () => _goToAdjacentPage(1)
-                      : null,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final activeChapter = app.catalog.chapterFor(
+      app.current.scriptureId,
+      activeVerse.chapter,
+    );
+    final mainChaptersCount = app.catalog.mainChapterCountFor(
+      app.current.scriptureId,
+    );
+    final isNonChapter = activeChapter != null && !activeChapter.isChapter;
+    return _buildBottomNavDock(
+      context,
+      dockKey: const ValueKey('verse_navigation'),
+      hasPrev: index > 0,
+      hasNext: index < verses.length - 1,
+      prevTooltip: context.tr('Previous verse'),
+      nextTooltip: context.tr('Next verse'),
+      onPrev: () => _goToAdjacentPage(-1),
+      onNext: () => _goToAdjacentPage(1),
+      onCenterTap: () => _jump(context),
+      topLabel: isNonChapter
+          ? activeChapter.titleFor(app.readingLanguage)
+          : 'Current verse',
+      mainLabel: isNonChapter
+          ? 'Verse ${activeVerse.number}'
+          : (mainChaptersCount > 1
+                ? '${activeChapter?.effectiveChapterNumber ?? activeVerse.chapter}.${activeVerse.number}'
+                : 'Verse ${activeVerse.number}'),
     );
   }
+
+  Widget _chapterNavigation(BuildContext context, List<ChapterInfo> chapters) {
+    final idx = chapters.indexWhere((c) => c.number == app.current.chapter);
+    final safeIdx = idx >= 0 ? idx : 0;
+    final chapter = chapters[safeIdx];
+    final mainChaptersCount = chapters.where((c) => c.isChapter).length;
+    final totalMain = mainChaptersCount > 0
+        ? mainChaptersCount
+        : chapters.length;
+    final chapterLabel = !chapter.isChapter
+        ? chapter.titleFor(app.readingLanguage)
+        : '${context.localizeNumbers(chapter.effectiveChapterNumber)} / ${context.localizeNumbers(totalMain)}';
+    return _buildBottomNavDock(
+      context,
+      dockKey: const ValueKey('quick_read_chapter_navigation'),
+      hasPrev: safeIdx > 0,
+      hasNext: safeIdx < chapters.length - 1,
+      prevTooltip: context.tr('Previous chapter'),
+      nextTooltip: context.tr('Next chapter'),
+      onPrev: () => _quickReadKey.currentState?.goToChapterIndex(safeIdx - 1),
+      onNext: () => _quickReadKey.currentState?.goToChapterIndex(safeIdx + 1),
+      onCenterTap: () => scaffold.currentState?.openDrawer(),
+      topLabel: chapter.isChapter ? 'Chapter' : '',
+      mainLabel: chapterLabel,
+      translateMainLabel: false,
+    );
+  }
+
+  Widget _buildBottomNavDock(
+    BuildContext context, {
+    required Key dockKey,
+    required bool hasPrev,
+    required bool hasNext,
+    required String prevTooltip,
+    required String nextTooltip,
+    required VoidCallback onPrev,
+    required VoidCallback onNext,
+    required VoidCallback onCenterTap,
+    required String topLabel,
+    required String mainLabel,
+    bool translateMainLabel = true,
+  }) => ReaderBottomNavDock(
+    key: dockKey,
+    hasPrev: hasPrev,
+    hasNext: hasNext,
+    prevTooltip: prevTooltip,
+    nextTooltip: nextTooltip,
+    onPrev: onPrev,
+    onNext: onNext,
+    onCenterTap: onCenterTap,
+    topLabel: topLabel,
+    mainLabel: mainLabel,
+    translateMainLabel: translateMainLabel,
+  );
 
   Widget _tableOfContents(
     BuildContext context,
@@ -1014,12 +1041,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                AtmaText(
-                  '${chapters.length} chapters · ${app.catalog.versesFor(scripture.id).length} verses',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AtmaColors.muted(context),
-                  ),
+                Builder(
+                  builder: (context) {
+                    final mainCh = app.catalog.mainChapterCountFor(
+                      scripture.id,
+                    );
+                    final mainV = app.catalog.mainVerseCountFor(scripture.id);
+                    final summary = mainCh > 0
+                        ? '${context.localizeNumbers(mainCh)} ${context.tr(mainCh == 1 ? 'chapter' : 'chapters')} · ${context.localizeNumbers(mainV)} ${context.tr('verses')}'
+                        : '${context.localizeNumbers(mainV)} ${context.tr('verses')}';
+                    return AtmaText(
+                      summary,
+                      translate: false,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AtmaColors.muted(context),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -1071,6 +1110,52 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     itemCount: chapters.length,
                     itemBuilder: (context, index) {
                       final chapter = chapters[index];
+                      if (!chapter.isVerseChapterFor(scripture)) {
+                        return ListTile(
+                          leading: CircleAvatar(
+                            radius: 17,
+                            backgroundColor: AtmaColors.badgeMass(context),
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.primary,
+                            child: AtmaText(
+                              chapter.shortTag(app.uiLanguage),
+                              translate: false,
+                              style: TextStyle(
+                                fontSize: chapter.isChapter ? 12 : 9.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          title: AtmaText(
+                            chapter.title.isEmpty
+                                ? chapter.sectionLabel(app.uiLanguage)
+                                : chapter.title,
+                            translate: false,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: AtmaText(
+                            chapter.isRitualChapterFor(scripture)
+                                ? 'Ritual guide'
+                                : 'Book chapter',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          trailing: Icon(
+                            chapter.isRitualChapterFor(scripture)
+                                ? Icons.spa_outlined
+                                : Icons.menu_book_rounded,
+                            size: 18,
+                            color: AtmaColors.accent(context),
+                          ),
+                          onTap: () {
+                            scaffold.currentState?.closeDrawer();
+                            app.openChapter(scripture.id, chapter.number);
+                          },
+                        );
+                      }
                       return ExpansionTile(
                         key: PageStorageKey<String>(
                           'toc_expansion_${scripture.id}_${chapter.number}',
@@ -1078,24 +1163,36 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         initiallyExpanded: false,
                         shape: const Border(),
                         collapsedShape: const Border(),
-                        leading: CircleAvatar(
-                          radius: 17,
-                          backgroundColor: AtmaColors.badgeMass(context),
-                          foregroundColor: Theme.of(context)
-                              .colorScheme
-                              .primary,
-                          child: AtmaText(
-                            '${chapter.number}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
+                        leading: chapter.isChapter
+                            ? CircleAvatar(
+                                radius: 17,
+                                backgroundColor: AtmaColors.badgeMass(context),
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                child: AtmaText(
+                                  chapter.shortTag(app.uiLanguage),
+                                  translate: false,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              )
+                            : CircleAvatar(
+                                radius: 17,
+                                backgroundColor: AtmaColors.badgeMass(context),
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                child: const Icon(
+                                  Icons.auto_awesome_outlined,
+                                  size: 16,
+                                ),
+                              ),
                         title: AtmaText(
-                          chapter.title.isEmpty
-                              ? 'Chapter ${chapter.number}'
-                              : chapter.title,
+                          chapter.titleFor(app.readingLanguage),
+                          translate: false,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -1128,15 +1225,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  Widget _drawerVerse(Passage verse) => ListTile(
-    selected: verse.id == app.currentId,
-    selectedTileColor: Theme.of(context).colorScheme.primary
-        .withValues(alpha: .08),
-    contentPadding: const EdgeInsets.fromLTRB(19, 2, 14, 2),
-    leading: AtmaText(
-      verse.location,
-      translate: false,
-      style: TextStyle(
+  Widget _drawerVerse(Passage verse) {
+    final chapter = app.catalog.chapterFor(verse.scriptureId, verse.chapter);
+    final displayLocation = chapter == null
+        ? verse.location
+        : (chapter.isChapter
+              ? '${chapter.effectiveChapterNumber}.${verse.number}'
+              : '§${verse.number}');
+    return ListTile(
+      selected: verse.id == app.currentId,
+      selectedTileColor: Theme.of(
+        context,
+      ).colorScheme.primary.withValues(alpha: .08),
+      contentPadding: const EdgeInsets.fromLTRB(19, 2, 14, 2),
+      leading: AtmaText(
+        displayLocation,
+        translate: false,
+        style: TextStyle(
         fontWeight: FontWeight.w600,
         fontSize: 12,
         color: Theme.of(context).colorScheme.primary,
@@ -1158,6 +1263,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       scaffold.currentState?.closeDrawer();
     },
   );
+  }
 
   String _getLayerTitle(VerseLayer layer) {
     return switch (layer) {
@@ -1209,115 +1315,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Widget _verseStudyLanguageSwitcher(
     BuildContext context, {
     required Scripture scripture,
-  }) {
-    return AnimatedBuilder(
-      animation: app,
-      builder: (context, _) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        final current = app.readingLanguage;
-
-        final options = _studyLanguageOptions(scripture);
-        if (!scripture.isCoreVedanta && options.length <= 1) {
-          return const SizedBox.shrink();
-        }
-
-        return Center(
-          child: Container(
-            key: const ValueKey('verse_study_language_switcher'),
-            padding: const EdgeInsets.all(3.5),
-            decoration: BoxDecoration(
-              color: dark
-                  ? const Color(0xFF261811).withValues(alpha: 0.92)
-                  : const Color(0xFFF3ECE4).withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-              border: Border.all(
-                color: dark
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : const Color(0xFF8C4A20).withValues(alpha: 0.16),
-                width: 1,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (lang, label, tooltip) in options) ...[
-                  Tooltip(
-                    message: tooltip,
-                    child: InkWell(
-                      key: ValueKey('study_lang_${lang.code}'),
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () {
-                        if (current != lang) {
-                          HapticFeedback.selectionClick();
-                          app.setReadingLanguage(lang);
-                        }
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeInOut,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: current == lang
-                              ? LinearGradient(
-                                  colors: dark
-                                      ? const [
-                                          Color(0xFFE65100),
-                                          Color(0xFFC2410C),
-                                        ]
-                                      : const [
-                                          Color(0xFFF97316),
-                                          Color(0xFFEA580C),
-                                        ],
-                                )
-                              : null,
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: current == lang
-                              ? [
-                                  BoxShadow(
-                                    color: const Color(0xFFEA580C)
-                                        .withValues(alpha: dark ? 0.35 : 0.28),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: current == lang
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            letterSpacing: 0.6,
-                            color: current == lang
-                                ? Colors.white
-                                : (dark
-                                      ? const Color(0xFFC9B6AA)
-                                      : const Color(0xFF6B5548)),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+  }) => StudyLanguagePill(
+    app: app,
+    scripture: scripture,
+    pillKey: const ValueKey('verse_study_language_switcher'),
+    itemKeyPrefix: 'study_lang',
+  );
 
   Widget _emptySectionPlaceholder(BuildContext context, [String? message]) {
     final placeholder =
@@ -1978,52 +1981,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _pickScripture(BuildContext context) => showGlassBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _ScripturePicker(app: app),
+    builder: (_) => ReaderScripturePickerSheet(
+      app: app,
+      currentScriptureId: app.current.scriptureId,
+    ),
   );
   void _jump(BuildContext context) => showGlassDialog<void>(
     context: context,
     builder: (_) => _JumpDialog(app: app),
   );
-}
-
-class _LanguageSwitcherHeaderDelegate extends SliverPersistentHeaderDelegate {
-  _LanguageSwitcherHeaderDelegate({
-    required this.child,
-    required this.topGap,
-    required this.height,
-  });
-
-  final Widget child;
-  final double topGap;
-  final double height;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return SizedBox(
-      height: height,
-      child: Padding(
-        padding: EdgeInsets.only(top: topGap, bottom: 6),
-        child: Center(child: child),
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _LanguageSwitcherHeaderDelegate oldDelegate) {
-    return oldDelegate.height != height ||
-        oldDelegate.topGap != topGap ||
-        oldDelegate.child != child;
-  }
 }
 
 class _VerseContentPage extends StatefulWidget {
@@ -2359,96 +2325,6 @@ class _MenuLabel extends StatelessWidget {
   );
 }
 
-class _ScripturePicker extends StatefulWidget {
-  const _ScripturePicker({required this.app});
-  final AppController app;
-  @override
-  State<_ScripturePicker> createState() => _ScripturePickerState();
-}
-
-class _ScripturePickerState extends State<_ScripturePicker> {
-  String query = '';
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: sheetHeight(context),
-    child: SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: AtmaText(
-                    'Choose scripture',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.tr('Close'),
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              onChanged: (v) => setState(() => query = v),
-              decoration: InputDecoration(
-                hintText: context.tr('Search scriptures'),
-                prefixIcon: const Icon(Icons.search_rounded),
-              ),
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              children: [
-                for (final s in widget.app.catalog.scriptures.where(
-                  (s) => s.matchesSearch(query),
-                ))
-                  ListTile(
-                    leading: BookThumbnail(
-                      assetPath: s.coverAssetPath,
-                      width: 34,
-                      height: 48,
-                      elevation: 2.5,
-                      fallbackSymbol: s.symbol,
-                      fallbackTitle: s.latinMonogram,
-                    ),
-                    title: AtmaText(
-                      s.titleFor(
-                        widget.app.uiLanguage != AppLanguage.english
-                            ? widget.app.uiLanguage
-                            : widget.app.readingLanguage,
-                      ),
-                      translate: false,
-                    ),
-                    subtitle:
-                        (widget.app.uiLanguage != AppLanguage.english ||
-                            widget.app.readingLanguage != AppLanguage.english)
-                        ? AtmaText(s.title, translate: false)
-                        : (s.sanskrit.isNotEmpty
-                              ? AtmaText(s.sanskrit, translate: false)
-                              : null),
-                    trailing: s.id == widget.app.current.scriptureId
-                        ? const Icon(Icons.check_rounded)
-                        : null,
-                    onTap: () {
-                      widget.app.openScripture(s.id);
-                      Navigator.pop(context);
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 class _JumpDialog extends StatefulWidget {
   const _JumpDialog({required this.app});
   final AppController app;
@@ -2491,15 +2367,21 @@ class _JumpDialogState extends State<_JumpDialog> {
             DropdownButtonFormField<int>(
               initialValue: chapter,
               isExpanded: true,
-              decoration: InputDecoration(labelText: context.tr('Chapter')),
+              decoration: InputDecoration(
+                labelText: chapters.any((c) => !c.isChapter)
+                    ? context.tr('Section')
+                    : context.tr('Chapter'),
+              ),
               items: chapters
                   .map(
                     (c) => DropdownMenuItem(
                       value: c.number,
                       child: AtmaText(
-                        dialogLang == AppLanguage.english
-                            ? '${c.number} · ${c.title.isEmpty ? 'Chapter ${c.number}' : c.title}'
-                            : '${c.number} · ${c.titleFor(dialogLang)}',
+                        c.isChapter
+                            ? (dialogLang == AppLanguage.english
+                                  ? '${c.shortTag(dialogLang)} · ${c.title.isEmpty ? c.sectionLabel(dialogLang) : c.title}'
+                                  : '${c.shortTag(dialogLang)} · ${c.titleFor(dialogLang)}')
+                            : c.titleFor(dialogLang),
                         translate: false,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

@@ -41,7 +41,7 @@ const db = getFirestore();
 async function sync() {
   await db.collection('system_config').doc('ai_keys').set({
     keys,
-    model: 'gemini-3.8-flash',
+    model: 'gemini-3.8-flash-lite',
     updatedAt: new Date().toISOString(),
   });
   console.log(`Successfully synced ${keys.length} keys to Firestore (system_config/ai_keys)!`);

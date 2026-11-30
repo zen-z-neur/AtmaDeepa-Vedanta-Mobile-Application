@@ -19,6 +19,7 @@ import 'services/connectivity_service.dart';
 import 'services/content_release_service.dart';
 import 'services/database_content_service.dart';
 import 'services/dipti_credit_service.dart';
+import 'services/atma_calendar_repository.dart';
 import 'services/nepali_date_service.dart';
 import 'services/notification_planner.dart';
 import 'services/notification_service.dart';
@@ -27,7 +28,6 @@ import 'services/sadhana_experience_repository.dart';
 import 'services/sanskrit_speech_service.dart';
 import 'services/speech_recognition_service.dart';
 import 'database/database.dart' show AppDatabase;
-import 'database/database_seeder.dart';
 import 'sangha/sangha_repository.dart';
 import 'sangha/sangha_service.dart';
 import 'sangha/circle_practice.dart';
@@ -72,6 +72,7 @@ enum Destination {
   category,
   scripture,
   reader,
+  bookReader,
   directReader,
   granthaVaani,
   dictionary,
@@ -98,9 +99,12 @@ enum Destination {
   sadhanaExperiences,
   streak,
   explore,
+  calendar,
 }
 
 enum NavDirection { forward, back, tabLeft, tabRight, modalUp, modalDown }
+
+enum ScriptureReadingMode { verseReading, granthaVaani, quickRead }
 
 class HeritageFilterPrefs {
   const HeritageFilterPrefs({
@@ -499,8 +503,8 @@ class AppController extends ChangeNotifier {
     this.auth.addListener(_onIdentityChanged);
     dipti.addListener(_onDipaChanged);
     sangha.addListener(_syncPracticeWhenReady);
-    this.connectivity.addListener(changed);
-    this.connectivity.addListener(_onConnectivityForStreak);
+    _wasOnline = this.connectivity.isOnline;
+    this.connectivity.addListener(_onConnectivityChanged);
     unawaited(restoreAiKey());
     if (this.auth.isAuthenticated && _dataOwner != 'guest') {
       unawaited(recordDailyAppOpen());
@@ -806,13 +810,37 @@ class AppController extends ChangeNotifier {
   Future<void>? _dailyVisit;
   String? _dailyVisitOwner;
   String? _lastDailyOpenSyncKey;
+  late bool _wasOnline;
+
+  void _onConnectivityChanged() {
+    if (_disposed) return;
+    final online = connectivity.isOnline;
+    final becameOnline = !_wasOnline && online;
+    _wasOnline = online;
+    notifyListeners();
+    if (becameOnline) {
+      _onConnectivityForStreak();
+    }
+  }
 
   /// A seeker who opened the app offline still earns today's streak day and
   /// resumes background syncs as soon as the connection returns.
   void _onConnectivityForStreak() {
     if (_disposed || !connectivity.isOnline) return;
-    unawaited(syncDatabaseScriptures());
-    unawaited(contentSync.checkForUpdates());
+    if (_startupSyncStarted) {
+      unawaited(syncDatabaseScriptures());
+      if (contentSync.status == ScriptureSyncStatus.offline ||
+          (contentSync.status == ScriptureSyncStatus.error &&
+              !contentSync.isRetryBlocked) ||
+          contentSync.status == ScriptureSyncStatus.idle ||
+          contentSync.downloadedVersion == null) {
+        unawaited(
+          contentSync.checkForUpdates(
+            silent: contentSync.downloadedVersion != null,
+          ),
+        );
+      }
+    }
     if (!auth.isAuthenticated || _dataOwner == 'guest') return;
     sangha.start();
     _syncPracticeWhenReady();
@@ -987,6 +1015,7 @@ class AppController extends ChangeNotifier {
       : vagdhenuBaseUrl;
   bool granthaVaaniShowMeaning = true;
   int granthaVaaniPauseSeconds = 2;
+  ScriptureReadingMode readerMode = ScriptureReadingMode.verseReading;
   String provider = 'Gemini',
       model = AtmaAiConfig.managedModel,
       language = 'Auto';
@@ -2139,6 +2168,15 @@ class AppController extends ChangeNotifier {
         } else {
           resumeReading();
         }
+      case 'scripture':
+        final scId = payload.scriptureId ?? payload.id;
+        if (scId != null && scId.isNotEmpty) {
+          openScripture(scId);
+        } else {
+          go(Destination.calendar);
+        }
+      case 'calendar':
+        go(Destination.calendar);
       case 'streak':
         if (!isLimitedAccessMode) {
           go(Destination.streak);
@@ -2182,16 +2220,77 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  void _handleScripturesRemoved(Set<String> removedIds) {
+    if (_disposed || removedIds.isEmpty) return;
+    _verseRamCache.removeWhere((_, p) => removedIds.contains(p.scriptureId));
+    _checkedScriptureDeltas.removeAll(removedIds);
+    _recoverSelectionAfterDeletion(removedIds);
+  }
+
+  void _recoverSelectionAfterDeletion(Set<String> removedIds) {
+    if (catalog.passages.isEmpty) return;
+    final activePassage = catalog.findPassage(currentId);
+    if (activePassage == null ||
+        removedIds.contains(activePassage.scriptureId) ||
+        removedIds.contains(lastScriptureId)) {
+      if (catalog.scriptures.isNotEmpty) {
+        final fallback = catalog.scriptures.first;
+        lastScriptureId = fallback.id;
+        final fallbackVerses = catalog.versesFor(fallback.id);
+        if (fallbackVerses.isNotEmpty) {
+          currentId = fallbackVerses.first.id;
+        } else {
+          currentId = catalog.passages.first.id;
+        }
+      }
+    }
+  }
+
+  /// Drops legacy duplicated corpus tables from Drift SQLite so offline
+  /// scripture reading uses one single source of truth while user bookmarks,
+  /// reflections, reading positions, and calendar events stay in SQLite intact.
+  void _purgeLegacySqliteCorpusIfNeeded() {
+    final db = database;
+    if (db == null || _disposed) return;
+    unawaited(() async {
+      try {
+        if (await db.countScriptures() > 0) {
+          await db.clearCorpusCacheTables();
+        }
+      } catch (e) {
+        debugPrint('Legacy SQLite corpus cleanup notice: $e');
+      }
+    }());
+  }
+
   void _runStartupSync() {
     if (_disposed) return;
+    _purgeLegacySqliteCorpusIfNeeded();
     if (catalog is LocalCatalog) {
+      final localCatalog = catalog as LocalCatalog;
       unawaited(() async {
-        await databaseContent.restoreCachedContent(catalog as LocalCatalog);
+        if (localCatalog.isSplitCatalog) {
+          await localCatalog.ensureScriptureHydrated(lastScriptureId);
+          unawaited(
+            localCatalog.hydrateRemainingSplitScriptures(
+              onUpdated: notifyContentUpdated,
+            ),
+          );
+        }
+        final installedVer = contentSync.installedVersion;
+        if (installedVer != null && installedVer.isNotEmpty) {
+          await databaseContent.reconcileWithAuthoritativeCatalog(
+            localCatalog,
+            releaseVersion: installedVer,
+          );
+        }
+        await databaseContent.restoreCachedContent(localCatalog);
         if (connectivity.isOnline) {
           await syncDatabaseScriptures();
           databaseContent.watchScriptures(
-            catalog as LocalCatalog,
+            localCatalog,
             onUpdated: notifyContentUpdated,
+            onScripturesRemoved: _handleScripturesRemoved,
           );
         }
       }());
@@ -2373,14 +2472,23 @@ class AppController extends ChangeNotifier {
         _pendingWelcomeCategory = null;
         if (match != null) openScripture(match.id);
       }
-      if (database != null) {
+      _purgeLegacySqliteCorpusIfNeeded();
+      if (loaded.isSplitCatalog) {
         unawaited(
-          DatabaseSeeder(database!).ensureSeeded().catchError((Object e) {
-            debugPrint('Deferred database seed notice: $e');
-            return false;
-          }),
+          loaded.hydrateRemainingSplitScriptures(
+            onUpdated: notifyContentUpdated,
+          ),
         );
       }
+      unawaited(
+        AtmaCalendarRepository.instance.initialize(database).then((_) {
+          return AtmaCalendarRepository.instance.syncFromFirestore(database);
+        }).then((updated) {
+          if (updated) notifyListeners();
+        }).catchError((Object e) {
+          debugPrint('Calendar init/sync notice: $e');
+        }),
+      );
       notifyListeners();
     } catch (e) {
       debugPrint('Reload catalog from App Data notice: $e');
@@ -2776,7 +2884,7 @@ class AppController extends ChangeNotifier {
 
   void resumeReading() => openScripture(lastScriptureId);
 
-  void openGranthaVaani({String? scriptureId, String? verseId}) {
+  void _syncGranthaVaaniPosition({String? scriptureId, String? verseId}) {
     if (verseId != null) {
       final passage = findLoadedPassage(verseId);
       if (passage != null) {
@@ -2811,7 +2919,157 @@ class AppController extends ChangeNotifier {
         );
       }
     }
+  }
+
+  void openGranthaVaani({
+    String? scriptureId,
+    String? verseId,
+    int? chapterNumber,
+  }) {
+    if (scriptureId != null) {
+      final sc = catalog.scriptures
+          .where((s) => s.id == scriptureId)
+          .firstOrNull;
+      if (sc != null && sc.isDirectReading) {
+        final targetCh =
+            chapterNumber ??
+            int.tryParse(positions[sc.id] ?? '') ??
+            (catalog.chaptersFor(sc.id).firstOrNull?.number ?? 1);
+        final shlokas = catalog.chapterShlokasFor(
+          sc.id,
+          targetCh,
+          languageCode: readingLanguage.code,
+        );
+        if (shlokas.isNotEmpty) {
+          openBookGranthaVaani(scriptureId: sc.id, chapterNumber: targetCh);
+        } else {
+          openBookChapter(sc.id, chapterNumber: targetCh);
+        }
+        return;
+      }
+      if (sc != null && sc.isRitualVidhi) {
+        openScripture(sc.id);
+        return;
+      }
+    }
+    _syncGranthaVaaniPosition(scriptureId: scriptureId, verseId: verseId);
     go(Destination.granthaVaani, id: lastScriptureId);
+  }
+
+  /// Opens Grantha Vaani scoped to the embedded shlokas in a Book-type
+  /// chapter so they can be chanted sequentially one by one.
+  void openBookGranthaVaani({
+    required String scriptureId,
+    int? chapterNumber,
+  }) {
+    final targetCh =
+        chapterNumber ??
+        (activeDirectScriptureId == scriptureId
+            ? activeDirectChapterNumber
+            : int.tryParse(positions[scriptureId] ?? '') ??
+                  (catalog.chaptersFor(scriptureId).firstOrNull?.number ?? 1));
+    activeDirectScriptureId = scriptureId;
+    activeDirectChapterNumber = targetCh < 1 ? 1 : targetCh;
+    lastScriptureId = scriptureId;
+    positions[scriptureId] = '$activeDirectChapterNumber';
+    positionTimestamps[scriptureId] = DateTime.now().millisecondsSinceEpoch;
+    if (_routes.isNotEmpty &&
+        _routes.last.destination == Destination.bookReader) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (fullscreen) setFullscreen(false);
+      navDirection = NavDirection.forward;
+      navigationEpoch++;
+      _routes[_routes.length - 1] = AppRoute(
+        Destination.granthaVaani,
+        id: scriptureId,
+      );
+      changed();
+      return;
+    }
+    go(Destination.granthaVaani, id: scriptureId);
+  }
+
+  void setReaderMode(ScriptureReadingMode mode) {
+    if (readerMode == mode) return;
+    readerMode = mode;
+    changed();
+  }
+
+  void selectVerseInPlace(String id) {
+    final verse = _verseRamCache[id] ?? catalog.findPassage(id);
+    if (verse == null) return;
+    currentId = id;
+    lastScriptureId = verse.scriptureId;
+    positions[verse.scriptureId] = id;
+    positionTimestamps[verse.scriptureId] =
+        DateTime.now().millisecondsSinceEpoch;
+    changed();
+    unawaited(
+      fetchVerseForLanguage(id, readingLanguage.code).then((_) {
+        preloadAdjacentVerses(id);
+      }),
+    );
+  }
+
+  void openGranthaVaaniFromReader({String? scriptureId, String? verseId}) {
+    _syncGranthaVaaniPosition(scriptureId: scriptureId, verseId: verseId);
+    if (_routes.isNotEmpty &&
+        (_routes.last.destination == Destination.reader ||
+            _routes.last.destination == Destination.verseDetail)) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (fullscreen) setFullscreen(false);
+      navDirection = NavDirection.forward;
+      navigationEpoch++;
+      _routes[_routes.length - 1] = AppRoute(
+        Destination.granthaVaani,
+        id: lastScriptureId,
+      );
+      changed();
+      return;
+    }
+    go(Destination.granthaVaani, id: lastScriptureId);
+  }
+
+  void openReaderModeFromGranthaVaani(
+    ScriptureReadingMode mode, {
+    String? scriptureId,
+    String? verseId,
+  }) {
+    readerMode = mode == ScriptureReadingMode.granthaVaani
+        ? ScriptureReadingMode.verseReading
+        : mode;
+    final targetId = verseId ?? positions[scriptureId ?? lastScriptureId];
+    if (targetId != null) {
+      final passage = _verseRamCache[targetId] ?? catalog.findPassage(targetId);
+      if (passage != null) {
+        currentId = passage.id;
+        lastScriptureId = passage.scriptureId;
+        positions[passage.scriptureId] = passage.id;
+        positionTimestamps[passage.scriptureId] =
+            DateTime.now().millisecondsSinceEpoch;
+      }
+    }
+    if (_routes.isNotEmpty &&
+        _routes.last.destination == Destination.granthaVaani) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (fullscreen) setFullscreen(false);
+      navDirection = NavDirection.back;
+      navigationEpoch++;
+      clearVerseScrollOffsets();
+      _routes[_routes.length - 1] = const AppRoute(Destination.reader);
+      changed();
+      unawaited(
+        fetchVerseForLanguage(currentId, readingLanguage.code).then((_) {
+          preloadAdjacentVerses(currentId);
+        }),
+      );
+      return;
+    }
+    if (targetId != null && findLoadedPassage(targetId) != null) {
+      openPassage(targetId);
+    } else if (scriptureId != null) {
+      openScripture(scriptureId);
+    }
   }
 
   void setGranthaVaaniShowMeaning(bool value) {
@@ -2832,7 +3090,41 @@ class AppController extends ChangeNotifier {
     changed();
   }
 
+  void openBookChapter(String scriptureId, {int chapterNumber = 1}) {
+    activeDirectScriptureId = scriptureId;
+    activeDirectChapterNumber = chapterNumber < 1 ? 1 : chapterNumber;
+    lastScriptureId = scriptureId;
+    positions[scriptureId] = '$activeDirectChapterNumber';
+    positionTimestamps[scriptureId] = DateTime.now().millisecondsSinceEpoch;
+    if (_routes.isNotEmpty &&
+        _routes.last.destination == Destination.granthaVaani) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (fullscreen) setFullscreen(false);
+      navDirection = NavDirection.back;
+      navigationEpoch++;
+      _routes[_routes.length - 1] = AppRoute(
+        Destination.bookReader,
+        id: scriptureId,
+      );
+      changed();
+      unawaited(ensureScriptureLoaded(scriptureId));
+      return;
+    }
+    go(Destination.bookReader, id: scriptureId);
+    changed();
+    unawaited(ensureScriptureLoaded(scriptureId));
+  }
+
   void openDirectScripture(String scriptureId, {int chapterNumber = 1}) {
+    final sc = catalog.scriptures.where((s) => s.id == scriptureId).firstOrNull;
+    final ch = catalog.chapterFor(scriptureId, chapterNumber);
+    if (sc != null &&
+        (ch != null
+            ? ch.isBookChapterFor(sc)
+            : sc.isDirectReading)) {
+      openBookChapter(scriptureId, chapterNumber: chapterNumber);
+      return;
+    }
     activeDirectScriptureId = scriptureId;
     activeDirectChapterNumber = chapterNumber < 1 ? 1 : chapterNumber;
     lastScriptureId = scriptureId;
@@ -2843,17 +3135,96 @@ class AppController extends ChangeNotifier {
     unawaited(ensureScriptureLoaded(scriptureId));
   }
 
+  /// Opens a specific chapter using its effective reading mode:
+  /// - `SHLOKA_STUDY` -> Verse Study Reader (`ReaderScreen`)
+  /// - `DIRECT_READING` -> Book Chapter Body Reader (`BookChapterScreen`)
+  /// - `RITUAL_VIDHI` -> Ritual Vidhi Guide (`DirectReaderScreen`)
+  void openChapter(String scriptureId, int chapterNumber) {
+    final sc = catalog.scriptures.where((s) => s.id == scriptureId).firstOrNull;
+    if (sc == null) return;
+    final ch = catalog.chapterFor(scriptureId, chapterNumber);
+    final engine = ch?.effectiveEngineFor(sc) ?? sc.contentEngine;
+
+    if (engine == ContentEngine.directReading) {
+      openBookChapter(scriptureId, chapterNumber: chapterNumber);
+      return;
+    }
+    if (engine == ContentEngine.ritualVidhi) {
+      activeDirectScriptureId = scriptureId;
+      activeDirectChapterNumber = chapterNumber < 1 ? 1 : chapterNumber;
+      lastScriptureId = scriptureId;
+      positions[scriptureId] = '$activeDirectChapterNumber';
+      positionTimestamps[scriptureId] = DateTime.now().millisecondsSinceEpoch;
+      go(Destination.directReader, id: scriptureId);
+      changed();
+      unawaited(ensureScriptureLoaded(scriptureId));
+      return;
+    }
+
+    // SHLOKA_STUDY chapter
+    final chVerses = ch?.verses ??
+        catalog
+            .versesFor(scriptureId)
+            .where((v) => v.chapter == chapterNumber)
+            .toList();
+    if (chVerses.isNotEmpty) {
+      openPassage(chVerses.first.id);
+      return;
+    }
+    // If chapter has no verses loaded yet, load and route cleanly
+    unawaited(
+      ensureScriptureLoaded(scriptureId).then((_) {
+        final reloadedCh = catalog.chapterFor(scriptureId, chapterNumber);
+        if (reloadedCh != null && reloadedCh.verses.isNotEmpty) {
+          openPassage(reloadedCh.verses.first.id);
+        } else if (reloadedCh != null &&
+            (reloadedCh.hasBodyText ||
+                catalog
+                    .readingBlocksForChapter(scriptureId, chapterNumber)
+                    .isNotEmpty)) {
+          openBookChapter(scriptureId, chapterNumber: chapterNumber);
+        }
+      }),
+    );
+  }
+
   void openScripture(String id) {
     final sc = catalog.scriptures.where((s) => s.id == id).firstOrNull;
-    if (sc != null && (sc.isDirectReading || sc.isRitualVidhi)) {
-      final rememberedChapter = int.tryParse(positions[id] ?? '') ?? 1;
-      openDirectScripture(id, chapterNumber: rememberedChapter);
-      return;
+    final chapters = catalog.chaptersFor(id);
+    if (sc != null) {
+      final pos = positions[id] ?? '';
+      final rememberedVerse = catalog.findPassage(pos);
+      if (rememberedVerse != null && rememberedVerse.scriptureId == id) {
+        openPassage(rememberedVerse.id);
+        return;
+      }
+      final rememberedChapter = int.tryParse(pos);
+      if (rememberedChapter != null && chapters.isNotEmpty) {
+        openChapter(id, rememberedChapter);
+        return;
+      }
+      if (chapters.isNotEmpty) {
+        openChapter(id, chapters.first.number);
+        return;
+      }
+      if (sc.isDirectReading) {
+        openBookChapter(id, chapterNumber: rememberedChapter ?? 1);
+        return;
+      }
+      if (sc.isRitualVidhi) {
+        openDirectScripture(id, chapterNumber: rememberedChapter ?? 1);
+        return;
+      }
     }
     final verses = catalog.versesFor(id);
     if (verses.isEmpty) {
       unawaited(
         ensureScriptureLoaded(id).then((_) {
+          final loadedChapters = catalog.chaptersFor(id);
+          if (loadedChapters.isNotEmpty) {
+            openChapter(id, loadedChapters.first.number);
+            return;
+          }
           final loaded = catalog.versesFor(id);
           if (loaded.isNotEmpty) {
             openPassage(loaded.first.id);
@@ -2882,6 +3253,26 @@ class AppController extends ChangeNotifier {
       categoryName: catName,
       totalScriptureVerses: canonicalCount > 0 ? canonicalCount : loadedCount,
     );
+  }
+
+  /// Marks a chapter in Direct Reader (Kathā, Itihāsa, Purāṇa, or Ritual Vidhi)
+  /// as read once scrolled to completion.
+  void markDirectChapterRead(
+    Scripture scripture,
+    int chapterNumber, {
+    int unitCount = 1,
+  }) {
+    final units = unitCount.clamp(1, 5);
+    for (var i = 0; i < units; i++) {
+      dipti.recordVerseRead(
+        verseId: 'direct:${scripture.id}:ch$chapterNumber:$i',
+        scriptureId: scripture.id,
+        categoryName: scripture.category.name,
+        totalScriptureVerses: scripture.totalVerses > 0
+            ? scripture.totalVerses
+            : null,
+      );
+    }
   }
 
   void openPassage(String id) {
@@ -2935,6 +3326,7 @@ class AppController extends ChangeNotifier {
         databaseContent.syncScriptures(
           catalog as LocalCatalog,
           onUpdated: notifyListeners,
+          onScripturesRemoved: _handleScripturesRemoved,
         ),
       );
     }
@@ -2955,6 +3347,7 @@ class AppController extends ChangeNotifier {
   bool get isCurrentVerseLoading => isVerseLoading(currentId);
 
   bool isVerseHydrated(String verseId, [String? languageCode]) {
+    if (verseId.startsWith('book_shloka:')) return true;
     final lang = languageCode ?? readingLanguage.code;
     final verse = _verseRamCache[verseId] ?? catalog.findPassage(verseId);
     if (verse == null) return false;
@@ -2967,6 +3360,7 @@ class AppController extends ChangeNotifier {
     String languageCode, {
     bool notify = true,
   }) async {
+    if (verseId.startsWith('book_shloka:')) return;
     if (catalog is! LocalCatalog) return;
     if (isVerseHydrated(verseId, languageCode)) {
       final cached = catalog.findPassage(verseId);
@@ -3030,20 +3424,36 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> ensureScriptureLoaded(String scriptureId) async {
+    if (catalog is LocalCatalog) {
+      final localCatalog = catalog as LocalCatalog;
+      if (!localCatalog.isScriptureHydrated(scriptureId)) {
+        final hydrated = await localCatalog.ensureScriptureHydrated(scriptureId);
+        if (hydrated) changed();
+      }
+    }
+    final sc = catalog.scriptures.where((s) => s.id == scriptureId).firstOrNull;
+    final expectedChapters = sc?.totalChapters ?? 0;
+    final loadedChapters = catalog.chaptersFor(scriptureId).length;
+    final hasAllExpectedChapters =
+        expectedChapters <= 0 || loadedChapters >= expectedChapters;
     final hasAnyUnits =
         catalog.versesFor(scriptureId).isNotEmpty ||
         catalog.readingBlocksFor(scriptureId).isNotEmpty ||
         catalog.vidhiStepsFor(scriptureId).isNotEmpty;
-    if (hasAnyUnits) {
+    if (hasAnyUnits && hasAllExpectedChapters) {
       if (catalog is LocalCatalog &&
           connectivity.isOnline &&
           _checkedScriptureDeltas.add(scriptureId)) {
         unawaited(
-          databaseContent.syncScriptureUpdates(
-            scriptureId,
-            catalog as LocalCatalog,
-            onUpdated: changed,
-          ),
+          databaseContent
+              .syncScriptureUpdates(
+                scriptureId,
+                catalog as LocalCatalog,
+                onUpdated: changed,
+              )
+              .then((ok) {
+                if (!ok) _checkedScriptureDeltas.remove(scriptureId);
+              }),
         );
       }
       return;
@@ -3126,6 +3536,7 @@ class AppController extends ChangeNotifier {
     }
     verseNotes[verseId] = trimmed;
     dipti.recordReflectionCount(verseNotes.length);
+    dipti.recordReflectionWritten(verseId);
     changed();
     if (connectivity.isOnline) {
       await triggerCloudSync();
@@ -3451,8 +3862,35 @@ class AppController extends ChangeNotifier {
     }
     final next = contentSync.pendingCatalog;
     if (next != null) {
+      final prevIds = catalog.scriptures.map((s) => s.id).toSet();
+      final nextIds = next.scriptures.map((s) => s.id).toSet();
+      final removedIds = prevIds.difference(nextIds);
       catalog = next;
       contentSync.markApplied();
+      final appliedVer = contentSync.installedVersion;
+      if (removedIds.isNotEmpty) {
+        _verseRamCache.removeWhere(
+          (_, p) => removedIds.contains(p.scriptureId),
+        );
+        _checkedScriptureDeltas.removeAll(removedIds);
+        _recoverSelectionAfterDeletion(removedIds);
+      }
+      unawaited(
+        databaseContent
+            .reconcileWithAuthoritativeCatalog(
+              next,
+              releaseVersion: appliedVer,
+            )
+            .catchError((Object e) {
+              debugPrint('Live cache reconcile notice: $e');
+            }),
+      );
+      _purgeLegacySqliteCorpusIfNeeded();
+      if (next.isSplitCatalog) {
+        unawaited(
+          next.hydrateRemainingSplitScriptures(onUpdated: notifyContentUpdated),
+        );
+      }
       notifyListeners();
     }
   }
@@ -3475,6 +3913,7 @@ class AppController extends ChangeNotifier {
     speechRecognition.dispose();
     contentSync.dispose();
     acharya.dispose();
+    connectivity.removeListener(_onConnectivityChanged);
     connectivity.dispose();
     acharyaSessionState = null;
     database?.close();

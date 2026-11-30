@@ -1256,6 +1256,26 @@ class Passage {
     return fallback;
   }
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'scriptureId': scriptureId,
+    'chapterNumber': chapter,
+    'verseNumber': number,
+    'chapterTitle': chapterTitle,
+    'reference': reference,
+    'sanskritVerse': original,
+    'transliteration': transliteration,
+    'anvaya': anvaya,
+    'asItIsMeaning': meaning,
+    'vedanticExplanation': commentary,
+    'contemplationQuestion': contemplation,
+    'translations': translations,
+    'wordBreakdown': words,
+    'keyConcepts': concepts,
+    'isMahavakya': isMahavakya,
+    if (mahavakya.isNotEmpty) 'mahavakyaText': mahavakya,
+  };
+
   Passage copyWith({
     Json? translations,
     List<Json>? words,
@@ -1302,6 +1322,13 @@ class ChapterInfo {
     this.vedanticReflection = const {},
     this.audioAssetUrl,
     this.unitCount = 0,
+    this.isChapter = true,
+    this.sectionType = 'CHAPTER',
+    this.sortOrder = 0,
+    this.displayNumber,
+    this.hasVerses,
+    this.readingFormat,
+    this.chapterBody = const {},
   });
   final int number;
   final String title, sanskrit, summary;
@@ -1311,6 +1338,98 @@ class ChapterInfo {
   final Map<String, String> vedanticReflection;
   final String? audioAssetUrl;
   final int unitCount;
+  final bool isChapter;
+  final String sectionType;
+  final int sortOrder;
+  final int? displayNumber;
+  final bool? hasVerses;
+  final ContentEngine? readingFormat;
+  final Map<String, String> chapterBody;
+
+  int get effectiveChapterNumber => displayNumber ?? number;
+
+  bool get hasBodyText => chapterBody.values.any((v) => v.trim().isNotEmpty);
+
+  /// Resolves the active reader engine for this chapter from its parent
+  /// scripture's `contentEngine` (set at scripture creation time).
+  ContentEngine effectiveEngineFor(Scripture scripture) =>
+      scripture.contentEngine;
+
+  bool isVerseChapterFor(Scripture scripture) =>
+      effectiveEngineFor(scripture) == ContentEngine.shlokaStudy;
+
+  bool isBookChapterFor(Scripture scripture) =>
+      effectiveEngineFor(scripture) == ContentEngine.directReading;
+
+  bool isRitualChapterFor(Scripture scripture) =>
+      effectiveEngineFor(scripture) == ContentEngine.ritualVidhi;
+
+  String bodyFor(String languageCode) {
+    final direct = chapterBody[languageCode];
+    if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+    final en = chapterBody['en'];
+    if (en != null && en.trim().isNotEmpty) return en.trim();
+    for (final val in chapterBody.values) {
+      if (val.trim().isNotEmpty) return val.trim();
+    }
+    return '';
+  }
+
+  List<String> bodyParagraphsFor(String languageCode) {
+    final raw = bodyFor(languageCode);
+    if (raw.isEmpty) return const [];
+    return raw
+        .split(RegExp(r'\n\s*\n'))
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  String shortTag(AppLanguage language) {
+    if (isChapter) return '${displayNumber ?? number}';
+    final code = sectionType.toUpperCase();
+    if (language == AppLanguage.english) {
+      return switch (code) {
+        'MANGALACHARANA' => 'Invoc',
+        'STUTI' => 'Stuti',
+        'DHYANA' => 'Dhyāna',
+        'UTTARANGA' => 'End',
+        'PHALASHRUTI' => 'Fruit',
+        _ => 'Prelim',
+      };
+    }
+    return switch (code) {
+      'MANGALACHARANA' => 'मङ्गला.',
+      'STUTI' => 'स्तुतिः',
+      'DHYANA' => 'ध्यानम्',
+      'UTTARANGA' => 'उत्तराङ्ग',
+      'PHALASHRUTI' => 'फलश्रुति',
+      _ => 'पूर्वाङ्ग',
+    };
+  }
+
+  String sectionLabel(AppLanguage language) {
+    if (isChapter) return 'Chapter ${displayNumber ?? number}';
+    final code = sectionType.toUpperCase();
+    if (language == AppLanguage.english) {
+      return switch (code) {
+        'MANGALACHARANA' => 'Maṅgalācaraṇa',
+        'STUTI' => 'Stuti',
+        'DHYANA' => 'Dhyāna',
+        'UTTARANGA' => 'Uttarāṅga',
+        'PHALASHRUTI' => 'Phalaśruti',
+        _ => 'Pūrvāṅga',
+      };
+    }
+    return switch (code) {
+      'MANGALACHARANA' => 'मङ्गलाचरणम्',
+      'STUTI' => 'स्तुतिः',
+      'DHYANA' => 'ध्यानम्',
+      'UTTARANGA' => 'उत्तराङ्गम्',
+      'PHALASHRUTI' => 'फलश्रुतिः',
+      _ => 'पूर्वाङ्गम्',
+    };
+  }
 
   String summaryFor(AppLanguage language) {
     final direct = summaries[language.code];
@@ -1329,11 +1448,16 @@ class ChapterInfo {
     final direct = titles[language.code];
     if (direct != null && direct.trim().isNotEmpty) return direct.trim();
     if (language == AppLanguage.english) {
-      return title.isEmpty ? 'Chapter $number' : title;
+      if (title.trim().isNotEmpty) return title;
+      return isChapter
+          ? 'Chapter $effectiveChapterNumber'
+          : sectionLabel(language);
     }
-    return sanskrit.trim().isNotEmpty
-        ? sanskrit
-        : (title.isEmpty ? 'Chapter $number' : title);
+    if (sanskrit.trim().isNotEmpty) return sanskrit;
+    if (title.trim().isNotEmpty) return title;
+    return isChapter
+        ? 'Chapter $effectiveChapterNumber'
+        : sectionLabel(language);
   }
 
   String vedanticReflectionFor(String languageCode) {
@@ -1551,6 +1675,14 @@ abstract interface class ContentCatalog {
   List<VidhiStep> vidhiStepsFor(String scriptureId);
   List<VidhiStep> vidhiStepsForChapter(String scriptureId, int chapter);
   List<ChapterInfo> chaptersFor(String scriptureId);
+  ChapterInfo? chapterFor(String scriptureId, int chapterNumber);
+  int mainChapterCountFor(String scriptureId);
+  int mainVerseCountFor(String scriptureId);
+  List<Passage> chapterShlokasFor(
+    String scriptureId,
+    int chapterNumber, {
+    String languageCode = 'en',
+  });
 }
 
 class LocalCatalog implements ContentCatalog {
@@ -1588,6 +1720,7 @@ class LocalCatalog implements ContentCatalog {
     for (final s in scriptures) {
       _scripturesById[s.id] = s;
     }
+    _chapterMetadata = _records(json, 'chapters');
     passages = (json['verses'] as List)
         .map(
           (v) => Passage(
@@ -1599,12 +1732,8 @@ class LocalCatalog implements ContentCatalog {
       _byId[v.id] = v;
       _byScripture.putIfAbsent(v.scriptureId, () => []).add(v);
     }
-    for (final list in _byScripture.values) {
-      list.sort(
-        (a, b) => a.chapter != b.chapter
-            ? a.chapter.compareTo(b.chapter)
-            : a.number.compareTo(b.number),
-      );
+    for (final entry in _byScripture.entries) {
+      _sortPassagesForScripture(entry.key, entry.value);
     }
     readingBlocks = (json['reading_blocks'] as List? ?? const [])
         .map(
@@ -1616,12 +1745,12 @@ class LocalCatalog implements ContentCatalog {
     for (final b in readingBlocks) {
       _readingBlocksByScripture.putIfAbsent(b.scriptureId, () => []).add(b);
     }
-    for (final list in _readingBlocksByScripture.values) {
-      list.sort(
-        (a, b) => a.chapter != b.chapter
-            ? a.chapter.compareTo(b.chapter)
-            : a.number.compareTo(b.number),
-      );
+    for (final entry in _readingBlocksByScripture.entries) {
+      entry.value.sort((a, b) {
+        final ca = _chapterOrderKey(entry.key, a.chapter);
+        final cb = _chapterOrderKey(entry.key, b.chapter);
+        return ca != cb ? ca.compareTo(cb) : a.number.compareTo(b.number);
+      });
     }
     vidhiSteps = (json['vidhi_steps'] as List? ?? const [])
         .map(
@@ -1633,22 +1762,84 @@ class LocalCatalog implements ContentCatalog {
     for (final st in vidhiSteps) {
       _vidhiStepsByScripture.putIfAbsent(st.scriptureId, () => []).add(st);
     }
-    for (final list in _vidhiStepsByScripture.values) {
-      list.sort(
-        (a, b) => a.chapter != b.chapter
-            ? a.chapter.compareTo(b.chapter)
-            : a.number.compareTo(b.number),
-      );
+    for (final entry in _vidhiStepsByScripture.entries) {
+      entry.value.sort((a, b) {
+        final ca = _chapterOrderKey(entry.key, a.chapter);
+        final cb = _chapterOrderKey(entry.key, b.chapter);
+        return ca != cb ? ca.compareTo(cb) : a.number.compareTo(b.number);
+      });
     }
-    _chapterMetadata = _records(json, 'chapters');
     dictionary = _records(json, 'dictionary');
     concepts = _records(json, 'concepts');
     faqs = _records(json, 'faqs');
     canon = _records(json, 'canon');
   }
 
+  /// Constructs a fast-boot catalog from `catalog_index.json.gz` (metadata only)
+  /// with lazy per-scripture hydration for verses, reading blocks, and vidhi steps.
+  LocalCatalog.fromSplitIndex(
+    Json indexJson, {
+    Future<Json?> Function(String scriptureId)? scriptureLoader,
+  }) : isSplitCatalog = true,
+       _splitScriptureLoader = scriptureLoader {
+    categories = (indexJson['categories'] as List? ?? const [])
+        .map(
+          (v) => CatalogCategoryInfo(
+            v is Map<String, dynamic> ? v : Map<String, dynamic>.from(v as Map),
+          ),
+        )
+        .where((c) => c.code.isNotEmpty)
+        .toList();
+    for (final c in categories) {
+      _categoriesByCode[c.code] = c;
+    }
+    scriptures = (indexJson['scriptures'] as List? ?? const [])
+        .map(
+          (v) => Scripture(
+            v is Map<String, dynamic> ? v : Map<String, dynamic>.from(v as Map),
+          ),
+        )
+        .toList();
+    for (final s in scriptures) {
+      _scripturesById[s.id] = s;
+    }
+    _chapterMetadata = _records(indexJson, 'chapters');
+    passages = [];
+    readingBlocks = [];
+    vidhiSteps = [];
+    dictionary = _records(indexJson, 'dictionary');
+    concepts = _records(indexJson, 'concepts');
+    faqs = _records(indexJson, 'faqs');
+    canon = _records(indexJson, 'canon');
+  }
+
   static Future<LocalCatalog> load() async {
     if (!kIsWeb) {
+      final splitIndexFile = CloudAssetManager.instance.getCachedFile(
+        CloudAssetManager.splitCatalogIndexAssetKey,
+      );
+      if (splitIndexFile != null && splitIndexFile.existsSync()) {
+        final indexPath = splitIndexFile.path;
+        final indexJson = await Isolate.run(() => _readJsonMapFromFile(indexPath));
+        final catalog = LocalCatalog.fromSplitIndex(
+          indexJson,
+          scriptureLoader: (scriptureId) async {
+            final file = CloudAssetManager.instance.getCachedFile(
+              CloudAssetManager.splitScriptureAssetKey(scriptureId),
+            );
+            if (file == null || !file.existsSync()) return null;
+            final filePath = file.path;
+            return Isolate.run(() => _readJsonMapFromFile(filePath));
+          },
+        );
+        // Hydrate the first scripture immediately (~10–25 ms) so Home & initial
+        // passage selection are populated on frame 1 without decoding all 24 texts.
+        if (catalog.scriptures.isNotEmpty) {
+          await catalog.ensureScriptureHydrated(catalog.scriptures.first.id);
+        }
+        return catalog;
+      }
+
       final cachedFile =
           CloudAssetManager.instance.getCachedFile(
             CloudAssetManager.scriptureCorpusAssetKey,
@@ -1701,6 +1892,83 @@ class LocalCatalog implements ContentCatalog {
   final Map<String, List<ReadingBlock>> _readingBlocksByScripture = {};
   final Map<String, List<VidhiStep>> _vidhiStepsByScripture = {};
   final Map<String, List<ChapterInfo>> _chapters = {};
+  bool isSplitCatalog = false;
+  Future<Json?> Function(String scriptureId)? _splitScriptureLoader;
+  final Set<String> _hydratedScriptures = {};
+  final Map<String, Future<bool>> _inFlightHydrations = {};
+  Future<void>? _remainingHydrationFuture;
+
+  bool isScriptureHydrated(String scriptureId) =>
+      !isSplitCatalog || _hydratedScriptures.contains(scriptureId);
+
+  Future<bool> ensureScriptureHydrated(String scriptureId) {
+    if (!isSplitCatalog ||
+        _hydratedScriptures.contains(scriptureId) ||
+        _splitScriptureLoader == null) {
+      return Future<bool>.value(false);
+    }
+    final existing = _inFlightHydrations[scriptureId];
+    if (existing != null) return existing;
+    final future = () async {
+      try {
+        final payload = await _splitScriptureLoader!(scriptureId);
+        if (payload == null) return false;
+        final rawVerses = _records(payload, 'verses');
+        final rawBlocks = _records(payload, 'reading_blocks');
+        final rawSteps = _records(payload, 'vidhi_steps');
+        if (rawVerses.isNotEmpty) {
+          mergePassages(rawVerses.map(Passage.new).toList());
+        }
+        if (rawBlocks.isNotEmpty) {
+          mergeReadingBlocks(rawBlocks.map(ReadingBlock.new).toList());
+        }
+        if (rawSteps.isNotEmpty) {
+          mergeVidhiSteps(rawSteps.map(VidhiStep.new).toList());
+        }
+        _hydratedScriptures.add(scriptureId);
+        return true;
+      } finally {
+        _inFlightHydrations.remove(scriptureId);
+      }
+    }();
+    _inFlightHydrations[scriptureId] = future;
+    return future;
+  }
+
+  /// Hydrates remaining split `.json.gz` scripture files asynchronously after
+  /// first-frame startup so global search, Daily Shloka, and Acharya work
+  /// across every text with zero startup freeze.
+  Future<void> hydrateRemainingSplitScriptures({VoidCallback? onUpdated}) {
+    if (!isSplitCatalog || _splitScriptureLoader == null) {
+      return Future<void>.value();
+    }
+    if (_remainingHydrationFuture != null) return _remainingHydrationFuture!;
+    final future = () async {
+      final pending = scriptures
+          .map((s) => s.id)
+          .where((id) => !_hydratedScriptures.contains(id))
+          .toList(growable: false);
+      if (pending.isEmpty) return;
+      var hydratedAny = false;
+      const chunkSize = 4;
+      for (var i = 0; i < pending.length; i += chunkSize) {
+        final end = (i + chunkSize < pending.length)
+            ? i + chunkSize
+            : pending.length;
+        final results = await Future.wait(
+          pending.sublist(i, end).map(ensureScriptureHydrated),
+        );
+        if (results.any((ok) => ok)) hydratedAny = true;
+      }
+      if (hydratedAny) {
+        onUpdated?.call();
+      }
+    }().whenComplete(() {
+      _remainingHydrationFuture = null;
+    });
+    _remainingHydrationFuture = future;
+    return future;
+  }
 
   void mergeScriptures(List<Scripture> newScriptures) {
     final indexes = <String, int>{
@@ -1718,15 +1986,83 @@ class LocalCatalog implements ContentCatalog {
     }
   }
 
+  List<Json> get chapterMetadata => List.unmodifiable(_chapterMetadata);
+
   void removeScripturesByIds(Set<String> ids) {
     if (ids.isEmpty) return;
     scriptures.removeWhere((s) => ids.contains(s.id));
+    passages.removeWhere((p) {
+      if (!ids.contains(p.scriptureId)) return false;
+      _byId.remove(p.id);
+      return true;
+    });
+    readingBlocks.removeWhere((b) => ids.contains(b.scriptureId));
+    vidhiSteps.removeWhere((st) => ids.contains(st.scriptureId));
+    _chapterMetadata.removeWhere((m) => ids.contains(m['scriptureId']));
     for (final id in ids) {
       _scripturesById.remove(id);
       _byScripture.remove(id);
       _readingBlocksByScripture.remove(id);
       _vidhiStepsByScripture.remove(id);
       _chapters.remove(id);
+      _hydratedScriptures.remove(id);
+    }
+  }
+
+  void removePassagesByIds(Set<String> ids) {
+    if (ids.isEmpty) return;
+    final touched = <String>{};
+    passages.removeWhere((p) {
+      if (!ids.contains(p.id)) return false;
+      _byId.remove(p.id);
+      touched.add(p.scriptureId);
+      return true;
+    });
+    for (final scId in touched) {
+      _byScripture[scId]?.removeWhere((p) => ids.contains(p.id));
+      _chapters.remove(scId);
+    }
+  }
+
+  void removeChaptersByIds(Set<String> ids) {
+    if (ids.isEmpty) return;
+    final touched = <String>{};
+    _chapterMetadata.removeWhere((m) {
+      if (!ids.contains(m['id'])) return false;
+      final scId = m['scriptureId'] as String?;
+      if (scId != null) touched.add(scId);
+      return true;
+    });
+    for (final scId in touched) {
+      _chapters.remove(scId);
+    }
+  }
+
+  void removeReadingBlocksByIds(Set<String> ids) {
+    if (ids.isEmpty) return;
+    final touched = <String>{};
+    readingBlocks.removeWhere((b) {
+      if (!ids.contains(b.id)) return false;
+      touched.add(b.scriptureId);
+      return true;
+    });
+    for (final scId in touched) {
+      _readingBlocksByScripture[scId]?.removeWhere((b) => ids.contains(b.id));
+      _chapters.remove(scId);
+    }
+  }
+
+  void removeVidhiStepsByIds(Set<String> ids) {
+    if (ids.isEmpty) return;
+    final touched = <String>{};
+    vidhiSteps.removeWhere((st) {
+      if (!ids.contains(st.id)) return false;
+      touched.add(st.scriptureId);
+      return true;
+    });
+    for (final scId in touched) {
+      _vidhiStepsByScripture[scId]?.removeWhere((st) => ids.contains(st.id));
+      _chapters.remove(scId);
     }
   }
 
@@ -1772,19 +2108,17 @@ class LocalCatalog implements ContentCatalog {
     for (final scriptureId in touchedScriptures) {
       final list = _byScripture[scriptureId];
       if (list == null) continue;
-      list.sort(
-        (a, b) => a.chapter != b.chapter
-            ? a.chapter.compareTo(b.chapter)
-            : a.number.compareTo(b.number),
-      );
+      _sortPassagesForScripture(scriptureId, list);
     }
     _chapters.clear();
   }
 
   void mergeChapters(List<Json> newChapters) {
+    final touched = <String>{};
     for (final c in newChapters) {
       final scriptureId = c['scriptureId'] as String?;
       final chapterNumber = (c['chapterNumber'] as num?)?.toInt();
+      if (scriptureId != null) touched.add(scriptureId);
       final idx = _chapterMetadata.indexWhere(
         (m) =>
             m['scriptureId'] == scriptureId &&
@@ -1795,6 +2129,10 @@ class LocalCatalog implements ContentCatalog {
       } else {
         _chapterMetadata.add(c);
       }
+    }
+    for (final scId in touched) {
+      final list = _byScripture[scId];
+      if (list != null) _sortPassagesForScripture(scId, list);
     }
     _chapters.clear();
   }
@@ -1911,6 +2249,112 @@ class LocalCatalog implements ContentCatalog {
       vidhiStepsFor(scriptureId)
           .where((s) => s.chapter == chapter)
           .toList(growable: false);
+  int _chapterOrderKey(String scriptureId, int chapterNumber) {
+    for (final m in _chapterMetadata) {
+      if (m['scriptureId'] == scriptureId &&
+          (m['chapterNumber'] as num?)?.toInt() == chapterNumber) {
+        final so = (m['sortOrder'] as num?)?.toInt();
+        if (so != null) return so;
+      }
+    }
+    return chapterNumber * 100;
+  }
+
+  void _sortPassagesForScripture(String scriptureId, List<Passage> list) {
+    list.sort((a, b) {
+      if (a.chapter != b.chapter) {
+        final oa = _chapterOrderKey(scriptureId, a.chapter);
+        final ob = _chapterOrderKey(scriptureId, b.chapter);
+        if (oa != ob) return oa.compareTo(ob);
+        return a.chapter.compareTo(b.chapter);
+      }
+      return a.number.compareTo(b.number);
+    });
+  }
+
+  @override
+  ChapterInfo? chapterFor(String scriptureId, int chapterNumber) {
+    for (final c in chaptersFor(scriptureId)) {
+      if (c.number == chapterNumber) return c;
+    }
+    return null;
+  }
+
+  @override
+  int mainChapterCountFor(String scriptureId) =>
+      chaptersFor(scriptureId).where((c) => c.isChapter).length;
+
+  @override
+  int mainVerseCountFor(String scriptureId) {
+    final chs = chaptersFor(scriptureId);
+    if (chs.isEmpty) return versesFor(scriptureId).length;
+    var sum = 0;
+    for (final c in chs) {
+      if (c.isChapter) sum += c.verses.length;
+    }
+    return sum;
+  }
+
+  @override
+  List<Passage> chapterShlokasFor(
+    String scriptureId,
+    int chapterNumber, {
+    String languageCode = 'en',
+  }) {
+    final ch = chapterFor(scriptureId, chapterNumber);
+    if (ch == null) return const [];
+    if (ch.verses.isNotEmpty) return ch.verses;
+
+    final entries = <(String sanskrit, String translit, String meaning)>[];
+    final blocks = readingBlocksForChapter(scriptureId, chapterNumber);
+    for (final b in blocks) {
+      if (b.isEmbeddedShloka) {
+        final primary = b.sanskritText.trim().isNotEmpty
+            ? b.sanskritText.trim()
+            : b.textFor(languageCode).trim();
+        if (primary.isNotEmpty) {
+          final meaning = b.sanskritText.trim().isNotEmpty
+              ? b.textFor(languageCode).trim()
+              : b.vedanticNoteFor(languageCode).trim();
+          entries.add((primary, b.transliteration.trim(), meaning));
+        }
+      } else {
+        for (final s in extractBookShlokas(b.textFor(languageCode))) {
+          entries.add((s, '', ''));
+        }
+      }
+    }
+
+    var bodyShlokas = extractBookShlokas(ch.bodyFor(languageCode));
+    if (bodyShlokas.isEmpty && ch.chapterBody.isNotEmpty) {
+      for (final raw in ch.chapterBody.values) {
+        final candidate = extractBookShlokas(raw);
+        if (candidate.isNotEmpty) {
+          bodyShlokas = candidate;
+          break;
+        }
+      }
+    }
+    for (final s in bodyShlokas) {
+      entries.add((s, '', ''));
+    }
+
+    if (entries.isEmpty) return const [];
+    return [
+      for (var i = 0; i < entries.length; i++)
+        Passage({
+          'id': 'book_shloka:$scriptureId:ch$chapterNumber:${i + 1}',
+          'scriptureId': scriptureId,
+          'chapterNumber': chapterNumber,
+          'verseNumber': i + 1,
+          'chapterTitle': ch.title,
+          'sanskritVerse': entries[i].$1,
+          if (entries[i].$2.isNotEmpty) 'transliteration': entries[i].$2,
+          if (entries[i].$3.isNotEmpty) 'asItIsMeaning': entries[i].$3,
+        }),
+    ];
+  }
+
   @override
   List<ChapterInfo> chaptersFor(String scriptureId) => _chapters.putIfAbsent(
     scriptureId,
@@ -1939,17 +2383,67 @@ class LocalCatalog implements ContentCatalog {
         ...blockCounts.keys,
         ...stepCounts.keys,
         ...metaByNumber.keys,
-      }.toList()..sort();
+      }.toList()
+        ..sort((a, b) {
+          final oa =
+              (metaByNumber[a]?['sortOrder'] as num?)?.toInt() ?? (a * 100);
+          final ob =
+              (metaByNumber[b]?['sortOrder'] as num?)?.toInt() ?? (b * 100);
+          return oa != ob ? oa.compareTo(ob) : a.compareTo(b);
+        });
 
+      var mainDisplayIdx = 0;
       return numbers.map((chNum) {
         final metadata = metaByNumber[chNum];
+        final isCh =
+            (metadata?['is_chapter'] as bool?) ??
+            (metadata?['isChapter'] as bool?) ??
+            true;
+        final sectionType =
+            (metadata?['sectionType'] as String? ??
+                    (isCh ? 'CHAPTER' : 'PURVANGA'))
+                .trim()
+                .toUpperCase();
+        final sortOrder =
+            (metadata?['sortOrder'] as num?)?.toInt() ?? (chNum * 100);
+        final displayNum = isCh ? (++mainDisplayIdx) : null;
+
+        final rawReadingFmt =
+            (metadata?['readingFormat'] as String? ??
+                    metadata?['reading_format'] as String?)
+                ?.trim();
+        final readingFormat =
+            (rawReadingFmt != null &&
+                rawReadingFmt.isNotEmpty &&
+                rawReadingFmt.toUpperCase() != 'INHERIT')
+            ? ContentEngine.fromCode(rawReadingFmt)
+            : null;
+        final hasVerses =
+            (metadata?['hasVerses'] as bool?) ??
+            (metadata?['has_verses'] as bool?);
+        final chapterBody = _parseStringMap(
+          metadata?['chapterBody'] ?? metadata?['chapter_body'],
+        );
+        var bodyParaCount = 0;
+        for (final val in chapterBody.values) {
+          final t = val.trim();
+          if (t.isEmpty) continue;
+          final c = t
+              .split(RegExp(r'\n\s*\n'))
+              .where((p) => p.trim().isNotEmpty)
+              .length;
+          if (c > bodyParaCount) bodyParaCount = c;
+        }
+
         final chVerses = groupedVerses[chNum] ?? const <Passage>[];
         final fallbackTitle = chVerses.isNotEmpty
             ? chVerses.first.chapterTitle
-            : 'Chapter $chNum';
+            : (isCh ? 'Chapter $chNum' : sectionType);
         final count = chVerses.isNotEmpty
             ? chVerses.length
-            : (blockCounts[chNum] ?? stepCounts[chNum] ?? 0);
+            : (blockCounts[chNum] ??
+                  stepCounts[chNum] ??
+                  (bodyParaCount > 0 ? bodyParaCount : 0));
         return ChapterInfo(
           chNum,
           metadata?['titleEnglish'] as String? ?? fallbackTitle,
@@ -1961,10 +2455,25 @@ class LocalCatalog implements ContentCatalog {
           vedanticReflection: _parseStringMap(metadata?['vedanticReflection']),
           audioAssetUrl: metadata?['audioAssetUrl'] as String?,
           unitCount: count,
+          isChapter: isCh,
+          sectionType: sectionType,
+          sortOrder: sortOrder,
+          displayNumber: displayNum,
+          hasVerses: hasVerses,
+          readingFormat: readingFormat,
+          chapterBody: chapterBody,
         );
       }).toList();
     },
   );
+}
+
+Json _readJsonMapFromFile(String filePath) {
+  final bytes = io.File(filePath).readAsBytesSync();
+  final source = filePath.endsWith('.gz')
+      ? utf8.decode(io.gzip.decode(bytes))
+      : utf8.decode(bytes);
+  return jsonDecode(source) as Json;
 }
 
 LocalCatalog _decodeLocalCatalog(String source) =>
@@ -2003,4 +2512,123 @@ enum VerseLayer {
     VerseLayer.commentary => 'Explanation',
     VerseLayer.contemplation => 'Reflection',
   };
+}
+
+/// Semantic segment kinds supported in Book-type chapter bodies and ReadingBlocks.
+enum BookSegmentKind {
+  paragraph,
+  heading,
+  shloka,
+  mantra,
+  dialogue,
+  quote,
+  note,
+  list,
+}
+
+class BookContentSegment {
+  const BookContentSegment(this.kind, this.text, {this.label});
+
+  final BookSegmentKind kind;
+  final String text;
+  final String? label;
+}
+
+/// Parses formatted book body text containing `<heading>`, `<shloka>`, `<mantra>`,
+/// `<dialogue>`, `<quote>`, `<note>`, `<moral>`, `<phalashruti>`, and lists into
+/// ordered semantic [BookContentSegment]s.
+List<BookContentSegment> parseBookMarkup(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return const [];
+
+  final out = <BookContentSegment>[];
+  final regex = RegExp(
+    r'<(heading|shloka|mantra|dialogue|quote|note|moral|phalashruti)>([\s\S]*?)</\1>|\[SHLOKA\]([\s\S]*?)\[/SHLOKA\]',
+    caseSensitive: false,
+  );
+  var cursor = 0;
+
+  void addProse(String chunk) {
+    final blocks = chunk
+        .split(RegExp(r'\n\s*\n'))
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty);
+    for (final block in blocks) {
+      final lines = block
+          .split('\n')
+          .map((l) => l.trim())
+          .where((l) => l.isNotEmpty)
+          .toList();
+      if (lines.isEmpty) continue;
+
+      if (lines.length == 1 && RegExp(r'^#{1,3}\s+').hasMatch(lines.first)) {
+        final headingText = lines.first
+            .replaceFirst(RegExp(r'^#{1,3}\s+'), '')
+            .trim();
+        if (headingText.isNotEmpty) {
+          out.add(BookContentSegment(BookSegmentKind.heading, headingText));
+        }
+        continue;
+      }
+
+      final isListBlock =
+          lines.length >= 2 &&
+          lines.every((l) => RegExp(r'^([-•*]|\d+[.)])\s+').hasMatch(l));
+      if (isListBlock) {
+        out.add(BookContentSegment(BookSegmentKind.list, lines.join('\n')));
+        continue;
+      }
+
+      out.add(BookContentSegment(BookSegmentKind.paragraph, block));
+    }
+  }
+
+  for (final match in regex.allMatches(trimmed)) {
+    if (match.start > cursor) {
+      addProse(trimmed.substring(cursor, match.start));
+    }
+    final tagName = (match.group(1) ?? 'shloka').toLowerCase();
+    final inner = (match.group(2) ?? match.group(3) ?? '').trim();
+    if (inner.isNotEmpty) {
+      final segment = switch (tagName) {
+        'heading' => BookContentSegment(BookSegmentKind.heading, inner),
+        'shloka' => BookContentSegment(BookSegmentKind.shloka, inner),
+        'mantra' => BookContentSegment(BookSegmentKind.mantra, inner),
+        'dialogue' => BookContentSegment(BookSegmentKind.dialogue, inner),
+        'quote' => BookContentSegment(BookSegmentKind.quote, inner),
+        'moral' => BookContentSegment(
+          BookSegmentKind.note,
+          inner,
+          label: 'MORAL',
+        ),
+        'phalashruti' => BookContentSegment(
+          BookSegmentKind.note,
+          inner,
+          label: 'PHALASHRUTI',
+        ),
+        'note' => BookContentSegment(BookSegmentKind.note, inner),
+        _ => BookContentSegment(BookSegmentKind.paragraph, inner),
+      };
+      out.add(segment);
+    }
+    cursor = match.end;
+  }
+
+  if (cursor < trimmed.length) {
+    addProse(trimmed.substring(cursor));
+  }
+  return out;
+}
+
+/// Extracts all embedded shloka and mantra texts in reading order from [raw].
+List<String> extractBookShlokas(String raw) {
+  return parseBookMarkup(raw)
+      .where(
+        (s) =>
+            (s.kind == BookSegmentKind.shloka ||
+                s.kind == BookSegmentKind.mantra) &&
+            s.text.trim().isNotEmpty,
+      )
+      .map((s) => s.text.trim())
+      .toList(growable: false);
 }

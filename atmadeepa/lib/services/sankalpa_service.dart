@@ -1,24 +1,41 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 /// Categories of automatically tracked spiritual disciplines (Sankalpas).
 enum SankalpaMetricType {
-  /// Opening any verse page in the reader today.
+  /// Opening/completing any verse or reading block in the Reader today.
   versesReadAny,
 
-  /// Opening verses of a specific scripture (`targetId = scriptureId`) today.
+  /// Completing verses of a specific scripture (`targetId = scriptureId`) today.
   versesReadScripture,
 
-  /// Opening verses of a scripture category (`targetId = category.name`) today.
+  /// Completing verses of a scripture category (`targetId = category.name`) today.
   versesReadCategory,
 
-  /// Playing a verse chant using AI powered TTS (`Gemini AI Voice`) today.
+  /// Studying across multiple distinct scriptures today.
+  distinctScripturesReadToday,
+
+  /// Listening to shloka chants (Grantha Vaani or verse player) today.
   aiChantsPlayed,
 
-  /// Completing a Nididhyāsana contemplation using AI Acharya today.
+  /// Completing a Nididhyāsana contemplation guide on a verse today.
   nididhyasanaCompleted,
 
-  /// Completing any AI Acharya verse study or Satsang inquiry today.
+  /// Completing an AI Acharya study or verse commentary today.
   acharyaStudyCompleted,
+
+  /// Completing a guided Daily Sādhana practice today.
+  sadhanaCompleted,
+
+  /// Completing an Inner-State Guidance practice or reflection today.
+  innerGuidanceCompleted,
+
+  /// Saving a personal reflection note on a verse today.
+  reflectionsWritten,
+
+  /// Completing today's 3-question Daily Quiz.
+  dailyQuizCompleted,
 
   /// Creating a new discussion thread in Sangha community today.
   sanghaDiscussionsCreated,
@@ -29,7 +46,7 @@ enum SankalpaMetricType {
   /// Participating in Sangha (either creating a discussion or replying) today.
   sanghaInteractionsTotal,
 
-  /// Cumulative whole-scripture completion (all verses of `targetId` opened across all time).
+  /// Cumulative whole-scripture completion (retained for Milestones / Pārāyaṇa).
   wholeScriptureCompleted,
 }
 
@@ -134,20 +151,20 @@ class SankalpaChallenge {
   final String categoryTag;
   final List<SankalpaRequirement> requirements;
 
-  /// True if this is a cumulative whole-scripture Pārāyaṇa challenge.
+  /// True if this is a cumulative whole-scripture Pārāyaṇa milestone.
   final bool isParayana;
 
   // ===========================================================================
-  // 1. READING CHALLENGES (Easy, Medium, Hard)
+  // 1. READING CHALLENGES (Svādhyāya — General & Broad Categories)
   // ===========================================================================
   static const List<SankalpaChallenge> readingPool = [
-    // --- EASY READING ---
+    // --- EASY READING (15–20 Dipas) ---
     SankalpaChallenge(
       id: 'read_any_3',
-      title: 'Read 3 Verses',
+      title: 'Read 3 Passages',
       devanagari: '३ श्लोक पठन',
-      description: 'Open 3 verses in the Reader',
-      reward: 10,
+      description: 'Read 3 passages in any scripture',
+      reward: 15,
       iconName: 'auto_stories',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Reading',
@@ -155,16 +172,16 @@ class SankalpaChallenge {
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 3,
-          label: 'Verses',
+          label: 'Passages',
         ),
       ],
     ),
     SankalpaChallenge(
       id: 'read_any_5',
-      title: 'Read 5 Verses',
+      title: 'Read 5 Passages',
       devanagari: '५ श्लोक पठन',
-      description: 'Open 5 verses in the Reader',
-      reward: 12,
+      description: 'Read 5 passages in any scripture',
+      reward: 18,
       iconName: 'menu_book',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Reading',
@@ -172,7 +189,7 @@ class SankalpaChallenge {
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 5,
-          label: 'Verses',
+          label: 'Passages',
         ),
       ],
     ),
@@ -181,7 +198,7 @@ class SankalpaChallenge {
       title: '3 Gita Shlokas',
       devanagari: 'गीता ३ श्लोक',
       description: 'Read 3 Bhagavad Gita verses',
-      reward: 12,
+      reward: 18,
       iconName: 'menu_book',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Gita',
@@ -199,7 +216,7 @@ class SankalpaChallenge {
       title: '3 Upanishad Mantras',
       devanagari: 'उपनिषद् ३ मन्त्र',
       description: 'Read 3 Upanishad mantras',
-      reward: 12,
+      reward: 18,
       iconName: 'wb_sunny',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Upanishad',
@@ -213,139 +230,48 @@ class SankalpaChallenge {
       ],
     ),
     SankalpaChallenge(
-      id: 'read_ashtavakra_3',
-      title: '3 Ashtavakra Verses',
-      devanagari: 'अष्टावक्र ३ श्लोक',
-      description: 'Read 3 Ashtavakra Gita verses',
-      reward: 12,
-      iconName: 'air',
-      difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'Gita',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 3,
-          targetId: 'ashtavakra',
-          label: 'Ashtavakra',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_viveka_3',
-      title: '3 Vivekachudamani Verses',
-      devanagari: 'विवेकचूडामणि ३ श्लोक',
-      description: 'Read 3 Vivekachudamani verses',
-      reward: 12,
+      id: 'read_prakarana_3',
+      title: '3 Prakarana Verses',
+      devanagari: 'प्रकरण ३ श्लोक',
+      description: 'Read 3 foundational Vedanta verses',
+      reward: 18,
       iconName: 'diamond',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Prakarana',
       requirements: [
         SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
+          type: SankalpaMetricType.versesReadCategory,
           target: 3,
-          targetId: 'vivekachudamani',
-          label: 'Vivekachudamani',
+          targetId: 'prakarana',
+          label: 'Prakarana',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'read_atmabodha_5',
-      title: '5 Atmabodha Verses',
-      devanagari: 'आत्मबोध ५ श्लोक',
-      description: 'Read 5 Atmabodha verses',
-      reward: 14,
-      iconName: 'light_mode',
+      id: 'read_scriptures_2',
+      title: 'Two Streams',
+      devanagari: 'द्वि-ग्रन्थ पठन',
+      description: 'Read from 2 different scriptures today',
+      reward: 20,
+      iconName: 'library_books',
       difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'Prakarana',
+      categoryTag: 'Reading',
       requirements: [
         SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 5,
-          targetId: 'atmabodha',
-          label: 'Atmabodha',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_tattvabodha_5',
-      title: '5 Tattvabodha Passages',
-      devanagari: 'तत्त्वबोध ५ पठन',
-      description: 'Read 5 Tattvabodha passages',
-      reward: 14,
-      iconName: 'psychology',
-      difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'Prakarana',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 5,
-          targetId: 'tattvabodha',
-          label: 'Tattvabodha',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_drik_drishya_5',
-      title: '5 Drik-Drishya Verses',
-      devanagari: 'दृग्दृश्य ५ श्लोक',
-      description: 'Read 5 Drik-Drishya Viveka verses',
-      reward: 14,
-      iconName: 'visibility',
-      difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'Prakarana',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 5,
-          targetId: 'drik_drishya',
-          label: 'Drik-Drishya',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_isha_4',
-      title: '4 Isha Mantras',
-      devanagari: 'ईशावास्य ४ मन्त्र',
-      description: 'Read 4 Ishavasya Upanishad mantras',
-      reward: 12,
-      iconName: 'wb_twilight',
-      difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'Upanishad',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 4,
-          targetId: 'ishavasya',
-          label: 'Ishavasya',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_mandukya_3',
-      title: '3 Mandukya Mantras',
-      devanagari: 'माण्डूक्य ३ मन्त्र',
-      description: 'Read 3 Mandukya Upanishad mantras',
-      reward: 12,
-      iconName: 'nights_stay',
-      difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'Upanishad',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 3,
-          targetId: 'mandukya',
-          label: 'Mandukya',
+          type: SankalpaMetricType.distinctScripturesReadToday,
+          target: 2,
+          label: 'Scriptures',
         ),
       ],
     ),
 
-    // --- MEDIUM READING ---
+    // --- MEDIUM READING (36–46 Dipas) ---
     SankalpaChallenge(
       id: 'read_any_10',
-      title: 'Read 10 Verses',
+      title: 'Read 10 Passages',
       devanagari: '१० श्लोक पठन',
-      description: 'Read 10 scripture verses today',
-      reward: 25,
+      description: 'Read 10 passages in any scripture',
+      reward: 36,
       iconName: 'menu_book',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Reading',
@@ -353,7 +279,24 @@ class SankalpaChallenge {
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 10,
-          label: 'Verses',
+          label: 'Passages',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'read_any_15',
+      title: 'Read 15 Passages',
+      devanagari: '१५ श्लोक पठन',
+      description: 'Read 15 passages in any scripture',
+      reward: 42,
+      iconName: 'auto_stories',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Reading',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 15,
+          label: 'Passages',
         ),
       ],
     ),
@@ -362,8 +305,8 @@ class SankalpaChallenge {
       title: 'Read 20 Verses',
       devanagari: '२० श्लोक पठन',
       description: 'Read 20 scripture verses today',
-      reward: 35,
-      iconName: 'local_library',
+      reward: 46,
+      iconName: 'library_books',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Reading',
       requirements: [
@@ -379,7 +322,7 @@ class SankalpaChallenge {
       title: '7 Gita Shlokas',
       devanagari: 'गीता ७ श्लोक',
       description: 'Read 7 Bhagavad Gita verses',
-      reward: 28,
+      reward: 38,
       iconName: 'menu_book',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Gita',
@@ -393,29 +336,11 @@ class SankalpaChallenge {
       ],
     ),
     SankalpaChallenge(
-      id: 'read_gita_15',
-      title: '15 Gita Shlokas',
-      devanagari: 'गीता १५ श्लोक',
-      description: 'Read 15 Bhagavad Gita verses',
-      reward: 38,
-      iconName: 'auto_stories',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Gita',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 15,
-          targetId: 'gita',
-          label: 'Gita',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
       id: 'read_upanishad_7',
       title: '7 Upanishad Mantras',
       devanagari: 'उपनिषद् ७ मन्त्र',
       description: 'Read 7 Upanishad mantras',
-      reward: 28,
+      reward: 38,
       iconName: 'wb_sunny',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Upanishad',
@@ -429,139 +354,48 @@ class SankalpaChallenge {
       ],
     ),
     SankalpaChallenge(
-      id: 'read_upanishad_15',
-      title: '15 Upanishad Mantras',
-      devanagari: 'उपनिषद् १५ मन्त्र',
-      description: 'Read 15 Upanishad mantras',
-      reward: 38,
-      iconName: 'flare',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Upanishad',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadCategory,
-          target: 15,
-          targetId: 'upanishads',
-          label: 'Mantras',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_ashtavakra_7',
-      title: '7 Ashtavakra Verses',
-      devanagari: 'अष्टावक्र ७ श्लोक',
-      description: 'Read 7 Ashtavakra Gita verses',
-      reward: 28,
-      iconName: 'air',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Gita',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 7,
-          targetId: 'ashtavakra',
-          label: 'Ashtavakra',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_viveka_10',
-      title: '10 Vivekachudamani Verses',
-      devanagari: 'विवेकचूडामणि १० श्लोक',
-      description: 'Read 10 Vivekachudamani verses',
-      reward: 34,
+      id: 'read_prakarana_8',
+      title: '8 Prakarana Verses',
+      devanagari: 'प्रकरण ८ श्लोक',
+      description: 'Read 8 Prakarana Grantha verses',
+      reward: 40,
       iconName: 'diamond',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Prakarana',
       requirements: [
         SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 10,
-          targetId: 'vivekachudamani',
-          label: 'Vivekachudamani',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_aparoksha_7',
-      title: '7 Aparokshanubhuti Verses',
-      devanagari: 'अपरोक्षानुभूति ७ श्लोक',
-      description: 'Read 7 Aparokshanubhuti verses',
-      reward: 30,
-      iconName: 'auto_awesome',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Prakarana',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 7,
-          targetId: 'aparokshanubhuti',
-          label: 'Aparokshanubhuti',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_katha_7',
-      title: '7 Katha Mantras',
-      devanagari: 'कठोपनिषद् ७ मन्त्र',
-      description: 'Read 7 Katha Upanishad mantras',
-      reward: 30,
-      iconName: 'local_fire_department',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Upanishad',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 7,
-          targetId: 'katha',
-          label: 'Katha',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_mundaka_7',
-      title: '7 Mundaka Mantras',
-      devanagari: 'मुण्डकोपनिषद् ७ मन्त्र',
-      description: 'Read 7 Mundaka Upanishad mantras',
-      reward: 30,
-      iconName: 'Adjust',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Upanishad',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 7,
-          targetId: 'mundaka',
-          label: 'Mundaka',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_prakarana_10',
-      title: '10 Prakarana Verses',
-      devanagari: 'प्रकरण १० श्लोक',
-      description: 'Read 10 Prakarana Grantha verses',
-      reward: 34,
-      iconName: 'LibraryBooks',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Prakarana',
-      requirements: [
-        SankalpaRequirement(
           type: SankalpaMetricType.versesReadCategory,
-          target: 10,
+          target: 8,
           targetId: 'prakarana',
           label: 'Prakarana',
         ),
       ],
     ),
+    SankalpaChallenge(
+      id: 'read_scriptures_3',
+      title: 'Three Streams',
+      devanagari: 'त्रि-ग्रन्थ पठन',
+      description: 'Read from 3 different scriptures today',
+      reward: 42,
+      iconName: 'library_books',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Reading',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.distinctScripturesReadToday,
+          target: 3,
+          label: 'Scriptures',
+        ),
+      ],
+    ),
 
-    // --- HARD READING ---
+    // --- HARD READING (68–80 Dipas) ---
     SankalpaChallenge(
       id: 'read_any_30',
       title: 'Read 30 Verses',
       devanagari: '३० श्लोक पठन',
-      description: 'Deep study of 30 verses today',
-      reward: 60,
+      description: 'Deep study of 30 passages today',
+      reward: 70,
       iconName: 'workspace_premium',
       difficulty: SankalpaDifficulty.hard,
       categoryTag: 'Reading',
@@ -569,15 +403,15 @@ class SankalpaChallenge {
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 30,
-          label: 'Verses',
+          label: 'Passages',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'read_any_50',
-      title: 'Read 50 Verses',
-      devanagari: '५० श्लोक पठन',
-      description: 'Maha-Svadhyaya of 50 verses today',
+      id: 'read_any_40',
+      title: 'Maha-Svadhyaya',
+      devanagari: 'महा-स्वाध्याय',
+      description: 'Deep immersion of 40 passages today',
       reward: 80,
       iconName: 'workspace_premium',
       difficulty: SankalpaDifficulty.hard,
@@ -585,121 +419,266 @@ class SankalpaChallenge {
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
-          target: 50,
-          label: 'Verses',
+          target: 40,
+          label: 'Passages',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'read_gita_25',
-      title: '25 Gita Shlokas',
-      devanagari: 'गीता २५ श्लोक',
-      description: 'Read 25 Bhagavad Gita verses today',
-      reward: 65,
+      id: 'read_gita_20',
+      title: '20 Gita Shlokas',
+      devanagari: 'गीता २० श्लोक',
+      description: 'Read 20 Bhagavad Gita verses today',
+      reward: 72,
       iconName: 'auto_stories',
       difficulty: SankalpaDifficulty.hard,
       categoryTag: 'Gita',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadScripture,
-          target: 25,
+          target: 20,
           targetId: 'gita',
           label: 'Gita',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'read_upanishad_25',
-      title: '25 Upanishad Mantras',
-      devanagari: 'उपनिषद् २५ मन्त्र',
-      description: 'Read 25 Upanishad mantras today',
-      reward: 65,
-      iconName: 'flare',
+      id: 'read_upanishad_18',
+      title: '18 Upanishad Mantras',
+      devanagari: 'उपनिषद् १८ मन्त्र',
+      description: 'Read 18 Upanishad mantras today',
+      reward: 72,
+      iconName: 'wb_sunny',
       difficulty: SankalpaDifficulty.hard,
       categoryTag: 'Upanishad',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadCategory,
-          target: 25,
+          target: 18,
           targetId: 'upanishads',
           label: 'Mantras',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'read_viveka_25',
-      title: '25 Vivekachudamani Verses',
-      devanagari: 'विवेकचूडामणि २५ श्लोक',
-      description: 'Read 25 Vivekachudamani verses today',
-      reward: 68,
-      iconName: 'diamond',
+      id: 'read_scriptures_4',
+      title: 'Four Sacred Doors',
+      devanagari: 'चतुर्ग्रन्थ अध्ययन',
+      description: 'Read from 4 different scriptures today',
+      reward: 74,
+      iconName: 'library_books',
       difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'Prakarana',
+      categoryTag: 'Reading',
       requirements: [
         SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 25,
-          targetId: 'vivekachudamani',
-          label: 'Vivekachudamani',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'read_ashtavakra_25',
-      title: '25 Ashtavakra Verses',
-      devanagari: 'अष्टावक्र २५ श्लोक',
-      description: 'Read 25 Ashtavakra Gita verses today',
-      reward: 68,
-      iconName: 'air',
-      difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'Gita',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 25,
-          targetId: 'ashtavakra',
-          label: 'Ashtavakra',
+          type: SankalpaMetricType.distinctScripturesReadToday,
+          target: 4,
+          label: 'Scriptures',
         ),
       ],
     ),
   ];
 
   // ===========================================================================
-  // 2. AI CHANTING, NIDIDHYASANA, ACHARYA & SANGHA (Easy, Medium, Hard)
+  // 2. SADHANA, INNER STATE, REFLECTION & QUIZ POOL (Modern App Practices)
+  // ===========================================================================
+  static const List<SankalpaChallenge> sadhanaAndInnerPool = [
+    // --- EASY ---
+    SankalpaChallenge(
+      id: 'sadhana_1',
+      title: '1 Guided Sadhana',
+      devanagari: '१ दैनिक साधना',
+      description: 'Complete 1 guided Sadhana practice',
+      reward: 20,
+      iconName: 'self_improvement',
+      difficulty: SankalpaDifficulty.easy,
+      categoryTag: 'Sadhana',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 1,
+          label: 'Sadhana',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'inner_guidance_1',
+      title: 'Inner-State Practice',
+      devanagari: 'मनःस्थिति साधना',
+      description: 'Complete 1 Inner-State guidance practice',
+      reward: 20,
+      iconName: 'spa',
+      difficulty: SankalpaDifficulty.easy,
+      categoryTag: 'Inner State',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.innerGuidanceCompleted,
+          target: 1,
+          label: 'Practice',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'reflection_1',
+      title: '1 Verse Reflection',
+      devanagari: '१ श्लोक मनन',
+      description: 'Write and save 1 personal reflection',
+      reward: 18,
+      iconName: 'edit_note',
+      difficulty: SankalpaDifficulty.easy,
+      categoryTag: 'Reflection',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.reflectionsWritten,
+          target: 1,
+          label: 'Reflection',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'daily_quiz_1',
+      title: 'Daily Quiz',
+      devanagari: 'दैनिक प्रश्नोत्तरी',
+      description: "Complete today's 3-question quiz",
+      reward: 16,
+      iconName: 'quiz',
+      difficulty: SankalpaDifficulty.easy,
+      categoryTag: 'Quiz',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.dailyQuizCompleted,
+          target: 1,
+          label: 'Quiz',
+        ),
+      ],
+    ),
+
+    // --- MEDIUM ---
+    SankalpaChallenge(
+      id: 'sadhana_2',
+      title: '2 Guided Sadhanas',
+      devanagari: '२ साधना अभ्यास',
+      description: 'Complete 2 Sadhana sittings today',
+      reward: 42,
+      iconName: 'self_improvement',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Sadhana',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 2,
+          label: 'Sadhanas',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'reflection_2',
+      title: '2 Verse Reflections',
+      devanagari: '२ श्लोक मनन',
+      description: 'Save personal notes on 2 passages',
+      reward: 38,
+      iconName: 'edit_note',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Reflection',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.reflectionsWritten,
+          target: 2,
+          label: 'Reflections',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'inner_guidance_2',
+      title: '2 Inner-State Practices',
+      devanagari: '२ अन्तःस्थिति अभ्यास',
+      description: 'Complete 2 Inner-State practices',
+      reward: 40,
+      iconName: 'spa',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Inner State',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.innerGuidanceCompleted,
+          target: 2,
+          label: 'Practices',
+        ),
+      ],
+    ),
+
+    // --- HARD ---
+    SankalpaChallenge(
+      id: 'sadhana_3',
+      title: '3 Guided Sadhanas',
+      devanagari: '३ साधना सत्र',
+      description: 'Complete 3 Sadhana sittings today',
+      reward: 72,
+      iconName: 'self_improvement',
+      difficulty: SankalpaDifficulty.hard,
+      categoryTag: 'Sadhana',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 3,
+          label: 'Sadhanas',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'reflection_4',
+      title: '4 Verse Reflections',
+      devanagari: '४ गहन मनन',
+      description: 'Journal personal insights on 4 passages',
+      reward: 70,
+      iconName: 'edit_note',
+      difficulty: SankalpaDifficulty.hard,
+      categoryTag: 'Reflection',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.reflectionsWritten,
+          target: 4,
+          label: 'Reflections',
+        ),
+      ],
+    ),
+  ];
+
+  // ===========================================================================
+  // 3. CHANTING (GRANTHA VAANI), NIDIDHYASANA, ACHARYA & SANGHA POOL
   // ===========================================================================
   static const List<SankalpaChallenge> practicePool = [
-    // --- EASY PRACTICE ---
+    // --- EASY PRACTICE (16–25 Dipas) ---
     SankalpaChallenge(
       id: 'ai_chant_1',
-      title: '1 AI Shloka Chant',
+      title: '1 Shloka Chant',
       devanagari: '१ मन्त्र श्रवण',
-      description: 'Listen to 1 shloka with AI voice',
-      reward: 12,
+      description: 'Listen to 1 shloka chant',
+      reward: 16,
       iconName: 'graphic_eq',
       difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'AI Chant',
+      categoryTag: 'Chanting',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 1,
-          label: 'AI Chant',
+          label: 'Chant',
         ),
       ],
     ),
     SankalpaChallenge(
       id: 'ai_chant_3',
-      title: '3 AI Shloka Chants',
+      title: '3 Shloka Chants',
       devanagari: '३ मन्त्र श्रवण',
-      description: 'Listen to 3 shlokas with AI voice',
-      reward: 18,
+      description: 'Listen to 3 shloka chants',
+      reward: 20,
       iconName: 'graphic_eq',
       difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'AI Chant',
+      categoryTag: 'Chanting',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 3,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
       ],
     ),
@@ -707,8 +686,8 @@ class SankalpaChallenge {
       id: 'nididhyasana_1',
       title: '1 Nididhyāsana',
       devanagari: '१ निदिध्यासन',
-      description: 'Complete 1 guided contemplation',
-      reward: 15,
+      description: 'Bring 1 verse into daily life via AI',
+      reward: 20,
       iconName: 'self_improvement',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Nididhyāsana',
@@ -724,9 +703,9 @@ class SankalpaChallenge {
       id: 'acharya_study_1',
       title: '1 Acharya Inquiry',
       devanagari: '१ आचार्य संवाद',
-      description: 'Ask AI Acharya 1 spiritual inquiry',
-      reward: 15,
-      iconName: 'psychology_alt',
+      description: 'Ask AI Acharya or study a verse',
+      reward: 25,
+      iconName: 'psychology',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Acharya',
       requirements: [
@@ -741,8 +720,8 @@ class SankalpaChallenge {
       id: 'sangha_create_1',
       title: '1 Sangha Post',
       devanagari: '१ सङ्घ चर्चा',
-      description: 'Start 1 discussion in Sangha',
-      reward: 18,
+      description: 'Share a thought in Sangha',
+      reward: 20,
       iconName: 'forum',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Sangha',
@@ -758,8 +737,8 @@ class SankalpaChallenge {
       id: 'sangha_reply_1',
       title: '1 Sangha Reply',
       devanagari: '१ सङ्घ उत्तर',
-      description: 'Reply to 1 Sangha discussion',
-      reward: 15,
+      description: 'Reply thoughtfully in Sangha',
+      reward: 18,
       iconName: 'chat_bubble_outline',
       difficulty: SankalpaDifficulty.easy,
       categoryTag: 'Sangha',
@@ -772,47 +751,47 @@ class SankalpaChallenge {
       ],
     ),
 
-    // --- MEDIUM PRACTICE ---
+    // --- MEDIUM PRACTICE (36–48 Dipas) ---
     SankalpaChallenge(
       id: 'ai_chant_5',
-      title: '5 AI Shloka Chants',
+      title: '5 Shloka Chants',
       devanagari: '५ श्लोक श्रवण',
-      description: 'Listen to 5 shlokas with AI voice',
-      reward: 32,
-      iconName: 'spatial_audio_off',
+      description: 'Listen to 5 shlokas in Grantha Vaani or Reader',
+      reward: 38,
+      iconName: 'graphic_eq',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'AI Chant',
+      categoryTag: 'Chanting',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 5,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
       ],
     ),
     SankalpaChallenge(
       id: 'ai_chant_7',
-      title: '7 AI Shloka Chants',
+      title: '7 Shloka Chants',
       devanagari: '७ श्लोक श्रवण',
-      description: 'Listen to 7 shlokas with AI voice',
-      reward: 38,
-      iconName: 'surround_sound',
+      description: 'Listen to 7 shloka chants today',
+      reward: 44,
+      iconName: 'music_note',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'AI Chant',
+      categoryTag: 'Chanting',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 7,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
       ],
     ),
     SankalpaChallenge(
       id: 'nididhyasana_2',
-      title: '2 Nididhyāsana Sessions',
+      title: '2 Nididhyāsanas',
       devanagari: '२ निदिध्यासन',
-      description: 'Complete 2 guided contemplations',
-      reward: 32,
+      description: 'Complete 2 verse contemplations',
+      reward: 42,
       iconName: 'self_improvement',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Nididhyāsana',
@@ -825,36 +804,19 @@ class SankalpaChallenge {
       ],
     ),
     SankalpaChallenge(
-      id: 'nididhyasana_3',
-      title: '3 Nididhyāsana Sessions',
-      devanagari: '३ निदिध्यासन',
-      description: 'Complete 3 guided contemplations',
-      reward: 40,
-      iconName: 'spa',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Nididhyāsana',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.nididhyasanaCompleted,
-          target: 3,
-          label: 'Contemplations',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'acharya_study_3',
-      title: '3 Acharya Inquiries',
-      devanagari: '३ आचार्य संवाद',
-      description: 'Complete 3 AI Acharya studies',
-      reward: 36,
-      iconName: 'psychology_alt',
+      id: 'acharya_study_2',
+      title: '2 Acharya Studies',
+      devanagari: '२ आचार्य संवाद',
+      description: 'Complete 2 Acharya or commentary studies',
+      reward: 46,
+      iconName: 'psychology',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Acharya',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.acharyaStudyCompleted,
-          target: 3,
-          label: 'Inquiries',
+          target: 2,
+          label: 'Studies',
         ),
       ],
     ),
@@ -863,8 +825,8 @@ class SankalpaChallenge {
       title: '2 Sangha Replies',
       devanagari: '२ सङ्घ उत्तर',
       description: 'Reply to 2 Sangha discussions',
-      reward: 30,
-      iconName: 'rate_review',
+      reward: 36,
+      iconName: 'chat_bubble_outline',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Sangha',
       requirements: [
@@ -880,7 +842,7 @@ class SankalpaChallenge {
       title: '3 Sangha Contributions',
       devanagari: '३ सङ्घ संवाद',
       description: 'Post or reply 3 times in Sangha',
-      reward: 38,
+      reward: 42,
       iconName: 'groups',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: 'Sangha',
@@ -893,88 +855,88 @@ class SankalpaChallenge {
       ],
     ),
 
-    // --- HARD PRACTICE ---
+    // --- HARD PRACTICE (68–82 Dipas) ---
     SankalpaChallenge(
       id: 'ai_chant_10',
       title: '10 AI Shloka Chants',
       devanagari: '१० श्लोक श्रवण',
-      description: 'Listen to 10 shlokas with AI voice',
-      reward: 60,
+      description: 'Listen to 10 shloka chants today',
+      reward: 68,
       iconName: 'music_note',
       difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'AI Chant',
+      categoryTag: 'Chanting',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 10,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
       ],
     ),
     SankalpaChallenge(
       id: 'ai_chant_15',
-      title: '15 AI Shloka Chants',
+      title: '15 Shloka Chants',
       devanagari: '१५ श्लोक श्रवण',
-      description: 'Listen to 15 shlokas with AI voice',
-      reward: 75,
+      description: 'Continuous Grantha Vaani or chant session',
+      reward: 80,
       iconName: 'music_note',
       difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'AI Chant',
+      categoryTag: 'Chanting',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 15,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'nididhyasana_5',
-      title: '5 Nididhyāsana Sessions',
-      devanagari: '५ निदिध्यासन',
-      description: 'Complete 5 deep contemplations',
-      reward: 68,
+      id: 'nididhyasana_3',
+      title: '3 Nididhyāsanas',
+      devanagari: '३ निदिध्यासन',
+      description: 'Complete 3 deep verse contemplations',
+      reward: 70,
       iconName: 'spa',
       difficulty: SankalpaDifficulty.hard,
       categoryTag: 'Nididhyāsana',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.nididhyasanaCompleted,
-          target: 5,
+          target: 3,
           label: 'Contemplations',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'acharya_study_5',
-      title: '5 Acharya Inquiries',
-      devanagari: '५ आचार्य संवाद',
-      description: 'Complete 5 AI Acharya studies',
-      reward: 65,
+      id: 'acharya_study_3',
+      title: '3 Acharya Inquiries',
+      devanagari: '३ आचार्य संवाद',
+      description: 'Complete 3 Acharya or commentary studies',
+      reward: 72,
       iconName: 'record_voice_over',
       difficulty: SankalpaDifficulty.hard,
       categoryTag: 'Acharya',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.acharyaStudyCompleted,
-          target: 5,
-          label: 'Inquiries',
+          target: 3,
+          label: 'Studies',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'sangha_interact_5',
-      title: '5 Sangha Contributions',
-      devanagari: '५ सङ्घ संवाद',
-      description: 'Post or reply 5 times in Sangha',
-      reward: 65,
+      id: 'sangha_interact_4',
+      title: '4 Sangha Contributions',
+      devanagari: '४ सङ्घ संवाद',
+      description: 'Post or reply 4 times in Sangha',
+      reward: 68,
       iconName: 'groups',
       difficulty: SankalpaDifficulty.hard,
       categoryTag: 'Sangha',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.sanghaInteractionsTotal,
-          target: 5,
+          target: 4,
           label: 'Sangha',
         ),
       ],
@@ -982,46 +944,134 @@ class SankalpaChallenge {
   ];
 
   // ===========================================================================
-  // 3. CREATIVE COMBINATIONS (Easy, Medium, Hard)
+  // 4. HOLISTIC COMBINATIONS (Blending Reading, Sadhana, Quiz, Reflection, etc.)
   // ===========================================================================
   static const List<SankalpaChallenge> combinationPool = [
-    // --- EASY COMBINATIONS ---
+    // --- EASY COMBINATIONS (20–25 Dipas) ---
     SankalpaChallenge(
       id: 'combo_read3_chant1',
-      title: '3 Verses & 1 AI Chant',
+      title: '3 Passages & 1 Chant',
       devanagari: 'पठन एवं श्रवण',
-      description: 'Read 3 verses and play 1 AI chant',
-      reward: 18,
-      iconName: 'hearing',
+      description: 'Read 3 passages and listen to 1 chant',
+      reward: 20,
+      iconName: 'graphic_eq',
       difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 3,
-          label: 'Verses',
+          label: 'Passages',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 1,
-          label: 'AI Chant',
+          label: 'Chant',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_read3_reflect1',
+      title: '3 Passages & 1 Reflection',
+      devanagari: 'स्वाध्याय एवं मनन',
+      description: 'Read 3 passages and save 1 reflection',
+      reward: 20,
+      iconName: 'edit_note',
+      difficulty: SankalpaDifficulty.easy,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 3,
+          label: 'Passages',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.reflectionsWritten,
+          target: 1,
+          label: 'Reflection',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_read3_sadhana1',
+      title: '3 Passages & 1 Sadhana',
+      devanagari: 'स्वाध्याय एवं साधना',
+      description: 'Read 3 passages and complete 1 Sadhana',
+      reward: 22,
+      iconName: 'self_improvement',
+      difficulty: SankalpaDifficulty.easy,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 3,
+          label: 'Passages',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 1,
+          label: 'Sadhana',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_quiz1_read3',
+      title: 'Daily Quiz & 3 Passages',
+      devanagari: 'विवेक एवं स्वाध्याय',
+      description: 'Complete Daily Quiz and read 3 passages',
+      reward: 20,
+      iconName: 'quiz',
+      difficulty: SankalpaDifficulty.easy,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.dailyQuizCompleted,
+          target: 1,
+          label: 'Quiz',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 3,
+          label: 'Passages',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_read3_inner1',
+      title: '3 Passages & Inner Practice',
+      devanagari: 'पठन एवं अन्तःशान्ति',
+      description: 'Read 3 passages and 1 Inner-State practice',
+      reward: 22,
+      iconName: 'spa',
+      difficulty: SankalpaDifficulty.easy,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 3,
+          label: 'Passages',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.innerGuidanceCompleted,
+          target: 1,
+          label: 'Inner State',
         ),
       ],
     ),
     SankalpaChallenge(
       id: 'combo_read3_acharya1',
-      title: '3 Verses & 1 Inquiry',
+      title: '3 Passages & 1 Inquiry',
       devanagari: 'स्वाध्याय एवं विचार',
-      description: 'Read 3 verses and 1 Acharya study',
-      reward: 18,
+      description: 'Read 3 passages and 1 Acharya study',
+      reward: 26,
       iconName: 'psychology',
       difficulty: SankalpaDifficulty.easy,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 3,
-          label: 'Verses',
+          label: 'Passages',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.acharyaStudyCompleted,
@@ -1031,89 +1081,153 @@ class SankalpaChallenge {
       ],
     ),
 
-    // --- MEDIUM COMBINATIONS ---
+    // --- MEDIUM COMBINATIONS (38–46 Dipas) ---
     SankalpaChallenge(
       id: 'combo_sravana_manana',
-      title: '5 Verses & 2 AI Chants',
+      title: '5 Passages & 2 Chants',
       devanagari: 'श्रवण-मनन',
-      description: 'Read 5 verses and play 2 AI chants',
-      reward: 32,
-      iconName: 'hearing',
+      description: 'Read 5 passages and listen to 2 chants',
+      reward: 38,
+      iconName: 'graphic_eq',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 5,
-          label: 'Verses',
+          label: 'Passages',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 2,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'combo_gita_nididhyasana',
-      title: '5 Gita Verses & 1 Meditation',
-      devanagari: 'गीता ध्यान',
-      description: 'Read 5 Gita verses and 1 Nididhyāsana',
-      reward: 35,
+      id: 'combo_read5_sadhana1',
+      title: '5 Passages & 1 Sadhana',
+      devanagari: 'पठन एवं साधना',
+      description: 'Read 5 passages and complete 1 Sadhana',
+      reward: 40,
       iconName: 'self_improvement',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
+          type: SankalpaMetricType.versesReadAny,
           target: 5,
-          targetId: 'gita',
-          label: 'Gita',
+          label: 'Passages',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 1,
+          label: 'Sadhana',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_read5_reflect1',
+      title: '5 Passages & 1 Reflection',
+      devanagari: 'स्वाध्याय-चिन्तन',
+      description: 'Read 5 passages and save 1 reflection',
+      reward: 38,
+      iconName: 'edit_note',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 5,
+          label: 'Passages',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.reflectionsWritten,
+          target: 1,
+          label: 'Reflection',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_sadhana1_quiz1',
+      title: 'Sadhana & Daily Quiz',
+      devanagari: 'साधना एवं विवेक',
+      description: 'Complete 1 Sadhana and Daily Quiz',
+      reward: 38,
+      iconName: 'quiz',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 1,
+          label: 'Sadhana',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.dailyQuizCompleted,
+          target: 1,
+          label: 'Quiz',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_inner1_sadhana1',
+      title: 'Inner State & Sadhana',
+      devanagari: 'अन्तःशान्ति साधना',
+      description: '1 Inner-State practice and 1 Sadhana',
+      reward: 42,
+      iconName: 'spa',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.innerGuidanceCompleted,
+          target: 1,
+          label: 'Inner State',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 1,
+          label: 'Sadhana',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_read5_nididhyasana1',
+      title: '5 Passages & 1 Meditation',
+      devanagari: 'स्वाध्याय-निदिध्यासन',
+      description: 'Read 5 passages and 1 Nididhyāsana',
+      reward: 42,
+      iconName: 'auto_awesome',
+      difficulty: SankalpaDifficulty.medium,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 5,
+          label: 'Passages',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.nididhyasanaCompleted,
           target: 1,
-          label: 'Meditation',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'combo_upanishad_chant',
-      title: '5 Mantras & 3 AI Chants',
-      devanagari: 'उपनिषद् नाद',
-      description: 'Read 5 Upanishad mantras & 3 AI chants',
-      reward: 38,
-      iconName: 'graphic_eq',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Combo',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.versesReadCategory,
-          target: 5,
-          targetId: 'upanishads',
-          label: 'Mantras',
-        ),
-        SankalpaRequirement(
-          type: SankalpaMetricType.aiChantsPlayed,
-          target: 3,
-          label: 'AI Chants',
+          label: 'Nididhyāsana',
         ),
       ],
     ),
     SankalpaChallenge(
       id: 'combo_study_sangha',
-      title: '7 Verses & 1 Sangha Post',
+      title: '7 Passages & 1 Sangha',
       devanagari: 'स्वाध्याय-सत्सङ्ग',
-      description: 'Read 7 verses and share in Sangha',
-      reward: 36,
+      description: 'Read 7 passages and share in Sangha',
+      reward: 40,
       iconName: 'groups',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 7,
-          label: 'Verses',
+          label: 'Passages',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.sanghaInteractionsTotal,
@@ -1123,148 +1237,178 @@ class SankalpaChallenge {
       ],
     ),
     SankalpaChallenge(
-      id: 'combo_chant_nididhyasana',
-      title: '3 AI Chants & 2 Meditations',
-      devanagari: 'मन्त्र-ध्यान',
-      description: 'Play 3 AI chants and 2 Nididhyāsanas',
+      id: 'combo_chant3_reflect1',
+      title: '3 Chants & 1 Reflection',
+      devanagari: 'नाद एवं मनन',
+      description: 'Listen to 3 chants and save 1 reflection',
       reward: 40,
-      iconName: 'spa',
+      iconName: 'music_note',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 3,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
         SankalpaRequirement(
-          type: SankalpaMetricType.nididhyasanaCompleted,
-          target: 2,
-          label: 'Meditations',
-        ),
-      ],
-    ),
-    SankalpaChallenge(
-      id: 'combo_acharya_sangha',
-      title: '2 Inquiries & 1 Sangha Reply',
-      devanagari: 'आचार्य-सङ्घ',
-      description: '2 Acharya studies and 1 Sangha reply',
-      reward: 36,
-      iconName: 'forum',
-      difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Combo',
-      requirements: [
-        SankalpaRequirement(
-          type: SankalpaMetricType.acharyaStudyCompleted,
-          target: 2,
-          label: 'Inquiries',
-        ),
-        SankalpaRequirement(
-          type: SankalpaMetricType.sanghaRepliesCreated,
+          type: SankalpaMetricType.reflectionsWritten,
           target: 1,
-          label: 'Reply',
+          label: 'Reflection',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'combo_prakarana_acharya',
-      title: '6 Prakarana & 2 Inquiries',
-      devanagari: 'प्रकरण-विचार',
-      description: 'Read 6 Prakarana verses & 2 inquiries',
-      reward: 38,
-      iconName: 'diamond',
+      id: 'combo_acharya1_reflect1',
+      title: '1 Acharya Study & 1 Reflection',
+      devanagari: 'विचार एवं मनन',
+      description: 'Complete 1 Acharya study and save 1 note',
+      reward: 44,
+      iconName: 'psychology',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
-          type: SankalpaMetricType.versesReadCategory,
-          target: 6,
-          targetId: 'prakarana',
-          label: 'Prakarana',
+          type: SankalpaMetricType.acharyaStudyCompleted,
+          target: 1,
+          label: 'Acharya',
         ),
         SankalpaRequirement(
-          type: SankalpaMetricType.acharyaStudyCompleted,
-          target: 2,
-          label: 'Inquiries',
+          type: SankalpaMetricType.reflectionsWritten,
+          target: 1,
+          label: 'Reflection',
         ),
       ],
     ),
 
-    // --- HARD COMBINATIONS ---
+    // --- HARD COMBINATIONS (74–88 Dipas) ---
     SankalpaChallenge(
-      id: 'combo_prasthana_traya',
-      title: '10 Verses, 2 Chants & 1 Meditation',
+      id: 'combo_triveni_daily',
+      title: '10 Passages, Sadhana & Reflection',
       devanagari: 'त्रिवेणी साधना',
-      description: '10 verses, 2 AI chants & 1 Nididhyāsana',
-      reward: 65,
+      description: 'Read 10 passages, 1 Sadhana & 1 reflection',
+      reward: 76,
       iconName: 'auto_awesome',
       difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 10,
-          label: 'Verses',
+          label: 'Passages',
         ),
         SankalpaRequirement(
-          type: SankalpaMetricType.aiChantsPlayed,
-          target: 2,
-          label: 'AI Chants',
-        ),
-        SankalpaRequirement(
-          type: SankalpaMetricType.nididhyasanaCompleted,
+          type: SankalpaMetricType.sadhanaCompleted,
           target: 1,
-          label: 'Meditation',
+          label: 'Sadhana',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.reflectionsWritten,
+          target: 1,
+          label: 'Reflection',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'combo_ashtavakra_silence',
-      title: '8 Ashtavakra, 2 Chants & 1 Meditation',
-      devanagari: 'साक्षी भाव',
-      description: '8 Ashtavakra verses, 2 AI chants & 1 meditation',
-      reward: 65,
-      iconName: 'visibility',
+      id: 'combo_prasthana_traya',
+      title: '10 Passages, 2 Chants & 1 Meditation',
+      devanagari: 'श्रवण-मनन-निदिध्यासन',
+      description: '10 passages, 2 chants & 1 Nididhyāsana',
+      reward: 78,
+      iconName: 'auto_awesome',
       difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
-          target: 8,
-          targetId: 'ashtavakra',
-          label: 'Ashtavakra',
+          type: SankalpaMetricType.versesReadAny,
+          target: 10,
+          label: 'Passages',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 2,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.nididhyasanaCompleted,
           target: 1,
-          label: 'Meditation',
+          label: 'Nididhyāsana',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_holistic_day',
+      title: '10 Passages, Daily Quiz & Sadhana',
+      devanagari: 'पूर्ण दैनिक अभ्यास',
+      description: 'Read 10 passages, Daily Quiz & 1 Sadhana',
+      reward: 74,
+      iconName: 'workspace_premium',
+      difficulty: SankalpaDifficulty.hard,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 10,
+          label: 'Passages',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.dailyQuizCompleted,
+          target: 1,
+          label: 'Quiz',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 1,
+          label: 'Sadhana',
+        ),
+      ],
+    ),
+    SankalpaChallenge(
+      id: 'combo_inner_harmony',
+      title: '8 Passages, Inner State & Sadhana',
+      devanagari: 'समत्व साधना',
+      description: '8 passages, 1 Inner-State & 1 Sadhana',
+      reward: 76,
+      iconName: 'spa',
+      difficulty: SankalpaDifficulty.hard,
+      categoryTag: 'Holistic',
+      requirements: [
+        SankalpaRequirement(
+          type: SankalpaMetricType.versesReadAny,
+          target: 8,
+          label: 'Passages',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.innerGuidanceCompleted,
+          target: 1,
+          label: 'Inner State',
+        ),
+        SankalpaRequirement(
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 1,
+          label: 'Sadhana',
         ),
       ],
     ),
     SankalpaChallenge(
       id: 'combo_pancha_ratna',
-      title: '12 Verses, 3 Chants & 1 Sangha',
+      title: '12 Passages, 3 Chants & 1 Sangha',
       devanagari: 'पूर्ण साधना',
-      description: '12 verses, 3 AI chants & 1 Sangha post',
-      reward: 72,
-      iconName: 'workspace_premium',
+      description: '12 passages, 3 chants & 1 Sangha contribution',
+      reward: 78,
+      iconName: 'groups',
       difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
           target: 12,
-          label: 'Verses',
+          label: 'Passages',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
           target: 3,
-          label: 'AI Chants',
+          label: 'Chants',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.sanghaInteractionsTotal,
@@ -1274,64 +1418,63 @@ class SankalpaChallenge {
       ],
     ),
     SankalpaChallenge(
-      id: 'combo_maha_sadhana',
-      title: '25 Verses, 5 Chants & 2 Meditations',
-      devanagari: 'महा साधना',
-      description: '25 verses, 5 AI chants & 2 Nididhyāsanas',
-      reward: 85,
-      iconName: 'workspace_premium',
+      id: 'combo_deep_contemplation',
+      title: '15 Passages, 2 Chants & 2 Reflections',
+      devanagari: 'गहन स्वाध्याय',
+      description: '15 passages, 2 chants & 2 reflections',
+      reward: 82,
+      iconName: 'edit_note',
       difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.versesReadAny,
-          target: 25,
-          label: 'Verses',
+          target: 15,
+          label: 'Passages',
         ),
         SankalpaRequirement(
           type: SankalpaMetricType.aiChantsPlayed,
-          target: 5,
-          label: 'AI Chants',
+          target: 2,
+          label: 'Chants',
         ),
         SankalpaRequirement(
-          type: SankalpaMetricType.nididhyasanaCompleted,
+          type: SankalpaMetricType.reflectionsWritten,
           target: 2,
-          label: 'Meditations',
+          label: 'Reflections',
         ),
       ],
     ),
     SankalpaChallenge(
-      id: 'combo_purna_jnana',
-      title: '20 Gita, 4 Inquiries & 2 Sangha',
-      devanagari: 'पूर्ण ज्ञान',
-      description: '20 Gita verses, 4 Acharya studies & 2 Sangha',
-      reward: 85,
-      iconName: 'auto_awesome',
+      id: 'combo_maha_sadhana',
+      title: '20 Passages, 3 Chants & 1 Sadhana',
+      devanagari: 'महा साधना',
+      description: '20 passages, 3 chants & 1 guided Sadhana',
+      reward: 86,
+      iconName: 'workspace_premium',
       difficulty: SankalpaDifficulty.hard,
-      categoryTag: 'Combo',
+      categoryTag: 'Holistic',
       requirements: [
         SankalpaRequirement(
-          type: SankalpaMetricType.versesReadScripture,
+          type: SankalpaMetricType.versesReadAny,
           target: 20,
-          targetId: 'gita',
-          label: 'Gita',
+          label: 'Passages',
         ),
         SankalpaRequirement(
-          type: SankalpaMetricType.acharyaStudyCompleted,
-          target: 4,
-          label: 'Inquiries',
+          type: SankalpaMetricType.aiChantsPlayed,
+          target: 3,
+          label: 'Chants',
         ),
         SankalpaRequirement(
-          type: SankalpaMetricType.sanghaInteractionsTotal,
-          target: 2,
-          label: 'Sangha',
+          type: SankalpaMetricType.sadhanaCompleted,
+          target: 1,
+          label: 'Sadhana',
         ),
       ],
     ),
   ];
 
   // ===========================================================================
-  // 4. WHOLE SCRIPTURE PARAYANA CHALLENGES (Locked until unlocked by algorithm)
+  // 5. WHOLE SCRIPTURE PARAYANA MILESTONES (Used by PracticeMilestone)
   // ===========================================================================
   static const List<SankalpaChallenge> parayanaPool = [
     SankalpaChallenge(
@@ -1405,7 +1548,7 @@ class SankalpaChallenge {
         SankalpaRequirement(
           type: SankalpaMetricType.wholeScriptureCompleted,
           target: 18,
-          targetId: 'ishavasya',
+          targetId: 'isha',
           label: 'Mantras',
         ),
       ],
@@ -1414,16 +1557,16 @@ class SankalpaChallenge {
       id: 'parayana_kaivalya',
       title: 'Kaivalya Upanishad',
       devanagari: 'कैवल्य पारायण',
-      description: 'All 24 mantras',
+      description: 'All 25 mantras',
       reward: 70,
       iconName: 'self_improvement',
       difficulty: SankalpaDifficulty.easy,
-      categoryTag: '24 Mantras',
+      categoryTag: '25 Mantras',
       isParayana: true,
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.wholeScriptureCompleted,
-          target: 24,
+          target: 25,
           targetId: 'kaivalya',
           label: 'Mantras',
         ),
@@ -1452,16 +1595,16 @@ class SankalpaChallenge {
       id: 'parayana_kena',
       title: 'Kena Upanishad',
       devanagari: 'केन पारायण',
-      description: 'All 35 mantras',
+      description: 'All 34 mantras',
       reward: 80,
-      iconName: 'lightbulb',
+      iconName: 'light_mode',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: '35 Mantras',
+      categoryTag: '34 Mantras',
       isParayana: true,
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.wholeScriptureCompleted,
-          target: 35,
+          target: 34,
           targetId: 'kena',
           label: 'Mantras',
         ),
@@ -1481,7 +1624,7 @@ class SankalpaChallenge {
         SankalpaRequirement(
           type: SankalpaMetricType.wholeScriptureCompleted,
           target: 46,
-          targetId: 'drik_drishya',
+          targetId: 'drik_drishya_viveka',
           label: 'Verses',
         ),
       ],
@@ -1490,16 +1633,16 @@ class SankalpaChallenge {
       id: 'parayana_tattvabodha',
       title: 'Tattvabodha',
       devanagari: 'तत्त्वबोध पारायण',
-      description: 'All 58 passages',
+      description: 'All 38 passages',
       reward: 90,
-      iconName: 'fact_check',
+      iconName: 'menu_book',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: '58 Passages',
+      categoryTag: '38 Passages',
       isParayana: true,
       requirements: [
         SankalpaRequirement(
           type: SankalpaMetricType.wholeScriptureCompleted,
-          target: 58,
+          target: 38,
           targetId: 'tattvabodha',
           label: 'Passages',
         ),
@@ -1511,7 +1654,7 @@ class SankalpaChallenge {
       devanagari: 'मुण्डक पारायण',
       description: 'All 64 mantras',
       reward: 100,
-      iconName: 'flare',
+      iconName: 'auto_awesome',
       difficulty: SankalpaDifficulty.medium,
       categoryTag: '64 Mantras',
       isParayana: true,
@@ -1587,7 +1730,7 @@ class SankalpaChallenge {
       devanagari: 'अष्टावक्र पारायण',
       description: 'All 298 verses',
       reward: 200,
-      iconName: 'air',
+      iconName: 'menu_book',
       difficulty: SankalpaDifficulty.hard,
       categoryTag: '298 Verses',
       isParayana: true,
@@ -1595,7 +1738,7 @@ class SankalpaChallenge {
         SankalpaRequirement(
           type: SankalpaMetricType.wholeScriptureCompleted,
           target: 298,
-          targetId: 'ashtavakra',
+          targetId: 'ashtavakra_gita',
           label: 'Verses',
         ),
       ],
@@ -1700,13 +1843,14 @@ class SankalpaChallenge {
       reward: 25,
       iconName: 'graphic_eq',
       difficulty: SankalpaDifficulty.medium,
-      categoryTag: 'AI Chant',
+      categoryTag: 'Chanting',
     ),
   ];
 
   /// Pool of daily rotating challenges (excludes whole-scripture Pārāyaṇa).
   static final List<SankalpaChallenge> dailyPool = List.unmodifiable([
     ...readingPool,
+    ...sadhanaAndInnerPool,
     ...practicePool,
     ...combinationPool,
   ]);
@@ -1740,7 +1884,7 @@ class SankalpaChallenge {
     return null;
   }
 
-  /// Navigation destination for the challenge ('scripture', 'acharya', 'sangha', or 'reader').
+  /// Navigation destination for the challenge.
   String get actionDestination {
     if (requirements.isEmpty) return 'reader';
     final first = requirements.first;
@@ -1748,17 +1892,26 @@ class SankalpaChallenge {
       case SankalpaMetricType.versesReadScripture:
       case SankalpaMetricType.wholeScriptureCompleted:
         return first.targetId != null ? 'scripture' : 'reader';
+      case SankalpaMetricType.versesReadAny:
+      case SankalpaMetricType.versesReadCategory:
+      case SankalpaMetricType.distinctScripturesReadToday:
+      case SankalpaMetricType.reflectionsWritten:
+        return 'reader';
+      case SankalpaMetricType.aiChantsPlayed:
+        return 'granthaVaani';
       case SankalpaMetricType.nididhyasanaCompleted:
       case SankalpaMetricType.acharyaStudyCompleted:
         return 'acharya';
+      case SankalpaMetricType.sadhanaCompleted:
+        return 'sadhana';
+      case SankalpaMetricType.innerGuidanceCompleted:
+        return 'innerState';
+      case SankalpaMetricType.dailyQuizCompleted:
+        return 'dailyQuiz';
       case SankalpaMetricType.sanghaDiscussionsCreated:
       case SankalpaMetricType.sanghaRepliesCreated:
       case SankalpaMetricType.sanghaInteractionsTotal:
         return 'sangha';
-      case SankalpaMetricType.versesReadAny:
-      case SankalpaMetricType.versesReadCategory:
-      case SankalpaMetricType.aiChantsPlayed:
-        return 'reader';
     }
   }
 
@@ -1775,10 +1928,13 @@ class SankalpaChallenge {
 }
 
 /// Manages daily automatic progress tracking, the 3-challenge daily triad
-/// (1 Easy, 1 Medium, 1 Hard), daily cooldown after completing the triad,
-/// algorithm-driven unlocking for Pool & Pārāyaṇa, and whole-scripture tracking.
+/// (1 Easy, 1 Medium, 1 Hard) randomly circulated from the pools, daily bonus,
+/// and cooldown after completing all 3.
 class SankalpaState {
   SankalpaState({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+
+  /// Extra Dipa bonus awarded upon completing all 3 of today's Sankalpas.
+  static const int triadCompletionBonus = 30;
 
   final DateTime Function() _clock;
   DateTime get now => _clock();
@@ -1793,13 +1949,17 @@ class SankalpaState {
   final Set<String> _todayReadVerses = {};
   final Map<String, Set<String>> _todayReadByScripture = {};
   final Map<String, Set<String>> _todayReadByCategory = {};
+  final Set<String> _todayReflections = {};
   int _todayAiChants = 0;
   int _todayNididhyasana = 0;
   int _todayAcharyaStudies = 0;
+  int _todaySadhana = 0;
+  int _todayInnerGuidance = 0;
+  bool _todayQuizCompleted = false;
   int _todaySanghaDiscussions = 0;
   int _todaySanghaReplies = 0;
 
-  // --- Cooldown dates where all 3 daily challenges were completed & awarded ---
+  // --- Cooldown dates where all 3 daily challenges + bonus were completed ---
   final Set<String> _cooldownDates = {};
 
   // --- Cumulative Whole-Scripture Read Verses (scriptureId -> Set<verseId>) ---
@@ -1813,9 +1973,13 @@ class SankalpaState {
     _todayReadVerses.clear();
     _todayReadByScripture.clear();
     _todayReadByCategory.clear();
+    _todayReflections.clear();
     _todayAiChants = 0;
     _todayNididhyasana = 0;
     _todayAcharyaStudies = 0;
+    _todaySadhana = 0;
+    _todayInnerGuidance = 0;
+    _todayQuizCompleted = false;
     _todaySanghaDiscussions = 0;
     _todaySanghaReplies = 0;
   }
@@ -1837,11 +2001,11 @@ class SankalpaState {
       e.key: Set.unmodifiable(e.value),
   };
 
-  /// Cumulative number of distinct verses opened for [scriptureId].
+  /// Cumulative number of distinct verses opened/completed for [scriptureId].
   int readVersesCountForScripture(String scriptureId) =>
       _allTimeReadByScripture[scriptureId]?.length ?? 0;
 
-  /// Whether all verses of [scriptureId] have been opened cumulatively.
+  /// Whether all verses of [scriptureId] have been completed cumulatively.
   bool isScriptureCompleted(String scriptureId) {
     final parayana = SankalpaChallenge.parayanaPool
         .where(
@@ -1863,6 +2027,11 @@ class SankalpaState {
     return _todayReadVerses.length;
   }
 
+  int distinctScripturesTodayCount() {
+    _ensureTodayBucket();
+    return _todayReadByScripture.values.where((v) => v.isNotEmpty).length;
+  }
+
   int aiChantsTodayCount() {
     _ensureTodayBucket();
     return _todayAiChants;
@@ -1878,6 +2047,26 @@ class SankalpaState {
     return _todayAcharyaStudies;
   }
 
+  int sadhanaTodayCount() {
+    _ensureTodayBucket();
+    return _todaySadhana;
+  }
+
+  int innerGuidanceTodayCount() {
+    _ensureTodayBucket();
+    return _todayInnerGuidance;
+  }
+
+  int reflectionsTodayCount() {
+    _ensureTodayBucket();
+    return _todayReflections.length;
+  }
+
+  bool get quizCompletedToday {
+    _ensureTodayBucket();
+    return _todayQuizCompleted;
+  }
+
   int sanghaDiscussionsTodayCount() {
     _ensureTodayBucket();
     return _todaySanghaDiscussions;
@@ -1888,9 +2077,51 @@ class SankalpaState {
     return _todaySanghaReplies;
   }
 
-  /// Deterministic selection of 3 challenges for a given calendar day:
-  /// always 1 Easy, 1 Medium, and 1 Hard challenge.
-  /// Consecutive days are guaranteed to rotate to a completely distinct triad.
+  static List<int> _shuffledIndices(int length, int cycle, int salt) {
+    final indices = List<int>.generate(length, (i) => i);
+    final rng = Random(cycle * 7919 + salt);
+    for (var i = length - 1; i > 0; i--) {
+      final j = rng.nextInt(i + 1);
+      final tmp = indices[i];
+      indices[i] = indices[j];
+      indices[j] = tmp;
+    }
+    return indices;
+  }
+
+  static SankalpaChallenge _pickFromShuffledPool(
+    List<SankalpaChallenge> pool,
+    int dayEpoch, {
+    required int salt,
+    Set<String> avoidCategories = const {},
+    Set<String> avoidIds = const {},
+  }) {
+    final n = pool.length;
+    final cycle = dayEpoch ~/ n;
+    final offset = dayEpoch % n;
+    final order = _shuffledIndices(n, cycle, salt);
+
+    // Search forward from the day's shuffled slot for a distinct category & non-repeat ID
+    for (var step = 0; step < n; step++) {
+      final candidate = pool[order[(offset + step) % n]];
+      if (!avoidCategories.contains(candidate.categoryTag) &&
+          !avoidIds.contains(candidate.id)) {
+        return candidate;
+      }
+    }
+    // Fallback: avoid consecutive day repeat ID
+    for (var step = 0; step < n; step++) {
+      final candidate = pool[order[(offset + step) % n]];
+      if (!avoidIds.contains(candidate.id)) {
+        return candidate;
+      }
+    }
+    return pool[order[offset]];
+  }
+
+  /// Deterministic, randomly circulated selection of 3 challenges for a given
+  /// calendar day: always 1 Easy, 1 Medium, and 1 Hard challenge with varied
+  /// categories and guaranteed no back-to-back repetition across consecutive days.
   static List<SankalpaChallenge> triadForDate(DateTime date) {
     final dayEpoch = DateTime.utc(
       date.year,
@@ -1902,9 +2133,36 @@ class SankalpaState {
     final medium = SankalpaChallenge.mediumPool;
     final hard = SankalpaChallenge.hardPool;
 
-    final c1 = easy[(dayEpoch * 5 + 1) % easy.length];
-    final c2 = medium[(dayEpoch * 7 + 2) % medium.length];
-    final c3 = hard[(dayEpoch * 11 + 3) % hard.length];
+    // Determine yesterday's IDs (when dayEpoch > 0) so consecutive days stay distinct
+    final prevIds = <String>{};
+    if (dayEpoch > 0) {
+      final prev = dayEpoch - 1;
+      final prevC1 = easy[_shuffledIndices(easy.length, prev ~/ easy.length, 104729)[prev % easy.length]];
+      final prevC2 = medium[_shuffledIndices(medium.length, prev ~/ medium.length, 224737)[prev % medium.length]];
+      final prevC3 = hard[_shuffledIndices(hard.length, prev ~/ hard.length, 350377)[prev % hard.length]];
+      prevIds.addAll([prevC1.id, prevC2.id, prevC3.id]);
+    }
+
+    final c1 = _pickFromShuffledPool(
+      easy,
+      dayEpoch,
+      salt: 104729,
+      avoidIds: prevIds,
+    );
+    final c2 = _pickFromShuffledPool(
+      medium,
+      dayEpoch,
+      salt: 224737,
+      avoidCategories: {c1.categoryTag},
+      avoidIds: prevIds,
+    );
+    final c3 = _pickFromShuffledPool(
+      hard,
+      dayEpoch,
+      salt: 350377,
+      avoidCategories: {c1.categoryTag, c2.categoryTag},
+      avoidIds: prevIds,
+    );
 
     return [c1, c2, c3];
   }
@@ -1916,16 +2174,12 @@ class SankalpaState {
   List<SankalpaChallenge> get tomorrowChallenges =>
       triadForDate(now.add(const Duration(days: 1)));
 
-  /// Whether a challenge from the daily pool is unlocked today by the rotation algorithm.
+  /// Whether a challenge from the daily pool is active today.
   bool isPoolChallengeUnlockedToday(SankalpaChallenge challenge) {
     return todayChallenges.any((c) => c.id == challenge.id);
   }
 
-  /// Algorithm for progressive Whole-Scripture (Pārāyaṇa) unlocking:
-  /// Scriptures are ordered from shortest (12 mantras) to longest (700 shlokas).
-  /// Each completed Daily Triad (`_cooldownDates.length`) or completed prior
-  /// Pārāyaṇa unlocks the next scripture in sequence, starting from locked until
-  /// the seeker completes at least 1 Daily Triad or reads 50% of the prior scripture.
+  /// Algorithm for progressive Whole-Scripture (Pārāyaṇa) milestones.
   bool isParayanaUnlocked(
     SankalpaChallenge challenge, {
     required Set<String> completedChallengeIds,
@@ -1942,7 +2196,6 @@ class SankalpaState {
     return unlockedSlots > index;
   }
 
-  /// Short label explaining how the algorithm unlocks a locked challenge.
   String lockReasonFor(
     SankalpaChallenge challenge, {
     required Set<String> completedChallengeIds,
@@ -1981,6 +2234,12 @@ class SankalpaState {
           current: count,
           target: req.target,
         );
+      case SankalpaMetricType.distinctScripturesReadToday:
+        return SankalpaRequirementStatus(
+          requirement: req,
+          current: distinctScripturesTodayCount(),
+          target: req.target,
+        );
       case SankalpaMetricType.aiChantsPlayed:
         return SankalpaRequirementStatus(
           requirement: req,
@@ -1997,6 +2256,30 @@ class SankalpaState {
         return SankalpaRequirementStatus(
           requirement: req,
           current: _todayAcharyaStudies + _todayNididhyasana,
+          target: req.target,
+        );
+      case SankalpaMetricType.sadhanaCompleted:
+        return SankalpaRequirementStatus(
+          requirement: req,
+          current: _todaySadhana,
+          target: req.target,
+        );
+      case SankalpaMetricType.innerGuidanceCompleted:
+        return SankalpaRequirementStatus(
+          requirement: req,
+          current: _todayInnerGuidance,
+          target: req.target,
+        );
+      case SankalpaMetricType.reflectionsWritten:
+        return SankalpaRequirementStatus(
+          requirement: req,
+          current: _todayReflections.length,
+          target: req.target,
+        );
+      case SankalpaMetricType.dailyQuizCompleted:
+        return SankalpaRequirementStatus(
+          requirement: req,
+          current: _todayQuizCompleted ? 1 : 0,
           target: req.target,
         );
       case SankalpaMetricType.sanghaDiscussionsCreated:
@@ -2076,15 +2359,18 @@ class SankalpaState {
           .where((p) => p.isCompleted)
           .length;
 
-  /// Total Dipa reward for completing all 3 of today's challenges.
-  int get todayTriadReward =>
+  /// Sum of the 3 individual challenge rewards (before the Triad completion bonus).
+  int get todayTriadBaseReward =>
       todayChallenges.fold<int>(0, (sum, c) => sum + c.reward);
+
+  /// Total Dipa reward for completing all 3 of today's challenges (base + bonus).
+  int get todayTriadReward => todayTriadBaseReward + triadCompletionBonus;
 
   // ===========================================================================
   // AUTOMATIC PROGRESS RECORDING METHODS
   // ===========================================================================
 
-  /// Records that a verse was opened in the Reader.
+  /// Records that a verse or passage was read in the Reader or Direct Reader.
   bool recordVerseRead({
     required String verseId,
     required String scriptureId,
@@ -2107,7 +2393,7 @@ class SankalpaState {
     return addedToday || addedAllTime;
   }
 
-  /// Records that a verse chant was played using AI powered TTS (`Gemini AI Voice`).
+  /// Records that a verse chant was played (Grantha Vaani or verse recitation).
   void recordAiChantPlayed() {
     _ensureTodayBucket();
     _todayAiChants++;
@@ -2119,10 +2405,37 @@ class SankalpaState {
     _todayNididhyasana++;
   }
 
-  /// Records that an AI Acharya study or inquiry was completed.
+  /// Records that an AI Acharya study or verse commentary was completed.
   void recordAcharyaStudy() {
     _ensureTodayBucket();
     _todayAcharyaStudies++;
+  }
+
+  /// Records that a guided Daily Sādhana practice was completed today.
+  void recordSadhanaCompleted() {
+    _ensureTodayBucket();
+    _todaySadhana++;
+  }
+
+  /// Records that an Inner-State Guidance practice or counseling turn completed today.
+  void recordInnerGuidanceCompleted() {
+    _ensureTodayBucket();
+    _todayInnerGuidance++;
+  }
+
+  /// Records that a personal reflection note was saved on [verseId] today.
+  bool recordReflectionWritten(String verseId) {
+    _ensureTodayBucket();
+    if (verseId.isEmpty) return false;
+    return _todayReflections.add(verseId);
+  }
+
+  /// Records that today's 3-question Daily Quiz was completed.
+  bool recordDailyQuizCompleted() {
+    _ensureTodayBucket();
+    if (_todayQuizCompleted) return false;
+    _todayQuizCompleted = true;
+    return true;
   }
 
   /// Records that a new discussion thread was created in Sangha.
@@ -2166,8 +2479,15 @@ class SankalpaState {
         for (var i = 0; i < req.target; i++) {
           recordVerseRead(
             verseId: '${cat}_v_$i',
-            scriptureId: 'ishavasya',
+            scriptureId: 'isha',
             categoryName: cat,
+          );
+        }
+      case SankalpaMetricType.distinctScripturesReadToday:
+        for (var i = 0; i < req.target; i++) {
+          recordVerseRead(
+            verseId: 'multi_s_${i}_v',
+            scriptureId: 'scripture_$i',
           );
         }
       case SankalpaMetricType.aiChantsPlayed:
@@ -2182,6 +2502,20 @@ class SankalpaState {
         for (var i = 0; i < req.target; i++) {
           recordAcharyaStudy();
         }
+      case SankalpaMetricType.sadhanaCompleted:
+        for (var i = 0; i < req.target; i++) {
+          recordSadhanaCompleted();
+        }
+      case SankalpaMetricType.innerGuidanceCompleted:
+        for (var i = 0; i < req.target; i++) {
+          recordInnerGuidanceCompleted();
+        }
+      case SankalpaMetricType.reflectionsWritten:
+        for (var i = 0; i < req.target; i++) {
+          recordReflectionWritten('refl_v_$i');
+        }
+      case SankalpaMetricType.dailyQuizCompleted:
+        recordDailyQuizCompleted();
       case SankalpaMetricType.sanghaDiscussionsCreated:
         for (var i = 0; i < req.target; i++) {
           recordSanghaDiscussionCreated();
@@ -2217,9 +2551,13 @@ class SankalpaState {
       'todayReadByCategory': {
         for (final e in _todayReadByCategory.entries) e.key: e.value.toList(),
       },
+      'todayReflections': _todayReflections.toList(),
       'todayAiChants': _todayAiChants,
       'todayNididhyasana': _todayNididhyasana,
       'todayAcharyaStudies': _todayAcharyaStudies,
+      'todaySadhana': _todaySadhana,
+      'todayInnerGuidance': _todayInnerGuidance,
+      'todayQuizCompleted': _todayQuizCompleted,
       'todaySanghaDiscussions': _todaySanghaDiscussions,
       'todaySanghaReplies': _todaySanghaReplies,
       'cooldownDates': _cooldownDates.toList()..sort(),
@@ -2235,9 +2573,13 @@ class SankalpaState {
     _todayReadVerses.clear();
     _todayReadByScripture.clear();
     _todayReadByCategory.clear();
+    _todayReflections.clear();
     _todayAiChants = 0;
     _todayNididhyasana = 0;
     _todayAcharyaStudies = 0;
+    _todaySadhana = 0;
+    _todayInnerGuidance = 0;
+    _todayQuizCompleted = false;
     _todaySanghaDiscussions = 0;
     _todaySanghaReplies = 0;
     _cooldownDates.clear();
@@ -2275,10 +2617,16 @@ class SankalpaState {
           }
         }
       }
+      _todayReflections.addAll(
+        (json['todayReflections'] as List? ?? []).whereType<String>(),
+      );
       _todayAiChants = (json['todayAiChants'] as num?)?.toInt() ?? 0;
       _todayNididhyasana = (json['todayNididhyasana'] as num?)?.toInt() ?? 0;
       _todayAcharyaStudies =
           (json['todayAcharyaStudies'] as num?)?.toInt() ?? 0;
+      _todaySadhana = (json['todaySadhana'] as num?)?.toInt() ?? 0;
+      _todayInnerGuidance = (json['todayInnerGuidance'] as num?)?.toInt() ?? 0;
+      _todayQuizCompleted = json['todayQuizCompleted'] == true;
       _todaySanghaDiscussions =
           (json['todaySanghaDiscussions'] as num?)?.toInt() ?? 0;
       _todaySanghaReplies = (json['todaySanghaReplies'] as num?)?.toInt() ?? 0;

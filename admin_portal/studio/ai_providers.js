@@ -9,6 +9,7 @@ const PROVIDERS = [
     keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'AIza...',
     docsUrl: 'https://ai.google.dev/gemini-api/docs/models',
     models: [
+      { id: 'gemini-3.8-flash-lite', label: 'Gemini 3.8 Flash-Lite (Recommended — Fastest)', tier: 'free+paid' },
       { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Recommended — Ultra Fast)', tier: 'free+paid' },
       { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Balanced Reasoning & Speed)', tier: 'free+paid' },
       { id: 'gemini-4-argon', label: 'Gemini 4 Argon (Efficient Frontier Reasoning)', tier: 'paid' },

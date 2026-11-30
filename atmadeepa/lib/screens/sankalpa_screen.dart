@@ -9,13 +9,13 @@ import '../ui_components.dart';
 import '../widgets/access_notice.dart';
 import '../widgets/dipa_widgets.dart';
 import '../widgets/reward_entry.dart';
+import 'inner_state_guidance_screen.dart';
 
-/// Dedicated Sankalpa Challenges Screen.
+/// Dedicated Today's Sankalpa Screen.
 ///
-/// Minimal, borderless, single-language UI presenting:
-/// 1. Today's 3 Active Challenges (1 Easy, 1 Medium, 1 Hard) with auto-tracking.
-/// 2. Whole Scriptures (Pārāyaṇa) — locked against manual start; unlocked & tracked by progression algorithm.
-/// 3. Challenge Pool — locked against manual start; unlocked automatically via daily Easy/Medium/Hard rotation.
+/// Minimal, modern, borderless UI displaying only today's 3 randomly circulated
+/// daily Sankalpa practices (1 Easy, 1 Medium, 1 Hard), live progress,
+/// individual claim options, and the daily Triad completion Dipa bonus.
 class SankalpaScreen extends StatefulWidget {
   const SankalpaScreen({super.key, required this.app, this.initialTab = 0});
 
@@ -26,28 +26,8 @@ class SankalpaScreen extends StatefulWidget {
   State<SankalpaScreen> createState() => _SankalpaScreenState();
 }
 
-class _SankalpaScreenState extends State<SankalpaScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-  SankalpaDifficulty? _selectedDifficultyFilter;
-
+class _SankalpaScreenState extends State<SankalpaScreen> {
   AppController get app => widget.app;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(
-      length: 3,
-      vsync: this,
-      initialIndex: widget.initialTab.clamp(0, 2),
-    );
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
 
   IconData _iconForName(String name) => switch (name) {
     'menu_book' => Icons.menu_book_rounded,
@@ -67,6 +47,8 @@ class _SankalpaScreenState extends State<SankalpaScreen>
     'music_note' => Icons.music_note_rounded,
     'self_improvement' => Icons.self_improvement_rounded,
     'psychology' => Icons.psychology_outlined,
+    'edit_note' => Icons.edit_note_rounded,
+    'quiz' => Icons.quiz_outlined,
     'forum' => Icons.forum_outlined,
     'chat_bubble_outline' => Icons.chat_bubble_outline_rounded,
     'groups' => Icons.groups_outlined,
@@ -86,8 +68,20 @@ class _SankalpaScreenState extends State<SankalpaScreen>
         } else {
           app.resumeReading();
         }
+      case 'granthaVaani':
+        app.openGranthaVaani();
       case 'acharya':
         app.go(Destination.acharya);
+      case 'sadhana':
+        app.go(Destination.sadhana);
+      case 'innerState':
+        Navigator.of(context).push(
+          AtmaPageRoute<void>(
+            builder: (_) => InnerStateGuidanceScreen(app: app),
+          ),
+        );
+      case 'dailyQuiz':
+        app.go(Destination.dailyQuiz);
       case 'sangha':
         app.go(Destination.sangha);
       case 'reader':
@@ -129,14 +123,12 @@ class _SankalpaScreenState extends State<SankalpaScreen>
             },
           );
         }
+
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final titleColor = isDark
-            ? const Color(0xFFF3ECE6)
-            : const Color(0xFF1A1A1A);
-        final subtitleColor = isDark
-            ? const Color(0xFFA5988E)
-            : const Color(0xFF6B6560);
-        final accent = AtmaColors.accent(context);
+            ? AtmaColors.textPrimaryDark
+            : AtmaColors.textPrimaryLight;
+        final subtitleColor = AtmaColors.muted(context);
 
         return Scaffold(
           appBar: AppBar(
@@ -155,7 +147,7 @@ class _SankalpaScreenState extends State<SankalpaScreen>
               },
             ),
             title: AtmaText(
-              'Sankalpa Challenges',
+              "Today's Sankalpa",
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -170,59 +162,11 @@ class _SankalpaScreenState extends State<SankalpaScreen>
             ],
           ),
           body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-                  child: TabBar(
-                    controller: _tabController,
-                    indicatorColor: accent,
-                    indicatorWeight: 2.4,
-                    indicatorSize: TabBarIndicatorSize.label,
-                    dividerColor: Colors.transparent,
-                    labelColor: accent,
-                    unselectedLabelColor: subtitleColor,
-                    labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 13.5,
-                    ),
-                    tabs: [
-                      Tab(text: context.tr("Today's 3")),
-                      Tab(text: context.tr('Whole Scriptures')),
-                      Tab(text: context.tr('Challenge Pool')),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildTodayTriadTab(
-                        context,
-                        isDark: isDark,
-                        titleColor: titleColor,
-                        subtitleColor: subtitleColor,
-                      ),
-                      _buildParayanaTab(
-                        context,
-                        isDark: isDark,
-                        titleColor: titleColor,
-                        subtitleColor: subtitleColor,
-                      ),
-                      _buildPoolExplorerTab(
-                        context,
-                        isDark: isDark,
-                        titleColor: titleColor,
-                        subtitleColor: subtitleColor,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            child: _buildTodayBody(
+              context,
+              isDark: isDark,
+              titleColor: titleColor,
+              subtitleColor: subtitleColor,
             ),
           ),
         );
@@ -230,7 +174,7 @@ class _SankalpaScreenState extends State<SankalpaScreen>
     );
   }
 
-  Widget _buildTodayTriadTab(
+  Widget _buildTodayBody(
     BuildContext context, {
     required bool isDark,
     required Color titleColor,
@@ -250,27 +194,45 @@ class _SankalpaScreenState extends State<SankalpaScreen>
         ? const Color(0xFF66BB6A)
         : const Color(0xFF2E7D32);
 
+    final heroGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: onCooldown
+          ? (isDark
+                ? const [Color(0xFF182C1E), Color(0xFF111F15)]
+                : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)])
+          : (isDark
+                ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
+                : [
+                    AtmaColors.surfaceLight,
+                    AtmaColors.accentTintLight.withValues(alpha: 0.65),
+                  ]),
+    );
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
       children: [
-        // Minimal Hero Triad Status Row (no heavy border)
+        // Minimal Hero Summary Card
         Container(
           key: const ValueKey('sankalpa-hero-card'),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: onCooldown
-                ? (isDark ? const Color(0xFF14261B) : const Color(0xFFEAF7EE))
-                : (isDark
-                      ? AtmaColors.surfaceDark.withValues(alpha: 0.80)
-                      : AtmaColors.surfaceLight.withValues(alpha: 0.88)),
-            borderRadius: BorderRadius.circular(20),
+            gradient: heroGradient,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  const DipaIcon(size: 38),
+                  const DipaIcon(size: 36),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -284,28 +246,61 @@ class _SankalpaScreenState extends State<SankalpaScreen>
                             color: titleColor,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        AtmaText(
-                          onCooldown
-                              ? 'Next triad in ${_cooldownRemainingLabel(sankalpa.now)}'
-                              : '1 Easy · 1 Medium · 1 Hard',
-                          translate: !onCooldown,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: onCooldown ? claimedGreen : subtitleColor,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            if (onCooldown) ...[
+                              Icon(
+                                Icons.schedule_rounded,
+                                size: 13,
+                                color: claimedGreen,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: AtmaText(
+                                  '${context.tr('Renews in')} ${_cooldownRemainingLabel(sankalpa.now)}',
+                                  translate: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: claimedGreen,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ] else
+                              Flexible(
+                                child: AtmaText(
+                                  context
+                                      .tr('Complete all 3 for +{n} bonus')
+                                      .replaceAll(
+                                        '{n}',
+                                        context.localizeNumbers(
+                                          '${SankalpaState.triadCompletionBonus}',
+                                        ),
+                                      ),
+                                  translate: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: subtitleColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   DipaRewardAmount(
                     amount: triadReward,
                     color: onCooldown ? claimedGreen : accent,
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
               // 3-Step Triad Progress Bar
               Row(
@@ -313,7 +308,10 @@ class _SankalpaScreenState extends State<SankalpaScreen>
                   Expanded(
                     child: Row(
                       children: List.generate(3, (i) {
-                        final done = onCooldown || i < completedCount;
+                        final done =
+                            onCooldown ||
+                            (i < progressList.length &&
+                                progressList[i].isCompleted);
                         return Expanded(
                           child: Container(
                             height: 5,
@@ -323,8 +321,8 @@ class _SankalpaScreenState extends State<SankalpaScreen>
                               color: done
                                   ? (onCooldown ? claimedGreen : accent)
                                   : (isDark
-                                        ? const Color(0xFF34261E)
-                                        : const Color(0xFFE5DCD0)),
+                                        ? Colors.white.withValues(alpha: 0.08)
+                                        : Colors.black.withValues(alpha: 0.06)),
                             ),
                           ),
                         );
@@ -346,28 +344,8 @@ class _SankalpaScreenState extends State<SankalpaScreen>
                 ],
               ),
 
-              if (onCooldown) ...[
-                const SizedBox(height: 10),
-                Row(
-                  key: const ValueKey('sankalpa-cooldown-banner'),
-                  children: [
-                    Icon(Icons.schedule_rounded, size: 15, color: claimedGreen),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: AtmaText(
-                        'Cooldown · Renews in ${_cooldownRemainingLabel(sankalpa.now)}',
-                        translate: false,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: claimedGreen,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ] else if (allDone) ...[
-                const SizedBox(height: 12),
+              if (allDone && !onCooldown) ...[
+                const SizedBox(height: 14),
                 AtmaFilledButton.icon(
                   key: const ValueKey('sankalpa-claim-triad'),
                   onPressed: () {
@@ -375,7 +353,7 @@ class _SankalpaScreenState extends State<SankalpaScreen>
                   },
                   icon: const DipaIcon(size: 18, animate: false),
                   label: AtmaText(
-                    '+${context.localizeNumbers('$triadReward')}',
+                    '+${context.localizeNumbers('${SankalpaState.triadCompletionBonus}')}',
                     translate: false,
                   ),
                 ),
@@ -385,7 +363,7 @@ class _SankalpaScreenState extends State<SankalpaScreen>
         ),
         const SizedBox(height: 14),
 
-        // The 3 Active Challenge Cards (1 Easy, 1 Medium, 1 Hard)
+        // Today's 3 Randomly Circulated Daily Sankalpa Cards
         for (var i = 0; i < progressList.length; i++) ...[
           _SankalpaChallengeCard(
             key: ValueKey('sankalpa-daily-card-$i'),
@@ -394,271 +372,25 @@ class _SankalpaScreenState extends State<SankalpaScreen>
             isDark: isDark,
             titleColor: titleColor,
             subtitleColor: subtitleColor,
-            allowAction: !onCooldown,
+            onCooldown: onCooldown,
+            onClaimTap: () => app.dipti.claimDailyChallenge(
+              progressList[i].challenge.id,
+            ),
             onActionTap: () =>
                 _navigateToChallengeAction(progressList[i].challenge),
           ),
-          const SizedBox(height: 10),
-        ],
-
-        const SizedBox(height: 12),
-
-        // Tomorrow's Preview (Minimal)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            children: [
-              Icon(Icons.wb_twilight_rounded, size: 16, color: subtitleColor),
-              const SizedBox(width: 6),
-              AtmaText(
-                'Tomorrow',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: subtitleColor,
-                ),
-              ),
-              const Spacer(),
-              Icon(Icons.lock_clock_outlined, size: 14, color: subtitleColor),
-            ],
-          ),
-        ),
-        for (final next in sankalpa.tomorrowChallenges)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: Row(
-              children: [
-                Icon(
-                  _iconForName(next.iconName),
-                  size: 16,
-                  color: subtitleColor,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: AtmaText(
-                    next.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: subtitleColor,
-                    ),
-                  ),
-                ),
-                _DifficultyBadge(
-                  difficulty: next.difficulty,
-                  isDark: isDark,
-                  compact: true,
-                ),
-                const SizedBox(width: 8),
-                DipaRewardAmount(amount: next.reward),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildParayanaTab(
-    BuildContext context, {
-    required bool isDark,
-    required Color titleColor,
-    required Color subtitleColor,
-  }) {
-    final dipti = app.dipti;
-    final sankalpa = dipti.sankalpa;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
-          child: Row(
-            children: [
-              Icon(Icons.lock_outline_rounded, size: 16, color: subtitleColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: AtmaText(
-                  'Whole Scripture Pārāyaṇa',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: titleColor,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: subtitleColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 12,
-                      color: subtitleColor,
-                    ),
-                    const SizedBox(width: 4),
-                    AtmaText(
-                      'Auto-unlocks',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: subtitleColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        for (final challenge in SankalpaChallenge.parayanaPool) ...[
-          _SankalpaChallengeCard(
-            key: ValueKey('parayana-card-${challenge.id}'),
-            progress: sankalpa.progressFor(
-              challenge,
-              completedChallengeIds: dipti.completedChallenges,
-            ),
-            icon: _iconForName(challenge.iconName),
-            isDark: isDark,
-            titleColor: titleColor,
-            subtitleColor: subtitleColor,
-            // Whole Scripture challenges are locked against manual Begin button
-            allowAction: false,
-            forceLockedBadge: true,
-          ),
-          const SizedBox(height: 10),
+          if (i < progressList.length - 1) const SizedBox(height: 10),
         ],
       ],
-    );
-  }
-
-  Widget _buildPoolExplorerTab(
-    BuildContext context, {
-    required bool isDark,
-    required Color titleColor,
-    required Color subtitleColor,
-  }) {
-    final dipti = app.dipti;
-    final sankalpa = dipti.sankalpa;
-    final allChallenges = SankalpaChallenge.dailyPool.where((c) {
-      if (_selectedDifficultyFilter == null) return true;
-      return c.difficulty == _selectedDifficultyFilter;
-    }).toList();
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-      children: [
-        // Minimal Difficulty Filter Pills
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _FilterPill(
-                label: 'All',
-                selected: _selectedDifficultyFilter == null,
-                color: AtmaColors.accent(context),
-                isDark: isDark,
-                onTap: () => setState(() => _selectedDifficultyFilter = null),
-              ),
-              const SizedBox(width: 8),
-              for (final diff in SankalpaDifficulty.values) ...[
-                _FilterPill(
-                  label: diff.label,
-                  selected: _selectedDifficultyFilter == diff,
-                  color: _DifficultyBadge.colorFor(diff, isDark),
-                  isDark: isDark,
-                  onTap: () => setState(() => _selectedDifficultyFilter = diff),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        for (final challenge in allChallenges) ...[
-          _SankalpaChallengeCard(
-            key: ValueKey('pool-card-${challenge.id}'),
-            progress: sankalpa.progressFor(
-              challenge,
-              completedChallengeIds: dipti.completedChallenges,
-            ),
-            icon: _iconForName(challenge.iconName),
-            isDark: isDark,
-            titleColor: titleColor,
-            subtitleColor: subtitleColor,
-            // Challenge pool items are locked; cannot manually click Begin
-            allowAction: false,
-            forceLockedBadge: true,
-          ),
-          const SizedBox(height: 10),
-        ],
-      ],
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.color,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final Color color;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? color.withValues(alpha: isDark ? 0.22 : 0.14)
-              : (isDark
-                    ? AtmaColors.elevatedDark.withValues(alpha: 0.72)
-                    : AtmaColors.surfaceLight.withValues(alpha: 0.84)),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: AtmaText(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-            color: selected
-                ? color
-                : (isDark ? const Color(0xFFA5988E) : const Color(0xFF6B6560)),
-          ),
-        ),
-      ),
     );
   }
 }
 
 class _DifficultyBadge extends StatelessWidget {
-  const _DifficultyBadge({
-    required this.difficulty,
-    required this.isDark,
-    this.compact = false,
-  });
+  const _DifficultyBadge({required this.difficulty, required this.isDark});
 
   final SankalpaDifficulty difficulty;
   final bool isDark;
-  final bool compact;
 
   static Color colorFor(SankalpaDifficulty difficulty, bool isDark) =>
       switch (difficulty) {
@@ -674,18 +406,15 @@ class _DifficultyBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = colorFor(difficulty, isDark);
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 6 : 7,
-        vertical: compact ? 1.5 : 2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: isDark ? 0.20 : 0.12),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(7),
       ),
       child: AtmaText(
         difficulty.label,
         style: TextStyle(
-          fontSize: compact ? 9.5 : 10,
+          fontSize: 10,
           fontWeight: FontWeight.w800,
           color: color,
         ),
@@ -702,9 +431,9 @@ class _SankalpaChallengeCard extends StatelessWidget {
     required this.isDark,
     required this.titleColor,
     required this.subtitleColor,
-    this.allowAction = false,
-    this.forceLockedBadge = false,
-    this.onActionTap,
+    required this.onCooldown,
+    required this.onClaimTap,
+    required this.onActionTap,
   });
 
   final SankalpaProgress progress;
@@ -712,38 +441,62 @@ class _SankalpaChallengeCard extends StatelessWidget {
   final bool isDark;
   final Color titleColor;
   final Color subtitleColor;
-  final bool allowAction;
-  final bool forceLockedBadge;
-  final VoidCallback? onActionTap;
+  final bool onCooldown;
+  final VoidCallback onClaimTap;
+  final VoidCallback onActionTap;
 
   @override
   Widget build(BuildContext context) {
     final challenge = progress.challenge;
-    final completed = progress.isCompleted;
-    final locked =
-        !completed && (progress.isLocked || forceLockedBadge || !allowAction);
-    final inProgress = !completed && !locked && progress.current > 0;
+    final completed = progress.isCompleted || onCooldown;
+    final claimed = progress.isClaimed || onCooldown;
+    final readyToClaim = completed && !claimed;
+    final inProgress = !completed && progress.current > 0;
     final accent = AtmaColors.accent(context);
     final claimedGreen = isDark
         ? const Color(0xFF66BB6A)
         : const Color(0xFF2E7D32);
+    final readyAmber = isDark
+        ? const Color(0xFFFFB74D)
+        : const Color(0xFFD97706);
 
-    final stateColor = completed
+    final stateColor = claimed
         ? claimedGreen
-        : locked
-        ? subtitleColor
+        : readyToClaim
+        ? readyAmber
         : accent;
-    final cardBg = completed
-        ? (isDark ? const Color(0xFF14261B) : const Color(0xFFEAF7EE))
-        : (isDark
-              ? AtmaColors.surfaceDark.withValues(alpha: 0.78)
-              : AtmaColors.surfaceLight.withValues(alpha: 0.88));
+
+    final cardGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: claimed
+          ? (isDark
+                ? const [Color(0xFF182C1E), Color(0xFF111F15)]
+                : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)])
+          : readyToClaim
+          ? (isDark
+                ? const [Color(0xFF362113), Color(0xFF24160D)]
+                : const [Color(0xFFFFF3E4), Color(0xFFFDE6CB)])
+          : (isDark
+                ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
+                : [
+                    AtmaColors.surfaceLight,
+                    AtmaColors.accentTintLight.withValues(alpha: 0.50),
+                  ]),
+    );
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(18),
+        gradient: cardGradient,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -752,23 +505,23 @@ class _SankalpaChallengeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: stateColor.withValues(alpha: isDark ? 0.20 : 0.12),
                 ),
                 child: Icon(
-                  completed
+                  claimed
                       ? Icons.check_rounded
-                      : locked
-                      ? Icons.lock_outline_rounded
+                      : readyToClaim
+                      ? Icons.redeem_rounded
                       : icon,
-                  size: 18,
+                  size: 19,
                   color: stateColor,
                 ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -782,81 +535,110 @@ class _SankalpaChallengeCard extends StatelessWidget {
                           difficulty: challenge.difficulty,
                           isDark: isDark,
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: subtitleColor.withValues(
-                              alpha: isDark ? 0.16 : 0.10,
-                            ),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: AtmaText(
-                            completed ? 'Done' : challenge.categoryTag,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: completed ? claimedGreen : subtitleColor,
-                            ),
+                        AtmaText(
+                          claimed ? 'Done' : challenge.categoryTag,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: claimed ? claimedGreen : subtitleColor,
                           ),
                         ),
-                        if (locked)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.lock_rounded,
-                                size: 11,
-                                color: subtitleColor,
-                              ),
-                              const SizedBox(width: 3),
-                              Flexible(
-                                child: AtmaText(
-                                  progress.lockReason ?? 'Locked',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: subtitleColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     AtmaText(
                       challenge.title,
                       style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: locked
-                            ? titleColor.withValues(alpha: 0.78)
-                            : titleColor,
+                        color: titleColor,
                       ),
                     ),
                     const SizedBox(height: 2),
                     AtmaText(
                       challenge.description,
-                      style: TextStyle(fontSize: 11.5, color: subtitleColor),
+                      style: TextStyle(fontSize: 12, color: subtitleColor),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              DipaRewardAmount(
-                amount: challenge.reward,
-                color: completed ? claimedGreen : accent,
-              ),
+              if (readyToClaim)
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: ValueKey('sankalpa-claim-${challenge.id}'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: onClaimTap,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: AtmaColors.actionFill(context),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const DipaIcon(size: 14, animate: false),
+                          const SizedBox(width: 4),
+                          AtmaText(
+                            '+${context.localizeNumbers('${challenge.reward}')}',
+                            translate: false,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else
+                DipaRewardAmount(
+                  amount: challenge.reward,
+                  color: claimed ? claimedGreen : accent,
+                ),
             ],
           ),
-          const SizedBox(height: 10),
-
-          // Compact progress bar + step count + optional action pill
+          if (progress.statuses.length > 1 && !claimed) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final status in progress.statuses)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color:
+                          (status.isCompleted ? claimedGreen : subtitleColor)
+                              .withValues(alpha: isDark ? 0.14 : 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: AtmaText(
+                      '${context.tr(status.requirement.label)} ${context.localizeNumbers('${status.clampedCurrent}/${status.target}')}',
+                      translate: false,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: status.isCompleted
+                            ? claimedGreen
+                            : subtitleColor,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 11),
           Row(
             children: [
               Expanded(
@@ -864,8 +646,8 @@ class _SankalpaChallengeCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: completed ? 1.0 : progress.fraction,
-                    minHeight: 4.5,
-                    color: completed ? claimedGreen : stateColor,
+                    minHeight: 4,
+                    color: stateColor,
                     backgroundColor: stateColor.withValues(alpha: 0.14),
                   ),
                 ),
@@ -879,24 +661,21 @@ class _SankalpaChallengeCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: completed ? claimedGreen : subtitleColor,
+                  color: claimed ? claimedGreen : subtitleColor,
                 ),
               ),
-              if (allowAction &&
-                  !completed &&
-                  !locked &&
-                  onActionTap != null) ...[
-                const SizedBox(width: 8),
+              if (!completed) ...[
+                const SizedBox(width: 10),
                 InkWell(
                   onTap: onActionTap,
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
+                      horizontal: 10,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.22 : 0.13),
+                      color: accent.withValues(alpha: isDark ? 0.20 : 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -905,7 +684,7 @@ class _SankalpaChallengeCard extends StatelessWidget {
                         AtmaText(
                           inProgress ? 'Continue' : 'Begin',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w800,
                             color: accent,
                           ),

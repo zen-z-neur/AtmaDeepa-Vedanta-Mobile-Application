@@ -5,6 +5,7 @@ const path = require('node:path');
 const { StudioStore, CLOUD_COVERS_DIR } = require('./store');
 const firebaseSync = require('./firebase_sync');
 const aiBot = require('./ai_bot');
+const schemaMeta = require('./schema_meta');
 
 const PORT = Number(process.env.STUDIO_PORT || process.env.PORT || 3456);
 const HOST = '127.0.0.1';
@@ -51,8 +52,22 @@ function createApp(options = {}) {
   app.get('/api/summary', wrap(() => store.getSummary()));
   app.get('/api/search', wrap(req => ({ results: store.searchAll(req.query.q || '') })));
   app.get('/api/audit', wrap(() => store.audit()));
-  app.get('/api/backups', wrap(() => ({ backups: store.listBackups() })));
-  app.post('/api/undo', wrap(req => store.restoreBackup(req.body?.name)));
+  app.get('/api/backups', wrap(() => ({ backups: store.listBackups(), history: store.getHistoryState() })));
+  app.get('/api/history', wrap(() => store.getHistoryState()));
+  app.post('/api/undo', wrap(req => (req.body?.name ? store.restoreBackup(req.body.name) : store.undo())));
+  app.post('/api/redo', wrap(() => store.redo()));
+
+  // ---- Database Schema, ER Graph & Live Table Explorer ----
+  app.get('/api/schema', wrap(() => schemaMeta.getDatabaseSchemaSnapshot(store)));
+  app.get('/api/table/:name', wrap(req => schemaMeta.queryTableRows(store, req.params.name, {
+    q: req.query.q || '',
+    filterField: req.query.filterField || '',
+    filterVal: req.query.filterVal || '',
+    page: req.query.page || 1,
+    pageSize: req.query.pageSize || 50,
+    sortBy: req.query.sortBy || '',
+    sortDir: req.query.sortDir || 'asc',
+  })));
 
   // ---- Categories ----
   app.post('/api/categories', wrap(req => store.upsertCategory(req.body)));
@@ -79,6 +94,8 @@ function createApp(options = {}) {
     return ch;
   }));
   app.post('/api/chapters', wrap(req => store.upsertChapter(req.body)));
+  app.post('/api/chapters/insert', wrap(req => store.insertSection(req.body || {})));
+  app.post('/api/chapters/:id/move', wrap(req => store.moveChapter(req.params.id, req.body?.direction)));
   app.delete('/api/chapters/:id', wrap(req => store.deleteChapter(req.params.id)));
 
   // ---- Verses & Bulk Paste & CSV ----
@@ -88,8 +105,13 @@ function createApp(options = {}) {
     return v;
   }));
   app.post('/api/verses', wrap(req => store.upsertVerse(req.body)));
+  app.post('/api/verses/:id/move', wrap(req => store.moveVerse(req.params.id, req.body?.direction)));
   app.delete('/api/verses/:id', wrap(req => store.deleteVerse(req.params.id)));
   app.post('/api/verses/bulk-paste', wrap(req => store.bulkPasteVerses(req.body)));
+
+  // Bulk delete content units (verses/reading_blocks/vidhi_steps/chapters) or knowledge/calendar records
+  // Body: { scriptureId?, chapterNumber?, collection?, category?, filterQuery?, ids?, deleteAll? }
+  app.post('/api/bulk-delete', wrap(req => store.bulkDeleteRecords(req.body || {})));
 
   // ---- Direct Reading Blocks & Vidhi Steps ----
   app.get('/api/reading-blocks/:id', wrap(req => {
@@ -133,7 +155,13 @@ function createApp(options = {}) {
   app.post('/api/ai/config', wrap(req => aiBot.saveAiConfig(req.body || {})));
   app.post('/api/ai/prompt', wrap(req => aiBot.runNaturalLanguagePrompt(store, req.body || {})));
   app.post('/api/ai/autofill-form', wrap(req => aiBot.runFormAutoFill(store, req.body || {})));
+  app.post('/api/ai/chapter-body', wrap(req => aiBot.runChapterBodyAi(store, req.body || {})));
   app.post('/api/ai/source-import', wrap(req => aiBot.runSourceTextImport(store, req.body || {})));
+  app.post('/api/ai/generate-chapter-outlines', wrap(req => aiBot.generateChapterOutlines(store, req.body || {})));
+  app.post('/api/ai/apply-chapter-outlines', wrap(req => {
+    const { scriptureId, chapters } = req.body || {};
+    return store.addGeneratedChapters(String(scriptureId || ''), chapters || []);
+  }));
   app.post('/api/ai/apply', wrap(req => store.applyChangeset(req.body?.changeset || {}, req.body?.label || 'ai_apply')));
   app.post('/api/batch-update', wrap(req => store.applyChangeset(req.body?.changeset || {}, req.body?.label || 'batch_inline_edit')));
   app.post('/api/ai/jobs', wrap(req => aiBot.startMultiChapterJob(store, req.body || {})));

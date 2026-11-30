@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -76,7 +75,6 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
   bool _interrupted = false;
   bool _recorded = false;
   bool _started = false;
-  bool _forward = true;
   bool _crossedSection = false;
   String? _portalStageTag;
   String? _portalEyebrow;
@@ -368,7 +366,6 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
     }
 
     setState(() {
-      _forward = nextStage > previousStage;
       _stage = nextStage;
       _quiet = false;
       if (enteringInquiryFromPrep) {
@@ -844,19 +841,7 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
                                       child: ExcludeSemantics(
                                         child: FadeTransition(
                                           opacity: exit,
-                                          child: SlideTransition(
-                                            position: Tween<Offset>(
-                                              begin: const Offset(0, -0.025),
-                                              end: Offset.zero,
-                                            ).animate(exit),
-                                            child: ScaleTransition(
-                                              scale: Tween<double>(
-                                                begin: 0.94,
-                                                end: 1.0,
-                                              ).animate(exit),
-                                              child: child,
-                                            ),
-                                          ),
+                                          child: child,
                                         ),
                                       ),
                                     );
@@ -926,43 +911,19 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
     },
   );
 
-  /// Choreographed stage entrance: when crossing between major sections,
-  /// reveals gradually beneath [SadhanaSectionPortal] over 2100ms; between
-  /// adjacent inquiry steps, uses a fluid 560ms directional glide.
+  /// Clean fade-in for stage transitions without sliding or scaling offsets.
   Widget _stageEntrance(Widget child) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
-    final crossed = _crossedSection;
-    final duration = crossed
-        ? const Duration(milliseconds: 2100)
-        : const Duration(milliseconds: 560);
     return TweenAnimationBuilder<double>(
       key: ValueKey(_stage),
-      duration: duration,
+      duration: const Duration(milliseconds: 220),
       tween: Tween(begin: 0, end: 1),
-      curve: crossed ? Curves.linear : Curves.easeOutQuart,
+      curve: Curves.easeOutCubic,
       child: child,
-      builder: (context, progress, child) {
-        final revealed = crossed
-            ? (0.04 * progress + 0.96 * math.pow(progress, 2.3)).clamp(0.0, 1.0)
-            : progress.clamp(0.0, 1.0);
-        final glide = crossed
-            ? Curves.easeOutQuart.transform(
-                ((progress - 0.35) / 0.65).clamp(0.0, 1.0),
-              )
-            : progress;
-        final scale = crossed ? (0.955 + 0.045 * glide) : 1.0;
-        return Opacity(
-          opacity: revealed,
-          child: FractionalTranslation(
-            translation: Offset(
-              crossed ? 0 : (_forward ? .04 : -.04) * (1 - glide),
-              (crossed ? .032 : .018) * (1 - glide),
-            ),
-            transformHitTests: false,
-            child: Transform.scale(scale: scale, child: child),
-          ),
-        );
-      },
+      builder: (context, progress, child) => Opacity(
+        opacity: progress.clamp(0.0, 1.0),
+        child: child,
+      ),
     );
   }
 

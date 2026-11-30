@@ -8,13 +8,28 @@ import '../content_catalog.dart';
 import '../ui_components.dart';
 import 'access_notice.dart';
 
-/// A private note & reflection section attached to the current verse.
+/// A private note & reflection section attached to the current verse or chapter.
 /// Persisted locally in both user preferences and the local Drift SQLite database.
 class VerseNoteSection extends StatefulWidget {
-  const VerseNoteSection({super.key, required this.app, required this.verse});
+  const VerseNoteSection({
+    super.key,
+    required this.app,
+    required Passage this.verse,
+  }) : customNoteId = null;
+
+  const VerseNoteSection.chapter({
+    super.key,
+    required this.app,
+    required String noteId,
+  }) : verse = null,
+       customNoteId = noteId;
 
   final AppController app;
-  final Passage verse;
+  final Passage? verse;
+  final String? customNoteId;
+
+  String get noteId => customNoteId ?? verse!.id;
+  bool get isChapter => customNoteId != null;
 
   @override
   State<VerseNoteSection> createState() => _VerseNoteSectionState();
@@ -29,7 +44,7 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
   void initState() {
     super.initState();
     _controller = TextEditingController(
-      text: widget.app.getVerseNote(widget.verse.id),
+      text: widget.app.getVerseNote(widget.noteId),
     );
     widget.app.addListener(_onAppChanged);
   }
@@ -37,15 +52,15 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
   @override
   void didUpdateWidget(covariant VerseNoteSection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.verse.id != widget.verse.id) {
-      _controller.text = widget.app.getVerseNote(widget.verse.id);
+    if (oldWidget.noteId != widget.noteId) {
+      _controller.text = widget.app.getVerseNote(widget.noteId);
       _isEditing = false;
     }
   }
 
   void _onAppChanged() {
     if (!_isEditing && mounted) {
-      final currentNote = widget.app.getVerseNote(widget.verse.id);
+      final currentNote = widget.app.getVerseNote(widget.noteId);
       if (_controller.text != currentNote) {
         _controller.text = currentNote;
         setState(() {});
@@ -74,7 +89,7 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
       return;
     }
     final text = _controller.text.trim();
-    final saved = await widget.app.saveVerseNote(widget.verse.id, text);
+    final saved = await widget.app.saveVerseNote(widget.noteId, text);
     HapticFeedback.lightImpact();
     if (mounted) {
       setState(() => _isEditing = false);
@@ -89,8 +104,10 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const AtmaText('Delete Note'),
-        content: const AtmaText(
-          'Are you sure you want to remove your note on this verse?',
+        content: AtmaText(
+          widget.isChapter
+              ? 'Are you sure you want to remove your note on this chapter?'
+              : 'Are you sure you want to remove your note on this verse?',
         ),
         actions: [
           TextButton(
@@ -109,7 +126,7 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
     );
 
     if (confirmed == true && mounted) {
-      await widget.app.deleteVerseNote(widget.verse.id);
+      await widget.app.deleteVerseNote(widget.noteId);
       _controller.clear();
       HapticFeedback.lightImpact();
       if (mounted) {
@@ -122,12 +139,12 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final hasNote = widget.app.hasVerseNote(widget.verse.id);
+    final hasNote = widget.app.hasVerseNote(widget.noteId);
     final accentColor = AtmaTone.contemplation.accent(context);
     final primaryCta = AtmaColors.accent(context);
 
     return Container(
-      key: ValueKey('verse_note_card_${widget.verse.id}'),
+      key: ValueKey('verse_note_card_${widget.noteId}'),
       margin: const EdgeInsets.only(top: 8, bottom: 4),
       decoration: BoxDecoration(
         color: (dark ? const Color(0xFF241711) : const Color(0xFFFFF9F3))
@@ -240,7 +257,7 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                   onPressed: () {
                     setState(() {
                       _controller.text = widget.app.getVerseNote(
-                        widget.verse.id,
+                        widget.noteId,
                       );
                       _isEditing = false;
                     });
@@ -263,7 +280,9 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
               style: const TextStyle(fontSize: 14.5, height: 1.5),
               decoration: InputDecoration(
                 hintText: context.tr(
-                  'Write your personal reflection, insight, or inquiry on this verse…',
+                  widget.isChapter
+                      ? 'Write your personal reflection, insight, or inquiry on this chapter…'
+                      : 'Write your personal reflection, insight, or inquiry on this verse…',
                 ),
                 hintStyle: TextStyle(
                   fontSize: 13.5,
@@ -294,7 +313,7 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                   onPressed: () {
                     setState(() {
                       _controller.text = widget.app.getVerseNote(
-                        widget.verse.id,
+                        widget.noteId,
                       );
                       _isEditing = false;
                     });
@@ -323,7 +342,7 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                 ),
               ),
               child: SelectableText(
-                widget.app.getVerseNote(widget.verse.id),
+                widget.app.getVerseNote(widget.noteId),
                 scrollPhysics: const NeverScrollableScrollPhysics(),
                 style: const TextStyle(
                   fontSize: 14.5,
@@ -387,7 +406,9 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AtmaText(
-                      'Record your personal reflections, insights, or contemplation on this verse.',
+                      widget.isChapter
+                          ? 'Record your personal reflections, insights, or contemplation on this chapter.'
+                          : 'Record your personal reflections, insights, or contemplation on this verse.',
                       style: TextStyle(
                         fontSize: 13,
                         color: AtmaColors.muted(context),

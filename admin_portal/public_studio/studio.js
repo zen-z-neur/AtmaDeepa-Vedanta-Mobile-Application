@@ -1,49 +1,106 @@
 'use strict';
 
 /* ============================================================================
- * AtmaDeepa Scripture Studio — Fast Multi-Language Desktop UX & AI Form Pipeline
+ * AtmaDeepa Studio — Minimal Authoring & Database Studio Controller
  * ============================================================================ */
 
-const PREFS_KEY = 'atmadeepa_studio_prefs_v1';
+const PREFS_KEY = 'atmadeepa_studio_prefs_v2';
 const DEFAULT_PREFS = {
   theme: 'light', // light | dark | system
   density: 'comfortable', // comfortable | compact
   devFontSize: 15,
   defaultLang: 'all', // all | en | ne | hi | sa
+  devMode: false, // Standard vs Developer Mode
   autoSave: true,
   autoSaveDelayMs: 650,
   sidebarCollapsed: false,
+  sidebarWidth: 260,
   aiPaneOpen: true,
+  aiPaneWidth: 345,
   rememberLastView: true,
   lastNav: null,
 };
 
+const KNOWLEDGE_COLLECTIONS = ['dictionary', 'concepts', 'faqs', 'canon'];
+const DICTIONARY_CATEGORIES = [
+  'Tattva (Ontology)',
+  'Pramana (Epistemology)',
+  'Sadhana (Practice)',
+  'Consciousness (चेतना)',
+  'Moksha (Liberation)',
+  'Cosmology (सृष्टि)',
+];
+
 const state = {
-  tab: 'scriptures', // scriptures | dictionary | concepts | faqs | canon | assets
+  tab: 'home', // home | scriptures | knowledge | calendar_events | assets | database | workflows
+  knowledgeCollection: 'dictionary', // dictionary | concepts | faqs | canon
   langView: 'all', // all | en | ne | hi | sa
   tree: null,
   expanded: new Set(),
-  selection: null, // { type: 'category'|'scripture'|'chapter'|'verse'|'reading_block'|'vidhi_step'|'generic', id, scriptureId, chapterNumber, collection }
+  selection: null,
   activeRecord: null,
   verseSubtab: 'all', // all | en | ne | hi | words | extras
   inlineTableMode: false,
+  bookBodyLang: null,
+  bookBodyPreview: false,
+  rbLang: null,
+  rbPreview: false,
   genericItems: [],
   assetFolder: 'all',
   assetData: null,
+  assetLimit: 48,
+  navEpoch: 0,
+  activeGenericSaveFn: null,
   aiStatus: null,
+  aiUseContext: true,
   aiPending: null,
   activeJobId: null,
   jobTimer: null,
   autoSaveTimer: null,
+  isDirty: false,
+  editEpoch: 0,
+  saveQueue: Promise.resolve(),
+  auditTimer: null,
   prefs: { ...DEFAULT_PREFS },
   navHistory: [],
   navIndex: -1,
   restoringHistory: false,
+  history: { canUndo: false, canRedo: false, undoCount: 0, redoCount: 0, undoLabel: null, redoLabel: null },
 };
 
+function updateHistoryButtons(h) {
+  if (!h) return;
+  state.history = { ...state.history, ...h };
+  const uBtn = $('btnUndo'), rBtn = $('btnRedo');
+  if (uBtn) {
+    uBtn.disabled = !state.history.canUndo;
+    uBtn.title = state.history.canUndo
+      ? `Undo: ${state.history.undoLabel || 'last change'} (Ctrl+Z)`
+      : 'Nothing to undo (Ctrl+Z)';
+  }
+  if (rBtn) {
+    rBtn.disabled = !state.history.canRedo;
+    rBtn.title = state.history.canRedo
+      ? `Redo: ${state.history.redoLabel || 'undone change'} (Ctrl+Shift+Z)`
+      : 'Nothing to redo (Ctrl+Shift+Z)';
+  }
+}
+
+async function refreshHistoryState() {
+  try {
+    const res = await fetch('/api/history');
+    if (res.ok) updateHistoryButtons(await res.json());
+  } catch {}
+}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const ico = (name, size = 14) => (window.svgIcon ? window.svgIcon(name, size) : '');
+
+// ---- Preferences & Developer Mode ----
 function loadPrefs() {
   try {
-    const raw = localStorage.getItem(PREFS_KEY);
+    const raw = localStorage.getItem(PREFS_KEY) || localStorage.getItem('atmadeepa_studio_prefs_v1');
     if (raw) state.prefs = { ...DEFAULT_PREFS, ...JSON.parse(raw) };
   } catch {}
 }
@@ -64,22 +121,50 @@ function resolveEffectiveTheme(mode) {
 
 function applyPrefs() {
   const p = state.prefs;
-  const theme = resolveEffectiveTheme(p.theme);
-  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.setAttribute('data-theme', resolveEffectiveTheme(p.theme));
   document.documentElement.setAttribute('data-density', p.density || 'comfortable');
   document.documentElement.style.setProperty('--dev-font-size', `${Number(p.devFontSize) || 15}px`);
 
+  const devOn = Boolean(p.devMode);
+  document.body.setAttribute('data-dev-mode', devOn ? 'true' : 'false');
+  document.querySelectorAll('#modeSwitch [data-mode]').forEach(btn => {
+    btn.classList.toggle('active', (btn.dataset.mode === 'developer') === devOn);
+  });
+
+  const sidebarW = Math.min(480, Math.max(210, Number(p.sidebarWidth) || DEFAULT_PREFS.sidebarWidth));
+  const aiW = Math.min(640, Math.max(280, Number(p.aiPaneWidth) || DEFAULT_PREFS.aiPaneWidth));
+  document.documentElement.style.setProperty('--sidebar-width', `${sidebarW}px`);
+  document.documentElement.style.setProperty('--ai-width', `${aiW}px`);
+
   const sidebar = $('sidebar');
   if (sidebar) sidebar.classList.toggle('collapsed', Boolean(p.sidebarCollapsed));
-  const btnSide = $('btnToggleSidebar');
-  if (btnSide) btnSide.classList.toggle('active', !p.sidebarCollapsed);
+  $('resizerLeft')?.classList.toggle('hidden', Boolean(p.sidebarCollapsed));
+  $('btnToggleSidebar')?.classList.toggle('active', !p.sidebarCollapsed);
 
   const aiPane = $('aiPane');
   const btnAi = $('btnToggleAi');
   if (aiPane && btnAi) {
-    aiPane.classList.toggle('hidden', p.aiPaneOpen === false);
-    btnAi.classList.toggle('active', p.aiPaneOpen !== false);
+    const aiHidden = p.aiPaneOpen === false;
+    aiPane.classList.toggle('hidden', aiHidden);
+    $('resizerRight')?.classList.toggle('hidden', aiHidden);
+    btnAi.classList.toggle('active', !aiHidden);
   }
+}
+
+function toggleDevMode(nextVal) {
+  const devMode = nextVal !== undefined ? Boolean(nextVal) : !state.prefs.devMode;
+  savePrefs({ devMode });
+  if (!devMode && (state.tab === 'database' || state.tab === 'workflows')) {
+    switchTab('home');
+    renderHomeDashboard();
+  } else if (state.selection?.type === 'scripture' && state.activeRecord) {
+    openScripture(state.activeRecord.id);
+  } else if (state.selection?.type === 'chapter' && state.activeRecord) {
+    openChapter(state.activeRecord.id);
+  } else if (state.aiPending) {
+    renderAiPreview(state.aiPending);
+  }
+  toast(devMode ? 'Developer Mode enabled — Database Schema & Workflows unlocked' : 'Switched to Standard Author Mode');
 }
 
 function toggleSidebar(forceState) {
@@ -87,6 +172,65 @@ function toggleSidebar(forceState) {
   savePrefs({ sidebarCollapsed: nextCollapsed });
 }
 
+function initPanelResizers() {
+  const bindResizer = (handleId, side) => {
+    const handle = $(handleId);
+    if (!handle) return;
+    handle.addEventListener('dblclick', () => {
+      if (side === 'left') savePrefs({ sidebarWidth: DEFAULT_PREFS.sidebarWidth });
+      else savePrefs({ aiPaneWidth: DEFAULT_PREFS.aiPaneWidth });
+      toast(`Reset ${side === 'left' ? 'Explorer' : 'AI Assistant'} panel width.`);
+    });
+    handle.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const workspace = document.querySelector('.workspace');
+      const totalW = workspace ? workspace.getBoundingClientRect().width : window.innerWidth;
+      const startX = e.clientX;
+      const startLeft = $('sidebar')?.getBoundingClientRect().width || Number(state.prefs.sidebarWidth) || 260;
+      const startRight = $('aiPane')?.getBoundingClientRect().width || Number(state.prefs.aiPaneWidth) || 345;
+      const otherWidth = side === 'left'
+        ? ($('aiPane')?.classList.contains('hidden') ? 0 : startRight)
+        : ($('sidebar')?.classList.contains('collapsed') ? 0 : startLeft);
+      const minCenter = 340;
+      let finalWidth = side === 'left' ? startLeft : startRight;
+
+      handle.classList.add('dragging');
+      document.body.classList.add('resizing-panels');
+      try { handle.setPointerCapture(e.pointerId); } catch {}
+
+      const onMove = ev => {
+        const dx = ev.clientX - startX;
+        if (side === 'left') {
+          const maxW = Math.min(480, Math.max(210, totalW - otherWidth - minCenter));
+          finalWidth = Math.round(Math.min(maxW, Math.max(210, startLeft + dx)));
+          document.documentElement.style.setProperty('--sidebar-width', `${finalWidth}px`);
+        } else {
+          const maxW = Math.min(640, Math.max(280, totalW - otherWidth - minCenter));
+          finalWidth = Math.round(Math.min(maxW, Math.max(280, startRight - dx)));
+          document.documentElement.style.setProperty('--ai-width', `${finalWidth}px`);
+        }
+      };
+
+      const onUp = () => {
+        handle.classList.remove('dragging');
+        document.body.classList.remove('resizing-panels');
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
+        if (side === 'left') savePrefs({ sidebarWidth: finalWidth });
+        else savePrefs({ aiPaneWidth: finalWidth });
+      };
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
+    });
+  };
+  bindResizer('resizerLeft', 'left');
+  bindResizer('resizerRight', 'right');
+}
+
+// ---- Navigation History ----
 function updateNavButtons() {
   const back = $('btnNavBack');
   const fwd = $('btnNavForward');
@@ -103,55 +247,50 @@ function recordNav(entry) {
     state.navHistory = state.navHistory.slice(0, state.navIndex + 1);
   }
   state.navHistory.push(entry);
-  if (state.navHistory.length > 80) {
-    state.navHistory.shift();
-  }
+  if (state.navHistory.length > 80) state.navHistory.shift();
   state.navIndex = state.navHistory.length - 1;
   updateNavButtons();
-  if (state.prefs.rememberLastView) {
-    savePrefs({ lastNav: entry });
-  }
+  if (state.prefs.rememberLastView) savePrefs({ lastNav: entry });
 }
 
 async function restoreNavEntry(entry) {
   if (!entry) return;
   state.restoringHistory = true;
   try {
-    if (entry.tab && entry.tab !== state.tab) {
-      switchTab(entry.tab);
-    }
-    if (entry.tab === 'home') {
-      await renderHomeDashboard();
-      return;
-    }
-    if (entry.tab === 'assets') {
-      state.assetFolder = entry.folder || 'all';
-      await loadAssetsManager();
-      return;
-    }
-    if (entry.type === 'category') {
-      openCategoryForm(entry.id === 'new' ? null : entry.id);
-    } else if (entry.type === 'scripture') {
-      await openScripture(entry.id);
-    } else if (entry.type === 'chapter') {
-      await openChapter(entry.id);
-    } else if (entry.type === 'verse') {
-      await openVerse(entry.id);
-    } else if (entry.type === 'reading_block') {
-      await openReadingBlock(entry.id);
-    } else if (entry.type === 'vidhi_step') {
-      await openVidhiStep(entry.id);
-    } else if (entry.type === 'generic') {
-      await loadGenericList(entry.collection);
+    const rawTab = entry.tab;
+    const mappedTab = KNOWLEDGE_COLLECTIONS.includes(rawTab) ? 'knowledge' : rawTab;
+    if (KNOWLEDGE_COLLECTIONS.includes(rawTab)) state.knowledgeCollection = rawTab;
+    if (mappedTab && mappedTab !== state.tab) switchTab(mappedTab);
+
+    if (mappedTab === 'home') { await renderHomeDashboard(); return; }
+    if (mappedTab === 'assets') { state.assetFolder = entry.folder || 'all'; await loadAssetsManager(); return; }
+    if (mappedTab === 'database' && state.prefs.devMode) { await openDatabaseTab(); return; }
+    if (mappedTab === 'workflows' && state.prefs.devMode) { await openWorkflowsTab(); return; }
+
+    if (entry.type === 'category') openCategoryForm(entry.id === 'new' ? null : entry.id);
+    else if (entry.type === 'scripture') await openScripture(entry.id);
+    else if (entry.type === 'chapter') await openChapter(entry.id);
+    else if (entry.type === 'verse') await openVerse(entry.id);
+    else if (entry.type === 'reading_block') await openReadingBlock(entry.id);
+    else if (entry.type === 'vidhi_step') await openVidhiStep(entry.id);
+    else if (entry.type === 'generic') {
+      const col = entry.collection || state.knowledgeCollection;
+      if (KNOWLEDGE_COLLECTIONS.includes(col)) state.knowledgeCollection = col;
+      await loadGenericList(col);
       const item = entry.id && entry.id !== 'new' ? state.genericItems.find(x => x.id === entry.id) : null;
-      openGenericEditor(entry.collection, item || null);
-    } else if (entry.tab === 'scriptures') {
+      openGenericEditor(col, item || null);
+    } else if (mappedTab === 'calendar_events') {
+      await loadGenericList('calendar_events');
+      renderCalendarDataTable();
+    } else if (mappedTab === 'knowledge') {
+      await loadGenericList(state.knowledgeCollection);
+      if (state.genericItems[0]) openGenericEditor(state.knowledgeCollection, state.genericItems[0]);
+    } else {
       renderSidebar();
       $('editorContent').classList.add('hidden');
       $('emptyState').classList.remove('hidden');
       state.selection = null;
-    } else if (entry.tab) {
-      await loadGenericList(entry.tab);
+      updateAiContext();
     }
   } catch (err) {
     toast(`Could not restore view: ${err.message}`, 'err');
@@ -164,23 +303,161 @@ async function restoreNavEntry(entry) {
 async function navigateHistory(delta) {
   const nextIdx = state.navIndex + delta;
   if (nextIdx < 0 || nextIdx >= state.navHistory.length) return;
+  await flushPendingSave();
   state.navIndex = nextIdx;
   updateNavButtons();
   await restoreNavEntry(state.navHistory[nextIdx]);
 }
 
-// ---- Helpers ----
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+// ---- Activity, API & Utilities ----
+const activeTasks = new Map();
+let nextTaskId = 1;
+
+function renderActivityBar() {
+  const topTrack = $('globalProgressTrack');
+  const box = $('statusActivity');
+  const textEl = $('statusActivityText');
+  const fillEl = $('statusMiniFill');
+  const pctEl = $('statusActivityPct');
+  if (!topTrack || !box) return;
+  if (activeTasks.size === 0) {
+    topTrack.classList.remove('active');
+    box.classList.add('hidden');
+    return;
+  }
+  topTrack.classList.add('active');
+  box.classList.remove('hidden');
+  const list = Array.from(activeTasks.values());
+  const latest = list[list.length - 1];
+  textEl.textContent = list.length > 1 ? `${latest.label} (+${list.length - 1})` : latest.label;
+  if (typeof latest.pct === 'number' && Number.isFinite(latest.pct)) {
+    const clamped = Math.max(0, Math.min(100, Math.round(latest.pct)));
+    fillEl.classList.remove('indeterminate');
+    fillEl.style.width = `${clamped}%`;
+    pctEl.textContent = `${clamped}%`;
+  } else {
+    fillEl.classList.add('indeterminate');
+    fillEl.style.width = '';
+    pctEl.textContent = '';
+  }
+}
+
+function beginActivity(label = 'Working...', pct = null) {
+  const id = nextTaskId++;
+  activeTasks.set(id, { label, pct });
+  renderActivityBar();
+  return id;
+}
+
+function updateActivity(id, label, pct = null) {
+  if (!activeTasks.has(id)) return;
+  const cur = activeTasks.get(id);
+  activeTasks.set(id, { label: label ?? cur.label, pct });
+  renderActivityBar();
+}
+
+function endActivity(id) {
+  activeTasks.delete(id);
+  renderActivityBar();
+}
+
+async function withActivity(label, fn) {
+  const id = beginActivity(label);
+  try {
+    return await fn(pct => updateActivity(id, label, pct), newLabel => updateActivity(id, newLabel, null));
+  } finally {
+    endActivity(id);
+  }
+}
+
+function beginAiAbort() {
+  if (state.aiAbortController) {
+    try { state.aiAbortController.abort(); } catch {}
+  }
+  const ctrl = new AbortController();
+  state.aiAbortController = ctrl;
+  const cancelBtn = $('btnCancelStatusAi');
+  if (cancelBtn) {
+    cancelBtn.classList.remove('hidden');
+    cancelBtn.onclick = () => cancelActiveAiRequest();
+  }
+  return ctrl;
+}
+
+function endAiAbort(ctrl) {
+  if (state.aiAbortController === ctrl) {
+    state.aiAbortController = null;
+    $('btnCancelStatusAi')?.classList.add('hidden');
+  }
+}
+
+function cancelActiveAiRequest() {
+  if (state.aiAbortController) {
+    try { state.aiAbortController.abort(); } catch {}
+    state.aiAbortController = null;
+  }
+  $('btnCancelStatusAi')?.classList.add('hidden');
+}
+
+function renderProgressBoxHtml(label, pct = null, { cancelId = '' } = {}) {
+  const hasPct = typeof pct === 'number' && Number.isFinite(pct);
+  const clamped = hasPct ? Math.max(0, Math.min(100, Math.round(pct))) : 0;
+  return `
+    <div class="op-progress-box">
+      <div class="op-progress-head">
+        <span>${esc(label)}</span>
+        <span style="display:inline-flex;align-items:center;gap:8px">
+          <span class="muted">${hasPct ? `${clamped}%` : 'Processing...'}</span>
+          ${cancelId ? `<button type="button" class="btn btn-xs btn-danger" id="${esc(cancelId)}">Cancel</button>` : ''}
+        </span>
+      </div>
+      <div class="op-progress-track">
+        <div class="op-progress-fill ${hasPct ? '' : 'indeterminate'}" style="${hasPct ? `width:${clamped}%` : ''}"></div>
+      </div>
+    </div>
+  `;
+}
+
+function defaultActivityLabel(url) {
+  if (url.includes('/api/ai/')) return 'AI processing...';
+  if (url.includes('/api/cloud/push-github')) return 'Pushing assets to GitHub...';
+  if (url.includes('/api/cloud/push-delta')) return 'Syncing to Firebase...';
+  if (url.includes('/api/cloud/publish-release')) return 'Publishing release...';
+  if (url.includes('/api/cloud/export-bundle')) return 'Building bundles...';
+  if (url.includes('/api/cloud/pull')) return 'Pulling from Firebase...';
+  if (url.includes('/api/assets/upload')) return 'Uploading asset...';
+  if (url.includes('/api/schema') || url.includes('/api/table')) return 'Loading schema...';
+  if (url.includes('/api/dashboard')) return 'Loading overview...';
+  if (url.includes('/api/tree')) return 'Refreshing library...';
+  return 'Working...';
+}
 
 async function api(url, opts = {}) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
-    ...opts,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
-  return data;
+  const silent = Boolean(opts.silent);
+  const taskId = silent ? null : beginActivity(opts.activityLabel || defaultActivityLabel(url));
+  try {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      ...opts,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    if (data?.history) updateHistoryButtons(data.history);
+    else if (data?.summary?.history) updateHistoryButtons(data.summary.history);
+    else if ((opts.method === 'POST' || opts.method === 'DELETE') && !url.includes('/api/ai/prompt') && !url.includes('/api/ai/autofill') && !url.includes('/api/ai/source-import')) {
+      refreshHistoryState();
+    }
+    return data;
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const abortErr = new Error('AI processing cancelled.');
+      abortErr.isAbort = true;
+      throw abortErr;
+    }
+    throw err;
+  } finally {
+    if (taskId !== null) endActivity(taskId);
+  }
 }
 
 function toast(msg, kind = '') {
@@ -192,16 +469,20 @@ function toast(msg, kind = '') {
 }
 
 function setSaveStatus(text) {
-  $('statusSave').textContent = text;
+  if ($('statusSave')) $('statusSave').textContent = text;
 }
 
+let _syncQuotaTimer = null;
+function stopSyncQuotaTimer() {
+  if (_syncQuotaTimer) { clearInterval(_syncQuotaTimer); _syncQuotaTimer = null; }
+}
 function openModal(title, html) {
   $('modalTitle').textContent = title;
   $('modalBody').innerHTML = html;
   $('modalBackdrop').classList.remove('hidden');
 }
-
 function closeModal() {
+  stopSyncQuotaTimer();
   $('modalBackdrop').classList.add('hidden');
 }
 
@@ -223,14 +504,19 @@ function setFieldVal(id, value, overwrite = true) {
   return true;
 }
 
-function renderAiFormToolbar(formType, placeholder = 'Optional hint, topic, or paste raw text in any language...') {
+// Clean single-row AI Assist Toolbar embedded in every form
+function renderAiFormToolbar(formType, placeholder = 'Optional instruction, topic, or paste text to auto-fill...') {
   return `
     <div class="ai-form-bar" data-aiform="${esc(formType)}">
-      <span class="ai-form-bar-title">✦ AI Form Auto-Fill</span>
+      <span class="ai-form-bar-title">${ico('sparkles', 14)} AI Assist</span>
       <input type="text" id="aiFormHint_${esc(formType)}" placeholder="${esc(placeholder)}" />
-      <button type="button" class="btn btn-ai btn-sm" id="btnAiFillEmpty_${esc(formType)}" title="Keep existing fields and auto-fill all empty fields &amp; languages (EN, NE, HI, SA)">✦ Auto-Fill Empty Languages</button>
-      <button type="button" class="btn btn-ai solid btn-sm" id="btnAiFillAll_${esc(formType)}" title="Auto-fill &amp; overwrite all fields in this form across EN, NE, HI, SA">✦ Auto-Fill Full Form</button>
-      <button type="button" class="btn btn-ok btn-sm" id="btnAiFillSave_${esc(formType)}" title="Auto-fill all fields and save to database immediately">⚡ AI Fill &amp; Save</button>
+      <div class="ai-form-actions">
+        <button type="button" class="btn btn-ai btn-sm" id="btnAiFillEmpty_${esc(formType)}" title="Keep filled inputs and populate missing languages/fields">Fill Empty</button>
+        <button type="button" class="btn btn-ai solid btn-sm" id="btnAiFillAll_${esc(formType)}" title="Auto-fill &amp; refine all fields across EN, NE, HI">Full Fill</button>
+        <button type="button" class="btn btn-ok btn-sm" id="btnAiFillSave_${esc(formType)}" title="Auto-fill and save immediately">Fill &amp; Save</button>
+        <button type="button" class="btn btn-danger btn-sm hidden" id="btnAiCancel_${esc(formType)}" title="Cancel AI processing">Cancel</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="btnAiOpenSource_${esc(formType)}" title="Open From Source Text updater in AI drawer">From Source</button>
+      </div>
     </div>
   `;
 }
@@ -240,9 +526,11 @@ function bindAiFormToolbar(formType) {
   const btnEmpty = $(`btnAiFillEmpty_${formType}`);
   const btnAll = $(`btnAiFillAll_${formType}`);
   const btnSave = $(`btnAiFillSave_${formType}`);
+  const btnSrc = $(`btnAiOpenSource_${formType}`);
   if (btnEmpty) btnEmpty.onclick = () => runFormAutoFillForActive({ formType, overwrite: false, autoSave: false, instruction: hintEl?.value || '' });
   if (btnAll) btnAll.onclick = () => runFormAutoFillForActive({ formType, overwrite: true, autoSave: false, instruction: hintEl?.value || '' });
   if (btnSave) btnSave.onclick = () => runFormAutoFillForActive({ formType, overwrite: true, autoSave: true, instruction: hintEl?.value || '' });
+  if (btnSrc) btnSrc.onclick = () => openSourceModeForActive(formType);
   if (hintEl) {
     hintEl.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
@@ -253,6 +541,51 @@ function bindAiFormToolbar(formType) {
   }
 }
 
+function openSourceModeForActive(formType = 'auto') {
+  savePrefs({ aiPaneOpen: true });
+  document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b.dataset.aimode === 'source'));
+  $('aiModePrompt')?.classList.add('hidden');
+  $('aiModeSource')?.classList.remove('hidden');
+
+  const targetSel = $('aiSourceTarget');
+  if (targetSel) {
+    if (['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(formType)) {
+      targetSel.value = formType;
+    } else if (formType === 'chapter' && state.activeRecord?.scripture?.contentEngine === 'DIRECT_READING') {
+      targetSel.value = 'chapter_body';
+    } else if (formType === 'reading_block') {
+      targetSel.value = 'reading_blocks';
+    } else if (formType === 'vidhi_step') {
+      targetSel.value = 'vidhi_steps';
+    } else if (formType === 'verse') {
+      targetSel.value = 'verses';
+    } else {
+      targetSel.value = 'auto';
+    }
+    syncSourceTargetUi();
+  }
+  snapSourceToCurrent();
+  $('aiSourceText')?.focus();
+}
+
+function snapSourceToCurrent() {
+  const scId = state.selection?.scriptureId || (state.selection?.type === 'scripture' ? state.selection.id : '');
+  const chNum = state.selection?.chapterNumber || 1;
+  if (scId && $('aiSourceScripture')) {
+    $('aiSourceScripture').value = scId;
+  }
+  if ($('aiSourceChapter')) {
+    $('aiSourceChapter').value = String(chNum);
+  }
+}
+
+function syncSourceTargetUi() {
+  const val = $('aiSourceTarget')?.value || 'auto';
+  const isKnowledge = ['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(val);
+  $('aiSourceScWrap')?.classList.toggle('hidden', isKnowledge);
+}
+
+// ---- Title Helpers ----
 function displayTitleForScripture(sc) {
   const lv = state.langView;
   if (lv === 'en') return sc.titleEnglish;
@@ -282,12 +615,130 @@ function displayPreviewForUnit(u) {
   return u.preview || '';
 }
 
+const SECTION_TYPES_UI = {
+  CHAPTER: {
+    code: 'CHAPTER',
+    is_chapter: true,
+    label: 'अध्यायः · Main Chapter (Counted)',
+    sa: 'अध्यायः',
+    defaultEn: 'Main Chapter',
+    ne: 'अध्याय',
+    hi: 'अध्याय',
+    badge: 'Ch',
+    meaning: 'Numbered main chapter — counted in scripture chapter & unit totals.',
+  },
+  PURVANGA: {
+    code: 'PURVANGA',
+    is_chapter: false,
+    label: 'पूर्वाङ्गम् · Preliminary / Opening (Not Counted)',
+    sa: 'पूर्वाङ्गम्',
+    defaultEn: 'Preliminary (Pūrvāṅga)',
+    ne: 'पूर्वाङ्ग',
+    hi: 'पूर्वांग',
+    badge: 'पूर्वाङ्ग',
+    meaning: 'Opening preliminary section before Chapter 1 — shown in TOC, excluded from main chapter counts.',
+  },
+  MANGALACHARANA: {
+    code: 'MANGALACHARANA',
+    is_chapter: false,
+    label: 'मङ्गलाचरणम् · Invocation / Opening Prayer',
+    sa: 'मङ्गलाचरणम्',
+    defaultEn: 'Invocation (Maṅgalācaraṇa)',
+    ne: 'मङ्गलाचरण',
+    hi: 'मंगलाचरण',
+    badge: 'मङ्गल',
+    meaning: 'Opening auspicious invocation/prayer — shown in TOC, excluded from main chapter counts.',
+  },
+  STUTI: {
+    code: 'STUTI',
+    is_chapter: false,
+    label: 'स्तुतिः · Hymn of Praise (Stuti)',
+    sa: 'स्तुतिः',
+    defaultEn: 'Stuti (Hymn of Praise)',
+    ne: 'स्तुति',
+    hi: 'स्तुति',
+    badge: 'स्तुति',
+    meaning: 'Devotional hymn of praise — shown in TOC, excluded from main chapter counts.',
+  },
+  DHYANA: {
+    code: 'DHYANA',
+    is_chapter: false,
+    label: 'ध्यानम् · Dhyāna / Meditation Verse',
+    sa: 'ध्यानम्',
+    defaultEn: 'Dhyāna (Meditation)',
+    ne: 'ध्यान',
+    hi: 'ध्यान',
+    badge: 'ध्यान',
+    meaning: 'Meditation / contemplation / nyāsa verses — shown in TOC, excluded from main chapter counts.',
+  },
+  UTTARANGA: {
+    code: 'UTTARANGA',
+    is_chapter: false,
+    label: 'उत्तराङ्गम् · Concluding Section (After Chapters)',
+    sa: 'उत्तराङ्गम्',
+    defaultEn: 'Concluding (Uttarāṅga)',
+    ne: 'उत्तराङ्ग',
+    hi: 'उत्तरांग',
+    badge: 'उत्तराङ्ग',
+    meaning: 'Concluding section after main chapters — shown in TOC, excluded from main chapter counts.',
+  },
+  PHALASHRUTI: {
+    code: 'PHALASHRUTI',
+    is_chapter: false,
+    label: 'फलश्रुतिः · Closing Fruit / Kṣamā Prārthanā',
+    sa: 'फलश्रुतिः',
+    defaultEn: 'Phalaśruti (Closing Fruit)',
+    ne: 'फलश्रुति',
+    hi: 'फलश्रुति',
+    badge: 'फलश्रुति',
+    meaning: 'Closing Phalaśruti / Kṣamā Prārthanā — shown in TOC, excluded from main chapter counts.',
+  },
+};
+
+function defaultTitlesForSectionRole(roleCode, chapterNum = 1) {
+  const m = SECTION_TYPES_UI[String(roleCode || 'CHAPTER').toUpperCase()] || SECTION_TYPES_UI.CHAPTER;
+  if (m.is_chapter) {
+    const n = Number(chapterNum) || 1;
+    return {
+      sa: `अध्यायः ${n}`,
+      en: `Chapter ${n}`,
+      ne: `अध्याय ${n}`,
+      hi: `अध्याय ${n}`,
+    };
+  }
+  return { sa: m.sa, en: m.defaultEn, ne: m.ne, hi: m.hi };
+}
+
+function isGenericSectionTitle(val) {
+  const s = String(val || '').trim();
+  if (!s) return true;
+  if (/^(chapter|new chapter|main chapter)\s*\d*$/i.test(s)) return true;
+  if (/^(अध्यायः?|प्रथमः?\s*अध्यायः?)\s*[\d०-९]*$/u.test(s)) return true;
+  for (const m of Object.values(SECTION_TYPES_UI)) {
+    if (s === m.sa || s === m.defaultEn || s === m.ne || s === m.hi) return true;
+  }
+  return false;
+}
+
+function sectionBadgeText(ch) {
+  if (!ch || ch.is_chapter !== false) return `Ch ${ch?.chapterNumber || 1}`;
+  const t = String(ch.sectionType || 'PURVANGA').toUpperCase();
+  return SECTION_TYPES_UI[t]?.badge || 'Extra';
+}
+
+function sectionRoleTitle(ch) {
+  if (!ch || ch.is_chapter !== false) return `Chapter ${ch?.chapterNumber || 1}`;
+  const t = SECTION_TYPES_UI[String(ch.sectionType || 'PURVANGA').toUpperCase()];
+  return t ? t.label : 'Extra Section';
+}
+
 // ---- Initialization ----
 async function init() {
   loadPrefs();
   state.langView = state.prefs.defaultLang || 'all';
   if ($('studioLangSelect')) $('studioLangSelect').value = state.langView;
   applyPrefs();
+
   if (window.matchMedia) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (state.prefs.theme === 'system') applyPrefs();
@@ -295,6 +746,7 @@ async function init() {
   }
 
   bindGlobalEvents();
+  initPanelResizers();
   await Promise.all([refreshTree(), refreshAiStatus()]);
   if (state.tree?.categories?.length) {
     state.expanded.add(`cat:${state.tree.categories[0].code}`);
@@ -307,109 +759,135 @@ async function init() {
     switchTab('home');
     await renderHomeDashboard();
   }
-  updateQuickChips();
+  updateAiContext();
 }
 
 function bindGlobalEvents() {
-  // Brand Logo -> Home Dashboard
   $('brandHome')?.addEventListener('click', async () => {
+    await flushPendingSave();
     switchTab('home');
     await renderHomeDashboard();
   });
 
-  // Back / Forward / Sidebar Collapse
+  // Mode Toggle (Standard vs Developer)
+  $('modeSwitch')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-mode]');
+    if (!btn) return;
+    toggleDevMode(btn.dataset.mode === 'developer');
+  });
+
   $('btnToggleSidebar')?.addEventListener('click', () => toggleSidebar());
+  $('btnTreeLocate')?.addEventListener('click', () => revealActiveInTree());
+  $('btnTreeCollapseAll')?.addEventListener('click', () => { state.expanded.clear(); renderSidebar(); });
+  $('btnClearTreeFilter')?.addEventListener('click', () => {
+    $('treeFilter').value = '';
+    $('btnClearTreeFilter').classList.add('hidden');
+    if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
+    else if (state.tab === 'assets') loadAssetsManager();
+    else if (state.tab === 'database') openDatabaseTab();
+    else renderGenericSidebar();
+  });
   $('btnNavBack')?.addEventListener('click', () => navigateHistory(-1));
   $('btnNavForward')?.addEventListener('click', () => navigateHistory(1));
 
-  // Mouse side buttons for Back / Forward
   window.addEventListener('mouseup', e => {
     if (e.button === 3) { e.preventDefault(); navigateHistory(-1); }
     else if (e.button === 4) { e.preventDefault(); navigateHistory(1); }
   });
 
-  // Top Collection Tabs
-  $('collectionTabs').addEventListener('click', async e => {
+  // Top Navigation Tabs
+  $('collectionTabs')?.addEventListener('click', async e => {
     const btn = e.target.closest('[data-tab]');
     if (!btn) return;
-    state.tab = btn.dataset.tab;
-    document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b === btn));
-    $('scriptureTreeBtns').classList.toggle('hidden', !['home', 'scriptures'].includes(state.tab));
+    await flushPendingSave();
+    const tab = btn.dataset.tab;
+    switchTab(tab);
     $('treeFilter').value = '';
-    if (state.tab === 'home') {
+    $('btnClearTreeFilter')?.classList.add('hidden');
+
+    if (tab === 'home') {
       renderSidebar();
       await renderHomeDashboard();
-    } else if (state.tab === 'scriptures') {
+    } else if (tab === 'scriptures') {
       renderSidebar();
       recordNav({ tab: 'scriptures', type: state.selection?.type || 'home', id: state.selection?.id });
-    } else if (state.tab === 'assets') {
+    } else if (tab === 'knowledge') {
+      await openKnowledgeCollection(state.knowledgeCollection);
+    } else if (tab === 'calendar_events') {
+      await loadGenericList('calendar_events');
+      renderCalendarDataTable();
+      recordNav({ tab: 'calendar_events', type: 'list' });
+    } else if (tab === 'assets') {
       await loadAssetsManager();
-    } else {
-      await loadGenericList(state.tab);
-      recordNav({ tab: state.tab, type: 'list' });
+    } else if (tab === 'database') {
+      await openDatabaseTab();
+    } else if (tab === 'workflows') {
+      await openWorkflowsTab();
     }
   });
 
-  // Global Topbar Language View Combo Box
-  $('studioLangSelect')?.addEventListener('change', e => {
-    state.langView = e.target.value || 'all';
+  // Global Language View Switcher
+  $('studioLangSelect')?.addEventListener('change', async e => {
+    const nextLang = e.target.value || 'all';
+    await flushPendingSave();
+    state.langView = nextLang;
     if (state.tab === 'home') { renderSidebar(); renderHomeDashboard(); }
     else if (state.tab === 'scriptures') renderSidebar();
     else if (state.tab === 'assets') renderAssetsWorkspace();
-    else renderGenericSidebar();
+    else if (state.tab === 'knowledge' || state.tab === 'calendar_events') renderGenericSidebar();
 
-    // Sync active editor view if open
     if (state.selection?.type === 'verse') {
       const targetTab = ['all', 'en', 'ne', 'hi'].includes(state.langView) ? state.langView : 'all';
       switchVerseSubtab(targetTab);
     } else if (state.selection?.type === 'chapter' && state.activeRecord) {
-      openChapter(state.activeRecord.id);
+      await openChapter(state.activeRecord.id);
     }
   });
 
-  $('treeFilter').addEventListener('input', () => {
+  $('treeFilter')?.addEventListener('input', () => {
+    $('btnClearTreeFilter')?.classList.toggle('hidden', !$('treeFilter').value.trim());
     if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
     else if (state.tab === 'assets') loadAssetsManager();
+    else if (state.tab === 'database') openDatabaseTab();
     else renderGenericSidebar();
   });
 
-  // Top Bar Buttons
-  $('btnNewCategory').addEventListener('click', () => openCategoryForm(null));
-  $('btnNewScripture').addEventListener('click', () => openNewScriptureModal());
-  $('qsNewCategory').addEventListener('click', () => openCategoryForm(null));
-  $('qsNewScripture').addEventListener('click', () => openNewScriptureModal());
-  $('qsOpenAi').addEventListener('click', () => {
-    savePrefs({ aiPaneOpen: true });
-    $('aiPromptInput').focus();
-  });
-  $('qsOpenSync').addEventListener('click', () => openSyncModal());
-
-  $('btnToggleAi').addEventListener('click', () => {
-    const currentlyHidden = $('aiPane').classList.contains('hidden');
+  // Quick Buttons
+  $('btnNewCategory')?.addEventListener('click', () => openCategoryForm(null));
+  $('btnNewScripture')?.addEventListener('click', () => openNewScriptureModal());
+  $('qsNewCategory')?.addEventListener('click', () => openCategoryForm(null));
+  $('qsNewScripture')?.addEventListener('click', () => openNewScriptureModal());
+  $('qsOpenAi')?.addEventListener('click', () => { savePrefs({ aiPaneOpen: true }); $('aiPromptInput')?.focus(); });
+  $('qsOpenSync')?.addEventListener('click', () => openSyncModal());
+  $('btnToggleAi')?.addEventListener('click', () => {
+    const currentlyHidden = $('aiPane')?.classList.contains('hidden');
     savePrefs({ aiPaneOpen: currentlyHidden });
   });
 
-  $('btnUndo').addEventListener('click', handleUndo);
-  $('btnAudit').addEventListener('click', openAuditModal);
-  $('btnSync').addEventListener('click', openSyncModal);
+  $('btnUndo')?.addEventListener('click', handleUndo);
+  $('btnRedo')?.addEventListener('click', handleRedo);
+  $('btnAudit')?.addEventListener('click', openAuditModal);
+  $('btnSync')?.addEventListener('click', openSyncModal);
   $('btnStudioSettings')?.addEventListener('click', () => openStudioSettingsModal('general'));
-  $('btnAiSettings').addEventListener('click', () => openStudioSettingsModal('ai'));
+  $('btnAiPrompts')?.addEventListener('click', () => openAiPromptsModal());
+  $('btnAiSettings')?.addEventListener('click', () => openStudioSettingsModal('ai'));
 
   // Modal Close
-  $('modalClose').addEventListener('click', closeModal);
-  $('modalBackdrop').addEventListener('click', e => {
-    if (e.target === $('modalBackdrop')) closeModal();
+  let modalDownOnBackdrop = false;
+  $('modalClose')?.addEventListener('click', closeModal);
+  $('modalBackdrop')?.addEventListener('mousedown', e => { modalDownOnBackdrop = (e.target === $('modalBackdrop')); });
+  $('modalBackdrop')?.addEventListener('click', e => {
+    const shouldClose = modalDownOnBackdrop && e.target === $('modalBackdrop');
+    modalDownOnBackdrop = false;
+    if (shouldClose) closeModal();
   });
 
   // Global Instant Search
   let searchTimer = null;
-  $('globalSearch').addEventListener('input', e => {
+  $('globalSearch')?.addEventListener('input', e => {
     clearTimeout(searchTimer);
     const q = e.target.value.trim();
-    if (!q) {
-      $('searchDropdown').classList.add('hidden');
-      return;
-    }
+    if (!q) { $('searchDropdown')?.classList.add('hidden'); return; }
     searchTimer = setTimeout(async () => {
       try {
         const { results } = await api(`/api/search?q=${encodeURIComponent(q)}`);
@@ -417,11 +895,17 @@ function bindGlobalEvents() {
       } catch {}
     }, 150);
   });
-
   document.addEventListener('click', e => {
-    if (!e.target.closest('.global-search-wrap')) {
-      $('searchDropdown').classList.add('hidden');
-    }
+    if (!e.target.closest('.global-search-wrap')) $('searchDropdown')?.classList.add('hidden');
+  });
+
+  // AI Context Toggle (With Context vs Without Context)
+  $('aiContextToggle')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-usectx]');
+    if (!btn) return;
+    state.aiUseContext = btn.dataset.usectx === '1';
+    $('aiContextToggle').querySelectorAll('[data-usectx]').forEach(b => b.classList.toggle('active', b === btn));
+    updateAiContext();
   });
 
   // AI Mode Tabs
@@ -429,56 +913,68 @@ function bindGlobalEvents() {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.aimode;
       document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b === btn));
-      $('aiModePrompt').classList.toggle('hidden', mode !== 'prompt');
-      $('aiModeSource').classList.toggle('hidden', mode !== 'source');
+      $('aiModePrompt')?.classList.toggle('hidden', mode !== 'prompt');
+      $('aiModeSource')?.classList.toggle('hidden', mode !== 'source');
     });
   });
 
-  $('btnAiSend').addEventListener('click', handleAiPrompt);
+  $('aiSourceTarget')?.addEventListener('change', syncSourceTargetUi);
+  $('btnSourceUseCurrent')?.addEventListener('click', () => { snapSourceToCurrent(); toast('Targeted current open item'); });
+
+  $('btnAiSend')?.addEventListener('click', handleAiPrompt);
   $('btnAiAutoFillActive')?.addEventListener('click', () => {
-    runFormAutoFillForActive({
-      overwrite: true,
-      autoSave: false,
-      instruction: $('aiPromptInput').value.trim(),
-    });
+    runFormAutoFillForActive({ overwrite: true, autoSave: false, instruction: $('aiPromptInput')?.value.trim() || '' });
   });
-  $('aiPromptInput').addEventListener('keydown', e => {
-    if (e.ctrlKey && e.key === 'Enter') {
-      e.preventDefault();
-      handleAiPrompt();
-    }
+  $('aiPromptInput')?.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); handleAiPrompt(); }
   });
-
-  $('aiSourceFile').addEventListener('change', async e => {
+  $('aiSourceFile')?.addEventListener('change', async e => {
     const file = e.target.files?.[0];
     if (!file) return;
     $('aiSourceText').value = await file.text();
     toast(`Loaded ${file.name}`);
   });
-  $('btnAiParseSource').addEventListener('click', handleAiSourceImport);
-  $('btnCancelJob').addEventListener('click', handleCancelJob);
+  $('btnAiParseSource')?.addEventListener('click', handleAiSourceImport);
+  $('btnCancelJob')?.addEventListener('click', handleCancelJob);
 
-  // Desktop Keyboard Shortcuts
+  // Keyboard Shortcuts
   document.addEventListener('keydown', e => {
-    if (e.ctrlKey && e.key.toLowerCase() === 'k') {
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (mod && key === 'k') {
+      e.preventDefault(); $('globalSearch')?.focus(); $('globalSearch')?.select();
+    } else if (mod && key === 'b') {
+      e.preventDefault(); toggleSidebar();
+    } else if (mod && e.key === '[') {
+      e.preventDefault(); navigateHistory(-1);
+    } else if (mod && e.key === ']') {
+      e.preventDefault(); navigateHistory(1);
+    } else if (mod && key === 's') {
+      e.preventDefault(); triggerActiveSave(true);
+    } else if (mod && !e.altKey && (key === 'z' || (key === 'y' && !e.shiftKey))) {
+      const ae = document.activeElement;
+      const isTextControl = ae && (
+        ae.tagName === 'TEXTAREA' ||
+        ae.isContentEditable ||
+        (ae.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file'].includes(ae.type))
+      );
+      const isAuxPromptOrSearch = isTextControl && (
+        Boolean(ae.closest('.ai-pane')) ||
+        ['globalSearch', 'treeFilter', 'assetFilter'].includes(ae.id) ||
+        Boolean(ae.closest('.modal-backdrop:not(.hidden)'))
+      );
+      // Inside search/AI-prompt/modal inputs -> always keep native text undo; inside open editor fields -> keep native text undo while typing uncommitted edits (state.isDirty)
+      if (isAuxPromptOrSearch || (isTextControl && state.isDirty)) {
+        return;
+      }
       e.preventDefault();
-      $('globalSearch').focus();
-      $('globalSearch').select();
-    } else if (e.ctrlKey && e.key.toLowerCase() === 'b') {
-      e.preventDefault();
-      toggleSidebar();
-    } else if (e.ctrlKey && e.key === '[') {
-      e.preventDefault();
-      navigateHistory(-1);
-    } else if (e.ctrlKey && e.key === ']') {
-      e.preventDefault();
-      navigateHistory(1);
-    } else if (e.ctrlKey && e.key.toLowerCase() === 's') {
-      e.preventDefault();
-      triggerActiveSave(true);
-    } else if (e.ctrlKey && e.key === 'Enter' && state.selection?.type === 'verse' && document.activeElement !== $('aiPromptInput')) {
-      e.preventDefault();
-      saveAndNextVerse();
+      if ((key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey)) {
+        handleRedo();
+      } else if (key === 'z' && !e.shiftKey) {
+        handleUndo();
+      }
+    } else if (mod && e.key === 'Enter' && state.selection?.type === 'verse' && document.activeElement !== $('aiPromptInput')) {
+      e.preventDefault(); saveAndNextVerse();
     } else if (e.altKey && e.key === 'ArrowLeft') {
       e.preventDefault();
       if (state.selection?.type === 'verse') navigateAdjacentVerse(-1);
@@ -489,39 +985,159 @@ function bindGlobalEvents() {
       else navigateHistory(1);
     } else if (e.key === 'Escape') {
       closeModal();
-      $('searchDropdown').classList.add('hidden');
+      $('searchDropdown')?.classList.add('hidden');
+      closeTocContextMenu();
     }
+  });
+
+  window.addEventListener('beforeunload', e => {
+    if (!state.isDirty && !state.autoSaveTimer) return;
+    if (state.prefs.autoSave === false) { e.preventDefault(); e.returnValue = ''; return; }
+    flushPendingSaveKeepalive();
   });
 }
 
-// ---- Tree & Sidebar Rendering ----
-async function refreshTree() {
-  state.tree = await api('/api/tree');
-  const c = state.tree.summary.counts;
-  $('statusCounts').textContent = `${state.tree.categories.length} Categories • ${c.scriptures} Scriptures • ${c.chapters} Chapters • ${c.verses} Verses • ${c.reading_blocks || 0} Blocks • ${c.vidhi_steps || 0} Steps`;
-  populateSourceScriptureSelect();
+function switchTab(tab) {
+  state.navEpoch++;
+  state.activeGenericSaveFn = null;
+  state.tab = KNOWLEDGE_COLLECTIONS.includes(tab) ? 'knowledge' : tab;
+  if (KNOWLEDGE_COLLECTIONS.includes(tab)) state.knowledgeCollection = tab;
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  $('scriptureTreeBtns')?.classList.toggle('hidden', !['home', 'scriptures'].includes(state.tab));
+}
+
+async function openKnowledgeCollection(col) {
+  if (!KNOWLEDGE_COLLECTIONS.includes(col)) col = 'dictionary';
+  const epoch = state.navEpoch;
+  state.knowledgeCollection = col;
+  await loadGenericList(col);
+  if (epoch !== state.navEpoch || state.tab !== 'knowledge' || state.knowledgeCollection !== col) return;
+  recordNav({ tab: 'knowledge', type: 'generic', collection: col, id: state.genericItems[0]?.id || 'new' });
+  if (state.genericItems[0]) {
+    openGenericEditor(col, state.genericItems[0]);
+  } else {
+    openGenericEditor(col, null);
+  }
+}
+
+function getDbStudioCtx() {
+  return {
+    api, $, openModal, closeModal, openScripture, openChapter, openVerse, openReadingBlock,
+    openVidhiStep, openGenericEditor, openCategoryForm, loadGenericList, switchTab,
+    loadAssetsManager, openAuditModal, openSyncModal, refreshTree, toast, state, updateAiContext,
+    setAiPromptAndFocus(text) {
+      savePrefs({ aiPaneOpen: true });
+      document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b.dataset.aimode === 'prompt'));
+      $('aiModePrompt')?.classList.remove('hidden');
+      $('aiModeSource')?.classList.add('hidden');
+      if ($('aiPromptInput')) { $('aiPromptInput').value = text; $('aiPromptInput').focus(); }
+    },
+  };
+}
+
+async function openDatabaseTab() {
+  if (!state.prefs.devMode) savePrefs({ devMode: true });
+  switchTab('database');
+  if (window.AtmaDatabaseStudio) {
+    await window.AtmaDatabaseStudio.renderDatabaseStudio(getDbStudioCtx());
+  }
+}
+
+async function openWorkflowsTab() {
+  if (!state.prefs.devMode) savePrefs({ devMode: true });
+  switchTab('workflows');
+  if (window.AtmaDatabaseStudio) {
+    await window.AtmaDatabaseStudio.renderWorkflowsStudio(getDbStudioCtx());
+  }
+}
+
+// ---- Tree & Sidebar ----
+async function refreshTree(opts = {}) {
+  state.tree = await api('/api/tree', { silent: opts.silent ?? true });
+  window.AtmaDatabaseStudio?.invalidateSchemaCache();
+  const s = state.tree.summary;
+  if (s?.history) updateHistoryButtons(s.history);
+  if ($('statusCounts')) {
+    $('statusCounts').textContent = `${s.categoriesCount} Categories · ${s.counts.scriptures} Scriptures · ${s.counts.chapters} Chapters · ${s.counts.verses} Verses`;
+  }
   if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
-  refreshAuditBadge();
+  populateSourceScriptureSelect();
+  scheduleAuditBadgeRefresh();
+}
+
+function scheduleAuditBadgeRefresh(delayMs = 1500) {
+  clearTimeout(state.auditTimer);
+  state.auditTimer = setTimeout(() => { refreshAuditBadge(); }, delayMs);
 }
 
 async function refreshAuditBadge() {
   try {
-    const report = await api('/api/audit');
+    const report = await api('/api/audit', { silent: true });
     const btn = $('btnAudit');
+    if (!btn) return;
     if (report.errorCount > 0) {
-      btn.textContent = `✕ ${report.errorCount}`;
-      btn.title = `${report.errorCount} database error(s) — click to review`;
       btn.style.color = 'var(--danger)';
+      btn.title = `Health Check: ${report.errorCount} error(s), ${report.warningCount} warning(s)`;
     } else if (report.warningCount > 0) {
-      btn.textContent = `⚠ ${report.warningCount}`;
-      btn.title = `${report.warningCount} completeness note(s) — click to review`;
       btn.style.color = 'var(--warn)';
+      btn.title = `Health Check: 0 errors, ${report.warningCount} optional note(s)`;
     } else {
-      btn.textContent = '✓';
-      btn.title = 'Database Health Check: All Valid';
       btn.style.color = 'var(--ok)';
+      btn.title = 'Database Healthy (0 errors)';
     }
   } catch {}
+}
+
+function syncLocalTreeAfterSave(type, saved) {
+  if (!state.tree || !saved) return;
+  window.AtmaDatabaseStudio?.invalidateSchemaCache();
+  if (type === 'scripture') {
+    for (const cat of state.tree.categories) {
+      const idx = cat.scriptures.findIndex(s => s.id === saved.id);
+      if (idx >= 0) {
+        cat.scriptures[idx] = { ...cat.scriptures[idx], ...saved, chapters: cat.scriptures[idx].chapters };
+        break;
+      }
+    }
+    if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
+    populateSourceScriptureSelect();
+  } else if (type === 'chapter') {
+    for (const cat of state.tree.categories) {
+      const sc = cat.scriptures.find(s => s.id === saved.scriptureId);
+      if (sc) {
+        const idx = sc.chapters.findIndex(c => c.id === saved.id);
+        if (idx >= 0) sc.chapters[idx] = { ...sc.chapters[idx], ...saved };
+        break;
+      }
+    }
+    if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
+  } else if (type === 'verse' || type === 'reading_block' || type === 'vidhi_step') {
+    const field = type === 'verse' ? 'verses' : type === 'reading_block' ? 'readingBlocks' : 'vidhiSteps';
+    for (const cat of state.tree.categories) {
+      const sc = cat.scriptures.find(s => s.id === saved.scriptureId);
+      if (!sc) continue;
+      const ch = sc.chapters.find(c => c.chapterNumber === (saved.chapterNumber || 1));
+      if (!ch || !Array.isArray(ch[field])) break;
+      const idx = ch[field].findIndex(u => u.id === saved.id);
+      if (idx >= 0) {
+        const preview = type === 'verse'
+          ? (saved.sanskritVerse || '').split('\n')[0].slice(0, 48)
+          : type === 'reading_block'
+            ? String(saved.primaryText || saved.contentTranslations?.ne || '').split('\n')[0].slice(0, 48)
+            : String(saved.titleTranslations?.en || saved.titleTranslations?.ne || '').slice(0, 48);
+        ch[field][idx] = {
+          ...ch[field][idx],
+          preview,
+          hasEn: Boolean(type === 'verse' ? (saved.asItIsMeaning || saved.translations?.en?.meaning) : type === 'reading_block' ? saved.contentTranslations?.en : saved.titleTranslations?.en),
+          hasNe: Boolean(type === 'verse' ? saved.translations?.ne?.meaning : type === 'reading_block' ? saved.contentTranslations?.ne : saved.titleTranslations?.ne),
+          hasHi: Boolean(type === 'verse' ? saved.translations?.hi?.meaning : type === 'reading_block' ? saved.contentTranslations?.hi : saved.titleTranslations?.hi),
+        };
+      }
+      break;
+    }
+    if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
+  }
+  scheduleAuditBadgeRefresh(1800);
 }
 
 function populateSourceScriptureSelect() {
@@ -531,23 +1147,100 @@ function populateSourceScriptureSelect() {
   const opts = [];
   for (const cat of state.tree.categories) {
     for (const sc of cat.scriptures) {
-      opts.push(`<option value="${esc(sc.id)}">${esc(sc.titleEnglish)} (${esc(cat.titleEnglish)})</option>`);
+      opts.push(`<option value="${esc(sc.id)}">${esc(sc.titleEnglish)}</option>`);
     }
   }
   sel.innerHTML = opts.join('');
-  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
-  else if (state.selection?.scriptureId) sel.value = state.selection.scriptureId;
+  if (state.selection?.scriptureId) sel.value = state.selection.scriptureId;
+  else if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+function revealActiveInTree() {
+  if (!state.tree || !state.selection) return;
+  const sel = state.selection;
+  if (sel.type === 'category' && sel.id) state.expanded.add(`cat:${sel.id}`);
+  else if (sel.scriptureId || sel.type === 'scripture') {
+    const scId = sel.scriptureId || sel.id;
+    for (const cat of state.tree.categories) {
+      const sc = cat.scriptures.find(s => s.id === scId);
+      if (sc) {
+        state.expanded.add(`cat:${cat.code}`);
+        state.expanded.add(`sc:${sc.id}`);
+        if (sel.chapterId) state.expanded.add(`ch:${sel.chapterId}`);
+        else if (sel.chapterNumber) {
+          const ch = sc.chapters.find(c => c.chapterNumber === Number(sel.chapterNumber));
+          if (ch) state.expanded.add(`ch:${ch.id}`);
+        }
+        break;
+      }
+    }
+  }
+  renderSidebar();
+  $('sidebarBody')?.querySelector('.tree-row.selected')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function findScriptureInTree(scriptureId) {
+  for (const cat of state.tree?.categories || []) {
+    const hit = cat.scriptures.find(s => s.id === scriptureId);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function closeTocContextMenu() {
+  document.querySelectorAll('.toc-context-menu').forEach(el => el.remove());
+}
+document.addEventListener('click', () => closeTocContextMenu());
+
+function showTocContextMenu(e, items, headerTitle = '') {
+  closeTocContextMenu();
+  const menu = document.createElement('div');
+  menu.className = 'toc-context-menu';
+  menu.innerHTML = (headerTitle ? `<div class="toc-ctx-title">${esc(headerTitle)}</div>` : '')
+    + items.map(it => it.sep ? '<div class="toc-ctx-sep"></div>' : `<button type="button" class="toc-ctx-item ${it.danger ? 'danger' : ''}" ${it.disabled ? 'disabled' : ''}>${esc(it.label)}</button>`).join('');
+  document.body.appendChild(menu);
+  const actionItems = items.filter(it => !it.sep);
+  menu.querySelectorAll('.toc-ctx-item').forEach((btn, idx) => {
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      if (btn.disabled) return;
+      closeTocContextMenu();
+      actionItems[idx]?.onClick?.();
+    };
+  });
+  const rect = menu.getBoundingClientRect();
+  menu.style.left = `${Math.max(6, Math.min(e.clientX, window.innerWidth - rect.width - 8))}px`;
+  menu.style.top = `${Math.max(6, Math.min(e.clientY, window.innerHeight - rect.height - 8))}px`;
+}
+
+async function moveTocItem(type, id, direction, label) {
+  try {
+    const collection = type === 'chapter' ? 'chapters' : 'verses';
+    const result = await api(`/api/${collection}/${encodeURIComponent(id)}/move`, {
+      method: 'POST',
+      body: JSON.stringify({ direction }),
+    });
+    if (!result.moved) return toast(`${label} is already at the ${direction < 0 ? 'top' : 'bottom'}.`);
+    await refreshTree();
+    toast(`${label} moved ${direction < 0 ? 'up' : 'down'}.`, 'ok');
+  } catch (err) {
+    toast(`Could not move ${label.toLowerCase()}: ${err.message}`, 'err');
+  }
 }
 
 function renderSidebar() {
   const body = $('sidebarBody');
-  if (!state.tree) return;
-  const filter = $('treeFilter').value.trim().toLowerCase();
-  const html = [];
+  if (!state.tree || !body) return;
+  if ($('sidebarTitle')) $('sidebarTitle').textContent = 'Library Explorer';
+  if ($('treeFilter')) $('treeFilter').placeholder = 'Filter scriptures, chapters...';
+  $('sidebarTools')?.classList.remove('hidden');
+  $('scriptureTreeBtns')?.classList.remove('hidden');
 
+  const filter = ($('treeFilter')?.value || '').trim().toLowerCase();
+  const html = [];
   const realmGroups = [
-    { code: 'CORE_VEDANTA', title: 'Core Vedanta (Priority)' },
-    { code: 'SACRED_HERITAGE', title: 'Sacred Heritage (Vedic & Cultural)' },
+    { code: 'CORE_VEDANTA', title: 'Core Vedanta' },
+    { code: 'SACRED_HERITAGE', title: 'Sacred Heritage' },
   ];
 
   for (const rg of realmGroups) {
@@ -560,7 +1253,7 @@ function renderSidebar() {
       const matchingScriptures = cat.scriptures.filter(sc => {
         if (!filter) return true;
         if (`${cat.titleEnglish} ${sc.titleEnglish} ${sc.titleSanskrit} ${sc.titles?.ne || ''} ${sc.titles?.hi || ''} ${sc.id} ${sc.regionOrigin || ''}`.toLowerCase().includes(filter)) return true;
-        return sc.chapters.some(ch => `${ch.titleEnglish} ${ch.titleSanskrit} ${ch.titles?.ne || ''} ch ${ch.chapterNumber}`.toLowerCase().includes(filter));
+        return sc.chapters.some(ch => `${ch.titleEnglish} ${ch.titleSanskrit} ${ch.titles?.ne || ''} ${ch.sectionType || ''} ch ${ch.chapterNumber}`.toLowerCase().includes(filter));
       });
       if (filter && !matchingScriptures.length && !cat.titleEnglish.toLowerCase().includes(filter)) continue;
 
@@ -573,101 +1266,87 @@ function renderSidebar() {
 
       html.push(`
         <div class="tree-row tree-cat ${catSel ? 'selected' : ''}" data-action="cat" data-code="${esc(cat.code)}">
-          <span class="tree-caret" data-toggle="${esc(catKey)}">${catOpen ? '▼' : '▸'}</span>
-          <span class="tree-label">📁 ${esc(catTitle)}</span>
+          <span class="tree-caret ${catOpen ? 'open' : ''}" data-toggle="${esc(catKey)}">${ico('chevron-right', 12)}</span>
+          ${ico('folder', 13)}
+          <span class="tree-label">${esc(catTitle)}</span>
           <span class="tree-badge">${cat.scriptures.length}</span>
-          <button class="tree-inline-add" data-add-sc="${esc(cat.code)}" title="Add Scripture to ${esc(cat.titleEnglish)}">+</button>
+          <button class="tree-inline-add" data-add-sc="${esc(cat.code)}" title="Add Scripture">+</button>
         </div>
       `);
 
-      if (catOpen) {
+      if (catOpen && matchingScriptures.length) {
+        html.push('<div class="tree-children">');
         for (const sc of matchingScriptures) {
           const scKey = `sc:${sc.id}`;
           const scOpen = filter ? true : state.expanded.has(scKey);
           const scSel = state.selection?.type === 'scripture' && state.selection.id === sc.id;
           const engineTag = sc.contentEngine === 'DIRECT_READING'
-            ? `<span class="engine-pill ${sc.authenticityTier === 'FOLK_CULTURAL' ? 'folk' : 'direct'}">${sc.authenticityTier === 'FOLK_CULTURAL' ? 'Folk' : 'Direct'}</span>`
-            : sc.contentEngine === 'RITUAL_VIDHI'
-              ? '<span class="engine-pill vidhi">Vidhi</span>'
-              : '';
+            ? `<span class="engine-pill ${sc.authenticityTier === 'FOLK_CULTURAL' ? 'folk' : 'direct'}">${sc.authenticityTier === 'FOLK_CULTURAL' ? 'Folk' : 'Book'}</span>`
+            : sc.contentEngine === 'RITUAL_VIDHI' ? '<span class="engine-pill vidhi">Vidhi</span>' : '';
           html.push(`
             <div class="tree-row tree-scripture ${scSel ? 'selected' : ''}" data-action="scripture" data-id="${esc(sc.id)}">
-              <span class="tree-caret" data-toggle="${esc(scKey)}">${scOpen ? '▼' : '▸'}</span>
-              <span class="tree-label">📖 ${esc(displayTitleForScripture(sc))}</span>
+              <span class="tree-caret ${scOpen ? 'open' : ''}" data-toggle="${esc(scKey)}">${ico('chevron-right', 12)}</span>
+              ${ico('book', 13)}
+              <span class="tree-label">${esc(displayTitleForScripture(sc))}</span>
               ${engineTag}
               <span class="tree-badge">${sc.totalUnits ?? sc.totalVerses ?? 0}</span>
               <button class="tree-inline-add" data-add-ch="${esc(sc.id)}" title="Add Chapter">+Ch</button>
             </div>
           `);
 
-          if (scOpen) {
+          if (scOpen && sc.chapters.length) {
+            html.push('<div class="tree-children">');
             for (const ch of sc.chapters) {
               const chKey = `ch:${ch.id}`;
               const chOpen = state.expanded.has(chKey);
               const chSel = state.selection?.type === 'chapter' && state.selection.id === ch.id;
-              const addBtn = sc.contentEngine === 'DIRECT_READING'
-                ? `<button class="tree-inline-add" data-add-b="${esc(sc.id)}" data-chnum="${ch.chapterNumber}" title="Add Reading Block">+B</button>`
-                : sc.contentEngine === 'RITUAL_VIDHI'
-                  ? `<button class="tree-inline-add" data-add-st="${esc(sc.id)}" data-chnum="${ch.chapterNumber}" title="Add Vidhi Step">+S</button>`
-                  : `<button class="tree-inline-add" data-add-v="${esc(sc.id)}" data-chnum="${ch.chapterNumber}" title="Add Verse">+V</button>`;
+              const isExtra = ch.is_chapter === false;
+              const chEngine = sc.contentEngine || 'SHLOKA_STUDY';
+              const addBtn = chEngine === 'DIRECT_READING'
+                ? `<button class="tree-inline-add" data-add-b="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">+B</button>`
+                : chEngine === 'RITUAL_VIDHI'
+                  ? `<button class="tree-inline-add" data-add-st="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">+S</button>`
+                  : `<button class="tree-inline-add" data-add-v="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">+V</button>`;
 
               html.push(`
-                <div class="tree-row tree-chapter ${chSel ? 'selected' : ''}" data-action="chapter" data-id="${esc(ch.id)}" data-sc="${esc(sc.id)}">
-                  <span class="tree-caret" data-toggle="${esc(chKey)}">${chOpen ? '▼' : '▸'}</span>
-                  <span class="tree-label">📄 Ch ${ch.chapterNumber}: ${esc(displayTitleForChapter(ch))}</span>
+                <div class="tree-row tree-chapter ${isExtra ? 'tree-extra' : ''} ${chSel ? 'selected' : ''}" data-action="chapter" data-id="${esc(ch.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
+                  <span class="tree-caret ${chOpen ? 'open' : ''}" data-toggle="${esc(chKey)}">${ico('chevron-right', 12)}</span>
+                  <span class="tree-num-tag ${isExtra ? 'extra' : ''}">${esc(sectionBadgeText(ch))}</span>
+                  <span class="tree-label">${esc(displayTitleForChapter(ch))}</span>
                   <span class="tree-badge">${ch.unitCount ?? ch.verseCount ?? 0}</span>
                   ${addBtn}
                 </div>
               `);
 
               if (chOpen) {
-                if (sc.contentEngine === 'DIRECT_READING') {
-                  for (const b of (ch.readingBlocks || [])) {
-                    const bSel = state.selection?.type === 'reading_block' && state.selection.id === b.id;
+                const units = chEngine === 'DIRECT_READING' ? (ch.readingBlocks || []) : chEngine === 'RITUAL_VIDHI' ? (ch.vidhiSteps || []) : (ch.verses || []);
+                if (units.length) {
+                  html.push('<div class="tree-children">');
+                  for (const u of units) {
+                    const act = chEngine === 'DIRECT_READING' ? 'block' : chEngine === 'RITUAL_VIDHI' ? 'step' : 'verse';
+                    const selType = act === 'block' ? 'reading_block' : act === 'step' ? 'vidhi_step' : 'verse';
+                    const uSel = state.selection?.type === selType && state.selection.id === u.id;
+                    const tag = act === 'block' ? `§${u.blockNumber}` : act === 'step' ? `#${u.stepNumber}` : (isExtra ? `§${u.verseNumber}` : `${ch.chapterNumber}.${u.verseNumber}`);
                     html.push(`
-                      <div class="tree-row tree-verse ${bSel ? 'selected' : ''}" data-action="block" data-id="${esc(b.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
-                        <span class="tree-label">§${b.blockNumber} [${esc(b.blockType)}] ${esc(displayPreviewForUnit(b))}</span>
-                        <span class="lang-dots" title="EN / NE / HI">
-                          <span class="lang-dot ${b.hasEn ? 'on' : ''}"></span>
-                          <span class="lang-dot ${b.hasNe ? 'on' : ''}"></span>
-                          <span class="lang-dot ${b.hasHi ? 'on' : ''}"></span>
+                      <div class="tree-row tree-verse ${uSel ? 'selected' : ''}" data-action="${act}" data-id="${esc(u.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
+                        <span class="tree-num-tag">${esc(tag)}</span>
+                        <span class="tree-label">${esc(displayPreviewForUnit(u))}</span>
+                        <span class="lang-dots">
+                          <span class="lang-dot ${u.hasEn ? 'on' : ''}"></span>
+                          <span class="lang-dot ${u.hasNe ? 'on' : ''}"></span>
+                          <span class="lang-dot ${u.hasHi ? 'on' : ''}"></span>
                         </span>
                       </div>
                     `);
                   }
-                } else if (sc.contentEngine === 'RITUAL_VIDHI') {
-                  for (const st of (ch.vidhiSteps || [])) {
-                    const stSel = state.selection?.type === 'vidhi_step' && state.selection.id === st.id;
-                    html.push(`
-                      <div class="tree-row tree-verse ${stSel ? 'selected' : ''}" data-action="step" data-id="${esc(st.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
-                        <span class="tree-label">#${st.stepNumber} [${esc(st.stepType)}] ${esc(displayPreviewForUnit(st))}</span>
-                        <span class="lang-dots" title="EN / NE / HI">
-                          <span class="lang-dot ${st.hasEn ? 'on' : ''}"></span>
-                          <span class="lang-dot ${st.hasNe ? 'on' : ''}"></span>
-                          <span class="lang-dot ${st.hasHi ? 'on' : ''}"></span>
-                        </span>
-                      </div>
-                    `);
-                  }
-                } else {
-                  for (const v of ch.verses) {
-                    const vSel = state.selection?.type === 'verse' && state.selection.id === v.id;
-                    html.push(`
-                      <div class="tree-row tree-verse ${vSel ? 'selected' : ''}" data-action="verse" data-id="${esc(v.id)}" data-sc="${esc(sc.id)}" data-chnum="${ch.chapterNumber}">
-                        <span class="tree-label">${ch.chapterNumber}.${v.verseNumber} ${esc(displayPreviewForUnit(v))}</span>
-                        <span class="lang-dots" title="EN / NE / HI">
-                          <span class="lang-dot ${v.hasEn ? 'on' : ''}"></span>
-                          <span class="lang-dot ${v.hasNe ? 'on' : ''}"></span>
-                          <span class="lang-dot ${v.hasHi ? 'on' : ''}"></span>
-                        </span>
-                      </div>
-                    `);
-                  }
+                  html.push('</div>');
                 }
               }
             }
+            html.push('</div>');
           }
         }
+        html.push('</div>');
       }
     }
   }
@@ -676,16 +1355,12 @@ function renderSidebar() {
   body.onclick = async e => {
     const addSc = e.target.closest('[data-add-sc]');
     if (addSc) { e.stopPropagation(); openNewScriptureModal(addSc.dataset.addSc); return; }
-
     const addCh = e.target.closest('[data-add-ch]');
     if (addCh) { e.stopPropagation(); await quickAddChapter(addCh.dataset.addCh); return; }
-
     const addV = e.target.closest('[data-add-v]');
     if (addV) { e.stopPropagation(); await quickAddVerse(addV.dataset.addV, Number(addV.dataset.chnum)); return; }
-
     const addB = e.target.closest('[data-add-b]');
     if (addB) { e.stopPropagation(); await quickAddReadingBlock(addB.dataset.addB, Number(addB.dataset.chnum)); return; }
-
     const addSt = e.target.closest('[data-add-st]');
     if (addSt) { e.stopPropagation(); await quickAddVidhiStep(addSt.dataset.addSt, Number(addSt.dataset.chnum)); return; }
 
@@ -702,27 +1377,182 @@ function renderSidebar() {
     const row = e.target.closest('[data-action]');
     if (!row) return;
     const act = row.dataset.action;
+    if (act === 'cat') { state.expanded.add(`cat:${row.dataset.code}`); openCategoryForm(row.dataset.code); }
+    else if (act === 'scripture') { state.expanded.add(`sc:${row.dataset.id}`); await openScripture(row.dataset.id); }
+    else if (act === 'chapter') { state.expanded.add(`ch:${row.dataset.id}`); await openChapter(row.dataset.id); }
+    else if (act === 'verse') await openVerse(row.dataset.id);
+    else if (act === 'block') await openReadingBlock(row.dataset.id);
+    else if (act === 'step') await openVidhiStep(row.dataset.id);
+  };
+
+  body.oncontextmenu = e => {
+    const row = e.target.closest('.tree-row[data-action]');
+    if (!row) return;
+    const act = row.dataset.action;
     if (act === 'cat') {
-      state.expanded.add(`cat:${row.dataset.code}`);
-      openCategoryForm(row.dataset.code);
+      e.preventDefault();
+      const catCode = row.dataset.code;
+      showTocContextMenu(e, [
+        { label: '+ Create Scripture in Category', onClick: () => openNewScriptureModal(catCode) },
+        { label: 'Edit Category', onClick: () => openCategoryForm(catCode) },
+      ], 'Category');
     } else if (act === 'scripture') {
-      state.expanded.add(`sc:${row.dataset.id}`);
-      await openScripture(row.dataset.id);
+      e.preventDefault();
+      const scId = row.dataset.id;
+      const sc = findScriptureInTree(scId);
+      showTocContextMenu(e, [
+        { label: '+ Preliminary / Invocation', onClick: () => openInsertSectionModal({ scriptureId: scId, position: 'start', is_chapter: false, sectionType: 'PURVANGA' }) },
+        { label: '+ Main Chapter', onClick: () => openInsertSectionModal({ scriptureId: scId, position: 'end', is_chapter: true, sectionType: 'CHAPTER' }) },
+        { label: '+ Concluding Phalashruti', onClick: () => openInsertSectionModal({ scriptureId: scId, position: 'end', is_chapter: false, sectionType: 'PHALASHRUTI' }) },
+        { sep: true },
+        { label: 'Open Scripture Settings', onClick: () => openScripture(scId) },
+      ], sc ? sc.titleEnglish : 'Scripture');
     } else if (act === 'chapter') {
-      state.expanded.add(`ch:${row.dataset.id}`);
-      await openChapter(row.dataset.id);
+      e.preventDefault();
+      const chId = row.dataset.id, scId = row.dataset.sc, chNum = Number(row.dataset.chnum);
+      const sc = findScriptureInTree(scId);
+      const chObj = sc?.chapters?.find(c => c.id === chId);
+      const eng = sc?.contentEngine || 'SHLOKA_STUDY';
+      const chapterIndex = sc?.chapters?.findIndex(c => c.id === chId) ?? -1;
+      const chapterCount = sc?.chapters?.length || 0;
+      showTocContextMenu(e, [
+        { label: 'Move Up', disabled: chapterIndex <= 0, onClick: () => moveTocItem('chapter', chId, -1, 'Chapter') },
+        { label: 'Move Down', disabled: chapterIndex < 0 || chapterIndex >= chapterCount - 1, onClick: () => moveTocItem('chapter', chId, 1, 'Chapter') },
+        { sep: true },
+        { label: 'Insert Preliminary Before', onClick: () => openInsertSectionModal({ scriptureId: scId, anchorChapterId: chId, position: 'before', is_chapter: false, sectionType: 'PURVANGA' }) },
+        { label: 'Insert Chapter Before', onClick: () => openInsertSectionModal({ scriptureId: scId, anchorChapterId: chId, position: 'before', is_chapter: true, sectionType: 'CHAPTER' }) },
+        { label: 'Insert Stuti After', onClick: () => openInsertSectionModal({ scriptureId: scId, anchorChapterId: chId, position: 'after', is_chapter: false, sectionType: 'STUTI' }) },
+        { label: 'Insert Chapter After', onClick: () => openInsertSectionModal({ scriptureId: scId, anchorChapterId: chId, position: 'after', is_chapter: true, sectionType: 'CHAPTER' }) },
+        { sep: true },
+        {
+          label: eng === 'DIRECT_READING' ? '+ Add Reading Block' : eng === 'RITUAL_VIDHI' ? '+ Add Vidhi Step' : '+ Add Verse',
+          onClick: () => {
+            if (eng === 'DIRECT_READING') quickAddReadingBlock(scId, chNum);
+            else if (eng === 'RITUAL_VIDHI') quickAddVidhiStep(scId, chNum);
+            else quickAddVerse(scId, chNum);
+          },
+        },
+        { sep: true },
+        {
+          label: 'Delete Section',
+          danger: true,
+          onClick: async () => {
+            if (!confirm(`Delete "${chObj?.titleEnglish || sectionBadgeText(chObj)}"?`)) return;
+            cancelPendingAutoSave();
+            await api(`/api/chapters/${encodeURIComponent(chId)}`, { method: 'DELETE' });
+            await refreshTree();
+            await openScripture(scId);
+            toast('Section deleted');
+          },
+        },
+      ], chObj ? `${sectionBadgeText(chObj)} · ${chObj.titleEnglish}` : 'Section');
     } else if (act === 'verse') {
-      await openVerse(row.dataset.id);
-    } else if (act === 'block') {
-      await openReadingBlock(row.dataset.id);
-    } else if (act === 'step') {
-      await openVidhiStep(row.dataset.id);
+      e.preventDefault();
+      const verseId = row.dataset.id, scId = row.dataset.sc, chNum = Number(row.dataset.chnum);
+      const sc = findScriptureInTree(scId);
+      const chObj = sc?.chapters?.find(c => Number(c.chapterNumber) === chNum);
+      const verses = chObj?.verses || [];
+      const verseIndex = verses.findIndex(v => v.id === verseId);
+      const verse = verses[verseIndex];
+      const verseLabel = verse?.verseNumber ? `Verse ${chNum}.${verse.verseNumber}` : 'Verse';
+      showTocContextMenu(e, [
+        { label: 'Move Up', disabled: verseIndex <= 0, onClick: () => moveTocItem('verse', verseId, -1, verseLabel) },
+        { label: 'Move Down', disabled: verseIndex < 0 || verseIndex >= verses.length - 1, onClick: () => moveTocItem('verse', verseId, 1, verseLabel) },
+        { sep: true },
+        { label: 'Open Verse', onClick: () => openVerse(verseId) },
+      ], verseLabel);
     }
   };
 }
 
-// ---- Category Editor (All Languages) ----
-function openCategoryForm(code) {
+// ---- Insert Section Modal ----
+function openInsertSectionModal({ scriptureId, anchorChapterId = null, position = 'start', is_chapter = false, sectionType = null }) {
+  const sc = findScriptureInTree(scriptureId);
+  const initialIsCh = Boolean(is_chapter);
+  const initialType = sectionType || (initialIsCh ? 'CHAPTER' : (position === 'end' ? 'PHALASHRUTI' : 'PURVANGA'));
+  const def = SECTION_TYPES_UI[initialType] || SECTION_TYPES_UI.PURVANGA;
+
+  openModal(`Insert Section — ${sc ? sc.titleEnglish : scriptureId}`, `
+    <div class="role-choice-grid">
+      <div class="role-choice-card ${!initialIsCh ? 'active' : ''}" id="insModeExtra">
+        <div style="font-weight:700;font-size:12.5px">Preliminary / Extra Section</div>
+        <div class="muted" style="font-size:11.5px;margin-top:2px">Shown in TOC, excluded from main chapter &amp; verse totals</div>
+      </div>
+      <div class="role-choice-card ${initialIsCh ? 'active' : ''}" id="insModeMain">
+        <div style="font-weight:700;font-size:12.5px">Main Chapter (अध्यायः)</div>
+        <div class="muted" style="font-size:11.5px;margin-top:2px">Numbered main chapter counted in totals</div>
+      </div>
+    </div>
+    <div class="form-grid">
+      <label class="col-span-2">Section Role
+        <select id="insSectionType">
+          ${Object.values(SECTION_TYPES_UI).map(t => `<option value="${esc(t.code)}" ${t.code === initialType ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
+        </select>
+      </label>
+      <label>English Title<input type="text" id="insEnTitle" value="${esc(def.defaultEn)}" /></label>
+      <label>Sanskrit Title<input type="text" id="insSaTitle" class="devanagari" value="${esc(def.sa)}" /></label>
+      <label>Nepali Title<input type="text" id="insNeTitle" class="devanagari" value="${esc(def.ne || '')}" placeholder="नेपाली शीर्षक..." /></label>
+      <label>Hindi Title<input type="text" id="insHiTitle" class="devanagari" value="${esc(def.hi || '')}" placeholder="हिन्दी शीर्षक..." /></label>
+      <label class="col-span-2">Summary (optional)<textarea id="insSummary" rows="2"></textarea></label>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="btnConfirmInsertSection">Insert &amp; Open</button>
+    </div>
+  `);
+
+  let chosenIsChapter = initialIsCh;
+  let userEditedTitles = false;
+  $('insEnTitle').oninput = () => { userEditedTitles = true; };
+  $('insSaTitle').oninput = () => { userEditedTitles = true; };
+  $('insNeTitle').oninput = () => { userEditedTitles = true; };
+  $('insHiTitle').oninput = () => { userEditedTitles = true; };
+  const syncRoleUi = (newIsCh, preferredType) => {
+    chosenIsChapter = newIsCh;
+    $('insModeExtra').classList.toggle('active', !chosenIsChapter);
+    $('insModeMain').classList.toggle('active', chosenIsChapter);
+    if (chosenIsChapter) $('insSectionType').value = 'CHAPTER';
+    else if ($('insSectionType').value === 'CHAPTER') $('insSectionType').value = preferredType || 'PURVANGA';
+    if (!userEditedTitles) {
+      const m = SECTION_TYPES_UI[$('insSectionType').value] || SECTION_TYPES_UI.PURVANGA;
+      $('insEnTitle').value = m.defaultEn;
+      $('insSaTitle').value = m.sa;
+      $('insNeTitle').value = m.ne || '';
+      $('insHiTitle').value = m.hi || '';
+    }
+  };
+  $('insModeExtra').onclick = () => syncRoleUi(false, position === 'end' ? 'PHALASHRUTI' : 'PURVANGA');
+  $('insModeMain').onclick = () => syncRoleUi(true, 'CHAPTER');
+  $('insSectionType').onchange = e => { const m = SECTION_TYPES_UI[e.target.value]; if (m) syncRoleUi(m.is_chapter, m.code); };
+
+  $('btnConfirmInsertSection').onclick = async () => {
+    try {
+      const titles = {};
+      if ($('insNeTitle').value.trim()) titles.ne = $('insNeTitle').value.trim();
+      if ($('insHiTitle').value.trim()) titles.hi = $('insHiTitle').value.trim();
+      const ch = await api('/api/chapters/insert', {
+        method: 'POST',
+        body: JSON.stringify({
+          scriptureId, anchorChapterId, position,
+          is_chapter: chosenIsChapter, sectionType: $('insSectionType').value,
+          titleEnglish: $('insEnTitle').value.trim(), titleSanskrit: $('insSaTitle').value.trim(),
+          titles, summary: $('insSummary').value.trim(),
+        }),
+      });
+      closeModal();
+      state.expanded.add(`sc:${scriptureId}`);
+      state.expanded.add(`ch:${ch.id}`);
+      await refreshTree();
+      await openChapter(ch.id);
+      toast(`Inserted ${ch.titleEnglish}`, 'ok');
+    } catch (err) { toast(err.message, 'err'); }
+  };
+}
+
+// ---- Category Editor ----
+async function openCategoryForm(code) {
+  await flushPendingSave();
+  cancelPendingAutoSave();
   const cat = code ? state.tree.categories.find(c => c.code === code) : null;
   state.selection = { type: 'category', id: code || 'new' };
   recordNav({ tab: 'scriptures', type: 'category', id: code || 'new' });
@@ -730,10 +1560,7 @@ function openCategoryForm(code) {
   renderSidebar();
   updateAiContext();
 
-  const titles = cat?.titles || {};
-  const streams = cat?.streams || {};
-  const descs = cat?.descriptions || {};
-
+  const titles = cat?.titles || {}, streams = cat?.streams || {}, descs = cat?.descriptions || {};
   $('emptyState').classList.add('hidden');
   const el = $('editorContent');
   el.classList.remove('hidden');
@@ -741,17 +1568,17 @@ function openCategoryForm(code) {
     <div class="card">
       <div class="editor-header">
         <div>
-          <div class="editor-breadcrumb">Library › Category (All Languages)</div>
+          <div class="editor-breadcrumb">Library › Category ${cat && state.prefs.devMode ? `› <code class="mono">${esc(cat.code)}</code>` : ''}</div>
           <h2 class="editor-title">${cat ? esc(cat.titleEnglish) : 'New Scripture Category'} <span class="devanagari muted">${esc(cat?.titleSanskrit || '')}</span></h2>
         </div>
         <div class="editor-actions">
-          ${cat ? `<button class="btn btn-primary" id="btnAddScHere">+ Add Scripture Here</button>` : ''}
-          ${cat ? `<button class="btn btn-danger" id="btnDelCat">Delete</button>` : ''}
-          <button class="btn btn-ok" id="btnSaveCat">Save Category</button>
+          ${cat ? `<button class="btn btn-sm btn-primary" id="btnAddScHere">+ Add Scripture</button>` : ''}
+          ${cat ? `<button class="btn btn-sm btn-danger" id="btnDelCat">Delete</button>` : ''}
+          <button class="btn btn-sm btn-ok" id="btnSaveCat">${ico('save', 13)} Save</button>
         </div>
       </div>
 
-      ${renderAiFormToolbar('category', 'Enter category name or idea (e.g. "Puranas & Mahatmyas") and click ✦ Auto-Fill...')}
+      ${renderAiFormToolbar('category', 'Enter category name or idea (e.g. "Puranas & Mahatmyas")...')}
 
       <div class="form-grid" style="margin-bottom:12px">
         <label>Realm
@@ -760,10 +1587,10 @@ function openCategoryForm(code) {
             <option value="SACRED_HERITAGE" ${(cat?.realm || 'SACRED_HERITAGE') === 'SACRED_HERITAGE' ? 'selected' : ''}>Sacred Heritage</option>
           </select>
         </label>
-        <label>Sort Order &amp; Sanskrit / Devanagari Name
+        <label>Order &amp; Sanskrit Title
           <div class="form-row-2">
             <input type="number" id="catOrder" value="${cat?.sortOrder ?? (state.tree.categories.length + 1)}" min="1" />
-            <input type="text" id="catTitleSa" class="devanagari" value="${esc(cat?.titleSanskrit || '')}" placeholder="संस्कृत नाम (e.g. पुराणानि)" />
+            <input type="text" id="catTitleSa" class="devanagari" value="${esc(cat?.titleSanskrit || '')}" placeholder="पुराणानि" />
           </div>
         </label>
       </div>
@@ -771,77 +1598,56 @@ function openCategoryForm(code) {
       <div class="lang-card-grid">
         <div class="lang-col-card">
           <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${cat?.titleEnglish ? 'ready' : ''}">EN</span></div>
-          <label>Category Name (English) *
-            <input type="text" id="catTitleEn" value="${esc(cat?.titleEnglish || '')}" placeholder="e.g. Puranas & Mahatmyas" />
-          </label>
-          <label>Tradition / Stream Label (English)
-            <input type="text" id="catStream" value="${esc(cat?.stream || streams.en || '')}" placeholder="e.g. Paurāṇika Tradition" />
-          </label>
-          <label>Description (English)
-            <textarea id="catDesc" rows="3" placeholder="Brief description in English...">${esc(cat?.description || descs.en || '')}</textarea>
-          </label>
+          <label>Category Name *<input type="text" id="catTitleEn" value="${esc(cat?.titleEnglish || '')}" /></label>
+          <label>Stream / Tradition<input type="text" id="catStream" value="${esc(cat?.stream || streams.en || '')}" /></label>
+          <label>Description<textarea id="catDesc" rows="3">${esc(cat?.description || descs.en || '')}</textarea></label>
         </div>
-
         <div class="lang-col-card">
           <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${titles.ne || descs.ne ? 'ready' : ''}">NE</span></div>
-          <label>श्रेणीको नाम (Nepali)
-            <input type="text" id="catTitleNe" class="devanagari" value="${esc(titles.ne || '')}" placeholder="उदा. पुराण तथा माहात्म्य" />
-          </label>
-          <label>परम्परा / धारा (Nepali)
-            <input type="text" id="catStreamNe" class="devanagari" value="${esc(streams.ne || '')}" placeholder="उदा. पौराणिक परम्परा" />
-          </label>
-          <label>विवरण (Nepali)
-            <textarea id="catDescNe" class="devanagari" rows="3" placeholder="नेपालीमा संक्षिप्त विवरण...">${esc(descs.ne || '')}</textarea>
-          </label>
+          <label>श्रेणीको नाम<input type="text" id="catTitleNe" class="devanagari" value="${esc(titles.ne || '')}" /></label>
+          <label>परम्परा / धारा<input type="text" id="catStreamNe" class="devanagari" value="${esc(streams.ne || '')}" /></label>
+          <label>विवरण<textarea id="catDescNe" class="devanagari" rows="3">${esc(descs.ne || '')}</textarea></label>
         </div>
-
         <div class="lang-col-card">
           <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${titles.hi || descs.hi ? 'ready' : ''}">HI</span></div>
-          <label>श्रेणी का नाम (Hindi)
-            <input type="text" id="catTitleHi" class="devanagari" value="${esc(titles.hi || '')}" placeholder="उदा. पुराण एवं माहात्म्य" />
-          </label>
-          <label>परम्परा / धारा (Hindi)
-            <input type="text" id="catStreamHi" class="devanagari" value="${esc(streams.hi || '')}" placeholder="उदा. पौराणिक परम्परा" />
-          </label>
-          <label>विवरण (Hindi)
-            <textarea id="catDescHi" class="devanagari" rows="3" placeholder="हिन्दी में संक्षिप्त विवरण...">${esc(descs.hi || '')}</textarea>
-          </label>
+          <label>श्रेणी का नाम<input type="text" id="catTitleHi" class="devanagari" value="${esc(titles.hi || '')}" /></label>
+          <label>परंपरा / धारा<input type="text" id="catStreamHi" class="devanagari" value="${esc(streams.hi || '')}" /></label>
+          <label>विवरण<textarea id="catDescHi" class="devanagari" rows="3">${esc(descs.hi || '')}</textarea></label>
         </div>
       </div>
     </div>
     ${cat ? `
       <div class="card">
-        <div class="editor-header">
-          <h3 style="margin:0">Scriptures in ${esc(cat.titleEnglish)} (${cat.scriptures.length})</h3>
+        <div class="editor-header" style="margin-bottom:10px">
+          <h3 style="margin:0;font-size:15px">Scriptures in ${esc(cat.titleEnglish)} (${cat.scriptures.length})</h3>
         </div>
-        <table class="data-table">
-          <thead><tr><th>English Title</th><th>Sanskrit / Native</th><th>Nepali Title</th><th>Hindi Title</th><th>Ch</th><th>Units</th></tr></thead>
-          <tbody>
-            ${cat.scriptures.map(s => `
-              <tr data-open-sc="${esc(s.id)}">
-                <td><strong>${esc(s.titleEnglish)}</strong></td>
-                <td class="devanagari">${esc(s.titleSanskrit)}</td>
-                <td class="devanagari">${esc(s.titles?.ne || s.translations?.ne?.title || '—')}</td>
-                <td class="devanagari">${esc(s.titles?.hi || s.translations?.hi?.title || '—')}</td>
-                <td>${s.totalChapters}</td>
-                <td>${s.totalUnits ?? s.totalVerses}</td>
-              </tr>
-            `).join('') || '<tr><td colspan="6" class="muted">No scriptures yet. Click "+ Add Scripture Here".</td></tr>'}
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>English Title</th><th>Sanskrit</th><th>Nepali / Hindi</th><th>Ch</th><th>Units</th></tr></thead>
+            <tbody>
+              ${cat.scriptures.map(s => `
+                <tr data-open-sc="${esc(s.id)}">
+                  <td><strong>${esc(s.titleEnglish)}</strong></td>
+                  <td class="devanagari">${esc(s.titleSanskrit)}</td>
+                  <td class="devanagari">${esc(s.titles?.ne || s.translations?.ne?.title || s.titles?.hi || '—')}</td>
+                  <td>${s.totalChapters}</td>
+                  <td>${s.totalUnits ?? s.totalVerses}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="5" class="muted">No scriptures yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>
     ` : ''}
   `;
-
   bindAiFormToolbar('category');
-
   $('btnSaveCat').onclick = () => saveCurrentCategory(cat, true);
-
   if (cat) {
     $('btnAddScHere').onclick = () => openNewScriptureModal(cat.code);
     $('btnDelCat').onclick = async () => {
       if (!confirm(`Delete category "${cat.titleEnglish}"?`)) return;
       try {
+        cancelPendingAutoSave();
         await api(`/api/categories/${encodeURIComponent(cat.code)}`, { method: 'DELETE' });
         state.selection = null;
         await refreshTree();
@@ -850,9 +1656,7 @@ function openCategoryForm(code) {
         toast('Category deleted');
       } catch (err) { toast(err.message, 'err'); }
     };
-    el.querySelectorAll('[data-open-sc]').forEach(tr => {
-      tr.onclick = () => openScripture(tr.dataset.openSc);
-    });
+    el.querySelectorAll('[data-open-sc]').forEach(tr => { tr.onclick = () => openScripture(tr.dataset.openSc); });
   }
 }
 
@@ -868,248 +1672,235 @@ async function saveCurrentCategory(cat, showToast = false) {
         stream: $('catStream').value,
         sortOrder: Number($('catOrder').value) || 1,
         description: $('catDesc').value,
-        titles: {
-          en: $('catTitleEn').value.trim(),
-          sa: $('catTitleSa').value.trim(),
-          ne: $('catTitleNe')?.value.trim() || '',
-          hi: $('catTitleHi')?.value.trim() || '',
-        },
-        streams: {
-          en: $('catStream').value.trim(),
-          ne: $('catStreamNe')?.value.trim() || '',
-          hi: $('catStreamHi')?.value.trim() || '',
-        },
-        descriptions: {
-          en: $('catDesc').value.trim(),
-          ne: $('catDescNe')?.value.trim() || '',
-          hi: $('catDescHi')?.value.trim() || '',
-        },
+        titles: { en: $('catTitleEn').value.trim(), sa: $('catTitleSa').value.trim(), ne: $('catTitleNe')?.value.trim() || '', hi: $('catTitleHi')?.value.trim() || '' },
+        streams: { en: $('catStream').value.trim(), ne: $('catStreamNe')?.value.trim() || '', hi: $('catStreamHi')?.value.trim() || '' },
+        descriptions: { en: $('catDesc').value.trim(), ne: $('catDescNe')?.value.trim() || '', hi: $('catDescHi')?.value.trim() || '' },
       }),
     });
     await refreshTree();
     openCategoryForm(saved.code);
-    if (showToast) toast('Category saved in all languages!', 'ok');
+    if (showToast) toast('Category saved!', 'ok');
   } catch (err) { toast(err.message, 'err'); }
 }
 
-// ---- New Scripture Quick Modal (With AI Auto-Fill) ----
+// ---- New Scripture Modal ----
 function openNewScriptureModal(defaultCatCode) {
   const catOpts = state.tree.categories.map(c =>
-    `<option value="${esc(c.code)}" ${c.code === defaultCatCode ? 'selected' : ''}>${esc(c.titleEnglish)} (${c.realm === 'CORE_VEDANTA' ? 'Vedanta' : 'Heritage'})</option>`
+    `<option value="${esc(c.code)}" ${c.code === defaultCatCode ? 'selected' : ''}>${esc(c.titleEnglish)}</option>`
   ).join('');
   const defaultCat = state.tree.categories.find(c => c.code === defaultCatCode);
   const defaultRealm = defaultCat?.realm || 'SACRED_HERITAGE';
-  openModal('Create New Scripture / Kathā (Multi-Language + AI Auto-Fill)', `
+
+  openModal('New Scripture / Book', `
     <div class="ai-form-bar">
-      <span class="ai-form-bar-title">✦ AI Auto-Fill</span>
-      <input type="text" id="newScAiHint" placeholder='Type scripture/story name (e.g. "Swasthani Vrata Katha" or "Durga Saptashati")...' />
-      <button type="button" class="btn btn-ai solid btn-sm" id="btnNewScAiFill">✦ AI Fill Form (EN · NE · HI)</button>
+      <span class="ai-form-bar-title">${ico('sparkles', 14)} AI Assist</span>
+      <input type="text" id="newScAiHint" placeholder='Enter scripture name or describe it for AI...' />
+      <button type="button" class="btn btn-ai solid btn-sm" id="btnNewScAiFill">AI Fill</button>
     </div>
     <div class="form-grid">
-      <label>English Title *
-        <input type="text" id="newScEn" placeholder="e.g. Swasthani Vrata Katha" autofocus />
-      </label>
-      <label>Sanskrit / Native Title
-        <input type="text" id="newScSa" class="devanagari" placeholder="e.g. श्री स्वस्थानी व्रत कथा" />
-      </label>
-      <label>नेपाली शीर्षक (Nepali Title)
-        <input type="text" id="newScTitleNe" class="devanagari" placeholder="नेपाली शीर्षक..." />
-      </label>
-      <label>हिन्दी शीर्षक (Hindi Title)
-        <input type="text" id="newScTitleHi" class="devanagari" placeholder="हिन्दी शीर्षक..." />
-      </label>
-      <label>Realm
-        <select id="newScRealm">
-          <option value="CORE_VEDANTA" ${defaultRealm === 'CORE_VEDANTA' ? 'selected' : ''}>Core Vedanta (App Priority)</option>
-          <option value="SACRED_HERITAGE" ${defaultRealm === 'SACRED_HERITAGE' ? 'selected' : ''}>Sacred Heritage (Vedic & Cultural)</option>
-        </select>
-      </label>
-      <label>Category
-        <select id="newScCat">${catOpts}</select>
-      </label>
-      <label>Content Format (Engine)
+      <label>English Title *<input type="text" id="newScEn" placeholder="English title" autofocus /></label>
+      <label>Sanskrit / Native Title<input type="text" id="newScSa" class="devanagari" placeholder="संस्कृत / नेपाली शीर्षक" /></label>
+      <label>Category<select id="newScCat">${catOpts}</select></label>
+      <label>Book Format
         <select id="newScEngine">
-          <option value="SHLOKA_STUDY">Shloka / Sutra Study (verses table)</option>
-          <option value="DIRECT_READING">Direct Reading / Kathā / Story (reading_blocks)</option>
-          <option value="RITUAL_VIDHI">Ritual / Pūjā Vidhi Guide (vidhi_steps)</option>
+          <option value="SHLOKA_STUDY">Sanskrit Scripture (Shlokas / Sutras)</option>
+          <option value="DIRECT_READING">Book / Kathā (Narrative Chapters)</option>
+          <option value="RITUAL_VIDHI">Ritual / Pūjā Guide (Steps)</option>
         </select>
       </label>
-      <label>Authenticity Tier
-        <select id="newScTier">
-          <option value="CANONICAL_SHASTRIC">Canonical Śāstric Scripture</option>
-          <option value="TRADITIONAL_PARAMPARA">Traditional Vrata & Paramparā</option>
-          <option value="FOLK_CULTURAL">Folk & Cultural Story (Lok Kathā)</option>
-          <option value="MORAL_WISDOM">Moral & Wisdom Tale</option>
-        </select>
-      </label>
-      <label>Region Origin
-        <select id="newScRegion">
-          <option value="UNIVERSAL">Universal (Pan-Vedic)</option>
-          <option value="NEPAL">Nepal</option>
-          <option value="INDIA">India</option>
-          <option value="HIMALAYAN">Himalayan</option>
-          <option value="MITHILA">Mithila</option>
-          <option value="NEWAR">Newar</option>
-        </select>
-      </label>
-      <label>Primary Authored Language
-        <select id="newScLang">
-          <option value="sa">Sanskrit (sa)</option>
-          <option value="ne">Nepali (ne)</option>
-          <option value="hi">Hindi (hi)</option>
-          <option value="en">English (en)</option>
-        </select>
-      </label>
-      <div class="col-span-2 check-grid">
-        <label class="check-inline"><input type="checkbox" id="newScHasSanskrit" checked /> Has Original Sanskrit</label>
-        <label class="check-inline"><input type="checkbox" id="newScHasShlokas" checked /> Contains Shlokas / Mantras</label>
-        <label class="check-inline"><input type="checkbox" id="newScHasChapters" checked /> Multi-Chapter Book</label>
-        <label class="check-inline"><input type="checkbox" id="newScLocalized" /> Localized / Regional Text</label>
-      </div>
-      <label>Author / Rishi (English)
-        <input type="text" id="newScAuthor" placeholder="e.g. Skanda Purana / Oral Tradition" />
-      </label>
-      <label>Central Theme (English)
-        <input type="text" id="newScTheme" placeholder="Central spiritual theme..." />
-      </label>
-      <label class="col-span-2">Summary (English)
-        <textarea id="newScSummary" rows="2" placeholder="Brief overview in English..."></textarea>
-      </label>
-      <label>सारांश (Nepali Summary)
-        <textarea id="newScSummaryNe" class="devanagari" rows="2" placeholder="नेपालीमा सारांश..."></textarea>
-      </label>
-      <label>सारांश (Hindi Summary)
-        <textarea id="newScSummaryHi" class="devanagari" rows="2" placeholder="हिन्दी में सारांश..."></textarea>
-      </label>
+      <label class="col-span-2">Short Summary (English)<textarea id="newScSummary" rows="2"></textarea></label>
     </div>
+    <details class="studio-advanced" style="margin-top:10px">
+      <summary>More Options (Nepali/Hindi, Realm, Tier, Region, Flags)</summary>
+      <div class="form-grid">
+        <label>Nepali Title<input type="text" id="newScTitleNe" class="devanagari" /></label>
+        <label>Hindi Title<input type="text" id="newScTitleHi" class="devanagari" /></label>
+        <label>Realm
+          <select id="newScRealm">
+            <option value="CORE_VEDANTA" ${defaultRealm === 'CORE_VEDANTA' ? 'selected' : ''}>Core Vedanta</option>
+            <option value="SACRED_HERITAGE" ${defaultRealm === 'SACRED_HERITAGE' ? 'selected' : ''}>Sacred Heritage</option>
+          </select>
+        </label>
+        <label>Authenticity Tier
+          <select id="newScTier">
+            <option value="CANONICAL_SHASTRIC">Canonical Śāstric</option>
+            <option value="TRADITIONAL_PARAMPARA">Traditional Paramparā</option>
+            <option value="FOLK_CULTURAL">Folk &amp; Cultural Story</option>
+            <option value="MORAL_WISDOM">Moral &amp; Wisdom Tale</option>
+          </select>
+        </label>
+        <label>Region
+          <select id="newScRegion">
+            ${['UNIVERSAL', 'NEPAL', 'INDIA', 'HIMALAYAN', 'MITHILA', 'NEWAR'].map(r => `<option value="${r}">${r}</option>`).join('')}
+          </select>
+        </label>
+        <label>Primary Language
+          <select id="newScLang"><option value="sa">Sanskrit</option><option value="ne">Nepali</option><option value="hi">Hindi</option><option value="en">English</option></select>
+        </label>
+        <div class="col-span-2 check-grid">
+          <label class="check-inline"><input type="checkbox" id="newScHasSanskrit" checked /> Has Sanskrit</label>
+          <label class="check-inline"><input type="checkbox" id="newScHasShlokas" checked /> Contains Shlokas</label>
+          <label class="check-inline"><input type="checkbox" id="newScHasChapters" checked /> Multi-Chapter</label>
+          <label class="check-inline"><input type="checkbox" id="newScLocalized" /> Regional Text</label>
+        </div>
+        <label>Author / Rishi<input type="text" id="newScAuthor" /></label>
+        <label>Central Theme<input type="text" id="newScTheme" /></label>
+        <label>Nepali Summary<textarea id="newScSummaryNe" class="devanagari" rows="2"></textarea></label>
+        <label>Hindi Summary<textarea id="newScSummaryHi" class="devanagari" rows="2"></textarea></label>
+      </div>
+    </details>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="btnConfirmNewSc">Create &amp; Open Editor</button>
+      <button class="btn btn-primary" id="btnConfirmNewSc">Create &amp; Open</button>
     </div>
   `);
+
+  $('newScCat').onchange = () => {
+    const catObj = state.tree?.categories?.find(c => c.code === $('newScCat').value);
+    if (catObj?.realm && $('newScRealm')) $('newScRealm').value = catObj.realm;
+  };
   $('newScEngine').onchange = () => {
     const eng = $('newScEngine').value;
-    if (eng === 'DIRECT_READING') {
-      $('newScHasSanskrit').checked = false;
-      $('newScLang').value = 'ne';
-    } else if (eng === 'SHLOKA_STUDY') {
-      $('newScHasSanskrit').checked = true;
-      $('newScHasShlokas').checked = true;
-    }
-  };
-  $('newScTier').onchange = () => {
-    if ($('newScTier').value === 'FOLK_CULTURAL') {
-      $('newScEngine').value = 'DIRECT_READING';
-      $('newScHasSanskrit').checked = false;
-      $('newScHasShlokas').checked = false;
-      $('newScLocalized').checked = true;
-      $('newScRegion').value = 'NEPAL';
-      $('newScLang').value = 'ne';
-    }
+    if (eng === 'DIRECT_READING') { $('newScHasSanskrit').checked = false; $('newScHasShlokas').checked = false; $('newScLang').value = 'ne'; }
+    else if (eng === 'RITUAL_VIDHI') { $('newScHasSanskrit').checked = true; $('newScHasShlokas').checked = true; $('newScHasChapters').checked = false; }
+    else if (eng === 'SHLOKA_STUDY') { $('newScHasSanskrit').checked = true; $('newScHasShlokas').checked = true; $('newScHasChapters').checked = true; }
   };
   $('btnNewScAiFill').onclick = async () => {
-    const btn = $('btnNewScAiFill');
     const hint = $('newScAiHint').value.trim() || $('newScEn').value.trim() || $('newScSa').value.trim();
-    if (!hint) return toast('Enter a scripture name or hint first.', 'err');
-    btn.disabled = true;
-    btn.textContent = '⏳ Auto-Filling...';
+    if (!hint) return toast('Enter a scripture name first.', 'err');
+    const btn = $('btnNewScAiFill'); btn.disabled = true; btn.textContent = 'Filling...';
     try {
       const res = await api('/api/ai/autofill-form', {
         method: 'POST',
-        body: JSON.stringify({
-          formType: 'scripture',
-          currentFormValues: {
-            titleEnglish: $('newScEn').value,
-            titleSanskrit: $('newScSa').value,
-            category: $('newScCat').value,
-          },
-          instruction: hint,
-        }),
+        body: JSON.stringify({ formType: 'scripture', currentFormValues: { titleEnglish: $('newScEn').value, titleSanskrit: $('newScSa').value, category: $('newScCat').value }, instruction: hint }),
       });
       const d = res.formData || {};
-      setFieldVal('newScEn', d.titleEnglish, true);
-      setFieldVal('newScSa', d.titleSanskrit, true);
-      setFieldVal('newScTitleNe', d.titleNepali, true);
-      setFieldVal('newScTitleHi', d.titleHindi, true);
+      setFieldVal('newScEn', d.titleEnglish, true); setFieldVal('newScSa', d.titleSanskrit, true);
+      setFieldVal('newScTitleNe', d.titleNepali, true); setFieldVal('newScTitleHi', d.titleHindi, true);
       if (d.realm) $('newScRealm').value = d.realm;
       if (d.category && [...$('newScCat').options].some(o => o.value === d.category)) $('newScCat').value = d.category;
       if (d.contentEngine) $('newScEngine').value = d.contentEngine;
       if (d.authenticityTier) $('newScTier').value = d.authenticityTier;
       if (d.regionOrigin) $('newScRegion').value = d.regionOrigin;
       if (d.primaryLanguage) $('newScLang').value = d.primaryLanguage;
-      if (typeof d.hasSanskrit === 'boolean') $('newScHasSanskrit').checked = d.hasSanskrit;
-      if (typeof d.hasShlokas === 'boolean') $('newScHasShlokas').checked = d.hasShlokas;
-      if (typeof d.hasChapters === 'boolean') $('newScHasChapters').checked = d.hasChapters;
-      if (typeof d.isLocalized === 'boolean') $('newScLocalized').checked = d.isLocalized;
-      setFieldVal('newScAuthor', d.authorEnglish, true);
-      setFieldVal('newScTheme', d.centralThemeEnglish, true);
-      setFieldVal('newScSummary', d.summaryEnglish, true);
-      setFieldVal('newScSummaryNe', d.summaryNepali, true);
-      setFieldVal('newScSummaryHi', d.summaryHindi, true);
-      toast('✦ Auto-filled New Scripture form in English, Nepali & Hindi!', 'ok');
-    } catch (err) {
-      toast(err.message, 'err');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '✦ AI Fill Form (EN · NE · HI)';
-    }
+      setFieldVal('newScAuthor', d.authorEnglish, true); setFieldVal('newScTheme', d.centralThemeEnglish, true);
+      setFieldVal('newScSummary', d.summaryEnglish, true); setFieldVal('newScSummaryNe', d.summaryNepali, true); setFieldVal('newScSummaryHi', d.summaryHindi, true);
+      toast('Auto-filled across EN, NE & HI!', 'ok');
+    } catch (err) { toast(err.message, 'err'); }
+    finally { btn.disabled = false; btn.textContent = 'AI Fill'; }
   };
   $('btnConfirmNewSc').onclick = async () => {
     try {
       const titles = {};
       if ($('newScTitleNe').value.trim()) titles.ne = $('newScTitleNe').value.trim();
       if ($('newScTitleHi').value.trim()) titles.hi = $('newScTitleHi').value.trim();
-      const translations = {
-        en: {
-          title: $('newScEn').value.trim(),
-          authorOrRishi: $('newScAuthor').value.trim(),
-          centralTheme: $('newScTheme').value.trim(),
-          summary: $('newScSummary').value.trim(),
-        },
-        ne: {
-          title: $('newScTitleNe').value.trim(),
-          summary: $('newScSummaryNe').value.trim(),
-        },
-        hi: {
-          title: $('newScTitleHi').value.trim(),
-          summary: $('newScSummaryHi').value.trim(),
-        },
-      };
       const sc = await api('/api/scriptures', {
         method: 'POST',
         body: JSON.stringify({
-          titleEnglish: $('newScEn').value,
-          titleSanskrit: $('newScSa').value || $('newScEn').value,
+          titleEnglish: $('newScEn').value, titleSanskrit: $('newScSa').value || $('newScEn').value,
           titles,
-          translations,
-          realm: $('newScRealm').value,
-          category: $('newScCat').value,
-          contentEngine: $('newScEngine').value,
-          authenticityTier: $('newScTier').value,
-          regionOrigin: $('newScRegion').value,
-          primaryLanguage: $('newScLang').value,
-          hasSanskrit: $('newScHasSanskrit').checked,
-          hasShlokas: $('newScHasShlokas').checked,
-          hasChapters: $('newScHasChapters').checked,
-          isLocalized: $('newScLocalized').checked,
-          authorOrRishi: $('newScAuthor').value,
-          centralTheme: $('newScTheme').value,
-          summary: $('newScSummary').value,
-          createFirstChapter: true,
+          translations: {
+            en: { title: $('newScEn').value.trim(), authorOrRishi: $('newScAuthor').value.trim(), centralTheme: $('newScTheme').value.trim(), summary: $('newScSummary').value.trim() },
+            ne: { title: $('newScTitleNe').value.trim(), summary: $('newScSummaryNe').value.trim() },
+            hi: { title: $('newScTitleHi').value.trim(), summary: $('newScSummaryHi').value.trim() },
+          },
+          realm: $('newScRealm').value, category: $('newScCat').value, contentEngine: $('newScEngine').value,
+          authenticityTier: $('newScTier').value, regionOrigin: $('newScRegion').value, primaryLanguage: $('newScLang').value,
+          hasSanskrit: $('newScHasSanskrit').checked, hasShlokas: $('newScHasShlokas').checked, hasChapters: $('newScHasChapters').checked, isLocalized: $('newScLocalized').checked,
+          authorOrRishi: $('newScAuthor').value, centralTheme: $('newScTheme').value, summary: $('newScSummary').value, createFirstChapter: true,
         }),
       });
       closeModal();
-      state.expanded.add(`cat:${sc.category}`);
-      state.expanded.add(`sc:${sc.id}`);
+      state.expanded.add(`cat:${sc.category}`); state.expanded.add(`sc:${sc.id}`);
       await refreshTree();
       await openScripture(sc.id);
-      toast(`Created "${sc.titleEnglish}"!`, 'ok');
+      toast(`Created "${sc.titleEnglish}"`, 'ok');
     } catch (err) { toast(err.message, 'err'); }
   };
 }
 
-// ---- Scripture Editor (Full Multi-Language + AI Form Auto-Fill) ----
+// Mount a scoped checkbox selection bar on a rendered list. Each row selector
+// points at a stable record ID, and the existing bulk-delete API makes a backup.
+function mountBulkDeleteList({ root, rowSelector, idAttribute, payload, refresh, noun }) {
+  if (!root) return;
+  root.querySelector('[data-bulk-delete-bar]')?.remove();
+  root.querySelectorAll('[data-bulk-delete-check], [data-bulk-delete-head]').forEach(n => n.remove());
+  const rows = [...root.querySelectorAll(rowSelector)].filter(row => row.dataset[idAttribute]);
+  if (!rows.length) return;
+  const tableHeaderRow = root.querySelector('table thead tr');
+  const isTableList = Boolean(tableHeaderRow);
+  const checks = [];
+  rows.forEach(row => {
+    const first = isTableList ? row.querySelector('td') : row.querySelector('.tree-label');
+    if (!first) return;
+    const check = document.createElement('input');
+    check.type = 'checkbox'; check.dataset.bulkDeleteCheck = '1';
+    check.setAttribute('aria-label', `Select ${noun}`);
+    check.style.cssText = 'margin:0;vertical-align:middle;accent-color:#c6532e';
+    check.addEventListener('click', e => e.stopPropagation());
+    check.addEventListener('change', () => { row.dataset.bulkSelected = check.checked ? '1' : ''; sync(); });
+    if (isTableList) {
+      const cell = document.createElement('td');
+      cell.style.cssText = 'width:38px;min-width:38px;text-align:center;padding-left:8px;padding-right:8px';
+      cell.append(check);
+      row.insertBefore(cell, first);
+    } else {
+      first.prepend(check);
+      check.style.marginRight = '8px';
+    }
+    checks.push(check);
+  });
+  if (!checks.length) return;
+  const bar = document.createElement('div');
+  bar.dataset.bulkDeleteBar = '1';
+  bar.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;margin:0 0 8px;border:1px solid #ead8ce;border-radius:10px;background:#fffaf6';
+  bar.innerHTML = `<button type="button" class="btn btn-sm" data-bulk-toggle-all>Select all</button><span data-bulk-count class="muted">0 selected</span><button type="button" class="btn btn-sm btn-danger" data-bulk-delete disabled>Delete selected</button>`;
+  const anchor = root.querySelector('.table-wrap') || root.querySelector('[data-gen-id]') || root.firstElementChild;
+  (anchor?.parentElement || root).insertBefore(bar, anchor || null);
+  const headerCell = tableHeaderRow?.querySelector('th');
+  let all = null;
+  if (headerCell) {
+    all = document.createElement('input');
+    all.type = 'checkbox'; all.dataset.bulkDeleteHead = '1';
+    all.setAttribute('aria-label', `Select all ${noun}s`);
+    all.style.cssText = 'margin:0;vertical-align:middle;accent-color:#c6532e';
+    all.addEventListener('click', e => e.stopPropagation());
+    const selectionHead = document.createElement('th');
+    selectionHead.dataset.bulkDeleteHead = '1';
+    selectionHead.style.cssText = 'width:38px;min-width:38px;text-align:center;padding-left:8px;padding-right:8px';
+    selectionHead.append(all);
+    tableHeaderRow.insertBefore(selectionHead, headerCell);
+  }
+  const setAll = checked => {
+    checks.forEach(c => { c.checked = checked; const row = c.closest(rowSelector); if (row) row.dataset.bulkSelected = checked ? '1' : ''; });
+    sync();
+  };
+  const sync = () => {
+    const n = checks.filter(c => c.checked).length;
+    bar.querySelector('[data-bulk-count]').textContent = `${n} selected`;
+    bar.querySelector('[data-bulk-delete]').disabled = n === 0;
+    const allSelected = n === checks.length;
+    bar.querySelector('[data-bulk-toggle-all]').textContent = allSelected ? 'Deselect all' : 'Select all';
+    if (all) { all.checked = allSelected; all.indeterminate = n > 0 && !allSelected; }
+  };
+  if (all) all.onchange = () => setAll(all.checked);
+  bar.querySelector('[data-bulk-toggle-all]').onclick = () => setAll(checks.some(c => !c.checked));
+  bar.querySelector('[data-bulk-delete]').onclick = async () => {
+    const ids = rows.filter(r => r.dataset.bulkSelected === '1').map(r => r.dataset[idAttribute]);
+    if (!ids.length || !confirm(`Delete ${ids.length} selected ${noun}${ids.length === 1 ? '' : 's'}? A backup will be created.`)) return;
+    try {
+      const result = await api('/api/bulk-delete', { method: 'POST', body: JSON.stringify({ ...payload, ids }) });
+      await refresh();
+      toast(`Deleted ${result.deleted} ${noun}${result.deleted === 1 ? '' : 's'}`, 'ok');
+    } catch (err) { toast(err.message, 'err'); }
+  };
+  sync();
+}
+
+// ---- Scripture Editor ----
 async function openScripture(id) {
+  await flushPendingSave();
+  cancelPendingAutoSave();
   const sc = await api(`/api/scriptures/${encodeURIComponent(id)}`);
   state.selection = { type: 'scripture', id: sc.id, scriptureId: sc.id };
   recordNav({ tab: 'scriptures', type: 'scripture', id: sc.id });
@@ -1124,230 +1915,206 @@ async function openScripture(id) {
   const el = $('editorContent');
   el.classList.remove('hidden');
 
-  const catOpts = state.tree.categories.map(c =>
-    `<option value="${esc(c.code)}" ${c.code === sc.category ? 'selected' : ''}>${esc(c.titleEnglish)}</option>`
-  ).join('');
+  const catOpts = state.tree.categories.map(c => `<option value="${esc(c.code)}" ${c.code === sc.category ? 'selected' : ''}>${esc(c.titleEnglish)}</option>`).join('');
   const localCover = `/covers/${encodeURIComponent(sc.id)}.jpg`;
+  const bannerUrl = `/cloud_data/Scriptures/${encodeURIComponent(sc.id)}.png`;
   const avail = Array.isArray(sc.availableLanguages) ? sc.availableLanguages : ['en', 'hi', 'ne'];
   const layers = sc.enabledLayers || {};
   const titles = sc.titles || {};
-  const trEn = sc.translations?.en || {};
-  const trNe = sc.translations?.ne || {};
-  const trHi = sc.translations?.hi || {};
+  const trEn = sc.translations?.en || {}, trNe = sc.translations?.ne || {}, trHi = sc.translations?.hi || {};
   const isLayerOn = (key, def = true) => layers[key] !== undefined ? Boolean(layers[key]) : def;
 
   el.innerHTML = `
     <div class="card">
       <div class="editor-header">
         <div>
-          <div class="editor-breadcrumb">${esc(sc.realm || 'CORE_VEDANTA')} › ${esc(sc.category)} › ${esc(sc.contentEngine || 'SHLOKA_STUDY')}</div>
+          <div class="editor-breadcrumb">
+            <span>${esc(sc.realm === 'CORE_VEDANTA' ? 'Core Vedanta' : 'Sacred Heritage')}</span> › <span>${esc(sc.category)}</span>
+            ${state.prefs.devMode ? `› <code class="mono">${esc(sc.id)}</code>` : ''}
+          </div>
           <h2 class="editor-title">${esc(sc.titleEnglish)} <span class="devanagari muted">${esc(sc.titleSanskrit)}</span></h2>
         </div>
         <div class="editor-actions">
-          <button class="btn btn-ai" id="btnAiGenChapters">✦ AI Generate / Translate Chapters</button>
+          <button class="btn btn-sm btn-ai" id="btnAiGenChapters">${ico('zap', 13)} Batch Generate</button>
           ${sc.contentEngine === 'SHLOKA_STUDY' ? `
-            <button class="btn" id="btnExportScCsv">⬇ Export CSV</button>
-            <button class="btn" id="btnImportScCsv">⬆ Import CSV</button>
+            <button class="btn btn-sm dev-only" id="btnExportScCsv">${ico('download', 13)} CSV</button>
+            <button class="btn btn-sm dev-only" id="btnImportScCsv">${ico('upload', 13)} CSV</button>
           ` : ''}
-          <button class="btn btn-ok" id="btnSaveSc">Save (Ctrl+S)</button>
-          <button class="btn btn-danger" id="btnDelSc">Delete</button>
+          <button class="btn btn-sm dev-only" id="btnInspectScJson">${ico('code', 13)} JSON</button>
+          <button class="btn btn-sm btn-ok" id="btnSaveSc">${ico('save', 13)} Save</button>
+          <button class="btn btn-sm btn-danger" title="Delete all verses/blocks (keep scripture &amp; chapters)" id="btnClearScContent">${ico('trash', 13)} Clear All</button>
+          <button class="btn btn-sm btn-danger" id="btnDelSc">${ico('trash', 13)} Delete</button>
         </div>
       </div>
 
-      ${renderAiFormToolbar('scripture', 'Optional instruction (e.g. "Fill Nepali and Hindi titles, themes, origins, and summaries for this scripture")...')}
+      ${renderAiFormToolbar('scripture', 'Optional instruction (e.g. "Fill Nepali & Hindi titles, themes, and summaries")...')}
 
-      <div class="form-grid">
-        <label>Realm
-          <select id="scRealm">
-            <option value="CORE_VEDANTA" ${sc.realm === 'CORE_VEDANTA' ? 'selected' : ''}>Core Vedanta</option>
-            <option value="SACRED_HERITAGE" ${sc.realm === 'SACRED_HERITAGE' ? 'selected' : ''}>Sacred Heritage</option>
+      <div class="form-grid" style="margin-bottom:12px">
+        <label>Category<select id="scCat">${catOpts}</select></label>
+        <label>
+          <span class="label-row"><span>Book Format</span><span class="lock-pill">${ico('lock', 10)} Locked</span></span>
+          <select id="scEngine" disabled class="field-locked">
+            <option value="SHLOKA_STUDY" ${sc.contentEngine === 'SHLOKA_STUDY' ? 'selected' : ''}>Sanskrit Scripture (Shlokas)</option>
+            <option value="DIRECT_READING" ${sc.contentEngine === 'DIRECT_READING' ? 'selected' : ''}>Book / Kathā (Direct Reading)</option>
+            <option value="RITUAL_VIDHI" ${sc.contentEngine === 'RITUAL_VIDHI' ? 'selected' : ''}>Ritual / Pūjā Guide</option>
           </select>
         </label>
-        <label>Category
-          <select id="scCat">${catOpts}</select>
-        </label>
-        <label>Content Format (Engine)
-          <select id="scEngine">
-            <option value="SHLOKA_STUDY" ${sc.contentEngine === 'SHLOKA_STUDY' ? 'selected' : ''}>Shloka / Sutra Study (verses)</option>
-            <option value="DIRECT_READING" ${sc.contentEngine === 'DIRECT_READING' ? 'selected' : ''}>Direct Reading / Kathā (reading_blocks)</option>
-            <option value="RITUAL_VIDHI" ${sc.contentEngine === 'RITUAL_VIDHI' ? 'selected' : ''}>Ritual / Pūjā Vidhi (vidhi_steps)</option>
-          </select>
-        </label>
-        <label>Authenticity Tier
-          <select id="scTier">
-            <option value="CANONICAL_SHASTRIC" ${sc.authenticityTier === 'CANONICAL_SHASTRIC' ? 'selected' : ''}>Canonical Śāstric</option>
-            <option value="TRADITIONAL_PARAMPARA" ${sc.authenticityTier === 'TRADITIONAL_PARAMPARA' ? 'selected' : ''}>Traditional Vrata & Paramparā</option>
-            <option value="FOLK_CULTURAL" ${sc.authenticityTier === 'FOLK_CULTURAL' ? 'selected' : ''}>Folk & Cultural Story (Lok Kathā)</option>
-            <option value="MORAL_WISDOM" ${sc.authenticityTier === 'MORAL_WISDOM' ? 'selected' : ''}>Moral & Wisdom Tale</option>
-          </select>
-        </label>
-        <label>Region Origin &amp; Primary Language
-          <div class="form-row-2">
-            <select id="scRegion">
-              ${['UNIVERSAL', 'NEPAL', 'INDIA', 'HIMALAYAN', 'MITHILA', 'NEWAR'].map(r => `<option value="${r}" ${sc.regionOrigin === r ? 'selected' : ''}>${r}</option>`).join('')}
-            </select>
-            <select id="scPrimaryLang">
-              ${['sa', 'ne', 'hi', 'en'].map(l => `<option value="${l}" ${sc.primaryLanguage === l ? 'selected' : ''}>Primary: ${l.toUpperCase()}</option>`).join('')}
-            </select>
-          </div>
-        </label>
-        <label>Sanskrit / Original Native Title
+        <label class="col-span-2">Sanskrit / Original Title
           <input type="text" id="scSa" class="devanagari" value="${esc(sc.titleSanskrit)}" />
         </label>
+      </div>
 
-        <div class="col-span-2">
-          <div class="studio-section-title">Structure, Available Languages &amp; Study Layers</div>
-          <div class="check-grid">
-            <label class="check-inline"><input type="checkbox" id="scHasSanskrit" ${sc.hasSanskrit !== false ? 'checked' : ''} /> Has Original Sanskrit</label>
-            <label class="check-inline"><input type="checkbox" id="scHasShlokas" ${sc.hasShlokas !== false ? 'checked' : ''} /> Contains Shlokas / Mantras</label>
-            <label class="check-inline"><input type="checkbox" id="scHasChapters" ${sc.hasChapters !== false ? 'checked' : ''} /> Multi-Chapter Work</label>
-            <label class="check-inline"><input type="checkbox" id="scLocalized" ${sc.isLocalized ? 'checked' : ''} /> Localized / Regional Text</label>
-            <label class="check-inline"><input type="checkbox" id="scLangEn" ${avail.includes('en') ? 'checked' : ''} /> English (EN)</label>
-            <label class="check-inline"><input type="checkbox" id="scLangNe" ${avail.includes('ne') ? 'checked' : ''} /> Nepali (NE)</label>
-            <label class="check-inline"><input type="checkbox" id="scLangHi" ${avail.includes('hi') ? 'checked' : ''} /> Hindi (HI)</label>
-            <label class="check-inline"><input type="checkbox" id="scLayerMeaning" ${isLayerOn('meaning', true) ? 'checked' : ''} /> Layer: Meaning</label>
-            <label class="check-inline"><input type="checkbox" id="scLayerWords" ${isLayerOn('word_breakdown', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Word-by-Word</label>
-            <label class="check-inline"><input type="checkbox" id="scLayerAnvaya" ${isLayerOn('anvaya', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Anvaya</label>
-            <label class="check-inline"><input type="checkbox" id="scLayerContemplation" ${isLayerOn('contemplation', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Contemplation</label>
-            <label class="check-inline"><input type="checkbox" id="scLayerCommentary" ${isLayerOn('commentary', true) ? 'checked' : ''} /> Layer: Vedantic Explanation</label>
-          </div>
+      <div class="lang-card-grid" style="margin-bottom:12px">
+        <div class="lang-col-card">
+          <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${sc.titleEnglish && sc.summary ? 'ready' : ''}">EN</span></div>
+          <label>Title *<input type="text" id="scEn" value="${esc(sc.titleEnglish)}" /></label>
+          <label>Author / Rishi<input type="text" id="scAuthor" value="${esc(sc.authorOrRishi || trEn.authorOrRishi || '')}" /></label>
+          <label>Origin / Veda<input type="text" id="scOrigin" value="${esc(sc.vedaOrigin || trEn.vedaOrigin || '')}" /></label>
+          <label>Central Theme<input type="text" id="scTheme" value="${esc(sc.centralTheme || trEn.centralTheme || '')}" /></label>
+          <label>Summary<textarea id="scSummary" rows="3">${esc(sc.summary || trEn.summary || '')}</textarea></label>
         </div>
-
-        <div class="col-span-2">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <div class="studio-section-title" style="margin:0">Multi-Language Titles, Summaries, Themes, Authors &amp; Origins (EN · NE · HI)</div>
-            ${(!titles.ne || !trNe.summary || !titles.hi || !trHi.summary)
-              ? `<button type="button" class="btn btn-ai btn-xs" id="btnQuickFillScLangs" title="Book metadata for Nepali/Hindi is currently blank in the database — click to auto-fill with AI">✦ Fill Missing NE &amp; HI Now</button>`
-              : ''}
-          </div>
-          <div class="lang-card-grid">
-            <!-- English Column -->
-            <div class="lang-col-card">
-              <div class="lang-col-header">
-                <span>English (EN)</span>
-                <span class="lang-badge ${sc.titleEnglish && sc.summary ? 'ready' : ''}">EN ${sc.titleEnglish && sc.summary ? '✓' : ''}</span>
-              </div>
-              <label>English Title *
-                <input type="text" id="scEn" value="${esc(sc.titleEnglish)}" />
-              </label>
-              <label>Author / Rishi (English)
-                <input type="text" id="scAuthor" value="${esc(sc.authorOrRishi || trEn.authorOrRishi || '')}" />
-              </label>
-              <label>Veda / Scriptural Origin (English)
-                <input type="text" id="scOrigin" value="${esc(sc.vedaOrigin || trEn.vedaOrigin || '')}" />
-              </label>
-              <label>Central Theme (English)
-                <input type="text" id="scTheme" value="${esc(sc.centralTheme || trEn.centralTheme || '')}" />
-              </label>
-              <label>Overview / Summary (English)
-                <textarea id="scSummary" rows="3">${esc(sc.summary || trEn.summary || '')}</textarea>
-              </label>
-            </div>
-
-            <!-- Nepali Column -->
-            <div class="lang-col-card">
-              <div class="lang-col-header">
-                <span>नेपाली (Nepali)</span>
-                <span class="lang-badge ${(titles.ne || trNe.title) && trNe.summary ? 'ready' : ''}">NE ${(titles.ne || trNe.title) && trNe.summary ? '✓' : ''}</span>
-              </div>
-              <label>नेपाली शीर्षक (Nepali Title)
-                <input type="text" id="scTitleNe" class="devanagari" value="${esc(titles.ne || trNe.title || '')}" placeholder="नेपाली शीर्षक..." />
-              </label>
-              <label>ऋषि / रचयिता (Nepali Author/Rishi)
-                <input type="text" id="scAuthorNe" class="devanagari" value="${esc(trNe.authorOrRishi || '')}" placeholder="उदा. महर्षि वेदव्यास..." />
-              </label>
-              <label>वेद / स्रोत (Nepali Origin)
-                <input type="text" id="scOriginNe" class="devanagari" value="${esc(trNe.vedaOrigin || '')}" placeholder="उदा. स्कन्द पुराण / शुक्ल यजुर्वेद..." />
-              </label>
-              <label>केन्द्रीय विषय (Nepali Central Theme)
-                <input type="text" id="scThemeNe" class="devanagari" value="${esc(trNe.centralTheme || '')}" placeholder="मुख्य आध्यात्मिक सन्देश..." />
-              </label>
-              <label>सारांश / परिचय (Nepali Summary)
-                <textarea id="scSummaryNe" class="devanagari" rows="3" placeholder="नेपालीमा ग्रन्थको संक्षिप्त परिचय...">${esc(trNe.summary || '')}</textarea>
-              </label>
-            </div>
-
-            <!-- Hindi Column -->
-            <div class="lang-col-card">
-              <div class="lang-col-header">
-                <span>हिन्दी (Hindi)</span>
-                <span class="lang-badge ${(titles.hi || trHi.title) && trHi.summary ? 'ready' : ''}">HI ${(titles.hi || trHi.title) && trHi.summary ? '✓' : ''}</span>
-              </div>
-              <label>हिन्दी शीर्षक (Hindi Title)
-                <input type="text" id="scTitleHi" class="devanagari" value="${esc(titles.hi || trHi.title || '')}" placeholder="हिन्दी शीर्षक..." />
-              </label>
-              <label>ऋषि / रचयिता (Hindi Author/Rishi)
-                <input type="text" id="scAuthorHi" class="devanagari" value="${esc(trHi.authorOrRishi || '')}" placeholder="उदा. महर्षि वेदव्यास..." />
-              </label>
-              <label>वेद / स्रोत (Hindi Origin)
-                <input type="text" id="scOriginHi" class="devanagari" value="${esc(trHi.vedaOrigin || '')}" placeholder="उदा. स्कन्द पुराण / शुक्ल यजुर्वेद..." />
-              </label>
-              <label>केन्द्रीय विषय (Hindi Central Theme)
-                <input type="text" id="scThemeHi" class="devanagari" value="${esc(trHi.centralTheme || '')}" placeholder="मुख्य आध्यात्मिक संदेश..." />
-              </label>
-              <label>सारांश / परिचय (Hindi Summary)
-                <textarea id="scSummaryHi" class="devanagari" rows="3" placeholder="हिन्दी में ग्रन्थ का संक्षिप्त परिचय...">${esc(trHi.summary || '')}</textarea>
-              </label>
-            </div>
-          </div>
+        <div class="lang-col-card">
+          <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${(titles.ne || trNe.title) && trNe.summary ? 'ready' : ''}">NE</span></div>
+          <label>नेपाली शीर्षक<input type="text" id="scTitleNe" class="devanagari" value="${esc(titles.ne || trNe.title || '')}" /></label>
+          <label>ऋषि / रचयिता<input type="text" id="scAuthorNe" class="devanagari" value="${esc(trNe.authorOrRishi || '')}" /></label>
+          <label>वेद / स्रोत<input type="text" id="scOriginNe" class="devanagari" value="${esc(trNe.vedaOrigin || '')}" /></label>
+          <label>केन्द्रीय विषय<input type="text" id="scThemeNe" class="devanagari" value="${esc(trNe.centralTheme || '')}" /></label>
+          <label>सारांश / परिचय<textarea id="scSummaryNe" class="devanagari" rows="3">${esc(trNe.summary || '')}</textarea></label>
         </div>
+        <div class="lang-col-card">
+          <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${(titles.hi || trHi.title) && trHi.summary ? 'ready' : ''}">HI</span></div>
+          <label>हिन्दी शीर्षक<input type="text" id="scTitleHi" class="devanagari" value="${esc(titles.hi || trHi.title || '')}" /></label>
+          <label>ऋषि / रचयिता<input type="text" id="scAuthorHi" class="devanagari" value="${esc(trHi.authorOrRishi || '')}" /></label>
+          <label>वेद / स्रोत<input type="text" id="scOriginHi" class="devanagari" value="${esc(trHi.vedaOrigin || '')}" /></label>
+          <label>केन्द्रीय विषय<input type="text" id="scThemeHi" class="devanagari" value="${esc(trHi.centralTheme || '')}" /></label>
+          <label>सारांश / परिचय<textarea id="scSummaryHi" class="devanagari" rows="3">${esc(trHi.summary || '')}</textarea></label>
+        </div>
+      </div>
 
-        <div class="col-span-2 cover-box">
-          <img class="cover-thumb" id="scCoverImg" src="${esc(sc.thumbnailUrl || localCover)}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2268%22 height=%2292%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23e5e7eb%22/><text x=%2250%25%22 y=%2255%25%22 text-anchor=%22middle%22 font-size=%2222%22>ॐ</text></svg>'" />
-          <div style="flex:1">
-            <label>Cover Image (Any format: JPG, PNG, WEBP, etc. — auto-compressed &amp; saved)
-              <input type="file" id="scCoverFile" accept="image/*" />
+      <div class="media-pair-grid" style="margin-bottom:12px">
+        <div class="cover-box">
+          <img class="cover-thumb" id="scCoverImg" src="${esc(sc.thumbnailUrl || localCover)}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2288%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23e5e7eb%22/><text x=%2250%25%22 y=%2255%25%22 text-anchor=%22middle%22 font-size=%2220%22>ॐ</text></svg>'" />
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:12px;margin-bottom:4px">Book Cover <span class="muted" style="font-weight:400">(auto-compressed)</span></div>
+            <label class="btn btn-xs" style="display:inline-flex;flex-direction:row;width:auto;cursor:pointer">
+              <span>Upload / Replace Cover</span>
+              <input type="file" id="scCoverFile" accept="image/*" class="hidden" />
             </label>
-            <div class="muted" style="margin-top:4px">Badge symbol: <input type="text" id="scSymbol" value="${esc(sc.badgeSymbol || 'ॐ')}" style="width:60px;display:inline-block" /> &nbsp; Sort order: <input type="number" id="scOrder" value="${sc.sortOrder ?? 1}" style="width:70px;display:inline-block" /></div>
+            <div class="muted" style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span>Symbol:</span><input type="text" id="scSymbol" value="${esc(sc.badgeSymbol || 'ॐ')}" style="width:48px;padding:3px 6px" />
+              <span>Order:</span><input type="number" id="scOrder" value="${sc.sortOrder ?? 1}" style="width:62px;padding:3px 6px" />
+            </div>
+          </div>
+        </div>
+        <div class="cover-box">
+          <img class="banner-thumb" id="scBannerImg" src="${esc(bannerUrl)}" onerror="this.style.opacity='0.3'" />
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:12px;margin-bottom:4px">Reader Banner <span class="muted" style="font-weight:400">(wide illustration)</span></div>
+            <div class="muted" style="margin-bottom:6px;font-size:11px">Stored at <code class="mono">cloud_data/Scriptures/${esc(sc.id)}.png</code></div>
+            <label class="btn btn-xs" style="display:inline-flex;flex-direction:row;width:auto;cursor:pointer">
+              <span>Upload / Replace Banner</span>
+              <input type="file" id="scBannerFile" accept="image/*" class="hidden" />
+            </label>
           </div>
         </div>
       </div>
+
+      <details class="studio-advanced">
+        <summary>Advanced Settings (Realm, Tier, Region, Languages &amp; Study Layers)</summary>
+        <div class="form-grid">
+          <label>Realm
+            <select id="scRealm">
+              <option value="CORE_VEDANTA" ${sc.realm === 'CORE_VEDANTA' ? 'selected' : ''}>Core Vedanta</option>
+              <option value="SACRED_HERITAGE" ${sc.realm === 'SACRED_HERITAGE' ? 'selected' : ''}>Sacred Heritage</option>
+            </select>
+          </label>
+          <label>Authenticity Tier
+            <select id="scTier">
+              <option value="CANONICAL_SHASTRIC" ${sc.authenticityTier === 'CANONICAL_SHASTRIC' ? 'selected' : ''}>Canonical Śāstric</option>
+              <option value="TRADITIONAL_PARAMPARA" ${sc.authenticityTier === 'TRADITIONAL_PARAMPARA' ? 'selected' : ''}>Traditional Paramparā</option>
+              <option value="FOLK_CULTURAL" ${sc.authenticityTier === 'FOLK_CULTURAL' ? 'selected' : ''}>Folk &amp; Cultural</option>
+              <option value="MORAL_WISDOM" ${sc.authenticityTier === 'MORAL_WISDOM' ? 'selected' : ''}>Moral &amp; Wisdom</option>
+            </select>
+          </label>
+          <label>Region
+            <select id="scRegion">${['UNIVERSAL', 'NEPAL', 'INDIA', 'HIMALAYAN', 'MITHILA', 'NEWAR'].map(r => `<option value="${r}" ${sc.regionOrigin === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+          </label>
+          <label>Primary Language
+            <select id="scPrimaryLang">${['sa', 'ne', 'hi', 'en'].map(l => `<option value="${l}" ${sc.primaryLanguage === l ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select>
+          </label>
+          <div class="col-span-2 check-grid">
+            <label class="check-inline"><input type="checkbox" id="scHasSanskrit" ${sc.hasSanskrit !== false ? 'checked' : ''} /> Has Original Sanskrit</label>
+            <label class="check-inline"><input type="checkbox" id="scHasShlokas" ${sc.hasShlokas !== false ? 'checked' : ''} /> Contains Shlokas</label>
+            <label class="check-inline field-locked"><input type="checkbox" id="scHasChapters" ${sc.hasChapters !== false ? 'checked' : ''} disabled /> Multi-Chapter</label>
+            <label class="check-inline"><input type="checkbox" id="scLocalized" ${sc.isLocalized ? 'checked' : ''} /> Localized Text</label>
+            <label class="check-inline"><input type="checkbox" id="scLangEn" ${avail.includes('en') ? 'checked' : ''} /> English</label>
+            <label class="check-inline"><input type="checkbox" id="scLangNe" ${avail.includes('ne') ? 'checked' : ''} /> Nepali</label>
+            <label class="check-inline"><input type="checkbox" id="scLangHi" ${avail.includes('hi') ? 'checked' : ''} /> Hindi</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerMeaning" ${isLayerOn('meaning', true) ? 'checked' : ''} /> Layer: Meaning</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerWords" ${isLayerOn('word_breakdown', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Words</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerAnvaya" ${isLayerOn('anvaya', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Anvaya</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerContemplation" ${isLayerOn('contemplation', sc.contentEngine === 'SHLOKA_STUDY') ? 'checked' : ''} /> Layer: Contemplation</label>
+            <label class="check-inline"><input type="checkbox" id="scLayerCommentary" ${isLayerOn('commentary', true) ? 'checked' : ''} /> Layer: Commentary</label>
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="card">
-      <div class="editor-header">
-        <h3 style="margin:0">Chapters (${sc.chapters.length}) • ${sc.totalUnits ?? sc.totalVerses ?? 0} ${sc.contentEngine === 'DIRECT_READING' ? 'Reading Blocks' : sc.contentEngine === 'RITUAL_VIDHI' ? 'Vidhi Steps' : 'Verses'}</h3>
-        <button class="btn btn-primary" id="btnAddChapter">+ Add Chapter</button>
+      <div class="editor-header" style="margin-bottom:10px">
+        <div>
+          <h3 style="margin:0;font-size:15px">Chapters (${sc.chapters.filter(c => c.is_chapter !== false).length}) · ${sc.totalUnits ?? sc.totalVerses ?? 0} Main Units</h3>
+          ${sc.extraSectionsCount > 0 ? `<div class="muted">+ ${sc.extraSectionsCount} preliminary/extra section(s)</div>` : ''}
+        </div>
+        <div class="editor-actions">
+          <button class="btn btn-sm btn-ai" id="btnAiGenOutlines" title="Generate all chapter & section outlines with AI across SA, EN, NE & HI">${ico('sparkles', 13)} AI Generate Outlines</button>
+          <button class="btn btn-sm" id="btnAddPrelimSection">+ Preliminary</button>
+          <button class="btn btn-sm btn-primary" id="btnAddChapter">+ Chapter</button>
+          <button class="btn btn-sm" id="btnAddConcludingSection">+ Concluding</button>
+        </div>
       </div>
-      <table class="data-table">
-        <thead><tr><th style="width:60px">#</th><th>English Title</th><th>Sanskrit / Native</th><th>नेपाली (Nepali)</th><th>हिन्दी (Hindi)</th><th style="width:80px">Units</th></tr></thead>
-        <tbody>
-          ${sc.chapters.map(ch => `
-            <tr data-open-ch="${esc(ch.id)}">
-              <td><strong>Ch ${ch.chapterNumber}</strong></td>
-              <td>${esc(ch.titleEnglish)}</td>
-              <td class="devanagari">${esc(ch.titleSanskrit)}</td>
-              <td class="devanagari">${esc(ch.titles?.ne || '—')}</td>
-              <td class="devanagari">${esc(ch.titles?.hi || '—')}</td>
-              <td>${ch.unitCount ?? ch.verseCount ?? 0}</td>
-            </tr>
-          `).join('') || '<tr><td colspan="6" class="muted">No chapters yet. Click "+ Add Chapter".</td></tr>'}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th style="width:90px">Section</th><th>English Title</th><th>Sanskrit / Native</th><th>Nepali / Hindi</th><th style="width:70px">Units</th></tr></thead>
+          <tbody>
+            ${sc.chapters.map(ch => {
+              const isExtra = ch.is_chapter === false;
+              const neHi = [ch.titles?.ne, ch.titles?.hi].filter(Boolean).join(' · ') || '—';
+              return `
+                <tr data-open-ch="${esc(ch.id)}" data-bulk-id="${esc(ch.id)}">
+                  <td><span class="tree-num-tag ${isExtra ? 'extra' : ''}">${esc(sectionBadgeText(ch))}</span></td>
+                  <td><strong>${esc(ch.titleEnglish)}</strong></td>
+                  <td class="devanagari">${esc(ch.titleSanskrit)}</td>
+                  <td class="devanagari muted">${esc(neHi)}</td>
+                  <td>${ch.unitCount ?? ch.verseCount ?? 0}</td>
+                </tr>
+              `;
+            }).join('') || `<tr><td colspan="5" style="text-align:center;padding:20px">
+              <div class="muted" style="margin-bottom:8px">No chapters yet in this scripture.</div>
+              <button type="button" class="btn btn-sm btn-ai solid" id="btnEmptyAiGenOutlines">${ico('sparkles', 13)} AI Generate All Chapter Outlines</button>
+            </td></tr>`}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 
   bindAiFormToolbar('scripture');
-  if ($('btnQuickFillScLangs')) {
-    $('btnQuickFillScLangs').onclick = () => runFormAutoFillForActive({ formType: 'scripture', overwrite: false, autoSave: false });
-  }
-
   el.querySelectorAll('input:not([type=file]):not([id^=aiFormHint_]), select, textarea').forEach(inp => {
     inp.addEventListener('input', () => scheduleAutoSave());
-    if (inp.type === 'checkbox' || inp.tagName === 'SELECT') {
-      inp.addEventListener('change', () => scheduleAutoSave());
-    }
+    if (inp.type === 'checkbox' || inp.tagName === 'SELECT') inp.addEventListener('change', () => scheduleAutoSave());
   });
 
   $('btnSaveSc').onclick = () => saveCurrentScripture(true);
   $('btnAddChapter').onclick = () => quickAddChapter(sc.id);
-  if ($('btnExportScCsv')) {
-    $('btnExportScCsv').onclick = () => {
-      window.location.href = `/api/csv/export?scriptureId=${encodeURIComponent(sc.id)}`;
-    };
-  }
+  $('btnAddPrelimSection').onclick = () => openInsertSectionModal({ scriptureId: sc.id, position: 'start', is_chapter: false, sectionType: 'PURVANGA' });
+  $('btnAddConcludingSection').onclick = () => openInsertSectionModal({ scriptureId: sc.id, position: 'end', is_chapter: false, sectionType: 'PHALASHRUTI' });
+  $('btnAiGenOutlines')?.addEventListener('click', () => openAiChapterOutlinesModal(sc));
+  $('btnEmptyAiGenOutlines')?.addEventListener('click', () => openAiChapterOutlinesModal(sc));
+  if ($('btnExportScCsv')) $('btnExportScCsv').onclick = () => { window.location.href = `/api/csv/export?scriptureId=${encodeURIComponent(sc.id)}`; };
   if ($('btnImportScCsv')) $('btnImportScCsv').onclick = () => openCsvImportModal(sc.id);
   if ($('btnAiGenChapters')) $('btnAiGenChapters').onclick = () => openAiBookJobModal(sc);
+  if ($('btnInspectScJson')) $('btnInspectScJson').onclick = () => openModal(`Scripture JSON — ${sc.id}`, `<pre class="ai-script-code" style="max-height:68vh">${esc(JSON.stringify(sc, null, 2))}</pre>`);
 
   $('scCoverFile').onchange = async e => {
     const file = e.target.files?.[0];
@@ -1355,18 +2122,24 @@ async function openScripture(id) {
     try {
       const { dataUrl, origBytes, finalBytes, extLabel } = await compressCoverImage(file);
       const res = await api(`/api/scriptures/${encodeURIComponent(sc.id)}/cover`, {
-        method: 'POST',
-        body: JSON.stringify({ dataUrl, filename: `${sc.id}.${extLabel}` }),
+        method: 'POST', body: JSON.stringify({ dataUrl, filename: `${sc.id}.${extLabel}` }),
       });
       $('scCoverImg').src = `/covers/${encodeURIComponent(res.filename)}?t=${Date.now()}`;
-      const fmt = b => b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
-      const savedPct = origBytes > 0 ? Math.max(0, Math.round((1 - finalBytes / origBytes) * 100)) : 0;
-      toast(`Cover compressed & saved! (${fmt(origBytes)} → ${fmt(finalBytes)}, ${savedPct}% smaller)`, 'ok');
+      toast(`Cover saved (${fmtBytes(origBytes)} → ${fmtBytes(finalBytes)})`, 'ok');
     } catch (err) { toast(err.message, 'err'); }
   };
 
+  $('scBannerFile')?.addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadAndCompressAsset({ file, folder: 'Scriptures', targetFilename: `${sc.id}.png` });
+    $('scBannerImg').src = `/cloud_data/Scriptures/${encodeURIComponent(sc.id)}.png?t=${Date.now()}`;
+    $('scBannerImg').style.opacity = '1';
+  });
+
   $('btnDelSc').onclick = async () => {
-    if (!confirm(`Delete "${sc.titleEnglish}" and ALL its chapters and content? (A backup will be created so you can Undo.)`)) return;
+    if (!confirm(`Delete "${sc.titleEnglish}" and ALL its chapters and content?`)) return;
+    cancelPendingAutoSave();
     await api(`/api/scriptures/${encodeURIComponent(sc.id)}`, { method: 'DELETE' });
     state.selection = null;
     await refreshTree();
@@ -1375,169 +2148,188 @@ async function openScripture(id) {
     toast('Scripture deleted (Undo available)');
   };
 
-  el.querySelectorAll('[data-open-ch]').forEach(tr => {
-    tr.onclick = () => openChapter(tr.dataset.openCh);
-  });
+  // Clear ALL content (verses/blocks/steps) across all chapters — keep scripture & chapter records
+  if ($('btnClearScContent')) {
+    $('btnClearScContent').onclick = async () => {
+      const unitLabel = sc.contentEngine === 'DIRECT_READING' ? 'reading blocks'
+        : sc.contentEngine === 'RITUAL_VIDHI' ? 'vidhi steps' : 'verses';
+      const totalUnits = sc.chapters?.reduce((s, c) => s + (c.verses?.length || 0), 0) || 0;
+      if (!confirm(`Delete ALL ${totalUnits} ${unitLabel} from every chapter of "${sc.titleEnglish}"?\n\nScripture and chapter records remain. A backup is created before deletion.`)) return;
+      cancelPendingAutoSave();
+      const result = await api('/api/bulk-delete', {
+        method: 'POST',
+        body: JSON.stringify({ scriptureId: sc.id, collection: 'all' }),
+      });
+      await refreshTree();
+      await openScripture(sc.id);
+      toast(`Deleted ${result.deleted ?? 'all'} ${unitLabel} from ${sc.titleEnglish}`, 'ok');
+    };
+  }
+  mountBulkDeleteList({ root: el, rowSelector: '[data-open-ch]', idAttribute: 'openCh', payload: { scriptureId: sc.id, collection: 'chapters' }, refresh: async () => { await refreshTree(); await openScripture(sc.id); }, noun: 'chapter' });
+  el.querySelectorAll('[data-open-ch]').forEach(tr => { tr.onclick = () => openChapter(tr.dataset.openCh); });
 }
 
 async function compressCoverImage(file) {
   const origBytes = file.size || 0;
   const rawDataUrl = await new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result);
-    r.onerror = () => reject(new Error('Failed to read image file.'));
-    r.readAsDataURL(file);
+    const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('Failed to read image.')); r.readAsDataURL(file);
   });
-
-  // Skip canvas re-encoding for vector SVG
-  if (file.type === 'image/svg+xml') {
-    return { dataUrl: rawDataUrl, origBytes, finalBytes: origBytes, extLabel: 'svg' };
-  }
-
+  if (file.type === 'image/svg+xml') return { dataUrl: rawDataUrl, origBytes, finalBytes: origBytes, extLabel: 'svg' };
   try {
-    const img = await new Promise((resolve, reject) => {
-      const im = new Image();
-      im.onload = () => resolve(im);
-      im.onerror = () => reject(new Error('Decode fallback'));
-      im.src = rawDataUrl;
-    });
-
-    const maxW = 640;
-    const maxH = 960;
-    const scale = Math.min(1, maxW / (img.naturalWidth || maxW), maxH / (img.naturalHeight || maxH));
-    const targetW = Math.max(1, Math.round((img.naturalWidth || maxW) * scale));
-    const targetH = Math.max(1, Math.round((img.naturalHeight || maxH) * scale));
-
+    const img = await new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = reject; im.src = rawDataUrl; });
+    const scale = Math.min(1, 640 / (img.naturalWidth || 640), 960 / (img.naturalHeight || 960));
     const canvas = document.createElement('canvas');
-    canvas.width = targetW;
-    canvas.height = targetH;
+    canvas.width = Math.max(1, Math.round((img.naturalWidth || 640) * scale));
+    canvas.height = Math.max(1, Math.round((img.naturalHeight || 960) * scale));
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, targetW, targetH);
-
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     const webp = canvas.toDataURL('image/webp', 0.80);
     const jpeg = canvas.toDataURL('image/jpeg', 0.82);
-    const candidates = [
-      { dataUrl: jpeg, extLabel: 'jpg' },
-      ...(webp.startsWith('data:image/webp') ? [{ dataUrl: webp, extLabel: 'webp' }] : []),
-    ];
+    const candidates = [{ dataUrl: jpeg, extLabel: 'jpg' }, ...(webp.startsWith('data:image/webp') ? [{ dataUrl: webp, extLabel: 'webp' }] : [])];
     candidates.sort((a, b) => a.dataUrl.length - b.dataUrl.length);
     const best = candidates[0];
     const approxBytes = Math.round((best.dataUrl.split(',')[1]?.length || 0) * 0.75);
-
-    if (origBytes > 0 && approxBytes >= origBytes) {
-      const origExt = (file.name.split('.').pop() || 'jpg').toLowerCase();
-      return { dataUrl: rawDataUrl, origBytes, finalBytes: origBytes, extLabel: origExt };
-    }
+    if (origBytes > 0 && approxBytes >= origBytes) return { dataUrl: rawDataUrl, origBytes, finalBytes: origBytes, extLabel: (file.name.split('.').pop() || 'jpg').toLowerCase() };
     return { dataUrl: best.dataUrl, origBytes, finalBytes: approxBytes, extLabel: best.extLabel };
   } catch {
-    const origExt = (file.name.split('.').pop() || 'img').toLowerCase();
-    return { dataUrl: rawDataUrl, origBytes, finalBytes: origBytes, extLabel: origExt };
+    return { dataUrl: rawDataUrl, origBytes, finalBytes: origBytes, extLabel: (file.name.split('.').pop() || 'img').toLowerCase() };
   }
 }
 
 async function saveCurrentScripture(showToast = false) {
   if (state.selection?.type !== 'scripture' || !$('scEn')) return;
-  setSaveStatus('Saving...');
-  try {
-    const availableLanguages = [];
-    if ($('scLangEn').checked) availableLanguages.push('en');
-    if ($('scLangHi').checked) availableLanguages.push('hi');
-    if ($('scLangNe').checked) availableLanguages.push('ne');
-    if (!availableLanguages.length) availableLanguages.push($('scPrimaryLang').value || 'en');
+  const targetId = state.selection.id;
+  const epochAtStart = state.editEpoch;
+  return enqueueSave(async () => {
+    if (state.selection?.type !== 'scripture' || state.selection.id !== targetId || !$('scEn')) return;
+    setSaveStatus('Saving...');
+    try {
+      const availableLanguages = [];
+      if ($('scLangEn').checked) availableLanguages.push('en');
+      if ($('scLangHi').checked) availableLanguages.push('hi');
+      if ($('scLangNe').checked) availableLanguages.push('ne');
+      if (!availableLanguages.length) availableLanguages.push($('scPrimaryLang').value || 'en');
 
-    const titles = {
-      en: $('scEn').value.trim(),
-      sa: $('scSa').value.trim(),
-    };
-    if ($('scTitleNe').value.trim()) titles.ne = $('scTitleNe').value.trim();
-    if ($('scTitleHi').value.trim()) titles.hi = $('scTitleHi').value.trim();
-
-    const translations = {
-      en: {
-        title: $('scEn').value.trim(),
-        authorOrRishi: $('scAuthor').value.trim(),
-        vedaOrigin: $('scOrigin').value.trim(),
-        centralTheme: $('scTheme').value.trim(),
-        summary: $('scSummary').value.trim(),
-      },
-      ne: {
-        title: $('scTitleNe').value.trim(),
-        authorOrRishi: $('scAuthorNe')?.value.trim() || '',
-        vedaOrigin: $('scOriginNe')?.value.trim() || '',
-        centralTheme: $('scThemeNe')?.value.trim() || '',
-        summary: $('scSummaryNe')?.value.trim() || '',
-      },
-      hi: {
-        title: $('scTitleHi').value.trim(),
-        authorOrRishi: $('scAuthorHi')?.value.trim() || '',
-        vedaOrigin: $('scOriginHi')?.value.trim() || '',
-        centralTheme: $('scThemeHi')?.value.trim() || '',
-        summary: $('scSummaryHi')?.value.trim() || '',
-      },
-    };
-
-    const saved = await api('/api/scriptures', {
-      method: 'POST',
-      body: JSON.stringify({
-        id: state.selection.id,
-        titleEnglish: $('scEn').value,
-        titleSanskrit: $('scSa').value,
-        titles,
-        translations,
-        realm: $('scRealm').value,
-        category: $('scCat').value,
-        contentEngine: $('scEngine').value,
-        authenticityTier: $('scTier').value,
-        regionOrigin: $('scRegion').value,
-        primaryLanguage: $('scPrimaryLang').value,
-        hasSanskrit: $('scHasSanskrit').checked,
-        hasShlokas: $('scHasShlokas').checked,
-        hasChapters: $('scHasChapters').checked,
-        isLocalized: $('scLocalized').checked,
-        availableLanguages,
-        enabledLayers: {
-          meaning: $('scLayerMeaning').checked,
-          word_breakdown: $('scLayerWords').checked,
-          anvaya: $('scLayerAnvaya').checked,
-          contemplation: $('scLayerContemplation').checked,
-          commentary: $('scLayerCommentary').checked,
-        },
-        authorOrRishi: $('scAuthor').value,
-        vedaOrigin: $('scOrigin').value,
-        centralTheme: $('scTheme').value,
-        summary: $('scSummary').value,
-        badgeSymbol: $('scSymbol').value,
-        sortOrder: Number($('scOrder').value) || 1,
-      }),
-    });
-    state.activeRecord = saved;
-    await refreshTree();
-    setSaveStatus('Saved locally ✓');
-    if (showToast) toast('Scripture saved across all languages!', 'ok');
-  } catch (err) {
-    setSaveStatus('Save error');
-    toast(err.message, 'err');
-  }
+      const saved = await api('/api/scriptures', {
+        method: 'POST', silent: !showToast,
+        body: JSON.stringify({
+          id: targetId,
+          titleEnglish: $('scEn').value, titleSanskrit: $('scSa').value,
+          titles: { en: $('scEn').value.trim(), sa: $('scSa').value.trim(), ne: $('scTitleNe').value.trim(), hi: $('scTitleHi').value.trim() },
+          translations: {
+            en: { title: $('scEn').value.trim(), authorOrRishi: $('scAuthor').value.trim(), vedaOrigin: $('scOrigin').value.trim(), centralTheme: $('scTheme').value.trim(), summary: $('scSummary').value.trim() },
+            ne: { title: $('scTitleNe').value.trim(), authorOrRishi: $('scAuthorNe')?.value.trim() || '', vedaOrigin: $('scOriginNe')?.value.trim() || '', centralTheme: $('scThemeNe')?.value.trim() || '', summary: $('scSummaryNe')?.value.trim() || '' },
+            hi: { title: $('scTitleHi').value.trim(), authorOrRishi: $('scAuthorHi')?.value.trim() || '', vedaOrigin: $('scOriginHi')?.value.trim() || '', centralTheme: $('scThemeHi')?.value.trim() || '', summary: $('scSummaryHi')?.value.trim() || '' },
+          },
+          realm: $('scRealm').value, category: $('scCat').value, contentEngine: $('scEngine').value,
+          authenticityTier: $('scTier').value, regionOrigin: $('scRegion').value, primaryLanguage: $('scPrimaryLang').value,
+          hasSanskrit: $('scHasSanskrit').checked, hasShlokas: $('scHasShlokas').checked, hasChapters: $('scHasChapters').checked, isLocalized: $('scLocalized').checked,
+          availableLanguages,
+          enabledLayers: {
+            meaning: $('scLayerMeaning').checked, word_breakdown: $('scLayerWords').checked, anvaya: $('scLayerAnvaya').checked,
+            contemplation: $('scLayerContemplation').checked, commentary: $('scLayerCommentary').checked,
+          },
+          authorOrRishi: $('scAuthor').value, vedaOrigin: $('scOrigin').value, centralTheme: $('scTheme').value, summary: $('scSummary').value,
+          badgeSymbol: $('scSymbol').value, sortOrder: Number($('scOrder').value) || 1,
+        }),
+      });
+      if (state.selection?.type === 'scripture' && state.selection.id === targetId) {
+        state.activeRecord = saved;
+        if (state.editEpoch === epochAtStart) state.isDirty = false;
+      }
+      syncLocalTreeAfterSave('scripture', saved);
+      setSaveStatus(state.isDirty ? 'Unsaved changes...' : 'Saved locally');
+      if (showToast) toast('Scripture saved', 'ok');
+    } catch (err) { setSaveStatus('Save error'); toast(err.message, 'err'); }
+  });
 }
 
 async function quickAddChapter(scriptureId) {
-  try {
-    const ch = await api('/api/chapters', {
-      method: 'POST',
-      body: JSON.stringify({ scriptureId }),
-    });
-    state.expanded.add(`sc:${scriptureId}`);
-    state.expanded.add(`ch:${ch.id}`);
-    await refreshTree();
-    await openChapter(ch.id);
-    toast(`Added Chapter ${ch.chapterNumber}`, 'ok');
-  } catch (err) { toast(err.message, 'err'); }
+  openInsertSectionModal({ scriptureId, position: 'end', is_chapter: true, sectionType: 'CHAPTER' });
 }
 
-// ---- Chapter Editor (All Languages + Quick Inline Spreadsheet Table Editor) ----
+// ---- Book Body Tag Formatter & Preview ----
+const BOOK_FORMAT_TAGS = [
+  { tag: 'heading', label: 'Heading', title: 'Wrap as Heading (<heading>...</heading>)', placeholder: 'Section Heading' },
+  { tag: 'shloka', label: 'Shloka', title: 'Wrap as Shloka (<shloka>...</shloka>)', placeholder: 'ॐ ... ॥' },
+  { tag: 'mantra', label: 'Mantra', title: 'Wrap as Mantra (<mantra>...</mantra>)', placeholder: 'ॐ नमः शिवाय' },
+  { tag: 'dialogue', label: 'Dialogue', title: 'Wrap as Dialogue (<dialogue>...</dialogue>)', placeholder: 'Speaker: ...' },
+  { tag: 'quote', label: 'Quote', title: 'Wrap as Quote (<quote>...</quote>)', placeholder: 'Quote...' },
+  { tag: 'note', label: 'Note', title: 'Wrap as Note / Moral (<note>...</note>)', placeholder: 'Moral or Note...' },
+];
+
+function renderBookFormatToolbar(prefix) {
+  return `
+    <div class="book-fmt-toolbar">
+      <div class="book-fmt-buttons">
+        ${BOOK_FORMAT_TAGS.map(t => `<button type="button" class="btn btn-xs" data-fmt-prefix="${esc(prefix)}" data-fmt-tag="${t.tag}" title="${esc(t.title)}">${t.label}</button>`).join('')}
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="btn btn-xs" id="${esc(prefix)}BtnClear">Clear</button>
+        <button type="button" class="btn btn-xs" id="${esc(prefix)}BtnPreview">${ico('eye', 12)} Preview</button>
+      </div>
+    </div>
+  `;
+}
+
+function applyFormatTagToTextarea(ta, tagName, placeholder = '') {
+  if (!ta) return;
+  const val = ta.value || '', start = ta.selectionStart ?? val.length, end = ta.selectionEnd ?? val.length;
+  const openTag = `<${tagName}>`, closeTag = `</${tagName}>`, selected = val.slice(start, end);
+  if (selected.trim()) {
+    const trimmed = selected.trim();
+    if (trimmed.startsWith(openTag) && trimmed.endsWith(closeTag)) {
+      const inner = trimmed.slice(openTag.length, trimmed.length - closeTag.length).trim();
+      ta.value = val.slice(0, start) + inner + val.slice(end);
+      ta.focus(); ta.setSelectionRange(start, start + inner.length); return;
+    }
+    const multiline = trimmed.includes('\n') || tagName === 'shloka';
+    const wrapped = multiline ? `${openTag}\n${trimmed}\n${closeTag}` : `${openTag}${trimmed}${closeTag}`;
+    const needLead = start > 0 && val[start - 1] !== '\n' ? '\n\n' : '';
+    const needTrail = end < val.length && val[end] !== '\n' ? '\n\n' : '';
+    ta.value = val.slice(0, start) + needLead + wrapped + needTrail + val.slice(end);
+    ta.focus(); const s = start + needLead.length; ta.setSelectionRange(s, s + wrapped.length);
+  } else {
+    const body = placeholder || '...';
+    const multiline = tagName === 'shloka';
+    const snippet = multiline ? `${openTag}\n${body}\n${closeTag}` : `${openTag}${body}${closeTag}`;
+    const needLead = start > 0 && !val.slice(0, start).endsWith('\n\n') ? (val[start - 1] === '\n' ? '\n' : '\n\n') : '';
+    const needTrail = end < val.length && !val.slice(end).startsWith('\n\n') ? '\n\n' : '';
+    ta.value = val.slice(0, start) + needLead + snippet + needTrail + val.slice(end);
+    ta.focus(); const s = start + needLead.length + openTag.length + (multiline ? 1 : 0); ta.setSelectionRange(s, s + body.length);
+  }
+}
+
+function renderBookMarkupPreviewHtml(rawText) {
+  const raw = String(rawText || '').trim();
+  if (!raw) return '<div class="muted" style="padding:20px;text-align:center">Nothing to preview yet.</div>';
+  const tagRegex = /<(heading|shloka|mantra|dialogue|quote|note|moral|phalashruti)>([\s\S]*?)<\/\1>|\[SHLOKA\]([\s\S]*?)\[\/SHLOKA\]/gi;
+  const parts = [];
+  let cursor = 0, m;
+  const pushProse = chunk => {
+    for (const p of chunk.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean)) parts.push(`<p class="book-pv-p">${esc(p).replace(/\n/g, '<br/>')}</p>`);
+  };
+  while ((m = tagRegex.exec(raw)) !== null) {
+    if (m.index > cursor) pushProse(raw.slice(cursor, m.index));
+    const tag = m[1] ? m[1].toLowerCase() : 'shloka', inner = (m[2] ?? m[3] ?? '').trim();
+    if (inner) {
+      if (tag === 'heading') parts.push(`<h4 class="book-pv-heading">${esc(inner)}</h4>`);
+      else if (tag === 'shloka' || tag === 'mantra') parts.push(`<div class="book-pv-shloka">${esc(inner).replace(/\n/g, '<br/>')}</div>`);
+      else if (tag === 'dialogue') parts.push(`<blockquote class="book-pv-dialogue">${esc(inner).replace(/\n/g, '<br/>')}</blockquote>`);
+      else if (tag === 'quote') parts.push(`<blockquote class="book-pv-quote">${esc(inner).replace(/\n/g, '<br/>')}</blockquote>`);
+      else parts.push(`<div class="book-pv-note">${esc(inner).replace(/\n/g, '<br/>')}</div>`);
+    }
+    cursor = m.index + m[0].length;
+  }
+  if (cursor < raw.length) pushProse(raw.slice(cursor));
+  return `<div class="book-pv-page">${parts.join('')}</div>`;
+}
+
+// ---- Chapter Editor ----
 async function openChapter(id) {
+  await flushPendingSave();
+  cancelPendingAutoSave();
   const ch = await api(`/api/chapters/${encodeURIComponent(id)}`);
   const sc = ch.scripture || { contentEngine: 'SHLOKA_STUDY', hasShlokas: true, hasSanskrit: true, primaryLanguage: 'sa' };
   const engine = sc.contentEngine || 'SHLOKA_STUDY';
@@ -1553,202 +2345,228 @@ async function openChapter(id) {
   const el = $('editorContent');
   el.classList.remove('hidden');
 
-  const vr = ch.vedanticReflection || {};
-  const chTitles = ch.titles || {};
-  const chSummaries = ch.summaries || {};
-
-  let headerActions = '';
-  let contentSection = '';
+  const vr = ch.vedanticReflection || {}, chTitles = ch.titles || {}, chSummaries = ch.summaries || {}, chBody = ch.chapterBody || {};
+  let headerActions = '', contentSection = '';
 
   if (engine === 'DIRECT_READING') {
     const blocks = ch.readingBlocks || [];
-    headerActions = `
-      <button class="btn btn-primary" id="btnAddBlock">+ New Story Block</button>
-      <button class="btn" id="btnBulkStory">📋 Bulk Paste Story</button>
-      <button class="btn btn-ai" id="btnAiTranslateCh">✦ AI Translate Blocks (EN·NE·HI)</button>
-    `;
+    const bodyLang = state.bookBodyLang || (sc.primaryLanguage === 'en' ? 'en' : sc.primaryLanguage === 'hi' ? 'hi' : 'ne');
+    const paraCount = txt => String(txt || '').trim() ? String(txt).trim().split(/\n\s*\n/).filter(p => p.trim()).length : 0;
+    const isPreview = Boolean(state.bookBodyPreview);
+    headerActions = `<button class="btn btn-sm" id="btnAddBlock">+ Block</button>`;
     contentSection = `
       <div class="card">
-        <div class="editor-header">
+        <div class="editor-header" style="margin-bottom:10px">
           <div>
-            <h3 style="margin:0">Reading Blocks (${blocks.length}) — All Languages (EN · NE · HI)</h3>
-            <span class="muted">Click any row to open full block editor, or click "Quick Inline Edit Table" to edit all languages right here</span>
+            <h3 style="margin:0;font-size:15px">Chapter Body — Book Reading Editor</h3>
+            <span class="muted">Edit one language at a time; highlight text to wrap headings, shlokas, dialogues, or notes.</span>
           </div>
           <div class="editor-actions">
-            <button class="btn btn-sm ${state.inlineTableMode ? 'btn-primary' : ''}" id="btnToggleInlineTable">✎ ${state.inlineTableMode ? 'Exit Inline Table' : 'Quick Inline Edit Table (All Languages)'}</button>
-            ${state.inlineTableMode ? `<button class="btn btn-sm btn-ok" id="btnSaveInlineTable">✓ Save All Table Edits</button>` : ''}
+            <button type="button" class="btn btn-ai btn-sm" id="btnGenBodyLang" title="Generate authentic Chapter Body in the currently selected language tab">${ico('sparkles', 13)} AI Generate (${bodyLang.toUpperCase()})</button>
+            <button type="button" class="btn btn-ai solid btn-sm" id="btnTranslateBodyLangs" title="Translate from filled language tab into all empty tabs preserving exact format &amp; tags">${ico('sparkles', 13)} AI Translate Empty Tabs</button>
           </div>
         </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th style="width:60px">Block</th>
-              <th style="width:110px">Type</th>
-              <th>नेपाली (Nepali / Primary)</th>
-              <th>हिन्दी (Hindi)</th>
-              <th>English</th>
-              <th style="width:70px">Langs</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${blocks.map(b => {
-              const neText = b.contentTranslations?.ne || b.primaryText || '';
-              const hiText = b.contentTranslations?.hi || '';
-              const enText = b.contentTranslations?.en || '';
-              const hasEn = Boolean(enText.trim());
-              const hasNe = Boolean(neText.trim());
-              const hasHi = Boolean(hiText.trim());
-              if (state.inlineTableMode) {
-                return `
-                  <tr data-inline-b="${esc(b.id)}" data-bnum="${b.blockNumber}" data-btype="${esc(b.blockType)}">
+        <div class="seg-bar" style="margin-bottom:10px">
+          <button type="button" class="seg-btn ${bodyLang === 'ne' ? 'active' : ''}" data-body-lang="ne">नेपाली (NE) · ${paraCount(chBody.ne)} ¶</button>
+          <button type="button" class="seg-btn ${bodyLang === 'hi' ? 'active' : ''}" data-body-lang="hi">हिन्दी (HI) · ${paraCount(chBody.hi)} ¶</button>
+          <button type="button" class="seg-btn ${bodyLang === 'en' ? 'active' : ''}" data-body-lang="en">English (EN) · ${paraCount(chBody.en)} ¶</button>
+        </div>
+        ${renderBookFormatToolbar('chBody')}
+        <div id="chBodyEditWrap" class="${isPreview ? 'hidden' : ''}">
+          <div data-body-pane="ne" class="${bodyLang === 'ne' ? '' : 'hidden'}">
+            <textarea id="chBodyNe" class="devanagari book-body-textarea" rows="16" placeholder="यहाँ अध्यायको पूरा पाठ अनुच्छेदहरूमा लेख्नुहोस्...">${esc(chBody.ne || '')}</textarea>
+          </div>
+          <div data-body-pane="hi" class="${bodyLang === 'hi' ? '' : 'hidden'}">
+            <textarea id="chBodyHi" class="devanagari book-body-textarea" rows="16" placeholder="यहाँ अध्याय का पूरा पाठ अनुच्छेदों में लिखें...">${esc(chBody.hi || '')}</textarea>
+          </div>
+          <div data-body-pane="en" class="${bodyLang === 'en' ? '' : 'hidden'}">
+            <textarea id="chBodyEn" class="book-body-textarea" rows="16" placeholder="Write or paste the full chapter text in paragraphs...">${esc(chBody.en || '')}</textarea>
+          </div>
+        </div>
+        <div id="chBodyPreviewWrap" class="${isPreview ? '' : 'hidden'}">${isPreview ? renderBookMarkupPreviewHtml(chBody[bodyLang] || '') : ''}</div>
+      </div>
+
+      <details class="card">
+        <summary style="cursor:pointer;font-weight:700;font-size:13px">Optional Structured Reading Blocks (${blocks.length})</summary>
+        <div style="margin-top:12px">
+          <div class="editor-header" style="margin-bottom:10px">
+            <span class="muted">Individual paragraph blocks for granular editing or inline table view.</span>
+            <div class="editor-actions">
+              <button class="btn btn-sm btn-ai" id="btnAiGenChBlocks">${ico('sparkles', 13)} AI Generate Blocks</button>
+              <button class="btn btn-sm" id="btnBulkStory">Bulk Paste</button>
+              <button class="btn btn-sm ${state.inlineTableMode ? 'btn-primary' : ''}" id="btnToggleInlineTable">${state.inlineTableMode ? 'Exit Inline Table' : 'Inline Table'}</button>
+              ${state.inlineTableMode ? `<button class="btn btn-sm btn-ok" id="btnSaveInlineTable">Save Table</button>` : ''}
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th style="width:58px">Block</th><th style="width:100px">Type</th><th>Nepali / Primary</th>${state.inlineTableMode ? '<th>Hindi</th><th>English</th>' : '<th>English Preview</th>'}<th style="width:68px">Langs</th></tr></thead>
+              <tbody>
+                ${blocks.map(b => {
+                  const neText = b.contentTranslations?.ne || b.primaryText || '';
+                  const hiText = b.contentTranslations?.hi || '';
+                  const enText = b.contentTranslations?.en || '';
+                  if (state.inlineTableMode) {
+                    return `<tr data-inline-b="${esc(b.id)}" data-bulk-id="${esc(b.id)}" data-bnum="${b.blockNumber}" data-btype="${esc(b.blockType)}">
+                      <td><strong>§${b.blockNumber}</strong></td><td><span class="engine-pill">${esc(b.blockType)}</span></td>
+                      <td><textarea class="devanagari inl-ne" rows="3" style="min-width:190px">${esc(neText)}</textarea></td>
+                      <td><textarea class="devanagari inl-hi" rows="3" style="min-width:190px">${esc(hiText)}</textarea></td>
+                      <td><textarea class="inl-en" rows="3" style="min-width:190px">${esc(enText)}</textarea></td>
+                      <td><button class="btn btn-xs" data-open-b="${esc(b.id)}">Open</button></td>
+                    </tr>`;
+                  }
+                  return `<tr data-open-b="${esc(b.id)}" data-bulk-id="${esc(b.id)}">
                     <td><strong>§${b.blockNumber}</strong></td>
                     <td><span class="engine-pill">${esc(b.blockType)}</span></td>
-                    <td><textarea class="devanagari inl-ne" rows="3">${esc(neText)}</textarea></td>
-                    <td><textarea class="devanagari inl-hi" rows="3">${esc(hiText)}</textarea></td>
-                    <td><textarea class="inl-en" rows="3">${esc(enText)}</textarea></td>
-                    <td><button class="btn btn-xs" data-open-b="${esc(b.id)}">Open</button></td>
-                  </tr>
-                `;
-              }
-              return `
-                <tr data-open-b="${esc(b.id)}">
-                  <td><strong>§${b.blockNumber}</strong></td>
-                  <td><span class="engine-pill ${b.blockType === 'EMBEDDED_SHLOKA' ? 'direct' : ''}">${esc(b.blockType)}</span></td>
-                  <td class="devanagari">${esc(String(neText).slice(0, 80) || '—')}</td>
-                  <td class="devanagari">${esc(String(hiText).slice(0, 80) || '—')}</td>
-                  <td>${esc(String(enText).slice(0, 80) || '—')}</td>
-                  <td>
-                    <span class="lang-dots">
-                      <span class="lang-dot ${hasEn ? 'on' : ''}" title="English"></span>
-                      <span class="lang-dot ${hasNe ? 'on' : ''}" title="Nepali"></span>
-                      <span class="lang-dot ${hasHi ? 'on' : ''}" title="Hindi"></span>
-                    </span>
-                  </td>
-                </tr>
-              `;
-            }).join('') || '<tr><td colspan="6" class="muted">No story blocks yet. Click "+ New Story Block" or "Bulk Paste Story".</td></tr>'}
-          </tbody>
-        </table>
-      </div>
+                    <td class="devanagari">${esc(String(neText).slice(0, 90) || '—')}</td>
+                    <td>${esc(String(enText).slice(0, 90) || '—')}</td>
+                    <td><span class="lang-dots"><span class="lang-dot ${enText.trim() ? 'on' : ''}"></span><span class="lang-dot ${neText.trim() ? 'on' : ''}"></span><span class="lang-dot ${hiText.trim() ? 'on' : ''}"></span></span></td>
+                  </tr>`;
+                }).join('') || '<tr><td colspan="5" class="muted">No blocks yet — Chapter Body above is used directly.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
     `;
   } else if (engine === 'RITUAL_VIDHI') {
     const steps = ch.vidhiSteps || [];
-    headerActions = `<button class="btn btn-primary" id="btnAddStep">+ New Vidhi Step</button>`;
+    headerActions = `<button class="btn btn-sm btn-primary" id="btnAddStep">+ Vidhi Step</button>`;
     contentSection = `
       <div class="card">
-        <div class="editor-header">
-          <h3 style="margin:0">Ritual Steps (${steps.length}) — All Languages (EN · NE · HI)</h3>
-          <span class="muted">Ordered Samagri, Sankalpa, Puja &amp; Aarti steps across English, Nepali &amp; Hindi</span>
+        <div class="editor-header" style="margin-bottom:10px">
+          <div>
+            <h3 style="margin:0;font-size:15px">Ritual Steps (${steps.length})</h3>
+            <span class="muted">Click any step to edit instructions, mantras &amp; symbolism</span>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-sm btn-ai" id="btnAiGenChSteps">${ico('sparkles', 13)} AI Generate Steps</button>
+            <button class="btn btn-sm btn-ai" id="btnAiTranslateChSteps">${ico('sparkles', 13)} AI Translate Steps</button>
+          </div>
         </div>
-        <table class="data-table">
-          <thead><tr><th style="width:55px">Step</th><th style="width:110px">Type</th><th>English</th><th>नेपाली (Nepali)</th><th>हिन्दी (Hindi)</th></tr></thead>
-          <tbody>
-            ${steps.map(st => `
-              <tr data-open-st="${esc(st.id)}">
-                <td><strong>#${st.stepNumber}</strong></td>
-                <td><span class="engine-pill vidhi">${esc(st.stepType)}</span></td>
-                <td><strong>${esc(st.titleTranslations?.en || '—')}</strong><br/><span class="muted">${esc((st.instructionTranslations?.en || '').slice(0, 70))}</span></td>
-                <td class="devanagari"><strong>${esc(st.titleTranslations?.ne || '—')}</strong><br/><span class="muted">${esc((st.instructionTranslations?.ne || '').slice(0, 70))}</span></td>
-                <td class="devanagari"><strong>${esc(st.titleTranslations?.hi || '—')}</strong><br/><span class="muted">${esc((st.instructionTranslations?.hi || '').slice(0, 70))}</span></td>
-              </tr>
-            `).join('') || '<tr><td colspan="5" class="muted">No ritual steps yet. Click "+ New Vidhi Step".</td></tr>'}
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th style="width:58px">Step</th><th style="width:110px">Type</th><th>English</th><th>Nepali / Hindi</th></tr></thead>
+            <tbody>
+              ${steps.map(st => `
+                <tr data-open-st="${esc(st.id)}" data-bulk-id="${esc(st.id)}">
+                  <td><strong>#${st.stepNumber}</strong></td>
+                  <td><span class="engine-pill vidhi">${esc(st.stepType)}</span></td>
+                  <td><strong>${esc(st.titleTranslations?.en || '—')}</strong><div class="muted">${esc((st.instructionTranslations?.en || '').slice(0, 80))}</div></td>
+                  <td class="devanagari"><strong>${esc(st.titleTranslations?.ne || st.titleTranslations?.hi || '—')}</strong><div class="muted">${esc((st.instructionTranslations?.ne || st.instructionTranslations?.hi || '').slice(0, 80))}</div></td>
+                </tr>
+              `).join('') || '<tr><td colspan="4" class="muted">No ritual steps yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   } else {
     headerActions = `
-      <button class="btn btn-primary" id="btnAddVerse">+ New Verse</button>
-      <button class="btn" id="btnBulkPaste">📋 Bulk Paste Shlokas</button>
-      <button class="btn btn-ai" id="btnAiTranslateCh">✦ AI Translate Chapter (EN·NE·HI)</button>
-      <button class="btn" id="btnExportChCsv">⬇ CSV</button>
+      <button class="btn btn-sm" id="btnBulkPaste">Bulk Paste</button>
+      <button class="btn btn-sm dev-only" id="btnExportChCsv">${ico('download', 13)} CSV</button>
+      <button class="btn btn-sm btn-primary" id="btnAddVerse">+ New Verse</button>
     `;
     contentSection = `
       <div class="card">
-        <div class="editor-header">
+        <div class="editor-header" style="margin-bottom:10px">
           <div>
-            <h3 style="margin:0">Verses (${ch.verses.length}) — Multi-Language Table (Sanskrit · English · नेपाली · हिन्दी)</h3>
-            <span class="muted">Click any row to open full 3-language Verse Desk, or toggle "Quick Inline Edit Table" for rapid spreadsheet editing</span>
+            <h3 style="margin:0;font-size:15px">Verses (${ch.verses.length})</h3>
+            <span class="muted">Click any verse to open the Writing Desk, or toggle Inline Table to edit meanings quickly.</span>
           </div>
           <div class="editor-actions">
-            <button class="btn btn-sm ${state.inlineTableMode ? 'btn-primary' : ''}" id="btnToggleInlineTable">✎ ${state.inlineTableMode ? 'Exit Inline Table' : 'Quick Inline Edit Table (All Languages)'}</button>
-            ${state.inlineTableMode ? `<button class="btn btn-sm btn-ok" id="btnSaveInlineTable">✓ Save All Table Edits</button>` : ''}
+            <button class="btn btn-sm btn-ai" id="btnAiGenChVerses">${ico('sparkles', 13)} AI Generate Verses</button>
+            <button class="btn btn-sm btn-ai" id="btnAiTranslateCh">${ico('sparkles', 13)} AI Translate All</button>
+            <button class="btn btn-sm ${state.inlineTableMode ? 'btn-primary' : ''}" id="btnToggleInlineTable">${state.inlineTableMode ? 'Exit Inline Table' : 'Inline Table'}</button>
+            ${state.inlineTableMode ? `<button class="btn btn-sm btn-ok" id="btnSaveInlineTable">Save Table</button>` : ''}
           </div>
         </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th style="width:58px">Verse</th>
-              <th>Sanskrit / Source</th>
-              <th>English Meaning</th>
-              <th>नेपाली अर्थ (Nepali)</th>
-              <th>हिन्दी अर्थ (Hindi)</th>
-              <th style="width:70px">Langs</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${ch.verses.map(v => {
-              const enM = v.asItIsMeaning || v.translations?.en?.meaning || '';
-              const neM = v.translations?.ne?.meaning || '';
-              const hiM = v.translations?.hi?.meaning || '';
-              const hasEn = Boolean(enM.trim());
-              const hasNe = Boolean(neM.trim());
-              const hasHi = Boolean(hiM.trim());
-              if (state.inlineTableMode) {
-                return `
-                  <tr data-inline-v="${esc(v.id)}" data-vnum="${v.verseNumber}">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:58px">#</th>
+                <th>Sanskrit Shloka</th>
+                ${state.inlineTableMode
+                  ? '<th>English Meaning</th><th>Nepali Meaning</th><th>Hindi Meaning</th><th style="width:65px">Desk</th>'
+                  : '<th>Meaning Preview</th><th style="width:92px">Coverage</th>'}
+              </tr>
+            </thead>
+            <tbody>
+              ${ch.verses.map(v => {
+                const enM = v.asItIsMeaning || v.translations?.en?.meaning || '';
+                const neM = v.translations?.ne?.meaning || '';
+                const hiM = v.translations?.hi?.meaning || '';
+                if (state.inlineTableMode) {
+                  return `<tr data-inline-v="${esc(v.id)}" data-bulk-id="${esc(v.id)}" data-vnum="${v.verseNumber}">
                     <td><strong>${ch.chapterNumber}.${v.verseNumber}</strong></td>
-                    <td><textarea class="devanagari inl-sa" rows="3">${esc(v.sanskritVerse || '')}</textarea></td>
-                    <td><textarea class="inl-en" rows="3">${esc(enM)}</textarea></td>
-                    <td><textarea class="devanagari inl-ne" rows="3">${esc(neM)}</textarea></td>
-                    <td><textarea class="devanagari inl-hi" rows="3">${esc(hiM)}</textarea></td>
+                    <td><textarea class="devanagari inl-sa" rows="3" style="min-width:190px">${esc(v.sanskritVerse || '')}</textarea></td>
+                    <td><textarea class="inl-en" rows="3" style="min-width:190px">${esc(enM)}</textarea></td>
+                    <td><textarea class="devanagari inl-ne" rows="3" style="min-width:190px">${esc(neM)}</textarea></td>
+                    <td><textarea class="devanagari inl-hi" rows="3" style="min-width:190px">${esc(hiM)}</textarea></td>
                     <td><button class="btn btn-xs" data-open-v="${esc(v.id)}">Desk</button></td>
-                  </tr>
-                `;
-              }
-              return `
-                <tr data-open-v="${esc(v.id)}">
+                  </tr>`;
+                }
+                const previewMeaning = state.langView === 'ne' ? (neM || enM) : state.langView === 'hi' ? (hiM || enM) : (enM || neM);
+                return `<tr data-open-v="${esc(v.id)}" data-bulk-id="${esc(v.id)}">
                   <td><strong>${ch.chapterNumber}.${v.verseNumber}</strong></td>
-                  <td class="devanagari">${esc((v.sanskritVerse || '').split('\n')[0].slice(0, 55))}</td>
-                  <td>${esc(enM.slice(0, 65) || '—')}</td>
-                  <td class="devanagari">${esc(neM.slice(0, 65) || '—')}</td>
-                  <td class="devanagari">${esc(hiM.slice(0, 65) || '—')}</td>
+                  <td class="devanagari">${esc((v.sanskritVerse || '').split('\n')[0].slice(0, 72))}</td>
+                  <td class="muted">${esc(previewMeaning.slice(0, 88) || '—')}</td>
                   <td>
-                    <span class="lang-dots">
-                      <span class="lang-dot ${hasEn ? 'on' : ''}" title="English"></span>
-                      <span class="lang-dot ${hasNe ? 'on' : ''}" title="Nepali"></span>
-                      <span class="lang-dot ${hasHi ? 'on' : ''}" title="Hindi"></span>
+                    <span class="lang-dots" title="EN / NE / HI">
+                      <span class="lang-dot ${enM.trim() ? 'on' : ''}"></span>
+                      <span class="lang-dot ${neM.trim() ? 'on' : ''}"></span>
+                      <span class="lang-dot ${hiM.trim() ? 'on' : ''}"></span>
                     </span>
                   </td>
-                </tr>
-              `;
-            }).join('') || '<tr><td colspan="6" class="muted">No verses yet. Click "+ New Verse", "Bulk Paste Shlokas", or use the AI Assistant!</td></tr>'}
-          </tbody>
-        </table>
+                </tr>`;
+              }).join('') || '<tr><td colspan="4" class="muted">No verses yet. Click "+ New Verse", "Bulk Paste", or use AI Assistant.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
+
+  const isCh = ch.is_chapter !== false;
+  const chSecType = ch.sectionType || (isCh ? 'CHAPTER' : 'PURVANGA');
+  const chBadge = sectionBadgeText(ch);
 
   el.innerHTML = `
     <div class="card">
       <div class="editor-header">
         <div>
           <div class="editor-breadcrumb">
-            <a href="#" id="bcScripture" style="color:var(--primary);text-decoration:none">${esc(ch.scriptureId)}</a> › Chapter ${ch.chapterNumber} (${esc(engine)})
+            <a href="#" id="bcScripture">${esc(ch.scriptureId)}</a> › <span>${esc(sectionRoleTitle(ch))}</span>
+            ${state.prefs.devMode ? `› <code class="mono">${esc(ch.id)}</code>` : ''}
           </div>
-          <h2 class="editor-title">Ch ${ch.chapterNumber}: ${esc(ch.titleEnglish)} <span class="devanagari muted">${esc(ch.titleSanskrit || '')}</span></h2>
+          <h2 class="editor-title">${esc(chBadge)}: ${esc(ch.titleEnglish)} <span class="devanagari muted">${esc(ch.titleSanskrit || '')}</span></h2>
         </div>
         <div class="editor-actions">
+          <button class="btn btn-sm" id="btnInsertBefore" title="Insert section before">↑ Before</button>
+          <button class="btn btn-sm" id="btnInsertAfter" title="Insert section after">↓ After</button>
           ${headerActions}
-          <button class="btn btn-ok" id="btnSaveCh">Save</button>
-          <button class="btn btn-danger" id="btnDelCh">Delete</button>
+          <button class="btn btn-sm btn-ok" id="btnSaveCh">${ico('save', 13)} Save</button>
+          <button class="btn btn-sm btn-danger" title="Delete all verses/blocks in this chapter (keep chapter)" id="btnClearChContent">${ico('trash', 13)} Clear</button>
+          <button class="btn btn-sm btn-danger" id="btnDelCh">${ico('trash', 13)} Delete Ch</button>
         </div>
       </div>
 
-      ${renderAiFormToolbar('chapter', 'Optional hint (e.g. "Fill chapter titles, summaries, and Vedantic reflections in English, Nepali, and Hindi")...')}
+      <div class="section-role-bar ${!isCh ? 'is-extra' : ''}" id="chRoleBar">
+        <div class="section-role-controls">
+          <label class="check-inline"><input type="checkbox" id="chIsChapter" ${isCh ? 'checked' : ''} /> Main Chapter</label>
+          <select id="chSectionType" style="width:auto;min-width:185px;padding:4px 8px">
+            ${Object.values(SECTION_TYPES_UI).map(t => `<option value="${esc(t.code)}" ${t.code === chSecType ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
+          </select>
+          <input type="number" id="chSortOrder" value="${ch.sortOrder ?? (ch.chapterNumber * 100)}" style="width:74px;padding:4px 8px" title="Sort Order" />
+        </div>
+        <div class="muted" id="chRoleHint">${esc((SECTION_TYPES_UI[chSecType] || SECTION_TYPES_UI.CHAPTER).meaning)}</div>
+      </div>
 
-      <div class="form-grid" style="margin-bottom:10px">
-        <label class="col-span-2">Sanskrit / Original Native Chapter Title
+      ${renderAiFormToolbar('chapter', 'Optional hint (e.g. "Fill chapter titles, summaries & reflections in EN, NE, HI")...')}
+
+      <div class="form-grid" style="margin-bottom:12px">
+        <label class="col-span-2">Sanskrit / Original Chapter Title
           <input type="text" id="chSa" class="devanagari" value="${esc(ch.titleSanskrit)}" />
         </label>
       </div>
@@ -1756,41 +2574,21 @@ async function openChapter(id) {
       <div class="lang-card-grid">
         <div class="lang-col-card">
           <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${ch.titleEnglish ? 'ready' : ''}">EN</span></div>
-          <label>English Chapter Title
-            <input type="text" id="chEn" value="${esc(ch.titleEnglish)}" />
-          </label>
-          <label>Chapter Summary (English)
-            <textarea id="chSummary" rows="2">${esc(ch.summary || chSummaries.en || '')}</textarea>
-          </label>
-          <label>Vedantic Explanation / Reflection (English)
-            <textarea id="chVedEn" rows="3" placeholder="Inner Advaita / symbolic meaning...">${esc(vr.en || '')}</textarea>
-          </label>
+          <label>Title<input type="text" id="chEn" value="${esc(ch.titleEnglish)}" /></label>
+          <label>Summary<textarea id="chSummary" rows="2">${esc(ch.summary || chSummaries.en || '')}</textarea></label>
+          <label>Vedantic Reflection<textarea id="chVedEn" rows="2">${esc(vr.en || '')}</textarea></label>
         </div>
-
         <div class="lang-col-card">
           <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${chTitles.ne || chSummaries.ne || vr.ne ? 'ready' : ''}">NE</span></div>
-          <label>नेपाली अध्याय शीर्षक (Nepali Title)
-            <input type="text" id="chTitleNe" class="devanagari" value="${esc(chTitles.ne || '')}" placeholder="अध्याय शीर्षक (नेपाली)..." />
-          </label>
-          <label>अध्याय सारांश (Nepali Summary)
-            <textarea id="chSummaryNe" class="devanagari" rows="2" placeholder="नेपालीमा अध्याय सारांश...">${esc(chSummaries.ne || '')}</textarea>
-          </label>
-          <label>नेपाली वेदान्त चिन्तन (Nepali Vedantic Reflection)
-            <textarea id="chVedNe" class="devanagari" rows="3" placeholder="अध्यात्मिक वेदान्त अर्थ...">${esc(vr.ne || '')}</textarea>
-          </label>
+          <label>नेपाली शीर्षक<input type="text" id="chTitleNe" class="devanagari" value="${esc(chTitles.ne || '')}" /></label>
+          <label>अध्याय सारांश<textarea id="chSummaryNe" class="devanagari" rows="2">${esc(chSummaries.ne || '')}</textarea></label>
+          <label>वेदान्त चिन्तन<textarea id="chVedNe" class="devanagari" rows="2">${esc(vr.ne || '')}</textarea></label>
         </div>
-
         <div class="lang-col-card">
           <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${chTitles.hi || chSummaries.hi || vr.hi ? 'ready' : ''}">HI</span></div>
-          <label>हिन्दी अध्याय शीर्षक (Hindi Title)
-            <input type="text" id="chTitleHi" class="devanagari" value="${esc(chTitles.hi || '')}" placeholder="अध्याय शीर्षक (हिन्दी)..." />
-          </label>
-          <label>अध्याय सारांश (Hindi Summary)
-            <textarea id="chSummaryHi" class="devanagari" rows="2" placeholder="हिन्दी में अध्याय सारांश...">${esc(chSummaries.hi || '')}</textarea>
-          </label>
-          <label>हिन्दी वेदान्त चिन्तन (Hindi Vedantic Reflection)
-            <textarea id="chVedHi" class="devanagari" rows="3" placeholder="आध्यात्मिक वेदान्त अर्थ...">${esc(vr.hi || '')}</textarea>
-          </label>
+          <label>हिन्दी शीर्षक<input type="text" id="chTitleHi" class="devanagari" value="${esc(chTitles.hi || '')}" /></label>
+          <label>अध्याय सारांश<textarea id="chSummaryHi" class="devanagari" rows="2">${esc(chSummaries.hi || '')}</textarea></label>
+          <label>वेदान्त चिंतन<textarea id="chVedHi" class="devanagari" rows="2">${esc(vr.hi || '')}</textarea></label>
         </div>
       </div>
     </div>
@@ -1798,589 +2596,660 @@ async function openChapter(id) {
   `;
 
   bindAiFormToolbar('chapter');
-
   $('bcScripture').onclick = e => { e.preventDefault(); openScripture(ch.scriptureId); };
+  $('btnInsertBefore').onclick = () => openInsertSectionModal({ scriptureId: ch.scriptureId, anchorChapterId: ch.id, position: 'before', is_chapter: ch.is_chapter !== false, sectionType: ch.is_chapter === false ? 'PURVANGA' : 'CHAPTER' });
+  $('btnInsertAfter').onclick = () => openInsertSectionModal({ scriptureId: ch.scriptureId, anchorChapterId: ch.id, position: 'after', is_chapter: ch.is_chapter !== false, sectionType: ch.is_chapter === false ? 'STUTI' : 'CHAPTER' });
+
+  let prevRoleCode = chSecType;
+  const applySectionRoleChange = (nextCode) => {
+    const meta = SECTION_TYPES_UI[nextCode] || SECTION_TYPES_UI.PURVANGA;
+    const prevDefaults = defaultTitlesForSectionRole(prevRoleCode, ch.chapterNumber);
+    const nextDefaults = defaultTitlesForSectionRole(meta.code, ch.chapterNumber);
+    prevRoleCode = meta.code;
+
+    $('chIsChapter').checked = meta.is_chapter;
+    $('chSectionType').value = meta.code;
+    $('chRoleBar').classList.toggle('is-extra', !meta.is_chapter);
+    $('chRoleHint').textContent = meta.meaning;
+
+    const applyIfDefaultOrEmpty = (id, prevDef, nextDef) => {
+      const inp = $(id);
+      if (!inp || !nextDef) return;
+      const cur = inp.value.trim();
+      if (!cur || cur === prevDef || isGenericSectionTitle(cur)) {
+        inp.value = nextDef;
+        flashInput(inp);
+      }
+    };
+    applyIfDefaultOrEmpty('chSa', prevDefaults.sa, nextDefaults.sa);
+    applyIfDefaultOrEmpty('chEn', prevDefaults.en, nextDefaults.en);
+    applyIfDefaultOrEmpty('chTitleNe', prevDefaults.ne, nextDefaults.ne);
+    applyIfDefaultOrEmpty('chTitleHi', prevDefaults.hi, nextDefaults.hi);
+
+    const previewCh = { ...ch, is_chapter: meta.is_chapter, sectionType: meta.code };
+    const badge = sectionBadgeText(previewCh);
+    const titleEl = el.querySelector('.editor-title');
+    if (titleEl) {
+      titleEl.innerHTML = `${esc(badge)}: ${esc($('chEn').value.trim())} <span class="devanagari muted">${esc($('chSa').value.trim())}</span>`;
+    }
+    const bcEl = el.querySelector('.editor-breadcrumb');
+    if (bcEl) {
+      bcEl.innerHTML = `<a href="#" id="bcScripture">${esc(ch.scriptureId)}</a> › ${esc(sectionRoleTitle(previewCh))} (${esc(engine)})`;
+      if ($('bcScripture')) $('bcScripture').onclick = ev => { ev.preventDefault(); openScripture(ch.scriptureId); };
+    }
+    const row = $('sidebarBody')?.querySelector(`.tree-chapter[data-id="${CSS.escape(ch.id)}"]`);
+    if (row) {
+      row.classList.toggle('tree-extra', !meta.is_chapter);
+      const tag = row.querySelector('.tree-num-tag');
+      if (tag) {
+        tag.classList.toggle('extra', !meta.is_chapter);
+        tag.textContent = badge;
+      }
+    }
+    scheduleAutoSave();
+  };
+
+  $('chIsChapter').onchange = e => {
+    const checked = e.target.checked;
+    const nextCode = checked ? 'CHAPTER' : ($('chSectionType').value === 'CHAPTER' ? 'PURVANGA' : $('chSectionType').value);
+    applySectionRoleChange(nextCode);
+  };
+  $('chSectionType').onchange = e => {
+    applySectionRoleChange(e.target.value);
+  };
   el.querySelectorAll('.card:first-child input:not([id^=aiFormHint_]), .card:first-child textarea').forEach(inp => inp.addEventListener('input', () => scheduleAutoSave()));
   $('btnSaveCh').onclick = () => saveCurrentChapter(true);
   $('btnDelCh').onclick = async () => {
-    if (!confirm(`Delete Chapter ${ch.chapterNumber} and all its content? (Undo available)`)) return;
+    if (!confirm(`Delete Chapter ${ch.chapterNumber} and all its content?`)) return;
+    cancelPendingAutoSave();
     await api(`/api/chapters/${encodeURIComponent(ch.id)}`, { method: 'DELETE' });
     await refreshTree();
     await openScripture(ch.scriptureId);
     toast('Chapter deleted');
   };
 
-  if ($('btnToggleInlineTable')) {
-    $('btnToggleInlineTable').onclick = () => {
-      state.inlineTableMode = !state.inlineTableMode;
-      openChapter(ch.id);
+  // Delete All Content (verses/blocks/steps) for this chapter only — keep chapter record
+  if ($('btnClearChContent')) {
+    $('btnClearChContent').onclick = async () => {
+      const unitLabel = ch.contentEngine === 'DIRECT_READING' ? 'reading blocks'
+        : ch.contentEngine === 'RITUAL_VIDHI' ? 'vidhi steps' : 'verses';
+      const count = ch.verses?.length || ch.reading_blocks?.length || ch.vidhi_steps?.length || 0;
+      if (!confirm(`Delete ALL ${count} ${unitLabel} from Chapter ${ch.chapterNumber}?\n\nThe chapter record itself will remain. This cannot be undone (a backup is created).`)) return;
+      cancelPendingAutoSave();
+      await api('/api/bulk-delete', {
+        method: 'POST',
+        body: JSON.stringify({ scriptureId: ch.scriptureId, chapterNumber: ch.chapterNumber, collection: 'all' }),
+      });
+      await refreshTree();
+      await openChapter(ch.id);
+      toast(`Cleared all ${unitLabel} from Chapter ${ch.chapterNumber}`, 'ok');
     };
   }
 
+  if ($('btnToggleInlineTable')) $('btnToggleInlineTable').onclick = () => { state.inlineTableMode = !state.inlineTableMode; openChapter(ch.id); };
   if ($('btnSaveInlineTable')) {
     $('btnSaveInlineTable').onclick = async () => {
-      const btn = $('btnSaveInlineTable');
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
+      const btn = $('btnSaveInlineTable'); btn.disabled = true; btn.textContent = 'Saving...';
       try {
         const changeset = { verses: [], reading_blocks: [] };
         el.querySelectorAll('tr[data-inline-v]').forEach(tr => {
-          const vId = tr.dataset.inlineV;
-          const vNum = Number(tr.dataset.vnum);
-          const sa = tr.querySelector('.inl-sa').value.trim();
-          const en = tr.querySelector('.inl-en').value.trim();
-          const ne = tr.querySelector('.inl-ne').value.trim();
-          const hi = tr.querySelector('.inl-hi').value.trim();
+          const en = tr.querySelector('.inl-en').value.trim(), ne = tr.querySelector('.inl-ne').value.trim(), hi = tr.querySelector('.inl-hi').value.trim();
           changeset.verses.push({
-            id: vId,
-            scriptureId: ch.scriptureId,
-            chapterNumber: ch.chapterNumber,
-            verseNumber: vNum,
-            sanskritVerse: sa,
-            asItIsMeaning: en,
-            translations: {
-              ...(en ? { en: { meaning: en } } : {}),
-              ...(ne ? { ne: { meaning: ne } } : {}),
-              ...(hi ? { hi: { meaning: hi } } : {}),
-            },
+            id: tr.dataset.inlineV, scriptureId: ch.scriptureId, chapterNumber: ch.chapterNumber, verseNumber: Number(tr.dataset.vnum),
+            sanskritVerse: tr.querySelector('.inl-sa').value.trim(), asItIsMeaning: en,
+            translations: { en: { meaning: en }, ne: { meaning: ne }, hi: { meaning: hi } },
           });
         });
         el.querySelectorAll('tr[data-inline-b]').forEach(tr => {
-          const bId = tr.dataset.inlineB;
-          const bNum = Number(tr.dataset.bnum);
-          const bType = tr.dataset.btype || 'PROSE';
-          const ne = tr.querySelector('.inl-ne').value.trim();
-          const hi = tr.querySelector('.inl-hi').value.trim();
-          const en = tr.querySelector('.inl-en').value.trim();
+          const ne = tr.querySelector('.inl-ne').value.trim(), hi = tr.querySelector('.inl-hi').value.trim(), en = tr.querySelector('.inl-en').value.trim();
           changeset.reading_blocks.push({
-            id: bId,
-            scriptureId: ch.scriptureId,
-            chapterNumber: ch.chapterNumber,
-            blockNumber: bNum,
-            blockType: bType,
-            primaryText: ne || en || hi,
-            contentTranslations: {
-              ...(ne ? { ne } : {}),
-              ...(hi ? { hi } : {}),
-              ...(en ? { en } : {}),
-            },
+            id: tr.dataset.inlineB, scriptureId: ch.scriptureId, chapterNumber: ch.chapterNumber, blockNumber: Number(tr.dataset.bnum),
+            blockType: tr.dataset.btype || 'PROSE', primaryText: ne || en || hi, contentTranslations: { ne, hi, en },
           });
         });
-        await api('/api/batch-update', {
-          method: 'POST',
-          body: JSON.stringify({ changeset, label: `inline_ch_${ch.id}` }),
-        });
-        await refreshTree();
-        await openChapter(ch.id);
-        toast('Saved all inline table edits across EN, NE & HI!', 'ok');
-      } catch (err) {
-        toast(err.message, 'err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '✓ Save All Table Edits';
-      }
+        await api('/api/batch-update', { method: 'POST', body: JSON.stringify({ changeset, label: `inline_ch_${ch.id}` }) });
+        await refreshTree(); await openChapter(ch.id);
+        toast('Saved inline table edits!', 'ok');
+      } catch (err) { toast(err.message, 'err'); }
+      finally { btn.disabled = false; btn.textContent = 'Save Table'; }
     };
   }
 
   if (engine === 'DIRECT_READING') {
-    $('btnAddBlock').onclick = () => quickAddReadingBlock(ch.scriptureId, ch.chapterNumber);
-    $('btnBulkStory').onclick = () => openBulkStoryModal(ch, sc);
-    $('btnAiTranslateCh').onclick = async () => {
-      if (!(ch.readingBlocks || []).length) return toast('Add story blocks to this chapter first.', 'err');
-      await startBackgroundJob({
-        type: 'translate_chapters',
-        scriptureId: ch.scriptureId,
-        chapterNumbers: [ch.chapterNumber],
+    const activeBodyTextarea = () => $(state.bookBodyLang === 'en' ? 'chBodyEn' : state.bookBodyLang === 'hi' ? 'chBodyHi' : 'chBodyNe');
+    const refreshBodyPreview = () => { if ($('chBodyPreviewWrap')) $('chBodyPreviewWrap').innerHTML = renderBookMarkupPreviewHtml(activeBodyTextarea()?.value || ''); };
+    const updateBodyTabCounts = () => {
+      const countP = txt => String(txt || '').trim() ? String(txt).trim().split(/\n\s*\n/).filter(p => p.trim()).length : 0;
+      [['ne', 'नेपाली (NE)', $('chBodyNe')?.value || ''], ['hi', 'हिन्दी (HI)', $('chBodyHi')?.value || ''], ['en', 'English (EN)', $('chBodyEn')?.value || '']].forEach(([code, lbl, val]) => {
+        const b = el.querySelector(`[data-body-lang="${code}"]`);
+        if (b) b.textContent = `${lbl} · ${countP(val)} ¶`;
       });
     };
-    el.querySelectorAll('[data-open-b]').forEach(node => {
-      node.onclick = e => { e.stopPropagation(); openReadingBlock(node.dataset.openB); };
+    el.querySelectorAll('[data-body-lang]').forEach(btn => {
+      btn.onclick = () => {
+        const lang = btn.dataset.bodyLang; state.bookBodyLang = lang;
+        el.querySelectorAll('[data-body-lang]').forEach(b => b.classList.toggle('active', b.dataset.bodyLang === lang));
+        el.querySelectorAll('[data-body-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.bodyPane !== lang));
+        if ($('btnGenBodyLang')) {
+          $('btnGenBodyLang').innerHTML = `${ico('sparkles', 13)} AI Generate (${lang.toUpperCase()})`;
+        }
+        if (state.bookBodyPreview) refreshBodyPreview();
+      };
     });
+    el.querySelectorAll('[data-fmt-prefix="chBody"]').forEach(btn => {
+      btn.onclick = () => {
+        if (state.bookBodyPreview) {
+          state.bookBodyPreview = false;
+          $('chBodyEditWrap')?.classList.remove('hidden'); $('chBodyPreviewWrap')?.classList.add('hidden');
+        }
+        const def = BOOK_FORMAT_TAGS.find(t => t.tag === btn.dataset.fmtTag);
+        applyFormatTagToTextarea(activeBodyTextarea(), btn.dataset.fmtTag, def?.placeholder || '');
+        updateBodyTabCounts(); scheduleAutoSave();
+      };
+    });
+    if ($('chBodyBtnClear')) {
+      $('chBodyBtnClear').onclick = async () => {
+        const ta = activeBodyTextarea(); if (!ta) return;
+        const val = ta.value.trim(); if (!val) return toast('Already empty.');
+        if (val.length > 40 && !confirm('Clear chapter body text for this language?')) return;
+        ta.value = ''; updateBodyTabCounts();
+        if (state.bookBodyPreview) refreshBodyPreview();
+        state.editEpoch++; state.isDirty = true;
+        await saveCurrentChapter(true);
+      };
+    }
+    if ($('chBodyBtnPreview')) {
+      $('chBodyBtnPreview').onclick = () => {
+        state.bookBodyPreview = !state.bookBodyPreview;
+        $('chBodyEditWrap')?.classList.toggle('hidden', state.bookBodyPreview);
+        $('chBodyPreviewWrap')?.classList.toggle('hidden', !state.bookBodyPreview);
+        if (state.bookBodyPreview) refreshBodyPreview();
+      };
+    }
+    el.querySelectorAll('.book-body-textarea').forEach(ta => ta.addEventListener('input', () => { updateBodyTabCounts(); scheduleAutoSave(); }));
+    const taForLang = loc => $(loc === 'en' ? 'chBodyEn' : loc === 'hi' ? 'chBodyHi' : 'chBodyNe');
+    const setBodyAiBusy = busy => {
+      if ($('btnGenBodyLang')) $('btnGenBodyLang').disabled = busy;
+      if ($('btnTranslateBodyLangs')) $('btnTranslateBodyLangs').disabled = busy;
+    };
+
+    if ($('btnGenBodyLang')) {
+      $('btnGenBodyLang').onclick = async () => {
+        const targetLang = state.bookBodyLang || 'ne';
+        const ta = taForLang(targetLang);
+        if (!ta) return;
+        if (ta.value.trim() && !confirm(`Replace existing ${targetLang.toUpperCase()} Chapter Body with AI-generated content?`)) return;
+        setBodyAiBusy(true);
+        setSaveStatus(`AI generating ${targetLang.toUpperCase()} body...`);
+        try {
+          const res = await api('/api/ai/chapter-body', {
+            method: 'POST',
+            activityLabel: `Generating ${targetLang.toUpperCase()} Chapter Body...`,
+            body: JSON.stringify({
+              scriptureId: ch.scriptureId,
+              chapterId: ch.id,
+              mode: 'generate',
+              targetLang,
+              instruction: $('aiFormHint_chapter')?.value.trim() || '',
+            }),
+          });
+          if (res.body) {
+            ta.value = res.body;
+            flashInput(ta);
+            updateBodyTabCounts();
+            if (state.bookBodyPreview) refreshBodyPreview();
+            state.editEpoch++; state.isDirty = true;
+            await saveCurrentChapter(false);
+          }
+          toast(res.reply || `Generated ${targetLang.toUpperCase()} Chapter Body!`, 'ok');
+        } catch (err) {
+          setSaveStatus('AI error');
+          toast(err.message, 'err');
+        } finally {
+          setBodyAiBusy(false);
+        }
+      };
+    }
+
+    if ($('btnTranslateBodyLangs')) {
+      $('btnTranslateBodyLangs').onclick = async () => {
+        const vals = {
+          ne: $('chBodyNe')?.value.trim() || '',
+          hi: $('chBodyHi')?.value.trim() || '',
+          en: $('chBodyEn')?.value.trim() || '',
+        };
+        const active = state.bookBodyLang || 'ne';
+        const sourceLang = vals[active] ? active : (['ne', 'hi', 'en'].find(l => Boolean(vals[l])) || '');
+        if (!sourceLang) {
+          return toast('Write or generate Chapter Body in one language tab first.', 'err');
+        }
+        let targetLangs = ['ne', 'hi', 'en'].filter(l => !vals[l]);
+        if (!targetLangs.length) {
+          if (!confirm(`All 3 language tabs already have text. Re-translate the other 2 tabs from ${sourceLang.toUpperCase()}?`)) return;
+          targetLangs = ['ne', 'hi', 'en'].filter(l => l !== sourceLang);
+        }
+        setBodyAiBusy(true);
+        setSaveStatus(`AI translating to ${targetLangs.map(l => l.toUpperCase()).join(', ')}...`);
+        try {
+          const res = await api('/api/ai/chapter-body', {
+            method: 'POST',
+            activityLabel: `Translating Chapter Body to ${targetLangs.map(l => l.toUpperCase()).join(', ')}...`,
+            body: JSON.stringify({
+              scriptureId: ch.scriptureId,
+              chapterId: ch.id,
+              mode: 'translate',
+              sourceLang,
+              sourceText: vals[sourceLang],
+              targetLangs,
+              instruction: $('aiFormHint_chapter')?.value.trim() || '',
+            }),
+          });
+          const tr = res.translations || {};
+          let filled = 0;
+          for (const loc of targetLangs) {
+            const ta = taForLang(loc);
+            if (ta && tr[loc]) {
+              ta.value = tr[loc];
+              flashInput(ta);
+              filled++;
+            }
+          }
+          if (filled > 0) {
+            updateBodyTabCounts();
+            if (state.bookBodyPreview) refreshBodyPreview();
+            state.editEpoch++; state.isDirty = true;
+            await saveCurrentChapter(false);
+            toast(res.reply || `Translated into ${Object.keys(tr).map(l => l.toUpperCase()).join(' & ')}!`, 'ok');
+          } else {
+            toast('AI returned empty translations. Please try again.', 'err');
+          }
+        } catch (err) {
+          setSaveStatus('AI error');
+          toast(err.message, 'err');
+        } finally {
+          setBodyAiBusy(false);
+        }
+      };
+    }
+    $('btnAddBlock').onclick = () => quickAddReadingBlock(ch.scriptureId, ch.chapterNumber);
+    $('btnAiGenChBlocks')?.addEventListener('click', async () => openAiBookJobModal(await api(`/api/scriptures/${encodeURIComponent(ch.scriptureId)}`), ch.chapterNumber));
+    if ($('btnBulkStory')) $('btnBulkStory').onclick = () => openBulkStoryModal(ch, sc);
+    el.querySelectorAll('[data-open-b]').forEach(n => { n.onclick = e => { e.stopPropagation(); openReadingBlock(n.dataset.openB); }; });
   } else if (engine === 'RITUAL_VIDHI') {
     $('btnAddStep').onclick = () => quickAddVidhiStep(ch.scriptureId, ch.chapterNumber);
-    el.querySelectorAll('[data-open-st]').forEach(tr => {
-      tr.onclick = () => openVidhiStep(tr.dataset.openSt);
+    $('btnAiGenChSteps')?.addEventListener('click', async () => openAiBookJobModal(await api(`/api/scriptures/${encodeURIComponent(ch.scriptureId)}`), ch.chapterNumber));
+    $('btnAiTranslateChSteps')?.addEventListener('click', async () => {
+      if (!(ch.vidhiSteps || []).length) return toast('Add ritual steps first.', 'err');
+      await startBackgroundJob({ type: 'translate_chapters', scriptureId: ch.scriptureId, chapterNumbers: [ch.chapterNumber] });
     });
+    el.querySelectorAll('[data-open-st]').forEach(tr => { tr.onclick = () => openVidhiStep(tr.dataset.openSt); });
   } else {
     $('btnAddVerse').onclick = () => quickAddVerse(ch.scriptureId, ch.chapterNumber);
     $('btnBulkPaste').onclick = () => openBulkPasteModal(ch);
-    $('btnExportChCsv').onclick = () => {
-      window.location.href = `/api/csv/export?scriptureId=${encodeURIComponent(ch.scriptureId)}&chapterNumber=${ch.chapterNumber}`;
-    };
+    if ($('btnExportChCsv')) $('btnExportChCsv').onclick = () => { window.location.href = `/api/csv/export?scriptureId=${encodeURIComponent(ch.scriptureId)}&chapterNumber=${ch.chapterNumber}`; };
+    $('btnAiGenChVerses')?.addEventListener('click', async () => openAiBookJobModal(await api(`/api/scriptures/${encodeURIComponent(ch.scriptureId)}`), ch.chapterNumber));
     $('btnAiTranslateCh').onclick = async () => {
-      if (!ch.verses.length) return toast('Add verses to this chapter first.', 'err');
-      await startBackgroundJob({
-        type: 'translate_chapters',
-        scriptureId: ch.scriptureId,
-        chapterNumbers: [ch.chapterNumber],
-      });
+      if (!ch.verses.length) return toast('Add verses first.', 'err');
+      await startBackgroundJob({ type: 'translate_chapters', scriptureId: ch.scriptureId, chapterNumbers: [ch.chapterNumber] });
     };
-    el.querySelectorAll('[data-open-v]').forEach(node => {
-      node.onclick = e => { e.stopPropagation(); openVerse(node.dataset.openV); };
-    });
+    el.querySelectorAll('[data-open-v]').forEach(n => { n.onclick = e => { e.stopPropagation(); openVerse(n.dataset.openV); }; });
   }
+  const bulkCollection = engine === 'DIRECT_READING' ? 'reading_blocks' : engine === 'RITUAL_VIDHI' ? 'vidhi_steps' : 'verses';
+  mountBulkDeleteList({ root: el, rowSelector: '[data-bulk-id]', idAttribute: 'bulkId', payload: { scriptureId: ch.scriptureId, chapterNumber: ch.chapterNumber, collection: bulkCollection }, refresh: async () => { await refreshTree(); await openChapter(ch.id); }, noun: engine === 'DIRECT_READING' ? 'reading block' : engine === 'RITUAL_VIDHI' ? 'ritual step' : 'verse' });
+}
+
+function buildChapterPayloadFromDom(selection = state.selection) {
+  const hasBodyInputs = Boolean($('chBodyNe') || $('chBodyEn') || $('chBodyHi'));
+  const chapterBody = hasBodyInputs ? { ne: $('chBodyNe')?.value.trim() || '', en: $('chBodyEn')?.value.trim() || '', hi: $('chBodyHi')?.value.trim() || '' } : undefined;
+  const isCh = $('chIsChapter') ? $('chIsChapter').checked : true;
+  const sortOrd = $('chSortOrder') ? Number($('chSortOrder').value) : undefined;
+  return {
+    id: selection.id, scriptureId: selection.scriptureId, chapterNumber: selection.chapterNumber,
+    is_chapter: isCh, sectionType: $('chSectionType')?.value || (isCh ? 'CHAPTER' : 'PURVANGA'),
+    ...(hasBodyInputs ? { chapterBody, replaceChapterBody: true } : {}),
+    ...(Number.isFinite(sortOrd) ? { sortOrder: sortOrd } : {}),
+    titleEnglish: $('chEn').value, titleSanskrit: $('chSa').value,
+    titles: { en: $('chEn').value.trim(), sa: $('chSa').value.trim(), ne: $('chTitleNe')?.value.trim() || '', hi: $('chTitleHi')?.value.trim() || '' },
+    summary: $('chSummary').value,
+    summaries: { en: $('chSummary').value.trim(), ne: $('chSummaryNe')?.value.trim() || '', hi: $('chSummaryHi')?.value.trim() || '' },
+    vedanticReflection: { en: $('chVedEn')?.value.trim() || '', ne: $('chVedNe')?.value.trim() || '', hi: $('chVedHi')?.value.trim() || '' },
+  };
 }
 
 async function saveCurrentChapter(showToast = false) {
   if (state.selection?.type !== 'chapter' || !$('chEn')) return;
-  setSaveStatus('Saving...');
-  try {
-    const titles = {
-      en: $('chEn').value.trim(),
-      sa: $('chSa').value.trim(),
-    };
-    if ($('chTitleNe')?.value.trim()) titles.ne = $('chTitleNe').value.trim();
-    if ($('chTitleHi')?.value.trim()) titles.hi = $('chTitleHi').value.trim();
-
-    const summaries = {
-      en: $('chSummary').value.trim(),
-    };
-    if ($('chSummaryNe')?.value.trim()) summaries.ne = $('chSummaryNe').value.trim();
-    if ($('chSummaryHi')?.value.trim()) summaries.hi = $('chSummaryHi').value.trim();
-
-    const vedanticReflection = {};
-    if ($('chVedEn')?.value.trim()) vedanticReflection.en = $('chVedEn').value.trim();
-    if ($('chVedNe')?.value.trim()) vedanticReflection.ne = $('chVedNe').value.trim();
-    if ($('chVedHi')?.value.trim()) vedanticReflection.hi = $('chVedHi').value.trim();
-
-    await api('/api/chapters', {
-      method: 'POST',
-      body: JSON.stringify({
-        id: state.selection.id,
-        scriptureId: state.selection.scriptureId,
-        chapterNumber: state.selection.chapterNumber,
-        titleEnglish: $('chEn').value,
-        titleSanskrit: $('chSa').value,
-        titles,
-        summary: $('chSummary').value,
-        summaries,
-        vedanticReflection,
-      }),
-    });
-    await refreshTree();
-    setSaveStatus('Saved locally ✓');
-    if (showToast) toast('Chapter saved in all languages!', 'ok');
-  } catch (err) {
-    setSaveStatus('Save error');
-    toast(err.message, 'err');
-  }
+  const targetId = state.selection.id, targetSelection = { ...state.selection }, epochAtStart = state.editEpoch;
+  return enqueueSave(async () => {
+    if (state.selection?.type !== 'chapter' || state.selection.id !== targetId || !$('chEn')) return;
+    setSaveStatus('Saving...');
+    try {
+      const saved = await api('/api/chapters', { method: 'POST', silent: !showToast, body: JSON.stringify(buildChapterPayloadFromDom(targetSelection)) });
+      if (state.selection?.type === 'chapter' && state.selection.id === targetId) {
+        state.activeRecord = saved;
+        if (state.editEpoch === epochAtStart) state.isDirty = false;
+        const titleEl = document.querySelector('#editorContent .editor-title');
+        if (titleEl && saved) titleEl.innerHTML = `${esc(sectionBadgeText(saved))}: ${esc(saved.titleEnglish)} <span class="devanagari muted">${esc(saved.titleSanskrit || '')}</span>`;
+      }
+      syncLocalTreeAfterSave('chapter', saved);
+      setSaveStatus(state.isDirty ? 'Unsaved changes...' : 'Saved locally');
+      if (showToast) toast('Chapter saved!', 'ok');
+    } catch (err) { setSaveStatus('Save error'); toast(err.message, 'err'); }
+  });
 }
 
+// ---- Reading Block & Vidhi Step Editors ----
 async function quickAddReadingBlock(scriptureId, chapterNumber) {
   try {
-    const b = await api('/api/reading-blocks', {
-      method: 'POST',
-      body: JSON.stringify({
-        scriptureId,
-        chapterNumber,
-        blockType: 'PROSE',
-        primaryText: '...',
-        contentTranslations: { ne: '...' },
-      }),
-    });
-    await refreshTree();
-    await openReadingBlock(b.id);
-    toast(`Created Reading Block ${chapterNumber}.${b.blockNumber}`, 'ok');
+    const b = await api('/api/reading-blocks', { method: 'POST', body: JSON.stringify({ scriptureId, chapterNumber, blockType: 'PROSE', primaryText: '...', contentTranslations: { ne: '...' } }) });
+    await refreshTree(); await openReadingBlock(b.id); toast(`Created Block §${b.blockNumber}`, 'ok');
   } catch (err) { toast(err.message, 'err'); }
 }
 
 async function openReadingBlock(id) {
+  await flushPendingSave(); cancelPendingAutoSave();
   const b = await api(`/api/reading-blocks/${encodeURIComponent(id)}`);
   const sc = await api(`/api/scriptures/${encodeURIComponent(b.scriptureId)}`);
   state.selection = { type: 'reading_block', id: b.id, scriptureId: b.scriptureId, chapterNumber: b.chapterNumber || 1 };
   state.activeRecord = b;
   recordNav({ tab: 'scriptures', type: 'reading_block', id: b.id });
-  state.expanded.add(`sc:${b.scriptureId}`);
   const chId = findChapterId(b.scriptureId, b.chapterNumber || 1);
-  if (chId) state.expanded.add(`ch:${chId}`);
-  renderSidebar();
-  updateAiContext();
+  if (chId) { state.expanded.add(`sc:${b.scriptureId}`); state.expanded.add(`ch:${chId}`); }
+  renderSidebar(); updateAiContext();
 
   $('emptyState').classList.add('hidden');
-  const el = $('editorContent');
-  el.classList.remove('hidden');
-
-  const ct = b.contentTranslations || {};
-  const ve = b.vedanticExplanation || {};
+  const el = $('editorContent'); el.classList.remove('hidden');
+  const ct = b.contentTranslations || {}, ve = b.vedanticExplanation || {};
+  const activeLang = state.rbLang || (sc.primaryLanguage === 'en' ? 'en' : sc.primaryLanguage === 'hi' ? 'hi' : 'ne');
+  const isPreview = Boolean(state.rbPreview);
 
   el.innerHTML = `
     <div class="card">
       <div class="editor-header">
         <div>
-          <div class="editor-breadcrumb">
-            <a href="#" id="rbBcSc" style="color:var(--primary);text-decoration:none">${esc(b.scriptureId)}</a> ›
-            <a href="#" id="rbBcCh" style="color:var(--primary);text-decoration:none">Chapter ${b.chapterNumber || 1}</a> ›
-            Block ${b.blockNumber}
-          </div>
+          <div class="editor-breadcrumb"><a href="#" id="rbBcSc">${esc(b.scriptureId)}</a> › <a href="#" id="rbBcCh">Chapter ${b.chapterNumber || 1}</a> › Block §${b.blockNumber}</div>
           <h2 class="editor-title">Reading Block §${b.blockNumber} (${esc(sc.titleEnglish)})</h2>
         </div>
         <div class="editor-actions">
-          <button class="btn btn-ok" id="btnSaveRb">Save (Ctrl+S)</button>
-          <button class="btn btn-danger" id="btnDelRb">Delete</button>
+          <button class="btn btn-sm btn-ok" id="btnSaveRb">${ico('save', 13)} Save</button>
+          <button class="btn btn-sm btn-danger" id="btnDelRb">${ico('trash', 13)}</button>
         </div>
       </div>
-
-      ${renderAiFormToolbar('reading_block', 'Paste story text in any language or enter a prompt to auto-fill Nepali, Hindi, English & Vedantic notes...')}
-
-      <div class="form-grid" style="margin-bottom:10px">
-        <label>Block Type
-          <select id="rbType">
-            ${['PROSE', 'HEADING', 'DIALOGUE', 'EMBEDDED_SHLOKA', 'PHALASHRUTI', 'MORAL'].map(t =>
-              `<option value="${t}" ${b.blockType === t ? 'selected' : ''}>${t}</option>`
-            ).join('')}
-          </select>
-        </label>
-        <label>Audio URL / Path (Optional)
-          <input type="text" id="rbAudio" value="${esc(b.audioAssetUrl || '')}" />
-        </label>
-
-        <label>Embedded Sanskrit Shloka / Mantra (Optional)
-          <textarea id="rbSanskrit" class="devanagari" rows="2" placeholder="Optional Sanskrit shloka or mantra...">${esc(b.sanskritText || '')}</textarea>
-        </label>
-        <label>Transliteration (Optional)
-          <textarea id="rbTranslit" rows="2" placeholder="Optional IAST transliteration...">${esc(b.transliteration || '')}</textarea>
-        </label>
-
-        <label class="col-span-2">Primary Narrative Text (Default Fallback in ${esc((sc.primaryLanguage || 'ne').toUpperCase())})
-          <textarea id="rbPrimary" class="devanagari" rows="3" placeholder="Write story paragraph in Nepali/Hindi/English...">${esc(b.primaryText || '')}</textarea>
-        </label>
+      ${renderAiFormToolbar('reading_block', 'Paste story text or instruction to translate across NE, HI & EN...')}
+      <div class="seg-bar" style="margin-bottom:10px">
+        <button type="button" class="seg-btn ${activeLang === 'ne' ? 'active' : ''}" data-rb-lang="ne">नेपाली ${ct.ne?.trim() ? '✓' : ''}</button>
+        <button type="button" class="seg-btn ${activeLang === 'hi' ? 'active' : ''}" data-rb-lang="hi">हिन्दी ${ct.hi?.trim() ? '✓' : ''}</button>
+        <button type="button" class="seg-btn ${activeLang === 'en' ? 'active' : ''}" data-rb-lang="en">English ${ct.en?.trim() ? '✓' : ''}</button>
       </div>
-
-      <div class="studio-section-title">Story / Narrative Text &amp; Optional Vedantic Explanation in All Languages (NE · HI · EN)</div>
-      <div class="lang-card-grid">
-        <div class="lang-col-card">
-          <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${ct.ne ? 'ready' : ''}">NE ${ct.ne ? '✓' : ''}</span></div>
-          <label>नेपाली कथा / पाठ (Nepali Text)
-            <textarea id="rbNe" class="devanagari" rows="5">${esc(ct.ne || '')}</textarea>
-          </label>
-          <label>नेपाली वेदान्त टिप्पणी (Optional Vedantic Note)
-            <textarea id="rbVedNe" class="devanagari" rows="3">${esc(ve.ne || '')}</textarea>
-          </label>
-        </div>
-
-        <div class="lang-col-card">
-          <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${ct.hi ? 'ready' : ''}">HI ${ct.hi ? '✓' : ''}</span></div>
-          <label>हिन्दी कथा / पाठ (Hindi Text)
-            <textarea id="rbHi" class="devanagari" rows="5">${esc(ct.hi || '')}</textarea>
-          </label>
-          <label>हिन्दी वेदान्त टिप्पणी (Optional Vedantic Note)
-            <textarea id="rbVedHi" class="devanagari" rows="3">${esc(ve.hi || '')}</textarea>
-          </label>
-        </div>
-
-        <div class="lang-col-card">
-          <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${ct.en ? 'ready' : ''}">EN ${ct.en ? '✓' : ''}</span></div>
-          <label>English Narrative Text
-            <textarea id="rbEn" rows="5">${esc(ct.en || '')}</textarea>
-          </label>
-          <label>English Vedantic Note (Optional)
-            <textarea id="rbVedEn" rows="3">${esc(ve.en || '')}</textarea>
-          </label>
-        </div>
+      ${renderBookFormatToolbar('rbBody')}
+      <div id="rbBodyEditWrap" class="${isPreview ? 'hidden' : ''}">
+        <div data-rb-pane="ne" class="${activeLang === 'ne' ? '' : 'hidden'}"><textarea id="rbNe" class="devanagari book-body-textarea" rows="12">${esc(ct.ne || b.primaryText || '')}</textarea></div>
+        <div data-rb-pane="hi" class="${activeLang === 'hi' ? '' : 'hidden'}"><textarea id="rbHi" class="devanagari book-body-textarea" rows="12">${esc(ct.hi || '')}</textarea></div>
+        <div data-rb-pane="en" class="${activeLang === 'en' ? '' : 'hidden'}"><textarea id="rbEn" class="book-body-textarea" rows="12">${esc(ct.en || '')}</textarea></div>
       </div>
+      <div id="rbBodyPreviewWrap" class="${isPreview ? '' : 'hidden'}">${isPreview ? renderBookMarkupPreviewHtml(ct[activeLang] || b.primaryText || '') : ''}</div>
+      <div style="margin-top:10px" data-rb-pane="ne" class="${activeLang === 'ne' ? '' : 'hidden'}"><label>नेपाली वेदान्त टिप्पणी<textarea id="rbVedNe" class="devanagari" rows="2">${esc(ve.ne || '')}</textarea></label></div>
+      <div style="margin-top:10px" data-rb-pane="hi" class="${activeLang === 'hi' ? '' : 'hidden'}"><label>हिन्दी वेदान्त टिप्पणी<textarea id="rbVedHi" class="devanagari" rows="2">${esc(ve.hi || '')}</textarea></label></div>
+      <div style="margin-top:10px" data-rb-pane="en" class="${activeLang === 'en' ? '' : 'hidden'}"><label>English Vedantic Note<textarea id="rbVedEn" rows="2">${esc(ve.en || '')}</textarea></label></div>
+      <details class="studio-advanced" id="rbAdvancedDetails" style="margin-top:12px" ${b.blockType === 'EMBEDDED_SHLOKA' ? 'open' : ''}>
+        <summary>Block Settings (Type, Embedded Shloka, Audio)</summary>
+        <div class="form-grid">
+          <label>Block Type
+            <select id="rbType">${['PROSE', 'HEADING', 'DIALOGUE', 'EMBEDDED_SHLOKA', 'PHALASHRUTI', 'MORAL'].map(t => `<option value="${t}" ${b.blockType === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <span class="muted" id="rbTypeHint" style="font-size:11px;display:block;margin-top:3px"></span>
+          </label>
+          <label>Audio URL<input type="text" id="rbAudio" value="${esc(b.audioAssetUrl || '')}" /></label>
+          <label>Embedded Sanskrit<textarea id="rbSanskrit" class="devanagari" rows="2">${esc(b.sanskritText || '')}</textarea></label>
+          <label>Transliteration<textarea id="rbTranslit" rows="2">${esc(b.transliteration || '')}</textarea></label>
+          <label class="col-span-2">Primary Fallback<textarea id="rbPrimary" class="devanagari" rows="2">${esc(b.primaryText || '')}</textarea></label>
+        </div>
+      </details>
     </div>
   `;
-
   bindAiFormToolbar('reading_block');
-
+  const activeRbTa = () => $((state.rbLang || activeLang) === 'en' ? 'rbEn' : (state.rbLang || activeLang) === 'hi' ? 'rbHi' : 'rbNe');
+  el.querySelectorAll('[data-rb-lang]').forEach(btn => {
+    btn.onclick = () => {
+      state.rbLang = btn.dataset.rbLang;
+      el.querySelectorAll('[data-rb-lang]').forEach(x => x.classList.toggle('active', x.dataset.rbLang === state.rbLang));
+      el.querySelectorAll('[data-rb-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.rbPane !== state.rbLang));
+    };
+  });
+  el.querySelectorAll('[data-fmt-prefix="rbBody"]').forEach(btn => {
+    btn.onclick = () => {
+      applyFormatTagToTextarea(activeRbTa(), btn.dataset.fmtTag, ''); scheduleAutoSave();
+    };
+  });
+  if ($('rbBodyBtnClear')) $('rbBodyBtnClear').onclick = async () => { const ta = activeRbTa(); if (ta) { ta.value = ''; await saveCurrentReadingBlock(true); } };
+  if ($('rbBodyBtnPreview')) $('rbBodyBtnPreview').onclick = () => {
+    state.rbPreview = !state.rbPreview;
+    $('rbBodyEditWrap')?.classList.toggle('hidden', state.rbPreview);
+    $('rbBodyPreviewWrap')?.classList.toggle('hidden', !state.rbPreview);
+    if (state.rbPreview) $('rbBodyPreviewWrap').innerHTML = renderBookMarkupPreviewHtml(activeRbTa()?.value || '');
+  };
   $('rbBcSc').onclick = e => { e.preventDefault(); openScripture(b.scriptureId); };
   $('rbBcCh').onclick = e => { e.preventDefault(); if (chId) openChapter(chId); };
   $('btnSaveRb').onclick = () => saveCurrentReadingBlock(true);
   $('btnDelRb').onclick = async () => {
     if (!confirm(`Delete Block §${b.blockNumber}?`)) return;
-    await api(`/api/reading-blocks/${encodeURIComponent(b.id)}`, { method: 'DELETE' });
-    await refreshTree();
-    if (chId) openChapter(chId);
-    toast('Reading block deleted');
+    cancelPendingAutoSave(); await api(`/api/reading-blocks/${encodeURIComponent(b.id)}`, { method: 'DELETE' });
+    await refreshTree(); if (chId) openChapter(chId); toast('Block deleted');
   };
+  const RB_TYPE_HINTS = {
+    PROSE: 'Standard narrative paragraph.',
+    HEADING: 'Section sub-heading inside the chapter.',
+    DIALOGUE: 'Spoken conversation / Kathā dialogue card.',
+    EMBEDDED_SHLOKA: 'Highlighted Sanskrit Shloka/Mantra box (use Embedded Sanskrit below).',
+    PHALASHRUTI: 'Closing fruit / blessing callout box.',
+    MORAL: 'Moral / key takeaway callout box.',
+  };
+  const syncRbTypeUi = () => {
+    const t = $('rbType')?.value || 'PROSE';
+    if ($('rbTypeHint')) $('rbTypeHint').textContent = RB_TYPE_HINTS[t] || '';
+    if (t === 'EMBEDDED_SHLOKA' && $('rbAdvancedDetails')) $('rbAdvancedDetails').open = true;
+  };
+  syncRbTypeUi();
+  if ($('rbType')) $('rbType').onchange = () => { syncRbTypeUi(); scheduleAutoSave(); };
   el.querySelectorAll('input:not([id^=aiFormHint_]), select, textarea').forEach(inp => inp.addEventListener('input', () => scheduleAutoSave()));
 }
 
 async function saveCurrentReadingBlock(showToast = false) {
   if (state.selection?.type !== 'reading_block' || !$('rbPrimary')) return;
-  const b = state.activeRecord;
-  setSaveStatus('Saving...');
-  try {
-    const contentTranslations = {};
-    if ($('rbNe').value.trim()) contentTranslations.ne = $('rbNe').value.trim();
-    if ($('rbHi').value.trim()) contentTranslations.hi = $('rbHi').value.trim();
-    if ($('rbEn').value.trim()) contentTranslations.en = $('rbEn').value.trim();
-    const vedanticExplanation = {};
-    if ($('rbVedEn').value.trim()) vedanticExplanation.en = $('rbVedEn').value.trim();
-    if ($('rbVedNe').value.trim()) vedanticExplanation.ne = $('rbVedNe').value.trim();
-    if ($('rbVedHi').value.trim()) vedanticExplanation.hi = $('rbVedHi').value.trim();
-
-    const saved = await api('/api/reading-blocks', {
-      method: 'POST',
-      body: JSON.stringify({
-        id: b.id,
-        scriptureId: b.scriptureId,
-        chapterNumber: b.chapterNumber || 1,
-        blockNumber: b.blockNumber,
-        blockType: $('rbType').value,
-        primaryText: $('rbPrimary').value || contentTranslations.ne || contentTranslations.en || contentTranslations.hi || '',
-        sanskritText: $('rbSanskrit')?.value || '',
-        transliteration: $('rbTranslit')?.value || '',
-        audioAssetUrl: $('rbAudio').value,
-        contentTranslations,
-        vedanticExplanation,
-      }),
-    });
-    state.activeRecord = saved;
-    await refreshTree();
-    setSaveStatus('Saved locally ✓');
-    if (showToast) toast('Reading block saved in all languages!', 'ok');
-  } catch (err) {
-    setSaveStatus('Save error');
-    toast(err.message, 'err');
-  }
+  const targetId = state.selection.id, epochAtStart = state.editEpoch;
+  return enqueueSave(async () => {
+    if (state.selection?.type !== 'reading_block' || state.selection.id !== targetId || !$('rbPrimary')) return;
+    const b = state.activeRecord;
+    setSaveStatus('Saving...');
+    try {
+      const contentTranslations = { ne: $('rbNe').value.trim(), hi: $('rbHi').value.trim(), en: $('rbEn').value.trim() };
+      const primaryText = $('rbPrimary').value.trim() || contentTranslations.ne || contentTranslations.en || contentTranslations.hi || '';
+      const saved = await api('/api/reading-blocks', {
+        method: 'POST', silent: !showToast,
+        body: JSON.stringify({
+          id: b.id, scriptureId: b.scriptureId, chapterNumber: b.chapterNumber || 1, blockNumber: b.blockNumber,
+          blockType: $('rbType').value, primaryText, sanskritText: $('rbSanskrit')?.value || '', transliteration: $('rbTranslit')?.value || '',
+          audioAssetUrl: $('rbAudio').value, contentTranslations,
+          vedanticExplanation: { en: $('rbVedEn').value.trim(), ne: $('rbVedNe').value.trim(), hi: $('rbVedHi').value.trim() },
+        }),
+      });
+      if (state.selection?.type === 'reading_block' && state.selection.id === targetId) {
+        state.activeRecord = saved; if (state.editEpoch === epochAtStart) state.isDirty = false;
+      }
+      syncLocalTreeAfterSave('reading_block', saved);
+      setSaveStatus('Saved locally');
+      if (showToast) toast('Reading block saved', 'ok');
+    } catch (err) { setSaveStatus('Save error'); toast(err.message, 'err'); }
+  });
 }
 
 function openBulkStoryModal(ch, sc) {
-  const defaultLang = sc.primaryLanguage || 'ne';
   openModal(`Bulk Paste Story — ${ch.scriptureId} Ch ${ch.chapterNumber}`, `
-    <p class="muted" style="margin-top:0">Paste story paragraphs separated by a blank line. No Sanskrit required — each paragraph becomes a numbered <code>reading_block</code>.</p>
     <div class="form-row-2" style="margin-bottom:8px">
-      <label>Language
-        <select id="bulkStoryLang">
-          <option value="ne" ${defaultLang === 'ne' ? 'selected' : ''}>Nepali (ne)</option>
-          <option value="hi" ${defaultLang === 'hi' ? 'selected' : ''}>Hindi (hi)</option>
-          <option value="en" ${defaultLang === 'en' ? 'selected' : ''}>English (en)</option>
-        </select>
-      </label>
-      <label>Block Type
-        <select id="bulkStoryType">
-          <option value="PROSE">PROSE</option>
-          <option value="DIALOGUE">DIALOGUE</option>
-          <option value="MORAL">MORAL</option>
-        </select>
-      </label>
+      <label>Language<select id="bulkStoryLang"><option value="ne">Nepali</option><option value="hi">Hindi</option><option value="en">English</option></select></label>
+      <label>Type<select id="bulkStoryType"><option value="PROSE">PROSE</option><option value="DIALOGUE">DIALOGUE</option><option value="MORAL">MORAL</option></select></label>
     </div>
-    <textarea id="bulkStoryText" class="devanagari" rows="11" placeholder="कथाको पहिलो अनुच्छेद...&#10;&#10;दोस्रो अनुच्छेद..."></textarea>
+    <textarea id="bulkStoryText" class="devanagari" rows="10" placeholder="Separate paragraphs with a blank line..."></textarea>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="btnRunBulkStory">Create Story Blocks</button>
+      <button class="btn btn-primary" id="btnRunBulkStory">Create Blocks</button>
     </div>
   `);
   $('btnRunBulkStory').onclick = async () => {
     try {
       const res = await api('/api/reading-blocks/bulk-paste', {
         method: 'POST',
-        body: JSON.stringify({
-          scriptureId: ch.scriptureId,
-          chapterNumber: ch.chapterNumber,
-          language: $('bulkStoryLang').value,
-          blockType: $('bulkStoryType').value,
-          rawText: $('bulkStoryText').value,
-        }),
+        body: JSON.stringify({ scriptureId: ch.scriptureId, chapterNumber: ch.chapterNumber, language: $('bulkStoryLang').value, blockType: $('bulkStoryType').value, rawText: $('bulkStoryText').value }),
       });
-      closeModal();
-      await refreshTree();
-      await openChapter(ch.id);
-      toast(`Created ${res.count} story blocks!`, 'ok');
+      closeModal(); await refreshTree(); await openChapter(ch.id); toast(`Created ${res.count} blocks`, 'ok');
     } catch (err) { toast(err.message, 'err'); }
   };
 }
 
 async function quickAddVidhiStep(scriptureId, chapterNumber) {
   try {
-    const st = await api('/api/vidhi-steps', {
-      method: 'POST',
-      body: JSON.stringify({
-        scriptureId,
-        chapterNumber,
-        stepType: 'PUJA_STEP',
-        titleTranslations: { en: 'New Step' },
-        instructionTranslations: { en: '...' },
-      }),
-    });
-    await refreshTree();
-    await openVidhiStep(st.id);
-    toast(`Created Vidhi Step #${st.stepNumber}`, 'ok');
+    const st = await api('/api/vidhi-steps', { method: 'POST', body: JSON.stringify({ scriptureId, chapterNumber, stepType: 'PUJA_STEP', titleTranslations: { en: 'New Step' }, instructionTranslations: { en: '...' } }) });
+    await refreshTree(); await openVidhiStep(st.id); toast(`Created Step #${st.stepNumber}`, 'ok');
   } catch (err) { toast(err.message, 'err'); }
 }
 
 async function openVidhiStep(id) {
+  await flushPendingSave(); cancelPendingAutoSave();
   const st = await api(`/api/vidhi-steps/${encodeURIComponent(id)}`);
   state.selection = { type: 'vidhi_step', id: st.id, scriptureId: st.scriptureId, chapterNumber: st.chapterNumber || 1 };
   state.activeRecord = st;
   recordNav({ tab: 'scriptures', type: 'vidhi_step', id: st.id });
   const chId = findChapterId(st.scriptureId, st.chapterNumber || 1);
-  renderSidebar();
-  updateAiContext();
+  renderSidebar(); updateAiContext();
 
   $('emptyState').classList.add('hidden');
-  const el = $('editorContent');
-  el.classList.remove('hidden');
-
-  const tt = st.titleTranslations || {};
-  const it = st.instructionTranslations || {};
-  const mm = st.mantraMeaningTranslations || {};
-  const vs = st.vedanticSymbolism || {};
+  const el = $('editorContent'); el.classList.remove('hidden');
+  const tt = st.titleTranslations || {}, it = st.instructionTranslations || {}, mm = st.mantraMeaningTranslations || {}, vs = st.vedanticSymbolism || {};
 
   el.innerHTML = `
     <div class="card">
       <div class="editor-header">
         <div>
-          <div class="editor-breadcrumb">
-            <a href="#" id="stBcSc" style="color:var(--primary);text-decoration:none">${esc(st.scriptureId)}</a> ›
-            <a href="#" id="stBcCh" style="color:var(--primary);text-decoration:none">Chapter ${st.chapterNumber || 1}</a> ›
-            Step ${st.stepNumber}
-          </div>
+          <div class="editor-breadcrumb"><a href="#" id="stBcSc">${esc(st.scriptureId)}</a> › <a href="#" id="stBcCh">Chapter ${st.chapterNumber || 1}</a> › Step #${st.stepNumber}</div>
           <h2 class="editor-title">Vidhi Step #${st.stepNumber}</h2>
         </div>
         <div class="editor-actions">
-          <button class="btn btn-ok" id="btnSaveSt">Save (Ctrl+S)</button>
-          <button class="btn btn-danger" id="btnDelSt">Delete</button>
+          <button class="btn btn-sm btn-ok" id="btnSaveSt">${ico('save', 13)} Save</button>
+          <button class="btn btn-sm btn-danger" id="btnDelSt">${ico('trash', 13)}</button>
         </div>
       </div>
-
-      ${renderAiFormToolbar('vidhi_step', 'Enter ritual step name or mantra (e.g. "Sankalpa" or "Deepa Prajwalana") to auto-fill EN, NE & HI...')}
-
-      <div class="form-grid" style="margin-bottom:10px">
+      ${renderAiFormToolbar('vidhi_step', 'Enter ritual step or mantra (e.g. "Sankalpa") to auto-fill EN, NE, HI...')}
+      <div class="form-grid" style="margin-bottom:12px">
         <label>Step Type
-          <select id="stType">
-            ${['SAMAGRI', 'SANKALPA', 'PUJA_STEP', 'MANTRA', 'AARTI', 'VISARJANA'].map(t =>
-              `<option value="${t}" ${st.stepType === t ? 'selected' : ''}>${t}</option>`
-            ).join('')}
-          </select>
+          <select id="stType">${['SAMAGRI', 'SANKALPA', 'PUJA_STEP', 'MANTRA', 'AARTI', 'VISARJANA'].map(t => `<option value="${t}" ${st.stepType === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          <span class="muted" id="stTypeHint" style="font-size:11px;display:block;margin-top:3px"></span>
         </label>
-        <label>Audio URL / Path (Optional)
-          <input type="text" id="stAudio" value="${esc(st.audioAssetUrl || '')}" />
-        </label>
-        <label>Mantra Sanskrit (Devanagari, Optional)
-          <textarea id="stMantra" class="devanagari" rows="2">${esc(st.mantraSanskrit || '')}</textarea>
-        </label>
-        <label>Mantra Transliteration (IAST, Optional)
-          <textarea id="stMantraTranslit" rows="2">${esc(st.mantraTransliteration || '')}</textarea>
-        </label>
+        <label>Audio URL<input type="text" id="stAudio" value="${esc(st.audioAssetUrl || '')}" /></label>
+        <label>Mantra Sanskrit<textarea id="stMantra" class="devanagari" rows="2">${esc(st.mantraSanskrit || '')}</textarea></label>
+        <label>Mantra Transliteration<textarea id="stMantraTranslit" rows="2">${esc(st.mantraTransliteration || '')}</textarea></label>
       </div>
-
-      <div class="studio-section-title">Step Title, Instructions, Mantra Meaning &amp; Vedantic Symbolism (EN · NE · HI)</div>
       <div class="lang-card-grid">
         <div class="lang-col-card">
-          <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${tt.en && it.en ? 'ready' : ''}">EN ${tt.en && it.en ? '✓' : ''}</span></div>
-          <label>Title (English)
-            <input type="text" id="stTitleEn" value="${esc(tt.en || '')}" />
-          </label>
-          <label>Instruction (English)
-            <textarea id="stInstEn" rows="3">${esc(it.en || '')}</textarea>
-          </label>
-          <label>Mantra Meaning (English)
-            <textarea id="stMantraMeanEn" rows="2">${esc(mm.en || '')}</textarea>
-          </label>
-          <label>Optional Vedantic Symbolism (English)
-            <textarea id="stSymEn" rows="2">${esc(vs.en || '')}</textarea>
-          </label>
+          <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${tt.en ? 'ready' : ''}">EN</span></div>
+          <label>Title<input type="text" id="stTitleEn" value="${esc(tt.en || '')}" /></label>
+          <label>Instruction<textarea id="stInstEn" rows="3">${esc(it.en || '')}</textarea></label>
+          <label>Mantra Meaning<textarea id="stMantraMeanEn" rows="2">${esc(mm.en || '')}</textarea></label>
+          <label>Symbolism<textarea id="stSymEn" rows="2">${esc(vs.en || '')}</textarea></label>
         </div>
-
         <div class="lang-col-card">
-          <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${tt.ne && it.ne ? 'ready' : ''}">NE ${tt.ne && it.ne ? '✓' : ''}</span></div>
-          <label>शीर्षक (Nepali Title)
-            <input type="text" id="stTitleNe" class="devanagari" value="${esc(tt.ne || '')}" />
-          </label>
-          <label>पूजा विधि निर्देश (Nepali Instruction)
-            <textarea id="stInstNe" class="devanagari" rows="3">${esc(it.ne || '')}</textarea>
-          </label>
-          <label>मन्त्रको अर्थ (Nepali Mantra Meaning)
-            <textarea id="stMantraMeanNe" class="devanagari" rows="2">${esc(mm.ne || '')}</textarea>
-          </label>
-          <label>वेदान्त प्रतीक अर्थ (Nepali Symbolism)
-            <textarea id="stSymNe" class="devanagari" rows="2">${esc(vs.ne || '')}</textarea>
-          </label>
+          <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${tt.ne ? 'ready' : ''}">NE</span></div>
+          <label>शीर्षक<input type="text" id="stTitleNe" class="devanagari" value="${esc(tt.ne || '')}" /></label>
+          <label>पूजा विधि निर्देश<textarea id="stInstNe" class="devanagari" rows="3">${esc(it.ne || '')}</textarea></label>
+          <label>मन्त्र अर्थ<textarea id="stMantraMeanNe" class="devanagari" rows="2">${esc(mm.ne || '')}</textarea></label>
+          <label>वेदान्त प्रतीक<textarea id="stSymNe" class="devanagari" rows="2">${esc(vs.ne || '')}</textarea></label>
         </div>
-
         <div class="lang-col-card">
-          <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${tt.hi && it.hi ? 'ready' : ''}">HI ${tt.hi && it.hi ? '✓' : ''}</span></div>
-          <label>शीर्षक (Hindi Title)
-            <input type="text" id="stTitleHi" class="devanagari" value="${esc(tt.hi || '')}" />
-          </label>
-          <label>पूजा विधि निर्देश (Hindi Instruction)
-            <textarea id="stInstHi" class="devanagari" rows="3">${esc(it.hi || '')}</textarea>
-          </label>
-          <label>मन्त्र का अर्थ (Hindi Mantra Meaning)
-            <textarea id="stMantraMeanHi" class="devanagari" rows="2">${esc(mm.hi || '')}</textarea>
-          </label>
-          <label>वेदान्त प्रतीक अर्थ (Hindi Symbolism)
-            <textarea id="stSymHi" class="devanagari" rows="2">${esc(vs.hi || '')}</textarea>
-          </label>
+          <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${tt.hi ? 'ready' : ''}">HI</span></div>
+          <label>शीर्षक<input type="text" id="stTitleHi" class="devanagari" value="${esc(tt.hi || '')}" /></label>
+          <label>पूजा विधि निर्देश<textarea id="stInstHi" class="devanagari" rows="3">${esc(it.hi || '')}</textarea></label>
+          <label>मन्त्र अर्थ<textarea id="stMantraMeanHi" class="devanagari" rows="2">${esc(mm.hi || '')}</textarea></label>
+          <label>वेदान्त प्रतीक<textarea id="stSymHi" class="devanagari" rows="2">${esc(vs.hi || '')}</textarea></label>
         </div>
       </div>
     </div>
   `;
   bindAiFormToolbar('vidhi_step');
-
   $('stBcSc').onclick = e => { e.preventDefault(); openScripture(st.scriptureId); };
   $('stBcCh').onclick = e => { e.preventDefault(); if (chId) openChapter(chId); };
   $('btnSaveSt').onclick = () => saveCurrentVidhiStep(true);
   $('btnDelSt').onclick = async () => {
     if (!confirm(`Delete Step #${st.stepNumber}?`)) return;
-    await api(`/api/vidhi-steps/${encodeURIComponent(st.id)}`, { method: 'DELETE' });
-    await refreshTree();
-    if (chId) openChapter(chId);
-    toast('Step deleted');
+    cancelPendingAutoSave(); await api(`/api/vidhi-steps/${encodeURIComponent(st.id)}`, { method: 'DELETE' });
+    await refreshTree(); if (chId) openChapter(chId); toast('Step deleted');
   };
+  const ST_TYPE_META = {
+    SAMAGRI: { hint: 'Preparation checklist of ritual items required.', en: 'Samagri (Preparation Items)', ne: 'पूजा सामग्री', hi: 'पूजा सामग्री' },
+    SANKALPA: { hint: 'Sacred opening vow / intention before worship.', en: 'Sankalpa (Sacred Resolve)', ne: 'संकल्प', hi: 'संकल्प' },
+    PUJA_STEP: { hint: 'Ordered worship action / offering step.', en: 'Puja Step', ne: 'पूजा विधि', hi: 'पूजा विधि' },
+    MANTRA: { hint: 'Dedicated mantra recitation step.', en: 'Mantra Recitation', ne: 'मन्त्र जप', hi: 'मंत्र जप' },
+    AARTI: { hint: 'Closing lamp offering & Aarti hymn.', en: 'Aarti', ne: 'आरती', hi: 'आरती' },
+    VISARJANA: { hint: 'Concluding farewell, gratitude & Kshama Prarthana.', en: 'Visarjana (Closing)', ne: 'विसर्जन / क्षमा प्रार्थना', hi: 'विसर्जन / क्षमा प्रार्थना' },
+  };
+  let prevStType = st.stepType || 'PUJA_STEP';
+  const syncStTypeUi = (updateTitles = false) => {
+    const t = $('stType')?.value || 'PUJA_STEP';
+    const meta = ST_TYPE_META[t] || ST_TYPE_META.PUJA_STEP;
+    const prevMeta = ST_TYPE_META[prevStType] || {};
+    if ($('stTypeHint')) $('stTypeHint').textContent = meta.hint;
+    if (updateTitles) {
+      const fillIfDefault = (id, prevVal, nextVal, genericRe) => {
+        const inp = $(id);
+        if (!inp || !nextVal) return;
+        const cur = inp.value.trim();
+        if (!cur || cur === prevVal || (genericRe && genericRe.test(cur)) || Object.values(ST_TYPE_META).some(m => cur === m.en || cur === m.ne || cur === m.hi)) {
+          inp.value = nextVal;
+          flashInput(inp);
+        }
+      };
+      fillIfDefault('stTitleEn', prevMeta.en, meta.en, /^new step$/i);
+      fillIfDefault('stTitleNe', prevMeta.ne, meta.ne);
+      fillIfDefault('stTitleHi', prevMeta.hi, meta.hi);
+    }
+    prevStType = t;
+  };
+  syncStTypeUi(false);
+  if ($('stType')) $('stType').onchange = () => { syncStTypeUi(true); scheduleAutoSave(); };
   el.querySelectorAll('input:not([id^=aiFormHint_]), select, textarea').forEach(inp => inp.addEventListener('input', () => scheduleAutoSave()));
 }
 
 async function saveCurrentVidhiStep(showToast = false) {
   if (state.selection?.type !== 'vidhi_step' || !$('stTitleEn')) return;
-  const st = state.activeRecord;
-  setSaveStatus('Saving...');
-  try {
-    const saved = await api('/api/vidhi-steps', {
-      method: 'POST',
-      body: JSON.stringify({
-        id: st.id,
-        scriptureId: st.scriptureId,
-        chapterNumber: st.chapterNumber || 1,
-        stepNumber: st.stepNumber,
-        stepType: $('stType').value,
-        audioAssetUrl: $('stAudio').value,
-        titleTranslations: {
-          en: $('stTitleEn').value.trim(),
-          ne: $('stTitleNe').value.trim(),
-          hi: $('stTitleHi')?.value.trim() || '',
-        },
-        instructionTranslations: {
-          en: $('stInstEn').value.trim(),
-          ne: $('stInstNe').value.trim(),
-          hi: $('stInstHi')?.value.trim() || '',
-        },
-        mantraSanskrit: $('stMantra').value,
-        mantraTransliteration: $('stMantraTranslit')?.value || '',
-        mantraMeaningTranslations: {
-          en: $('stMantraMeanEn')?.value.trim() || '',
-          ne: $('stMantraMeanNe')?.value.trim() || '',
-          hi: $('stMantraMeanHi')?.value.trim() || '',
-        },
-        vedanticSymbolism: {
-          en: $('stSymEn').value.trim(),
-          ne: $('stSymNe')?.value.trim() || '',
-          hi: $('stSymHi')?.value.trim() || '',
-        },
-      }),
-    });
-    state.activeRecord = saved;
-    await refreshTree();
-    setSaveStatus('Saved locally ✓');
-    if (showToast) toast('Vidhi step saved in all languages!', 'ok');
-  } catch (err) {
-    setSaveStatus('Save error');
-    toast(err.message, 'err');
-  }
+  const targetId = state.selection.id, epochAtStart = state.editEpoch;
+  return enqueueSave(async () => {
+    if (state.selection?.type !== 'vidhi_step' || state.selection.id !== targetId || !$('stTitleEn')) return;
+    const st = state.activeRecord;
+    setSaveStatus('Saving...');
+    try {
+      const saved = await api('/api/vidhi-steps', {
+        method: 'POST', silent: !showToast,
+        body: JSON.stringify({
+          id: st.id, scriptureId: st.scriptureId, chapterNumber: st.chapterNumber || 1, stepNumber: st.stepNumber,
+          stepType: $('stType').value, audioAssetUrl: $('stAudio').value,
+          titleTranslations: { en: $('stTitleEn').value.trim(), ne: $('stTitleNe').value.trim(), hi: $('stTitleHi')?.value.trim() || '' },
+          instructionTranslations: { en: $('stInstEn').value.trim(), ne: $('stInstNe').value.trim(), hi: $('stInstHi')?.value.trim() || '' },
+          mantraSanskrit: $('stMantra').value, mantraTransliteration: $('stMantraTranslit')?.value || '',
+          mantraMeaningTranslations: { en: $('stMantraMeanEn')?.value.trim() || '', ne: $('stMantraMeanNe')?.value.trim() || '', hi: $('stMantraMeanHi')?.value.trim() || '' },
+          vedanticSymbolism: { en: $('stSymEn').value.trim(), ne: $('stSymNe')?.value.trim() || '', hi: $('stSymHi')?.value.trim() || '' },
+        }),
+      });
+      if (state.selection?.type === 'vidhi_step' && state.selection.id === targetId) {
+        state.activeRecord = saved; if (state.editEpoch === epochAtStart) state.isDirty = false;
+      }
+      syncLocalTreeAfterSave('vidhi_step', saved);
+      setSaveStatus('Saved locally');
+      if (showToast) toast('Vidhi step saved', 'ok');
+    } catch (err) { setSaveStatus('Save error'); toast(err.message, 'err'); }
+  });
 }
 
+// ---- Verse Writing Desk ----
 async function quickAddVerse(scriptureId, chapterNumber) {
   try {
-    const v = await api('/api/verses', {
-      method: 'POST',
-      body: JSON.stringify({ scriptureId, chapterNumber, sanskritVerse: 'ॐ ' }),
-    });
-    await refreshTree();
-    await openVerse(v.id);
-    $('vSanskrit')?.focus();
-    toast(`Created Verse ${chapterNumber}.${v.verseNumber}`, 'ok');
+    const v = await api('/api/verses', { method: 'POST', body: JSON.stringify({ scriptureId, chapterNumber, sanskritVerse: 'ॐ ' }) });
+    await refreshTree(); await openVerse(v.id); $('vSanskrit')?.focus(); toast(`Created Verse ${chapterNumber}.${v.verseNumber}`, 'ok');
   } catch (err) { toast(err.message, 'err'); }
 }
 
@@ -2391,9 +3260,7 @@ function mergeWordsAcrossLangs(v) {
   const maxLen = Math.max(enWords.length, neWords.length, hiWords.length);
   const merged = [];
   for (let i = 0; i < maxLen; i++) {
-    const ew = enWords[i] || {};
-    const nw = neWords[i] || {};
-    const hw = hiWords[i] || {};
+    const ew = enWords[i] || {}, nw = neWords[i] || {}, hw = hiWords[i] || {};
     merged.push({
       sanskritWord: ew.sanskritWord || nw.sanskritWord || hw.sanskritWord || '',
       transliteration: ew.transliteration || nw.transliteration || hw.transliteration || '',
@@ -2410,34 +3277,58 @@ function mergeWordsAcrossLangs(v) {
 
 function switchVerseSubtab(tab) {
   state.verseSubtab = tab;
-  const el = $('editorContent');
-  if (!el) return;
+  const el = $('editorContent'); if (!el) return;
   el.querySelectorAll('[data-vtab]').forEach(x => x.classList.toggle('active', x.dataset.vtab === tab));
-
-  const langGridWrap = $('vLangGridWrap');
-  const langGrid = $('vLangGrid');
-  const wordsPanel = el.querySelector('[data-vpanel="words"]');
-  const extrasPanel = el.querySelector('[data-vpanel="extras"]');
-
+  const langGridWrap = $('vLangGridWrap'), langGrid = $('vLangGrid');
+  const wordsPanel = el.querySelector('[data-vpanel="words"]'), extrasPanel = el.querySelector('[data-vpanel="extras"]');
+  const topAi = el.querySelector('.ai-form-bar[data-aiform="verse"]');
+  if (topAi) topAi.classList.toggle('hidden', tab !== 'all');
   if (['all', 'en', 'ne', 'hi'].includes(tab)) {
-    langGridWrap?.classList.remove('hidden');
-    wordsPanel?.classList.add('hidden');
-    extrasPanel?.classList.add('hidden');
+    langGridWrap?.classList.remove('hidden'); wordsPanel?.classList.add('hidden'); extrasPanel?.classList.add('hidden');
     if (langGrid) {
-      langGrid.style.gridTemplateColumns = tab === 'all' ? 'repeat(3, 1fr)' : '1fr';
-      langGrid.querySelectorAll('[data-lang-col]').forEach(col => {
-        col.classList.toggle('hidden', tab !== 'all' && col.dataset.langCol !== tab);
-      });
+      langGrid.style.gridTemplateColumns = tab === 'all' ? '' : '1fr';
+      langGrid.querySelectorAll('[data-lang-col]').forEach(col => col.classList.toggle('hidden', tab !== 'all' && col.dataset.langCol !== tab));
     }
   } else {
     langGridWrap?.classList.add('hidden');
     wordsPanel?.classList.toggle('hidden', tab !== 'words');
     extrasPanel?.classList.toggle('hidden', tab !== 'extras');
   }
+  const tabAi = el.querySelector('[data-tab-ai]');
+  if (tabAi) {
+    tabAi.innerHTML = renderAiFormToolbar(
+      `verse_${tab}`,
+      tab === 'words'
+        ? 'Instruction for Sanskrit word analysis, grammar, and translations...'
+        : `Instruction for ${tab === 'all' ? 'all verse fields' : tab === 'extras' ? 'verse extras' : `${tab.toUpperCase()} fields`}...`,
+    );
+    bindAiFormToolbar(`verse_${tab}`);
+    const type = tab === 'words' ? 'verse_words' : `verse_${tab}`;
+    const root = tabAi.querySelector('.ai-form-bar');
+    root?.querySelectorAll('button').forEach(button => {
+      if (button.id.includes('FromSource') || button.id.includes('Cancel')) button.remove();
+      else {
+        const oldId = button.id;
+        button.onclick = () => runFormAutoFillForActive({
+          formType: type,
+          overwrite: oldId.includes('FillAll') || oldId.includes('FillSave'),
+          autoSave: oldId.includes('FillSave'),
+          instruction: $(`aiFormHint_verse_${tab}`)?.value || '',
+        });
+      }
+    });
+    const input = tabAi.querySelector('input');
+    input?.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        runFormAutoFillForActive({ formType: type, overwrite: false, instruction: input.value });
+      }
+    });
+  }
 }
 
-// ---- Verse Writing Desk (All Languages Side-by-Side + Multilingual Word Breakdown + AI Form Auto-Fill) ----
 async function openVerse(id) {
+  await flushPendingSave(); cancelPendingAutoSave();
   const v = await api(`/api/verses/${encodeURIComponent(id)}`);
   state.selection = { type: 'verse', id: v.id, scriptureId: v.scriptureId, chapterNumber: v.chapterNumber };
   state.activeRecord = v;
@@ -2452,16 +3343,11 @@ async function openVerse(id) {
       }
     }
   }
-  renderSidebar();
-  updateAiContext();
+  renderSidebar(); updateAiContext();
 
   $('emptyState').classList.add('hidden');
-  const el = $('editorContent');
-  el.classList.remove('hidden');
-
-  const trEn = v.translations?.en || {};
-  const trNe = v.translations?.ne || {};
-  const trHi = v.translations?.hi || {};
+  const el = $('editorContent'); el.classList.remove('hidden');
+  const trEn = v.translations?.en || {}, trNe = v.translations?.ne || {}, trHi = v.translations?.hi || {};
   const mergedWords = mergeWordsAcrossLangs(v);
   const enReady = Boolean((v.asItIsMeaning || trEn.meaning || '').trim());
   const neReady = Boolean((trNe.meaning || '').trim());
@@ -2472,144 +3358,103 @@ async function openVerse(id) {
       <div class="editor-header">
         <div>
           <div class="editor-breadcrumb">
-            <a href="#" id="vBcSc" style="color:var(--primary);text-decoration:none">${esc(v.scriptureId)}</a> ›
-            <a href="#" id="vBcCh" style="color:var(--primary);text-decoration:none">Chapter ${v.chapterNumber}</a> ›
-            Verse ${v.verseNumber}
+            <a href="#" id="vBcSc">${esc(v.scriptureId)}</a> › <a href="#" id="vBcCh">Chapter ${v.chapterNumber}</a> › Verse ${v.verseNumber}
+            ${state.prefs.devMode ? `› <code class="mono">${esc(v.id)}</code>` : ''}
           </div>
           <h2 class="editor-title">${esc(v.reference || `${v.scriptureId} ${v.chapterNumber}.${v.verseNumber}`)}</h2>
         </div>
         <div class="editor-actions">
-          <button class="btn btn-sm" id="btnPrevV" title="Alt+Left">◀ Prev</button>
-          <button class="btn btn-sm" id="btnNextV" title="Alt+Right">Next ▶</button>
-          <button class="btn btn-ai btn-sm" id="btnAiFillVerse">✦ AI Auto-Fill Translations &amp; Words</button>
-          <button class="btn btn-ok btn-sm" id="btnSaveV" title="Ctrl+S">Save</button>
-          <button class="btn btn-primary btn-sm" id="btnSaveNextV" title="Ctrl+Enter">Save &amp; Next →</button>
-          <button class="btn btn-danger btn-sm" id="btnDelV">Delete</button>
+          <button class="btn btn-sm" id="btnPrevV" title="Alt+Left">${ico('arrow-left', 13)} Prev</button>
+          <button class="btn btn-sm" id="btnNextV" title="Alt+Right">Next ${ico('arrow-right', 13)}</button>
+          <button class="btn btn-sm dev-only" id="btnInspectVJson">${ico('code', 13)} JSON</button>
+          <button class="btn btn-sm btn-ok" id="btnSaveV">${ico('save', 13)} Save</button>
+          <button class="btn btn-sm btn-primary" id="btnSaveNextV">Save &amp; Next</button>
+          <button class="btn btn-sm btn-danger" id="btnDelV">${ico('trash', 13)}</button>
         </div>
       </div>
 
-      ${renderAiFormToolbar('verse', 'Optional instruction or paste raw shloka/meaning here, then click ✦ Auto-Fill to populate EN, NE, HI & Word-by-Word...')}
+      ${renderAiFormToolbar('verse', 'Optional instruction or paste raw shloka/meaning to auto-fill EN, NE, HI & Word-by-Word...')}
 
       <div class="form-grid">
-        <label class="col-span-2">Sanskrit / Original Shloka (Devanagari) *
-          <textarea id="vSanskrit" class="devanagari" rows="3" placeholder="Enter original shloka in Devanagari...">${esc(v.sanskritVerse || '')}</textarea>
+        <label class="col-span-2">Sanskrit Shloka (Devanagari) *
+          <textarea id="vSanskrit" class="devanagari" rows="3">${esc(v.sanskritVerse || '')}</textarea>
         </label>
-        <label>Transliteration (IAST / Roman)
-          <textarea id="vTranslit" rows="2" placeholder="oṁ īśā vāsyam...">${esc(v.transliteration || '')}</textarea>
-        </label>
-        <label>Anvaya (Sanskrit Prose Word Order)
-          <textarea id="vAnvaya" class="devanagari" rows="2" placeholder="Natural prose order...">${esc(v.anvaya || trEn.anvaya || '')}</textarea>
-        </label>
+        <label>Transliteration (IAST)<textarea id="vTranslit" rows="2">${esc(v.transliteration || '')}</textarea></label>
+        <label>Anvaya (Prose Order)<textarea id="vAnvaya" class="devanagari" rows="2">${esc(v.anvaya || trEn.anvaya || '')}</textarea></label>
       </div>
 
       <div class="subtabs" id="verseSubtabs">
-        <button class="subtab ${state.verseSubtab === 'all' ? 'active' : ''}" data-vtab="all">🌐 All Languages Side-by-Side (EN · NE · HI)</button>
+        <button class="subtab ${state.verseSubtab === 'all' ? 'active' : ''}" data-vtab="all">${ico('globe', 13)} Side-by-Side</button>
         <button class="subtab ${state.verseSubtab === 'en' ? 'active' : ''}" data-vtab="en">English ${enReady ? '✓' : ''}</button>
-        <button class="subtab ${state.verseSubtab === 'ne' ? 'active' : ''}" data-vtab="ne">नेपाली (Nepali) ${neReady ? '✓' : ''}</button>
-        <button class="subtab ${state.verseSubtab === 'hi' ? 'active' : ''}" data-vtab="hi">हिन्दी (Hindi) ${hiReady ? '✓' : ''}</button>
-        <button class="subtab ${state.verseSubtab === 'words' ? 'active' : ''}" data-vtab="words">🔤 Word-by-Word EN·NE·HI (${mergedWords.length})</button>
-        <button class="subtab ${state.verseSubtab === 'extras' ? 'active' : ''}" data-vtab="extras">⚙ Extras</button>
+        <button class="subtab ${state.verseSubtab === 'ne' ? 'active' : ''}" data-vtab="ne">नेपाली ${neReady ? '✓' : ''}</button>
+        <button class="subtab ${state.verseSubtab === 'hi' ? 'active' : ''}" data-vtab="hi">हिन्दी ${hiReady ? '✓' : ''}</button>
+        <button class="subtab ${state.verseSubtab === 'words' ? 'active' : ''}" data-vtab="words">Words (${mergedWords.length})</button>
+        <button class="subtab ${state.verseSubtab === 'extras' ? 'active' : ''}" data-vtab="extras">Extras</button>
       </div>
 
-      <!-- Unified 3-Language Side-by-Side / Single-Language Panel -->
       <div id="vLangGridWrap">
         <div class="lang-card-grid" id="vLangGrid">
-          <!-- English -->
           <div class="lang-col-card" data-lang-col="en">
-            <div class="lang-col-header">
-              <span>English (EN)</span>
-              <span class="lang-badge ${enReady ? 'ready' : ''}">EN ${enReady ? '✓' : 'Empty'}</span>
-            </div>
-            <label>Direct Meaning (As-It-Is — English)
-              <textarea id="vEnMeaning" rows="3">${esc(v.asItIsMeaning || trEn.meaning || '')}</textarea>
-            </label>
-            <label>Vedantic Explanation / Commentary (English)
-              <textarea id="vEnComm" rows="5">${esc(v.vedanticExplanation || trEn.commentary || '')}</textarea>
-            </label>
-            <label>Contemplation Question (English)
-              <input type="text" id="vEnQ" value="${esc(v.contemplationQuestion || trEn.contemplation || '')}" />
-            </label>
+            <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${enReady ? 'ready' : ''}">EN</span></div>
+            <label>Direct Meaning<textarea id="vEnMeaning" rows="3">${esc(v.asItIsMeaning || trEn.meaning || '')}</textarea></label>
+            <label>Vedantic Explanation<textarea id="vEnComm" rows="5">${esc(v.vedanticExplanation || trEn.commentary || '')}</textarea></label>
+            <label>Contemplation<input type="text" id="vEnQ" value="${esc(v.contemplationQuestion || trEn.contemplation || '')}" /></label>
           </div>
-
-          <!-- Nepali -->
           <div class="lang-col-card" data-lang-col="ne">
-            <div class="lang-col-header">
-              <span>नेपाली (Nepali)</span>
-              <span class="lang-badge ${neReady ? 'ready' : ''}">NE ${neReady ? '✓' : 'Empty'}</span>
-            </div>
-            <label>नेपाली अर्थ (Direct Meaning — Nepali)
-              <textarea id="vNeMeaning" class="devanagari" rows="3">${esc(trNe.meaning || '')}</textarea>
-            </label>
-            <label>नेपाली वेदान्त व्याख्या (Commentary — Nepali)
-              <textarea id="vNeComm" class="devanagari" rows="5">${esc(trNe.commentary || '')}</textarea>
-            </label>
-            <label>चिन्तन प्रश्न (Contemplation — Nepali)
-              <input type="text" id="vNeQ" class="devanagari" value="${esc(trNe.contemplation || '')}" />
-            </label>
-            <label>नेपाली अन्वय (Prose Order — Nepali)
-              <textarea id="vNeAnvaya" class="devanagari" rows="2">${esc(trNe.anvaya || v.anvaya || '')}</textarea>
-            </label>
+            <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${neReady ? 'ready' : ''}">NE</span></div>
+            <label>नेपाली अर्थ<textarea id="vNeMeaning" class="devanagari" rows="3">${esc(trNe.meaning || '')}</textarea></label>
+            <label>वेदान्त व्याख्या<textarea id="vNeComm" class="devanagari" rows="5">${esc(trNe.commentary || '')}</textarea></label>
+            <label>चिन्तन प्रश्न<input type="text" id="vNeQ" class="devanagari" value="${esc(trNe.contemplation || '')}" /></label>
+            <label>नेपाली अन्वय<textarea id="vNeAnvaya" class="devanagari" rows="2">${esc(trNe.anvaya || v.anvaya || '')}</textarea></label>
           </div>
-
-          <!-- Hindi -->
           <div class="lang-col-card" data-lang-col="hi">
-            <div class="lang-col-header">
-              <span>हिन्दी (Hindi)</span>
-              <span class="lang-badge ${hiReady ? 'ready' : ''}">HI ${hiReady ? '✓' : 'Empty'}</span>
-            </div>
-            <label>हिन्दी अर्थ (Direct Meaning — Hindi)
-              <textarea id="vHiMeaning" class="devanagari" rows="3">${esc(trHi.meaning || '')}</textarea>
-            </label>
-            <label>हिन्दी वेदान्त व्याख्या (Commentary — Hindi)
-              <textarea id="vHiComm" class="devanagari" rows="5">${esc(trHi.commentary || '')}</textarea>
-            </label>
-            <label>चिन्तन प्रश्न (Contemplation — Hindi)
-              <input type="text" id="vHiQ" class="devanagari" value="${esc(trHi.contemplation || '')}" />
-            </label>
-            <label>हिन्दी अन्वय (Prose Order — Hindi)
-              <textarea id="vHiAnvaya" class="devanagari" rows="2">${esc(trHi.anvaya || v.anvaya || '')}</textarea>
-            </label>
+            <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${hiReady ? 'ready' : ''}">HI</span></div>
+            <label>हिन्दी अर्थ<textarea id="vHiMeaning" class="devanagari" rows="3">${esc(trHi.meaning || '')}</textarea></label>
+            <label>वेदान्त व्याख्या<textarea id="vHiComm" class="devanagari" rows="5">${esc(trHi.commentary || '')}</textarea></label>
+            <label>चिन्तन प्रश्न<input type="text" id="vHiQ" class="devanagari" value="${esc(trHi.contemplation || '')}" /></label>
+            <label>हिन्दी अन्वय<textarea id="vHiAnvaya" class="devanagari" rows="2">${esc(trHi.anvaya || v.anvaya || '')}</textarea></label>
           </div>
         </div>
       </div>
 
-      <!-- Word-by-Word (All 3 Languages EN / NE / HI) -->
+      <div class="verse-tab-ai" data-tab-ai></div>
+
       <div class="vtab-panel hidden" data-vpanel="words">
-        <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
-          <span class="muted">Word-by-word Sanskrit breakdown across English, नेपाली (Nepali), and हिन्दी (Hindi)</span>
-          <button class="btn btn-sm" id="btnAddWordRow">+ Add Word</button>
+        <div class="word-editor-intro">
+          <div>
+            <strong>Word-by-word breakdown</strong>
+            <span>Match each Sanskrit token with its transliteration, grammar, and meanings.</span>
+          </div>
+          <button class="btn btn-sm btn-primary" id="btnAddWordRow">${ico('plus', 13)} Add word</button>
         </div>
-        <div class="word-row-header">
-          <span>Sanskrit Word</span>
-          <span>IAST Translit</span>
-          <span>Grammar Role</span>
-          <span>English Meaning</span>
-          <span>नेपाली अर्थ (Nepali)</span>
-          <span>हिन्दी अर्थ (Hindi)</span>
-          <span></span>
+        <div class="verse-tab-ai" data-tab-ai></div>
+        <div class="word-table-wrap">
+          <table class="word-breakdown-table">
+            <thead>
+              <tr>
+                <th class="word-col-index">#</th>
+                <th>Sanskrit</th>
+                <th>Transliteration · IAST</th>
+                <th>Grammar Role</th>
+                <th>English Meaning</th>
+                <th>नेपाली अर्थ</th>
+                <th>हिन्दी अर्थ</th>
+                <th class="word-col-action" aria-label="Actions"></th>
+              </tr>
+            </thead>
+            <tbody id="wordRowsList"></tbody>
+          </table>
         </div>
-        <div id="wordRowsList"></div>
       </div>
 
-      <!-- Extras -->
       <div class="vtab-panel hidden" data-vpanel="extras">
+        <div class="verse-tab-ai" data-tab-ai></div>
         <div class="form-grid">
-          <label>Reference Label
-            <input type="text" id="vRef" value="${esc(v.reference || '')}" />
-          </label>
-          <label>Key Concepts (comma-separated)
-            <input type="text" id="vConcepts" value="${esc((v.keyConcepts || []).join(', '))}" />
-          </label>
-          <label>Audio URL / Path
-            <input type="text" id="vAudio" value="${esc(v.audioAssetUrl || '')}" />
-          </label>
-          <label style="flex-direction:row;align-items:center;gap:8px;margin-top:18px">
-            <input type="checkbox" id="vIsMaha" ${v.isMahavakya ? 'checked' : ''} style="width:auto" />
-            Is Mahavakya (Great Statement)
-          </label>
-          <label class="col-span-2">Mahavakya Text
-            <input type="text" id="vMahaText" class="devanagari" value="${esc(v.mahavakyaText || '')}" />
-          </label>
+          <label>Reference Label<input type="text" id="vRef" value="${esc(v.reference || '')}" /></label>
+          <label>Key Concepts (comma-separated)<input type="text" id="vConcepts" value="${esc((v.keyConcepts || []).join(', '))}" /></label>
+          <label>Audio URL<input type="text" id="vAudio" value="${esc(v.audioAssetUrl || '')}" /></label>
+          <label class="check-inline" style="margin-top:20px"><input type="checkbox" id="vIsMaha" ${v.isMahavakya ? 'checked' : ''} /> Is Mahavakya</label>
+          <label class="col-span-2">Mahavakya Text<input type="text" id="vMahaText" class="devanagari" value="${esc(v.mahavakyaText || '')}" /></label>
         </div>
       </div>
     </div>
@@ -2619,75 +3464,61 @@ async function openVerse(id) {
   renderWordRows(mergedWords);
   switchVerseSubtab(state.verseSubtab);
 
-  $('verseSubtabs').onclick = e => {
-    const b = e.target.closest('[data-vtab]');
-    if (!b) return;
-    switchVerseSubtab(b.dataset.vtab);
-  };
-
-  $('btnAddWordRow').onclick = () => {
-    appendWordRow({ sanskritWord: '', transliteration: '', grammaticalRole: '', directMeaning: '', directMeaningNe: '', directMeaningHi: '' });
-  };
-
+  $('verseSubtabs').onclick = e => { const b = e.target.closest('[data-vtab]'); if (b) switchVerseSubtab(b.dataset.vtab); };
+  $('btnAddWordRow').onclick = () => appendWordRow({ sanskritWord: '', transliteration: '', grammaticalRole: '', directMeaning: '', directMeaningNe: '', directMeaningHi: '' });
   $('vBcSc').onclick = e => { e.preventDefault(); openScripture(v.scriptureId); };
-  $('vBcCh').onclick = e => {
-    e.preventDefault();
-    const chId = findChapterId(v.scriptureId, v.chapterNumber);
-    if (chId) openChapter(chId);
-  };
-
+  $('vBcCh').onclick = e => { e.preventDefault(); const chId = findChapterId(v.scriptureId, v.chapterNumber); if (chId) openChapter(chId); };
   $('btnPrevV').onclick = () => navigateAdjacentVerse(-1);
   $('btnNextV').onclick = () => navigateAdjacentVerse(1);
   $('btnSaveV').onclick = () => saveCurrentVerse(true);
   $('btnSaveNextV').onclick = () => saveAndNextVerse();
+  if ($('btnInspectVJson')) $('btnInspectVJson').onclick = () => openModal(`Verse JSON — ${v.id}`, `<pre class="ai-script-code" style="max-height:68vh">${esc(JSON.stringify(v, null, 2))}</pre>`);
   $('btnDelV').onclick = async () => {
     if (!confirm(`Delete Verse ${v.chapterNumber}.${v.verseNumber}?`)) return;
+    cancelPendingAutoSave();
     const chId = findChapterId(v.scriptureId, v.chapterNumber);
     await api(`/api/verses/${encodeURIComponent(v.id)}`, { method: 'DELETE' });
-    await refreshTree();
-    if (chId) openChapter(chId);
-    toast('Verse deleted');
+    await refreshTree(); if (chId) openChapter(chId); toast('Verse deleted');
   };
-
-  $('btnAiFillVerse').onclick = () => {
-    runFormAutoFillForActive({ formType: 'verse', overwrite: false, autoSave: false });
-  };
-
-  el.querySelectorAll('input:not([id^=aiFormHint_]), textarea').forEach(inp => {
-    inp.addEventListener('input', () => scheduleAutoSave());
-  });
+  el.querySelectorAll('input:not([id^=aiFormHint_]), textarea').forEach(inp => inp.addEventListener('input', () => scheduleAutoSave()));
 }
 
 function renderWordRows(words) {
-  const list = $('wordRowsList');
-  if (!list) return;
+  const list = $('wordRowsList'); if (!list) return;
   list.innerHTML = '';
   for (const w of words) appendWordRow(w);
 }
 
 function appendWordRow(w) {
-  const row = document.createElement('div');
-  row.className = 'word-row';
+  const row = document.createElement('tr');
+  row.className = 'word-card word-row';
   row.dataset.grNe = w.grammaticalRoleNe || '';
   row.dataset.grHi = w.grammaticalRoleHi || '';
   row.innerHTML = `
-    <input type="text" class="devanagari w-sa" placeholder="संस्कृत शब्द" value="${esc(w.sanskritWord || '')}" />
-    <input type="text" class="w-tr" placeholder="IAST" value="${esc(w.transliteration || '')}" />
-    <input type="text" class="w-gr" placeholder="Grammar" value="${esc(w.grammaticalRole || '')}" />
-    <input type="text" class="w-mn" placeholder="English meaning" value="${esc(w.directMeaning || '')}" />
-    <input type="text" class="devanagari w-mn-ne" placeholder="नेपाली अर्थ" value="${esc(w.directMeaningNe || '')}" />
-    <input type="text" class="devanagari w-mn-hi" placeholder="हिन्दी अर्थ" value="${esc(w.directMeaningHi || '')}" />
-    <button class="btn btn-xs btn-ghost" title="Remove">✕</button>
+    <td class="word-index-cell"><span class="word-index" aria-label="Word number"></span></td>
+    <td><input type="text" class="devanagari w-sa" aria-label="Sanskrit" placeholder="संस्कृत शब्द" value="${esc(w.sanskritWord || '')}" /></td>
+    <td><input type="text" class="w-tr" aria-label="Transliteration IAST" placeholder="e.g. pitāmahaḥ" value="${esc(w.transliteration || '')}" /></td>
+    <td><input type="text" class="w-gr" aria-label="Grammar role" placeholder="e.g. noun, instrumental" value="${esc(w.grammaticalRole || '')}" /></td>
+    <td><input type="text" class="w-mn" aria-label="English meaning" placeholder="Meaning in English" value="${esc(w.directMeaning || '')}" /></td>
+    <td><input type="text" class="devanagari w-mn-ne" aria-label="Nepali meaning" placeholder="नेपालीमा अर्थ" value="${esc(w.directMeaningNe || '')}" /></td>
+    <td><input type="text" class="devanagari w-mn-hi" aria-label="Hindi meaning" placeholder="हिन्दी में अर्थ" value="${esc(w.directMeaningHi || '')}" /></td>
+    <td class="word-action-cell"><button type="button" class="btn btn-xs btn-ghost word-remove" title="Remove word" aria-label="Remove word">${ico('x', 13)}</button></td>
   `;
-  row.querySelector('button').onclick = () => { row.remove(); scheduleAutoSave(); };
+  row.querySelector('.word-remove').onclick = () => { row.remove(); updateWordIndexes(); scheduleAutoSave(); };
   row.querySelectorAll('input').forEach(i => i.addEventListener('input', () => scheduleAutoSave()));
-  $('wordRowsList').appendChild(row);
+  $('wordRowsList')?.appendChild(row);
+  updateWordIndexes();
+}
+
+function updateWordIndexes() {
+  document.querySelectorAll('#wordRowsList .word-row').forEach((row, index) => {
+    const marker = row.querySelector('.word-index');
+    if (marker) marker.textContent = String(index + 1).padStart(2, '0');
+  });
 }
 
 function readWordRowsMultilang() {
-  const enRows = [];
-  const neRows = [];
-  const hiRows = [];
+  const enRows = [], neRows = [], hiRows = [];
   document.querySelectorAll('#wordRowsList .word-row').forEach(r => {
     const sanskritWord = r.querySelector('.w-sa').value.trim();
     const transliteration = r.querySelector('.w-tr').value.trim();
@@ -2699,12 +3530,8 @@ function readWordRowsMultilang() {
     const grHi = r.dataset.grHi || grammaticalRole;
     if (sanskritWord || directMeaning || directMeaningNe || directMeaningHi) {
       enRows.push({ sanskritWord, transliteration, grammaticalRole, directMeaning });
-      if (directMeaningNe || sanskritWord) {
-        neRows.push({ sanskritWord, transliteration, grammaticalRole: grNe, directMeaning: directMeaningNe || directMeaning });
-      }
-      if (directMeaningHi || sanskritWord) {
-        hiRows.push({ sanskritWord, transliteration, grammaticalRole: grHi, directMeaning: directMeaningHi || directMeaning });
-      }
+      if (directMeaningNe || sanskritWord) neRows.push({ sanskritWord, transliteration, grammaticalRole: grNe, directMeaning: directMeaningNe || directMeaning });
+      if (directMeaningHi || sanskritWord) hiRows.push({ sanskritWord, transliteration, grammaticalRole: grHi, directMeaning: directMeaningHi || directMeaning });
     }
   });
   return { enRows, neRows, hiRows };
@@ -2712,114 +3539,57 @@ function readWordRowsMultilang() {
 
 async function saveCurrentVerse(showToast = false) {
   if (state.selection?.type !== 'verse' || !$('vSanskrit')) return;
-  const v = state.activeRecord;
-  setSaveStatus('Saving...');
-  try {
-    const enMeaning = $('vEnMeaning').value.trim();
-    const enComm = $('vEnComm').value.trim();
-    const enQ = $('vEnQ').value.trim();
-    const enAnvaya = $('vAnvaya').value.trim();
-    const neMeaning = $('vNeMeaning').value.trim();
-    const neComm = $('vNeComm').value.trim();
-    const neQ = $('vNeQ').value.trim();
-    const neAnvaya = $('vNeAnvaya')?.value.trim() || enAnvaya;
-    const hiMeaning = $('vHiMeaning').value.trim();
-    const hiComm = $('vHiComm').value.trim();
-    const hiQ = $('vHiQ').value.trim();
-    const hiAnvaya = $('vHiAnvaya')?.value.trim() || enAnvaya;
+  const targetId = state.selection.id, epochAtStart = state.editEpoch;
+  return enqueueSave(async () => {
+    if (state.selection?.type !== 'verse' || state.selection.id !== targetId || !$('vSanskrit')) return;
+    const v = state.activeRecord;
+    setSaveStatus('Saving...');
+    try {
+      const enMeaning = $('vEnMeaning').value.trim(), enComm = $('vEnComm').value.trim(), enQ = $('vEnQ').value.trim(), enAnvaya = $('vAnvaya').value.trim();
+      const neMeaning = $('vNeMeaning').value.trim(), neComm = $('vNeComm').value.trim(), neQ = $('vNeQ').value.trim(), neAnvaya = $('vNeAnvaya')?.value.trim() || '';
+      const hiMeaning = $('vHiMeaning').value.trim(), hiComm = $('vHiComm').value.trim(), hiQ = $('vHiQ').value.trim(), hiAnvaya = $('vHiAnvaya')?.value.trim() || '';
+      const { enRows, neRows, hiRows } = readWordRowsMultilang();
 
-    const { enRows, neRows, hiRows } = readWordRowsMultilang();
-
-    const translations = { ...(v.translations || {}) };
-    if (enMeaning || enComm || enQ || enAnvaya || enRows.length) {
-      translations.en = {
-        ...(translations.en || {}),
-        meaning: enMeaning,
-        commentary: enComm,
-        contemplation: enQ,
-        anvaya: enAnvaya,
-        words: enRows,
-        reviewStatus: 'reviewed',
-      };
-    }
-    if (neMeaning || neComm || neQ || neAnvaya || neRows.length) {
-      translations.ne = {
-        ...(translations.ne || {}),
-        meaning: neMeaning,
-        commentary: neComm,
-        contemplation: neQ,
-        anvaya: neAnvaya,
-        words: neRows,
-        reviewStatus: 'reviewed',
-      };
-    }
-    if (hiMeaning || hiComm || hiQ || hiAnvaya || hiRows.length) {
-      translations.hi = {
-        ...(translations.hi || {}),
-        meaning: hiMeaning,
-        commentary: hiComm,
-        contemplation: hiQ,
-        anvaya: hiAnvaya,
-        words: hiRows,
-        reviewStatus: 'reviewed',
-      };
-    }
-
-    const saved = await api('/api/verses', {
-      method: 'POST',
-      body: JSON.stringify({
-        id: v.id,
-        scriptureId: v.scriptureId,
-        chapterNumber: v.chapterNumber,
-        verseNumber: v.verseNumber,
-        reference: $('vRef').value,
-        sanskritVerse: $('vSanskrit').value,
-        transliteration: $('vTranslit').value,
-        anvaya: enAnvaya,
-        wordBreakdown: enRows,
-        asItIsMeaning: enMeaning,
-        vedanticExplanation: enComm,
-        contemplationQuestion: enQ,
-        keyConcepts: $('vConcepts').value,
-        audioAssetUrl: $('vAudio').value,
-        isMahavakya: $('vIsMaha').checked,
-        mahavakyaText: $('vMahaText').value,
-        translations,
-      }),
-    });
-    state.activeRecord = saved;
-    await refreshTree();
-    setSaveStatus('Saved locally ✓');
-    if (showToast) toast('Verse saved in English, Nepali & Hindi!', 'ok');
-  } catch (err) {
-    setSaveStatus('Save error');
-    toast(err.message, 'err');
-  }
+      const saved = await api('/api/verses', {
+        method: 'POST', silent: !showToast,
+        body: JSON.stringify({
+          id: v.id, scriptureId: v.scriptureId, chapterNumber: v.chapterNumber, verseNumber: v.verseNumber,
+          reference: $('vRef').value, sanskritVerse: $('vSanskrit').value, transliteration: $('vTranslit').value, anvaya: enAnvaya,
+          wordBreakdown: enRows, asItIsMeaning: enMeaning, vedanticExplanation: enComm, contemplationQuestion: enQ,
+          keyConcepts: $('vConcepts').value, audioAssetUrl: $('vAudio').value, isMahavakya: $('vIsMaha').checked, mahavakyaText: $('vMahaText').value,
+          translations: {
+            en: { ...(v.translations?.en || {}), meaning: enMeaning, commentary: enComm, contemplation: enQ, anvaya: enAnvaya, words: enRows, reviewStatus: 'reviewed' },
+            ne: { ...(v.translations?.ne || {}), meaning: neMeaning, commentary: neComm, contemplation: neQ, anvaya: neAnvaya, words: neRows, reviewStatus: 'reviewed' },
+            hi: { ...(v.translations?.hi || {}), meaning: hiMeaning, commentary: hiComm, contemplation: hiQ, anvaya: hiAnvaya, words: hiRows, reviewStatus: 'reviewed' },
+          },
+        }),
+      });
+      if (state.selection?.type === 'verse' && state.selection.id === targetId) {
+        state.activeRecord = saved; if (state.editEpoch === epochAtStart) state.isDirty = false;
+      }
+      syncLocalTreeAfterSave('verse', saved);
+      setSaveStatus(state.isDirty ? 'Unsaved changes...' : 'Saved locally');
+      if (showToast) toast('Verse saved!', 'ok');
+    } catch (err) { setSaveStatus('Save error'); toast(err.message, 'err'); }
+  });
 }
 
 function getChapterVersesList(scriptureId, chapterNumber) {
   for (const cat of state.tree?.categories || []) {
     for (const sc of cat.scriptures) {
-      if (sc.id === scriptureId) {
-        const ch = sc.chapters.find(c => c.chapterNumber === chapterNumber);
-        return ch ? ch.verses : [];
-      }
+      if (sc.id === scriptureId) return sc.chapters.find(c => c.chapterNumber === chapterNumber)?.verses || [];
     }
   }
   return [];
 }
-
 function findChapterId(scriptureId, chapterNumber) {
   for (const cat of state.tree?.categories || []) {
     for (const sc of cat.scriptures) {
-      if (sc.id === scriptureId) {
-        return sc.chapters.find(c => c.chapterNumber === chapterNumber)?.id || null;
-      }
+      if (sc.id === scriptureId) return sc.chapters.find(c => c.chapterNumber === chapterNumber)?.id || null;
     }
   }
   return null;
 }
-
 async function navigateAdjacentVerse(delta) {
   if (state.selection?.type !== 'verse') return;
   await saveCurrentVerse(false);
@@ -2829,584 +3599,641 @@ async function navigateAdjacentVerse(delta) {
   if (target) await openVerse(target.id);
   else toast(delta > 0 ? 'End of chapter' : 'Start of chapter');
 }
-
 async function saveAndNextVerse() {
   if (state.selection?.type !== 'verse') return;
   await saveCurrentVerse(false);
   const list = getChapterVersesList(state.selection.scriptureId, state.selection.chapterNumber);
   const idx = list.findIndex(v => v.id === state.selection.id);
-  if (list[idx + 1]) {
-    await openVerse(list[idx + 1].id);
-  } else {
-    await quickAddVerse(state.selection.scriptureId, state.selection.chapterNumber);
-  }
+  if (list[idx + 1]) await openVerse(list[idx + 1].id);
+  else await quickAddVerse(state.selection.scriptureId, state.selection.chapterNumber);
 }
 
-function scheduleAutoSave() {
-  if (state.prefs.autoSave === false) {
-    setSaveStatus('Unsaved changes (Ctrl+S)');
-    return;
+// ---- Auto-Save Queue & Flush ----
+function enqueueSave(fn) {
+  const run = () => Promise.resolve().then(fn);
+  state.saveQueue = (state.saveQueue || Promise.resolve()).then(run, run);
+  return state.saveQueue;
+}
+function cancelPendingAutoSave() {
+  clearTimeout(state.autoSaveTimer); state.autoSaveTimer = null; state.isDirty = false; state.editEpoch++;
+}
+async function flushPendingSave() {
+  if (state.autoSaveTimer) {
+    clearTimeout(state.autoSaveTimer); state.autoSaveTimer = null;
+    if (state.isDirty && state.prefs.autoSave !== false) await triggerActiveSave(false);
+  } else if (state.isDirty && state.prefs.autoSave !== false) {
+    await triggerActiveSave(false);
   }
+  if (state.saveQueue) await state.saveQueue.catch(() => {});
+}
+function flushPendingSaveKeepalive() {
+  clearTimeout(state.autoSaveTimer); state.autoSaveTimer = null;
+  if (!state.isDirty || state.prefs.autoSave === false) return;
+  try {
+    if (state.selection?.type === 'chapter' && $('chEn')) {
+      fetch('/api/chapters', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildChapterPayloadFromDom(state.selection)), keepalive: true });
+      state.isDirty = false;
+    }
+  } catch {}
+}
+function scheduleAutoSave() {
+  state.isDirty = true; state.editEpoch++;
+  if (state.prefs.autoSave === false) { setSaveStatus('Unsaved changes (Ctrl+S)'); return; }
   setSaveStatus('Unsaved changes...');
   clearTimeout(state.autoSaveTimer);
-  const delay = Math.max(300, Number(state.prefs.autoSaveDelayMs) || 650);
-  state.autoSaveTimer = setTimeout(() => triggerActiveSave(false), delay);
+  state.autoSaveTimer = setTimeout(() => { state.autoSaveTimer = null; triggerActiveSave(false); }, Math.max(300, Number(state.prefs.autoSaveDelayMs) || 650));
 }
-
-function triggerActiveSave(showToast = true) {
-  clearTimeout(state.autoSaveTimer);
+async function triggerActiveSave(showToast = true) {
+  clearTimeout(state.autoSaveTimer); state.autoSaveTimer = null;
   if (state.selection?.type === 'scripture') return saveCurrentScripture(showToast);
   if (state.selection?.type === 'chapter') return saveCurrentChapter(showToast);
   if (state.selection?.type === 'verse') return saveCurrentVerse(showToast);
   if (state.selection?.type === 'reading_block') return saveCurrentReadingBlock(showToast);
   if (state.selection?.type === 'vidhi_step') return saveCurrentVidhiStep(showToast);
-  if (state.selection?.type === 'generic' && $('btnSaveGen')) $('btnSaveGen').click();
+  if (state.selection?.type === 'generic' && typeof state.activeGenericSaveFn === 'function') {
+    return state.activeGenericSaveFn(showToast);
+  }
 }
 
-// ---- AI Form Auto-Fill Pipeline Controller ----
+// ---- AI Form Auto-Fill Pipeline ----
 function collectActiveFormValues(formType) {
-  if (formType === 'category') {
-    return {
-      realm: $('catRealm')?.value,
-      titleEnglish: $('catTitleEn')?.value,
-      titleSanskrit: $('catTitleSa')?.value,
-      titleNepali: $('catTitleNe')?.value,
-      titleHindi: $('catTitleHi')?.value,
-      streamEnglish: $('catStream')?.value,
-      descriptionEnglish: $('catDesc')?.value,
-    };
+  if (formType === 'category') return { realm: $('catRealm')?.value, titleEnglish: $('catTitleEn')?.value, titleSanskrit: $('catTitleSa')?.value, titleNepali: $('catTitleNe')?.value, titleHindi: $('catTitleHi')?.value, streamEnglish: $('catStream')?.value, descriptionEnglish: $('catDesc')?.value };
+  if (formType === 'scripture') return { id: state.selection?.id, titleEnglish: $('scEn')?.value, titleSanskrit: $('scSa')?.value, titleNepali: $('scTitleNe')?.value, titleHindi: $('scTitleHi')?.value, realm: $('scRealm')?.value, category: $('scCat')?.value, contentEngine: $('scEngine')?.value, authenticityTier: $('scTier')?.value, regionOrigin: $('scRegion')?.value, primaryLanguage: $('scPrimaryLang')?.value, authorEnglish: $('scAuthor')?.value, originEnglish: $('scOrigin')?.value, centralThemeEnglish: $('scTheme')?.value, summaryEnglish: $('scSummary')?.value, summaryNepali: $('scSummaryNe')?.value, summaryHindi: $('scSummaryHi')?.value };
+  if (formType === 'chapter') return { scriptureId: state.selection?.scriptureId, chapterNumber: state.selection?.chapterNumber, titleEnglish: $('chEn')?.value, titleSanskrit: $('chSa')?.value, titleNepali: $('chTitleNe')?.value, titleHindi: $('chTitleHi')?.value, summaryEnglish: $('chSummary')?.value, summaryNepali: $('chSummaryNe')?.value, summaryHindi: $('chSummaryHi')?.value, vedanticReflectionEnglish: $('chVedEn')?.value, vedanticReflectionNepali: $('chVedNe')?.value, vedanticReflectionHindi: $('chVedHi')?.value, chapterBodyEnglish: $('chBodyEn')?.value, chapterBodyNepali: $('chBodyNe')?.value, chapterBodyHindi: $('chBodyHi')?.value };
+  if (formType.startsWith('verse')) {
+    const all = { scriptureId: state.selection?.scriptureId, chapterNumber: state.selection?.chapterNumber, verseNumber: state.activeRecord?.verseNumber, reference: $('vRef')?.value, sanskritVerse: $('vSanskrit')?.value, transliteration: $('vTranslit')?.value, anvayaEnglish: $('vAnvaya')?.value, englishMeaning: $('vEnMeaning')?.value, englishCommentary: $('vEnComm')?.value, englishContemplation: $('vEnQ')?.value, nepaliMeaning: $('vNeMeaning')?.value, nepaliCommentary: $('vNeComm')?.value, nepaliContemplation: $('vNeQ')?.value, anvayaNepali: $('vNeAnvaya')?.value, hindiMeaning: $('vHiMeaning')?.value, hindiCommentary: $('vHiComm')?.value, hindiContemplation: $('vHiQ')?.value, anvayaHindi: $('vHiAnvaya')?.value, keyConcepts: $('vConcepts')?.value, audioAssetUrl: $('vAudio')?.value, isMahavakya: $('vIsMaha')?.checked, mahavakyaText: $('vMahaText')?.value, wordBreakdown: collectWordBreakdownForAi() };
+    if (formType === 'verse') return { ...all, targetTab: 'all' };
+    if (formType === 'verse_words') return { ...all, targetTab: 'words' };
+    const lang = formType.slice(6);
+    if (lang === 'en') return { ...all, targetTab: 'en' };
+    if (lang === 'ne') return { ...all, targetTab: 'ne' };
+    if (lang === 'hi') return { ...all, targetTab: 'hi' };
+    if (lang === 'extras') return { ...all, targetTab: 'extras' };
+    return { ...all, targetTab: 'all' };
   }
-  if (formType === 'scripture') {
-    return {
-      id: state.selection?.id,
-      titleEnglish: $('scEn')?.value,
-      titleSanskrit: $('scSa')?.value,
-      titleNepali: $('scTitleNe')?.value,
-      titleHindi: $('scTitleHi')?.value,
-      realm: $('scRealm')?.value,
-      category: $('scCat')?.value,
-      contentEngine: $('scEngine')?.value,
-      authenticityTier: $('scTier')?.value,
-      regionOrigin: $('scRegion')?.value,
-      primaryLanguage: $('scPrimaryLang')?.value,
-      authorEnglish: $('scAuthor')?.value,
-      originEnglish: $('scOrigin')?.value,
-      centralThemeEnglish: $('scTheme')?.value,
-      summaryEnglish: $('scSummary')?.value,
-      summaryNepali: $('scSummaryNe')?.value,
-      summaryHindi: $('scSummaryHi')?.value,
-    };
-  }
-  if (formType === 'chapter') {
-    return {
-      scriptureId: state.selection?.scriptureId,
-      chapterNumber: state.selection?.chapterNumber,
-      titleEnglish: $('chEn')?.value,
-      titleSanskrit: $('chSa')?.value,
-      titleNepali: $('chTitleNe')?.value,
-      titleHindi: $('chTitleHi')?.value,
-      summaryEnglish: $('chSummary')?.value,
-      summaryNepali: $('chSummaryNe')?.value,
-      summaryHindi: $('chSummaryHi')?.value,
-      vedanticReflectionEnglish: $('chVedEn')?.value,
-      vedanticReflectionNepali: $('chVedNe')?.value,
-      vedanticReflectionHindi: $('chVedHi')?.value,
-    };
-  }
-  if (formType === 'verse') {
-    return {
-      scriptureId: state.selection?.scriptureId,
-      chapterNumber: state.selection?.chapterNumber,
-      verseNumber: state.activeRecord?.verseNumber,
-      reference: $('vRef')?.value,
-      sanskritVerse: $('vSanskrit')?.value,
-      transliteration: $('vTranslit')?.value,
-      anvayaEnglish: $('vAnvaya')?.value,
-      englishMeaning: $('vEnMeaning')?.value,
-      englishCommentary: $('vEnComm')?.value,
-      englishContemplation: $('vEnQ')?.value,
-      nepaliMeaning: $('vNeMeaning')?.value,
-      nepaliCommentary: $('vNeComm')?.value,
-      nepaliContemplation: $('vNeQ')?.value,
-      hindiMeaning: $('vHiMeaning')?.value,
-      hindiCommentary: $('vHiComm')?.value,
-      hindiContemplation: $('vHiQ')?.value,
-    };
-  }
-  if (formType === 'reading_block') {
-    return {
-      scriptureId: state.selection?.scriptureId,
-      chapterNumber: state.selection?.chapterNumber,
-      blockNumber: state.activeRecord?.blockNumber,
-      blockType: $('rbType')?.value,
-      primaryText: $('rbPrimary')?.value,
-      sanskritText: $('rbSanskrit')?.value,
-      transliteration: $('rbTranslit')?.value,
-      textNepali: $('rbNe')?.value,
-      textHindi: $('rbHi')?.value,
-      textEnglish: $('rbEn')?.value,
-      vedanticEnglish: $('rbVedEn')?.value,
-      vedanticNepali: $('rbVedNe')?.value,
-      vedanticHindi: $('rbVedHi')?.value,
-    };
-  }
-  if (formType === 'vidhi_step') {
-    return {
-      scriptureId: state.selection?.scriptureId,
-      chapterNumber: state.selection?.chapterNumber,
-      stepNumber: state.activeRecord?.stepNumber,
-      stepType: $('stType')?.value,
-      mantraSanskrit: $('stMantra')?.value,
-      mantraTransliteration: $('stMantraTranslit')?.value,
-      titleEnglish: $('stTitleEn')?.value,
-      titleNepali: $('stTitleNe')?.value,
-      titleHindi: $('stTitleHi')?.value,
-      instructionEnglish: $('stInstEn')?.value,
-      instructionNepali: $('stInstNe')?.value,
-      instructionHindi: $('stInstHi')?.value,
-      symbolismEnglish: $('stSymEn')?.value,
-      symbolismNepali: $('stSymNe')?.value,
-      symbolismHindi: $('stSymHi')?.value,
-    };
-  }
-  // Generic forms (dictionary, concepts, faqs, canon)
+  if (formType === 'reading_block') return { scriptureId: state.selection?.scriptureId, chapterNumber: state.selection?.chapterNumber, blockType: $('rbType')?.value, primaryText: $('rbPrimary')?.value, sanskritText: $('rbSanskrit')?.value, textNepali: $('rbNe')?.value, textHindi: $('rbHi')?.value, textEnglish: $('rbEn')?.value, vedanticEnglish: $('rbVedEn')?.value, vedanticNepali: $('rbVedNe')?.value, vedanticHindi: $('rbVedHi')?.value };
+  if (formType === 'vidhi_step') return { stepType: $('stType')?.value, mantraSanskrit: $('stMantra')?.value, titleEnglish: $('stTitleEn')?.value, titleNepali: $('stTitleNe')?.value, titleHindi: $('stTitleHi')?.value, instructionEnglish: $('stInstEn')?.value, instructionNepali: $('stInstNe')?.value, instructionHindi: $('stInstHi')?.value };
   const out = {};
-  document.querySelectorAll('#editorContent [data-gkey]').forEach(inp => {
-    out[inp.dataset.gkey] = inp.value;
-  });
+  document.querySelectorAll('[data-gkey]').forEach(el => { out[el.dataset.gkey] = el.value; });
   return out;
 }
 
-function applyAutoFillDataToForm(formType, d, overwrite = true) {
-  let count = 0;
-  const set = (id, val) => { if (setFieldVal(id, val, overwrite)) count++; };
+function collectWordBreakdownForAi() {
+  return [...document.querySelectorAll('#wordRowsList .word-row')].map(row => ({
+    sanskritWord: row.querySelector('.w-sa')?.value || '',
+    transliteration: row.querySelector('.w-tr')?.value || '',
+    grammaticalRole: row.querySelector('.w-gr')?.value || '',
+    directMeaning: row.querySelector('.w-mn')?.value || '',
+    grammaticalRoleNe: row.dataset.grNe || '',
+    directMeaningNe: row.querySelector('.w-mn-ne')?.value || '',
+    grammaticalRoleHi: row.dataset.grHi || '',
+    directMeaningHi: row.querySelector('.w-mn-hi')?.value || '',
+  }));
+}
 
+function applyVerseTabAiData(tab, data, overwrite = false) {
+  if (!data) return;
+  const fields = tab === 'words'
+    ? []
+    : tab === 'en'
+      ? [['vEnMeaning', data.englishMeaning], ['vEnComm', data.englishCommentary], ['vEnQ', data.englishContemplation], ['vAnvaya', data.anvayaEnglish]]
+      : tab === 'ne'
+        ? [['vNeMeaning', data.nepaliMeaning], ['vNeComm', data.nepaliCommentary], ['vNeQ', data.nepaliContemplation], ['vNeAnvaya', data.anvayaNepali]]
+        : tab === 'hi'
+          ? [['vHiMeaning', data.hindiMeaning], ['vHiComm', data.hindiCommentary], ['vHiQ', data.hindiContemplation], ['vHiAnvaya', data.anvayaHindi]]
+          : tab === 'extras'
+            ? [['vRef', data.reference], ['vConcepts', Array.isArray(data.keyConcepts) ? data.keyConcepts.join(', ') : data.keyConcepts], ['vMahaText', data.mahavakyaText]]
+            : [['vTranslit', data.transliteration], ['vAnvaya', data.anvayaEnglish], ['vEnMeaning', data.englishMeaning], ['vEnComm', data.englishCommentary], ['vEnQ', data.englishContemplation], ['vNeMeaning', data.nepaliMeaning], ['vNeComm', data.nepaliCommentary], ['vNeQ', data.nepaliContemplation], ['vNeAnvaya', data.anvayaNepali], ['vHiMeaning', data.hindiMeaning], ['vHiComm', data.hindiCommentary], ['vHiQ', data.hindiContemplation], ['vHiAnvaya', data.anvayaHindi]];
+  for (const [id, value] of fields) setFieldVal(id, value, overwrite);
+  if (tab === 'words' && Array.isArray(data.wordBreakdown) && data.wordBreakdown.length && (overwrite || !$('wordRowsList')?.children.length)) {
+    renderWordRows(data.wordBreakdown);
+    const wc = document.querySelector('[data-vtab="words"]');
+    if (wc) wc.textContent = `Words (${data.wordBreakdown.length})`;
+  }
+  if (tab === 'all' && Array.isArray(data.wordBreakdown) && data.wordBreakdown.length && (overwrite || !$('wordRowsList')?.children.length)) {
+    renderWordRows(data.wordBreakdown);
+    const wc = document.querySelector('[data-vtab="words"]');
+    if (wc) wc.textContent = `Words (${data.wordBreakdown.length})`;
+  }
+}
+
+function applyAutoFillDataToForm(formType, d, overwrite = true) {
+  if (!d) return;
   if (formType === 'category') {
-    set('catTitleEn', d.titleEnglish);
-    set('catTitleSa', d.titleSanskrit);
-    set('catTitleNe', d.titleNepali);
-    set('catTitleHi', d.titleHindi);
-    set('catStream', d.streamEnglish);
-    set('catStreamNe', d.streamNepali);
-    set('catStreamHi', d.streamHindi);
-    set('catDesc', d.descriptionEnglish);
-    set('catDescNe', d.descriptionNepali);
-    set('catDescHi', d.descriptionHindi);
-    if (d.realm && $('catRealm')) $('catRealm').value = d.realm;
+    setFieldVal('catTitleEn', d.titleEnglish, overwrite); setFieldVal('catTitleSa', d.titleSanskrit, overwrite);
+    setFieldVal('catTitleNe', d.titleNepali, overwrite); setFieldVal('catTitleHi', d.titleHindi, overwrite);
+    setFieldVal('catStream', d.streamEnglish, overwrite); setFieldVal('catStreamNe', d.streamNepali, overwrite); setFieldVal('catStreamHi', d.streamHindi, overwrite);
+    setFieldVal('catDesc', d.descriptionEnglish, overwrite); setFieldVal('catDescNe', d.descriptionNepali, overwrite); setFieldVal('catDescHi', d.descriptionHindi, overwrite);
   } else if (formType === 'scripture') {
-    set('scEn', d.titleEnglish);
-    set('scSa', d.titleSanskrit);
-    set('scTitleNe', d.titleNepali);
-    set('scTitleHi', d.titleHindi);
-    if (d.realm && $('scRealm')) $('scRealm').value = d.realm;
-    if (d.category && $('scCat') && [...$('scCat').options].some(o => o.value === d.category)) $('scCat').value = d.category;
-    if (d.contentEngine && $('scEngine')) $('scEngine').value = d.contentEngine;
-    if (d.authenticityTier && $('scTier')) $('scTier').value = d.authenticityTier;
-    if (d.regionOrigin && $('scRegion')) $('scRegion').value = d.regionOrigin;
-    if (d.primaryLanguage && $('scPrimaryLang')) $('scPrimaryLang').value = d.primaryLanguage;
-    if (typeof d.hasSanskrit === 'boolean' && $('scHasSanskrit')) $('scHasSanskrit').checked = d.hasSanskrit;
-    if (typeof d.hasShlokas === 'boolean' && $('scHasShlokas')) $('scHasShlokas').checked = d.hasShlokas;
-    if (typeof d.hasChapters === 'boolean' && $('scHasChapters')) $('scHasChapters').checked = d.hasChapters;
-    if (typeof d.isLocalized === 'boolean' && $('scLocalized')) $('scLocalized').checked = d.isLocalized;
-    set('scSymbol', d.badgeSymbol);
-    set('scAuthor', d.authorEnglish);
-    set('scAuthorNe', d.authorNepali);
-    set('scAuthorHi', d.authorHindi);
-    set('scOrigin', d.originEnglish);
-    set('scOriginNe', d.originNepali);
-    set('scOriginHi', d.originHindi);
-    set('scTheme', d.centralThemeEnglish);
-    set('scThemeNe', d.centralThemeNepali);
-    set('scThemeHi', d.centralThemeHindi);
-    set('scSummary', d.summaryEnglish);
-    set('scSummaryNe', d.summaryNepali);
-    set('scSummaryHi', d.summaryHindi);
+    setFieldVal('scEn', d.titleEnglish, overwrite); setFieldVal('scSa', d.titleSanskrit, overwrite);
+    setFieldVal('scTitleNe', d.titleNepali, overwrite); setFieldVal('scTitleHi', d.titleHindi, overwrite);
+    setFieldVal('scAuthor', d.authorEnglish, overwrite); setFieldVal('scAuthorNe', d.authorNepali, overwrite); setFieldVal('scAuthorHi', d.authorHindi, overwrite);
+    setFieldVal('scOrigin', d.originEnglish, overwrite); setFieldVal('scOriginNe', d.originNepali, overwrite); setFieldVal('scOriginHi', d.originHindi, overwrite);
+    setFieldVal('scTheme', d.centralThemeEnglish, overwrite); setFieldVal('scThemeNe', d.centralThemeNepali, overwrite); setFieldVal('scThemeHi', d.centralThemeHindi, overwrite);
+    setFieldVal('scSummary', d.summaryEnglish, overwrite); setFieldVal('scSummaryNe', d.summaryNepali, overwrite); setFieldVal('scSummaryHi', d.summaryHindi, overwrite);
   } else if (formType === 'chapter') {
-    set('chEn', d.titleEnglish);
-    set('chSa', d.titleSanskrit);
-    set('chTitleNe', d.titleNepali);
-    set('chTitleHi', d.titleHindi);
-    set('chSummary', d.summaryEnglish);
-    set('chSummaryNe', d.summaryNepali);
-    set('chSummaryHi', d.summaryHindi);
-    set('chVedEn', d.vedanticReflectionEnglish);
-    set('chVedNe', d.vedanticReflectionNepali);
-    set('chVedHi', d.vedanticReflectionHindi);
-  } else if (formType === 'verse') {
-    if ($('vSanskrit')?.value.trim() === 'ॐ') $('vSanskrit').value = '';
-    set('vRef', d.reference);
-    set('vSanskrit', d.sanskritVerse);
-    set('vTranslit', d.transliteration);
-    set('vAnvaya', d.anvayaEnglish);
-    set('vNeAnvaya', d.anvayaNepali || d.anvayaEnglish);
-    set('vHiAnvaya', d.anvayaHindi || d.anvayaEnglish);
-    set('vEnMeaning', d.englishMeaning);
-    set('vEnComm', d.englishCommentary);
-    set('vEnQ', d.englishContemplation);
-    set('vNeMeaning', d.nepaliMeaning);
-    set('vNeComm', d.nepaliCommentary);
-    set('vNeQ', d.nepaliContemplation);
-    set('vHiMeaning', d.hindiMeaning);
-    set('vHiComm', d.hindiCommentary);
-    set('vHiQ', d.hindiContemplation);
-    if (Array.isArray(d.keyConcepts) && d.keyConcepts.length) set('vConcepts', d.keyConcepts.join(', '));
-    if (typeof d.isMahavakya === 'boolean' && $('vIsMaha')) $('vIsMaha').checked = d.isMahavakya;
-    set('vMahaText', d.mahavakyaText);
-    if (Array.isArray(d.wordBreakdown) && d.wordBreakdown.length) {
-      const existingRows = document.querySelectorAll('#wordRowsList .word-row').length;
-      if (overwrite || existingRows === 0) {
-        renderWordRows(d.wordBreakdown);
-        count += d.wordBreakdown.length;
-      }
+    setFieldVal('chEn', d.titleEnglish, overwrite); setFieldVal('chSa', d.titleSanskrit, overwrite);
+    setFieldVal('chTitleNe', d.titleNepali, overwrite); setFieldVal('chTitleHi', d.titleHindi, overwrite);
+    setFieldVal('chSummary', d.summaryEnglish, overwrite); setFieldVal('chSummaryNe', d.summaryNepali, overwrite); setFieldVal('chSummaryHi', d.summaryHindi, overwrite);
+    setFieldVal('chVedEn', d.vedanticReflectionEnglish, overwrite); setFieldVal('chVedNe', d.vedanticReflectionNepali, overwrite); setFieldVal('chVedHi', d.vedanticReflectionHindi, overwrite);
+    setFieldVal('chBodyEn', d.chapterBodyEnglish, overwrite); setFieldVal('chBodyNe', d.chapterBodyNepali, overwrite); setFieldVal('chBodyHi', d.chapterBodyHindi, overwrite);
+  } else if (formType.startsWith('verse')) {
+    const targetTab = formType === 'verse' ? 'all' : formType.slice(6);
+    const wants = (...tabs) => tabs.includes(targetTab);
+    if (wants('all', 'extras')) setFieldVal('vRef', d.reference, overwrite);
+    if (wants('all')) { setFieldVal('vSanskrit', d.sanskritVerse, overwrite); setFieldVal('vTranslit', d.transliteration, overwrite); }
+    if (wants('all', 'en')) { setFieldVal('vAnvaya', d.anvayaEnglish, overwrite); setFieldVal('vEnMeaning', d.englishMeaning, overwrite); setFieldVal('vEnComm', d.englishCommentary, overwrite); setFieldVal('vEnQ', d.englishContemplation, overwrite); }
+    if (wants('all', 'ne')) { setFieldVal('vNeMeaning', d.nepaliMeaning, overwrite); setFieldVal('vNeComm', d.nepaliCommentary, overwrite); setFieldVal('vNeQ', d.nepaliContemplation, overwrite); setFieldVal('vNeAnvaya', d.anvayaNepali, overwrite); }
+    if (wants('all', 'hi')) { setFieldVal('vHiMeaning', d.hindiMeaning, overwrite); setFieldVal('vHiComm', d.hindiCommentary, overwrite); setFieldVal('vHiQ', d.hindiContemplation, overwrite); setFieldVal('vHiAnvaya', d.anvayaHindi, overwrite); }
+    if (wants('all', 'extras')) {
+      setFieldVal('vConcepts', Array.isArray(d.keyConcepts) ? d.keyConcepts.join(', ') : d.keyConcepts, overwrite);
+      setFieldVal('vMahaText', d.mahavakyaText, overwrite);
+      const maha = $('vIsMaha'); if (maha && d.isMahavakya !== undefined && (overwrite || !maha.checked)) maha.checked = Boolean(d.isMahavakya);
+    }
+    if (wants('all', 'words') && Array.isArray(d.wordBreakdown) && d.wordBreakdown.length && (overwrite || !$('wordRowsList')?.children.length)) {
+      renderWordRows(d.wordBreakdown);
+      const wc = document.querySelector('[data-vtab="words"]');
+      if (wc) wc.textContent = `Words (${d.wordBreakdown.length})`;
     }
   } else if (formType === 'reading_block') {
-    if ($('rbPrimary')?.value.trim() === '...') $('rbPrimary').value = '';
-    if ($('rbNe')?.value.trim() === '...') $('rbNe').value = '';
-    if (d.blockType && $('rbType')) $('rbType').value = d.blockType;
-    set('rbPrimary', d.primaryText);
-    set('rbSanskrit', d.sanskritText);
-    set('rbTranslit', d.transliteration);
-    set('rbNe', d.textNepali);
-    set('rbHi', d.textHindi);
-    set('rbEn', d.textEnglish);
-    set('rbVedEn', d.vedanticEnglish);
-    set('rbVedNe', d.vedanticNepali);
-    set('rbVedHi', d.vedanticHindi);
+    setFieldVal('rbPrimary', d.primaryText, overwrite); setFieldVal('rbSanskrit', d.sanskritText, overwrite); setFieldVal('rbTranslit', d.transliteration, overwrite);
+    setFieldVal('rbNe', d.textNepali, overwrite); setFieldVal('rbHi', d.textHindi, overwrite); setFieldVal('rbEn', d.textEnglish, overwrite);
+    setFieldVal('rbVedEn', d.vedanticEnglish, overwrite); setFieldVal('rbVedNe', d.vedanticNepali, overwrite); setFieldVal('rbVedHi', d.vedanticHindi, overwrite);
   } else if (formType === 'vidhi_step') {
-    if ($('stInstEn')?.value.trim() === '...') $('stInstEn').value = '';
-    if (d.stepType && $('stType')) $('stType').value = d.stepType;
-    set('stMantra', d.mantraSanskrit);
-    set('stMantraTranslit', d.mantraTransliteration);
-    set('stTitleEn', d.titleEnglish);
-    set('stTitleNe', d.titleNepali);
-    set('stTitleHi', d.titleHindi);
-    set('stInstEn', d.instructionEnglish);
-    set('stInstNe', d.instructionNepali);
-    set('stInstHi', d.instructionHindi);
-    set('stMantraMeanEn', d.mantraMeaningEnglish);
-    set('stMantraMeanNe', d.mantraMeaningNepali);
-    set('stMantraMeanHi', d.mantraMeaningHindi);
-    set('stSymEn', d.symbolismEnglish);
-    set('stSymNe', d.symbolismNepali);
-    set('stSymHi', d.symbolismHindi);
+    setFieldVal('stMantra', d.mantraSanskrit, overwrite); setFieldVal('stMantraTranslit', d.mantraTransliteration, overwrite);
+    setFieldVal('stTitleEn', d.titleEnglish, overwrite); setFieldVal('stTitleNe', d.titleNepali, overwrite); setFieldVal('stTitleHi', d.titleHindi, overwrite);
+    setFieldVal('stInstEn', d.instructionEnglish, overwrite); setFieldVal('stInstNe', d.instructionNepali, overwrite); setFieldVal('stInstHi', d.instructionHindi, overwrite);
+    setFieldVal('stMantraMeanEn', d.mantraMeaningEnglish, overwrite); setFieldVal('stMantraMeanNe', d.mantraMeaningNepali, overwrite); setFieldVal('stMantraMeanHi', d.mantraMeaningHindi, overwrite);
+    setFieldVal('stSymEn', d.symbolismEnglish, overwrite); setFieldVal('stSymNe', d.symbolismNepali, overwrite); setFieldVal('stSymHi', d.symbolismHindi, overwrite);
   } else {
-    // Generic collections (dictionary, concepts, faqs, canon)
-    document.querySelectorAll('#editorContent [data-gkey]').forEach(inp => {
+    document.querySelectorAll('[data-gkey]').forEach(inp => {
       const k = inp.dataset.gkey;
-      if (d[k] !== undefined && d[k] !== null && String(d[k]).trim()) {
-        if (overwrite || !String(inp.value || '').trim()) {
-          inp.value = String(d[k]).trim();
-          flashInput(inp);
-          count++;
-        }
+      if (d[k] !== undefined && d[k] !== null) {
+        const val = String(d[k]).trim();
+        if (val && (overwrite || !String(inp.value || '').trim())) { inp.value = val; flashInput(inp); }
       }
     });
+    if (formType === 'calendar_events') {
+      if (Array.isArray(d.recommendedScriptureIds)) {
+        const set = new Set(d.recommendedScriptureIds);
+        document.querySelectorAll('.cal-sc-check').forEach(cb => { cb.checked = set.has(cb.value); });
+      }
+      if (d.exactStartDate && $('calAdStart')) {
+        $('calAdStart').value = d.exactStartDate;
+        $('calAdStart').dispatchEvent(new Event('change'));
+      }
+      if (d.exactEndDate && $('calAdEnd')) {
+        $('calAdEnd').value = d.exactEndDate;
+        $('calAdEnd').dispatchEvent(new Event('change'));
+      }
+    }
   }
-  return count;
 }
 
 async function runFormAutoFillForActive({ formType, overwrite = false, autoSave = false, instruction = '' } = {}) {
-  const resolvedType = formType || (state.selection?.type === 'generic' ? state.selection.collection : state.selection?.type);
-  if (!resolvedType) {
-    return toast('Open a category, scripture, chapter, verse, block, step, or item form first.', 'err');
+  const fType = formType || (state.selection?.type === 'generic' ? state.selection.collection : state.selection?.type);
+  if (!fType || !['category', 'scripture', 'chapter', 'verse', 'verse_all', 'verse_en', 'verse_ne', 'verse_hi', 'verse_words', 'verse_extras', 'reading_block', 'vidhi_step', 'dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(fType)) {
+    return toast('Open an editing form first.', 'err');
   }
-
-  const currentFormValues = collectActiveFormValues(resolvedType);
-  const btnEmpty = $(`btnAiFillEmpty_${resolvedType}`);
-  const btnAll = $(`btnAiFillAll_${resolvedType}`);
-  const btnSave = $(`btnAiFillSave_${resolvedType}`);
-  const activeBtn = autoSave ? btnSave : (overwrite ? btnAll : btnEmpty);
-  const origLabel = activeBtn?.textContent;
-  if (activeBtn) {
-    activeBtn.disabled = true;
-    activeBtn.textContent = '⏳ AI Auto-Filling Form (EN·NE·HI)...';
+  const verseTab = fType.startsWith('verse_') ? fType.slice(6) : null;
+  const btns = [$(`btnAiFillEmpty_${fType}`), $(`btnAiFillAll_${fType}`), $(`btnAiFillSave_${fType}`), $('btnAiAutoFillActive')].filter(Boolean);
+  const cancelBtn = $(`btnAiCancel_${fType}`);
+  const ctrl = beginAiAbort();
+  btns.forEach(b => { b.disabled = true; });
+  if (cancelBtn) {
+    cancelBtn.classList.remove('hidden');
+    cancelBtn.onclick = () => cancelActiveAiRequest();
   }
-  setSaveStatus('AI generating multilingual fields...');
-
+  setSaveStatus('AI auto-filling...');
   try {
     const res = await api('/api/ai/autofill-form', {
       method: 'POST',
+      signal: ctrl.signal,
+      activityLabel: `AI auto-filling ${fType}...`,
       body: JSON.stringify({
-        formType: resolvedType,
-        currentFormValues,
+        formType: fType,
+        currentFormValues: collectActiveFormValues(fType),
         selection: state.selection || {},
-        instruction,
-        overwriteExisting: overwrite,
+        useContext: state.aiUseContext,
+        instruction: instruction || $(`aiFormHint_${fType}`)?.value.trim() || '',
       }),
     });
-    const filledCount = applyAutoFillDataToForm(resolvedType, res.formData || {}, overwrite);
-    if (autoSave) {
-      await triggerActiveSave(false);
-      toast(`✦ AI auto-filled ${filledCount} field(s) in EN, NE & HI and saved to database!`, 'ok');
-    } else {
-      scheduleAutoSave();
-      toast(`✦ AI auto-filled ${filledCount} field(s) across English, Nepali & Hindi!`, 'ok');
-    }
+    if (verseTab) applyVerseTabAiData(verseTab, res.formData, overwrite);
+    else applyAutoFillDataToForm(fType, res.formData, overwrite);
+    if (autoSave) { await triggerActiveSave(true); }
+    else { scheduleAutoSave(); toast(res.reply || `Auto-filled ${fType}!`, 'ok'); }
   } catch (err) {
-    setSaveStatus('AI Auto-Fill error');
-    toast(err.message, 'err');
+    if (err?.isAbort) { setSaveStatus('Cancelled'); toast('AI processing cancelled.'); }
+    else { setSaveStatus('AI error'); toast(err.message, 'err'); }
   } finally {
-    if (activeBtn) {
-      activeBtn.disabled = false;
-      activeBtn.textContent = origLabel;
-    }
+    endAiAbort(ctrl);
+    cancelBtn?.classList.add('hidden');
+    btns.forEach(b => { b.disabled = false; });
   }
 }
 
-// ---- Bulk Paste & CSV Import Modals ----
+// ---- Bulk Paste & CSV ----
 function openBulkPasteModal(ch) {
   openModal(`Bulk Paste Shlokas — ${ch.scriptureId} Ch ${ch.chapterNumber}`, `
-    <p class="muted" style="margin-top:0">Paste multiple Sanskrit shlokas separated by a blank line (or <code>॥1॥</code>). Each block becomes a numbered verse instantly.</p>
-    <textarea id="bulkPasteText" class="devanagari" rows="12" placeholder="श्लोक १...&#10;&#10;श्लोक २...&#10;&#10;श्लोक ३..."></textarea>
+    <p class="muted" style="margin-top:0">Paste Sanskrit shlokas separated by a blank line or verse numbers (॥१॥).</p>
+    <textarea id="bulkRawText" class="devanagari" rows="11" placeholder="ॐ ईशा वास्यमिदं सर्वम्..."></textarea>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="btnRunBulkPaste">Create Verses Now</button>
+      <button class="btn btn-primary" id="btnRunBulkPaste">Import Shlokas</button>
     </div>
   `);
   $('btnRunBulkPaste').onclick = async () => {
     try {
-      const res = await api('/api/verses/bulk-paste', {
-        method: 'POST',
-        body: JSON.stringify({
-          scriptureId: ch.scriptureId,
-          chapterNumber: ch.chapterNumber,
-          rawText: $('bulkPasteText').value,
-        }),
-      });
-      closeModal();
-      await refreshTree();
-      await openChapter(ch.id);
-      toast(`Created ${res.count} verses!`, 'ok');
+      const res = await api('/api/verses/bulk-paste', { method: 'POST', body: JSON.stringify({ scriptureId: ch.scriptureId, chapterNumber: ch.chapterNumber, rawText: $('bulkRawText').value }) });
+      closeModal(); await refreshTree(); await openChapter(ch.id); toast(`Imported ${res.count} shlokas`, 'ok');
     } catch (err) { toast(err.message, 'err'); }
   };
 }
 
 function openCsvImportModal(scriptureId) {
-  openModal(`Import Excel / CSV into ${scriptureId}`, `
-    <p class="muted" style="margin-top:0">Export CSV first to see the exact column names, edit in Microsoft Excel or Google Sheets, and drop the saved <code>.csv</code> file below.</p>
-    <input type="file" id="csvFileInput" accept=".csv,text/csv" />
+  openModal(`Import CSV into ${scriptureId}`, `
+    <p class="muted" style="margin-top:0">Choose an exported CSV file to import or update verses.</p>
+    <input type="file" id="csvFileInp" accept=".csv" />
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="btnRunCsvImport">Import Verses</button>
+      <button class="btn btn-primary" id="btnRunCsvImport">Import CSV</button>
     </div>
   `);
   $('btnRunCsvImport').onclick = async () => {
-    const file = $('csvFileInput').files?.[0];
-    if (!file) return toast('Choose a .csv file first', 'err');
+    const file = $('csvFileInp').files?.[0];
+    if (!file) return toast('Choose a CSV file first.', 'err');
     try {
-      const csvText = await file.text();
-      const res = await api('/api/csv/import', {
-        method: 'POST',
-        body: JSON.stringify({ scriptureId, csvText }),
-      });
-      closeModal();
-      await refreshTree();
-      await openScripture(scriptureId);
-      toast(`Imported ${res.imported} verses from CSV!`, 'ok');
+      const res = await api('/api/csv/import', { method: 'POST', body: JSON.stringify({ scriptureId, csvText: await file.text() }) });
+      closeModal(); await refreshTree(); await openScripture(scriptureId); toast(`Imported ${res.imported} verses`, 'ok');
     } catch (err) { toast(err.message, 'err'); }
   };
 }
 
-// ---- Generic Collections (Dictionary, Concepts, FAQs, Canon — Full Multi-Language EN · NE · HI) ----
+// ---- Knowledge Hub & Calendar ----
 async function loadGenericList(collection) {
-  const { items } = await api(`/api/collection/${collection}`);
+  const epoch = state.navEpoch;
+  const reqs = [api(`/api/collection/${collection}`)];
+  if (collection === 'concepts' && !state.conceptAssetFiles) {
+    reqs.push(api('/api/assets?folder=concepts').catch(() => ({ files: [] })));
+  }
+  const [{ items }, conceptAssets] = await Promise.all(reqs);
+  if (conceptAssets?.files) {
+    state.conceptAssetFiles = new Set(conceptAssets.files.map(f => String(f.filename || f.name || '').toLowerCase()));
+  }
+  const expectedTab = KNOWLEDGE_COLLECTIONS.includes(collection) ? 'knowledge' : collection;
+  if (epoch !== state.navEpoch || state.tab !== expectedTab) return;
+  if (expectedTab === 'knowledge' && state.knowledgeCollection !== collection) return;
   state.genericItems = items;
   renderGenericSidebar();
 }
 
 function renderGenericSidebar() {
-  const col = state.tab;
-  const filter = $('treeFilter').value.trim().toLowerCase();
+  const col = state.tab === 'knowledge' ? state.knowledgeCollection : state.tab;
+  const isKnowledge = KNOWLEDGE_COLLECTIONS.includes(col);
+  if ($('sidebarTitle')) $('sidebarTitle').textContent = isKnowledge ? 'Knowledge Base' : 'Calendar';
+  if ($('treeFilter')) $('treeFilter').placeholder = isKnowledge ? 'Filter terms, concepts, FAQs...' : 'Filter occasions...';
+  $('sidebarTools')?.classList.add('hidden');
+  $('scriptureTreeBtns')?.classList.add('hidden');
+
+  const filter = ($('treeFilter')?.value || '').trim().toLowerCase();
   const rows = state.genericItems.filter(it => !filter || JSON.stringify(it).toLowerCase().includes(filter));
   const labelOf = it => {
     if (it.sanskritWord) return `${it.sanskritWord} (${it.transliteration || ''})`;
-    if (col === 'concepts') {
-      if (state.langView === 'ne' && it.translations?.ne?.title) return it.translations.ne.title;
-      if (state.langView === 'hi' && it.translations?.hi?.title) return it.translations.hi.title;
-      return `${it.titleEnglish || ''}${it.titleSanskrit ? ` · ${it.titleSanskrit}` : ''}`;
-    }
-    if (col === 'faqs') {
-      if (state.langView === 'ne' && it.questionNepali) return it.questionNepali;
-      if (state.langView === 'hi' && it.questionHindi) return it.questionHindi;
-      return it.questionEnglish || '';
-    }
+    if (col === 'concepts') return state.langView === 'ne' && it.translations?.ne?.title ? it.translations.ne.title : state.langView === 'hi' && it.translations?.hi?.title ? it.translations.hi.title : `${it.titleEnglish || ''}${it.titleSanskrit ? ` · ${it.titleSanskrit}` : ''}`;
+    if (col === 'faqs') return state.langView === 'ne' && it.questionNepali ? it.questionNepali : state.langView === 'hi' && it.questionHindi ? it.questionHindi : it.questionEnglish || '';
+    if (col === 'calendar_events') return state.langView === 'ne' && it.titleNe ? it.titleNe : state.langView === 'hi' && it.titleHi ? it.titleHi : it.titleEn || it.id || '';
     return `${it.number}. ${it.nameEnglish}${it.nameSanskrit ? ` (${it.nameSanskrit})` : ''}`;
   };
 
   $('sidebarBody').innerHTML = `
-    <div style="padding:4px 4px 8px">
-      <button class="btn btn-sm btn-primary btn-block" id="btnNewGeneric">+ New ${col.slice(0, -1).toUpperCase()}</button>
+    <div style="padding:4px 2px 8px;display:flex;flex-direction:column;gap:6px">
+      ${isKnowledge ? `
+        <div class="seg-bar" style="width:100%">
+          <button type="button" class="seg-btn ${col === 'dictionary' ? 'active' : ''}" data-kn-col="dictionary" style="flex:1;justify-content:center;padding:4px">Dict</button>
+          <button type="button" class="seg-btn ${col === 'concepts' ? 'active' : ''}" data-kn-col="concepts" style="flex:1;justify-content:center;padding:4px">Concepts</button>
+          <button type="button" class="seg-btn ${col === 'faqs' ? 'active' : ''}" data-kn-col="faqs" style="flex:1;justify-content:center;padding:4px">FAQs</button>
+          <button type="button" class="seg-btn ${col === 'canon' ? 'active' : ''}" data-kn-col="canon" style="flex:1;justify-content:center;padding:4px">Canon</button>
+        </div>
+      ` : ''}
+      <div style="display:flex;gap:5px">
+        <button class="btn btn-sm btn-primary" style="flex:1" id="btnNewGeneric">+ New ${col === 'calendar_events' ? 'Event' : col === 'concepts' ? 'Concept' : col === 'faqs' ? 'FAQ' : col === 'dictionary' ? 'Word' : 'Canon'}</button>
+        <span class="tree-badge" title="Total items in ${col}" style="align-self:center">${rows.length}</span>
+      </div>
+      <button class="btn btn-sm btn-ai btn-block" id="btnAiGenGeneric">${ico('sparkles', 13)} AI Bulk &amp; Batch ${col === 'calendar_events' ? 'Events' : col === 'concepts' ? 'Concepts' : col === 'faqs' ? 'FAQs' : col === 'dictionary' ? 'Words' : 'Canon'}</button>
+      ${col === 'calendar_events' ? `<button class="btn btn-sm btn-block" id="btnCalendarTableView">All Events Table</button>` : ''}
     </div>
     ${rows.map(it => {
-      const hasEn = Boolean(it.literalMeaning || it.coreDefinition || it.questionEnglish || it.briefTheme);
-      const hasNe = Boolean(it.translations?.ne || it.questionNepali || it.literalMeaningNepali);
-      const hasHi = Boolean(it.translations?.hi || it.questionHindi || it.literalMeaningHindi);
+      const hasEn = Boolean(it.literalMeaning || it.translations?.en?.literalMeaning || it.coreDefinition || it.questionEnglish || it.briefTheme || it.titleEn);
+      const hasNe = Boolean(it.translations?.ne?.literalMeaning || it.translations?.ne?.vedanticMeaning || it.translations?.ne?.coreDefinition || it.translations?.ne?.briefTheme || it.translations?.ne?.title || it.questionNepali || it.titleNe);
+      const hasHi = Boolean(it.translations?.hi?.literalMeaning || it.translations?.hi?.vedanticMeaning || it.translations?.hi?.coreDefinition || it.translations?.hi?.briefTheme || it.translations?.hi?.title || it.questionHindi || it.titleHi);
       return `
         <div class="tree-row ${state.selection?.id === it.id ? 'selected' : ''}" data-gen-id="${esc(it.id)}">
           <span class="tree-label">${esc(labelOf(it))}</span>
-          <span class="lang-dots" title="EN / NE / HI">
-            <span class="lang-dot ${hasEn ? 'on' : ''}"></span>
-            <span class="lang-dot ${hasNe ? 'on' : ''}"></span>
-            <span class="lang-dot ${hasHi ? 'on' : ''}"></span>
-          </span>
+          <span class="lang-dots"><span class="lang-dot ${hasEn ? 'on' : ''}"></span><span class="lang-dot ${hasNe ? 'on' : ''}"></span><span class="lang-dot ${hasHi ? 'on' : ''}"></span></span>
         </div>
       `;
     }).join('')}
   `;
+
+  $('sidebarBody').querySelectorAll('[data-kn-col]').forEach(b => {
+    b.onclick = () => openKnowledgeCollection(b.dataset.knCol);
+  });
   $('btnNewGeneric').onclick = () => openGenericEditor(col, null);
+  $('btnAiGenGeneric')?.addEventListener('click', () => openAiCollectionBatchModal(col));
+  $('btnCalendarTableView')?.addEventListener('click', () => renderCalendarDataTable());
   $('sidebarBody').querySelectorAll('[data-gen-id]').forEach(row => {
     row.onclick = () => {
       const item = state.genericItems.find(x => x.id === row.dataset.genId);
       openGenericEditor(col, item);
     };
   });
+  mountBulkDeleteList({ root: $('sidebarBody'), rowSelector: '[data-gen-id]', idAttribute: 'genId', payload: { collection: col }, refresh: async () => { await loadGenericList(col); }, noun: col === 'calendar_events' ? 'event' : col === 'faqs' ? 'FAQ' : col === 'concepts' ? 'concept' : col === 'canon' ? 'canon entry' : 'dictionary entry' });
+}
+
+function openAiCollectionBatchModal(col) {
+  const titles = {
+    dictionary: 'Sanskrit Vocabulary / Dictionary',
+    concepts: 'Vedanta Concepts',
+    faqs: 'Acharya FAQs',
+    canon: '108 Upanishad Canon',
+    calendar_events: 'Sacred Calendar Events',
+  };
+  const label = titles[col] || col;
+  openModal(`AI Bulk Studio — ${label}`, `
+    <p class="muted" style="margin-top:0">Generate individual or bulk multilingual entries (EN, NE, HI, SA) or translate missing languages across existing items.</p>
+    <div class="form-grid">
+      <label>Operation
+        <select id="colBatchAction">
+          <option value="bulk_generate_collection">Generate New Entries</option>
+          <option value="bulk_translate_collection">Translate Missing Entries (EN/NE/HI)</option>
+          <option value="bulk_update_collection">Bulk Update / Enrich Existing</option>
+        </select>
+      </label>
+      <label id="colBatchCountWrap">How Many New Entries
+        <input type="number" id="colBatchCount" value="10" min="1" max="150" />
+      </label>
+      <label id="colBatchMissingWrap" class="hidden">Missing Language Target
+        <select id="colBatchMissing">
+          <option value="ne">Missing Nepali (NE)</option>
+          <option value="hi">Missing Hindi (HI)</option>
+          <option value="all">All Existing Items</option>
+        </select>
+      </label>
+      <label class="col-span-2">Topic, Scripture Source, or Specific Instructions
+        <textarea id="colBatchInst" rows="3" placeholder="${col === 'dictionary' ? 'e.g. "Key Advaita meditation & mind Sanskrit words (Manas, Buddhi, Chittavritti, Sakshi...)" or "Words from Atmabodha"' : `Optional topic or refinement instructions for ${label}...`}"></textarea>
+      </label>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-ai solid" id="btnRunColBatch">${ico('sparkles', 13)} Run AI Now</button>
+    </div>
+  `);
+
+  const syncMode = () => {
+    const act = $('colBatchAction')?.value;
+    const isGen = act === 'bulk_generate_collection';
+    $('colBatchCountWrap')?.classList.toggle('hidden', !isGen);
+    $('colBatchMissingWrap')?.classList.toggle('hidden', act !== 'bulk_translate_collection');
+  };
+  $('colBatchAction')?.addEventListener('change', syncMode);
+  syncMode();
+
+  $('btnRunColBatch').onclick = async () => {
+    const action = $('colBatchAction').value;
+    const count = Math.max(1, Math.min(150, Number($('colBatchCount').value) || 10));
+    const missingLang = $('colBatchMissing')?.value || 'ne';
+    const inst = $('colBatchInst').value.trim();
+    closeModal();
+    savePrefs({ aiPaneOpen: true });
+    if (action === 'bulk_generate_collection' && count <= 12) {
+      // Fast single-step preview + Apply in AI pane
+      const promptText = `Add ${count} distinct ${col} entries with complete English, Nepali Devanagari, Hindi Devanagari, and Sanskrit.${inst ? ` Topic/Focus: ${inst}` : ''}`;
+      if ($('aiPromptInput')) $('aiPromptInput').value = promptText;
+      await handleAiPrompt();
+    } else {
+      await startBackgroundJob({
+        action,
+        collection: col,
+        count,
+        missingLang,
+        instruction: inst,
+        autoApplyPerBatch: true,
+      });
+    }
+  };
 }
 
 function openGenericEditor(collection, item) {
   state.selection = { type: 'generic', collection, id: item?.id || 'new' };
   state.activeRecord = item;
-  recordNav({ tab: collection, type: 'generic', collection, id: item?.id || 'new' });
+  recordNav({ tab: KNOWLEDGE_COLLECTIONS.includes(collection) ? 'knowledge' : collection, type: 'generic', collection, id: item?.id || 'new' });
   renderGenericSidebar();
   updateAiContext();
   $('emptyState').classList.add('hidden');
-  const el = $('editorContent');
-  el.classList.remove('hidden');
+  const el = $('editorContent'); el.classList.remove('hidden');
 
-  const trEn = item?.translations?.en || {};
-  const trNe = item?.translations?.ne || {};
-  const trHi = item?.translations?.hi || {};
-
+  const trEn = item?.translations?.en || {}, trNe = item?.translations?.ne || {}, trHi = item?.translations?.hi || {};
   let formBodyHtml = '';
+
   if (collection === 'dictionary') {
     formBodyHtml = `
-      <div class="form-grid" style="margin-bottom:10px">
-        <label>Sanskrit Word (Devanagari) *
-          <input type="text" class="devanagari" data-gkey="sanskritWord" value="${esc(item?.sanskritWord || '')}" />
-        </label>
-        <label>Transliteration (IAST) *
-          <input type="text" data-gkey="transliteration" value="${esc(item?.transliteration || '')}" />
-        </label>
-        <label>Root &amp; Etymology Breakdown
-          <input type="text" class="devanagari" data-gkey="rootAndBreakdown" value="${esc(item?.rootAndBreakdown || '')}" />
-        </label>
-        <label>Topic Category
-          <input type="text" data-gkey="category" value="${esc(item?.category || '')}" />
-        </label>
+      <div class="form-grid" style="margin-bottom:12px">
+        <label>Sanskrit Word *<input type="text" class="devanagari" data-gkey="sanskritWord" value="${esc(item?.sanskritWord || '')}" /></label>
+        <label>Transliteration *<input type="text" data-gkey="transliteration" value="${esc(item?.transliteration || '')}" /></label>
+        <label>Root &amp; Breakdown<input type="text" class="devanagari" data-gkey="rootAndBreakdown" value="${esc(item?.rootAndBreakdown || '')}" /></label>
+        <label>Topic Category<select data-gkey="category">${DICTIONARY_CATEGORIES.map(c => `<option value="${esc(c)}" ${(item?.category || DICTIONARY_CATEGORIES[0]) === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
       </div>
       <div class="lang-card-grid">
         <div class="lang-col-card">
           <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${item?.literalMeaning ? 'ready' : ''}">EN</span></div>
-          <label>Grammatical Category (EN)<input type="text" data-gkey="grammaticalCategoryEnglish" value="${esc(item?.grammaticalCategory || trEn.grammaticalCategory || '')}" /></label>
-          <label>Literal Meaning (EN)<textarea rows="3" data-gkey="literalMeaningEnglish">${esc(item?.literalMeaning || trEn.literalMeaning || '')}</textarea></label>
-          <label>Vedantic Meaning (EN)<textarea rows="4" data-gkey="vedanticMeaningEnglish">${esc(item?.vedanticMeaning || trEn.vedanticMeaning || '')}</textarea></label>
-          <label>Classical Analogy (EN)<textarea rows="3" data-gkey="classicalAnalogyEnglish">${esc(item?.classicalAnalogy || trEn.classicalAnalogy || '')}</textarea></label>
+          <label>Grammar<input type="text" data-gkey="grammaticalCategoryEnglish" value="${esc(item?.grammaticalCategory || trEn.grammaticalCategory || '')}" /></label>
+          <label>Literal Meaning<textarea rows="3" data-gkey="literalMeaningEnglish">${esc(item?.literalMeaning || trEn.literalMeaning || '')}</textarea></label>
+          <label>Vedantic Meaning<textarea rows="3" data-gkey="vedanticMeaningEnglish">${esc(item?.vedanticMeaning || trEn.vedanticMeaning || '')}</textarea></label>
+          <label>Analogy<textarea rows="2" data-gkey="classicalAnalogyEnglish">${esc(item?.classicalAnalogy || trEn.classicalAnalogy || '')}</textarea></label>
         </div>
         <div class="lang-col-card">
           <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${trNe.literalMeaning ? 'ready' : ''}">NE</span></div>
-          <label>व्याकरण कोटि (Nepali Grammar)<input type="text" class="devanagari" data-gkey="grammaticalCategoryNepali" value="${esc(trNe.grammaticalCategory || '')}" /></label>
-          <label>शाब्दिक अर्थ (Nepali Literal Meaning)<textarea class="devanagari" rows="3" data-gkey="literalMeaningNepali">${esc(trNe.literalMeaning || '')}</textarea></label>
-          <label>वेदान्त अर्थ (Nepali Vedantic Meaning)<textarea class="devanagari" rows="4" data-gkey="vedanticMeaningNepali">${esc(trNe.vedanticMeaning || '')}</textarea></label>
-          <label>शास्त्रीय दृष्टान्त (Nepali Analogy)<textarea class="devanagari" rows="3" data-gkey="classicalAnalogyNepali">${esc(trNe.classicalAnalogy || '')}</textarea></label>
+          <label>व्याकरण<input type="text" class="devanagari" data-gkey="grammaticalCategoryNepali" value="${esc(trNe.grammaticalCategory || '')}" /></label>
+          <label>शाब्दिक अर्थ<textarea class="devanagari" rows="3" data-gkey="literalMeaningNepali">${esc(trNe.literalMeaning || '')}</textarea></label>
+          <label>वेदान्त अर्थ<textarea class="devanagari" rows="3" data-gkey="vedanticMeaningNepali">${esc(trNe.vedanticMeaning || '')}</textarea></label>
+          <label>दृष्टान्त<textarea class="devanagari" rows="2" data-gkey="classicalAnalogyNepali">${esc(trNe.classicalAnalogy || '')}</textarea></label>
         </div>
         <div class="lang-col-card">
           <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${trHi.literalMeaning ? 'ready' : ''}">HI</span></div>
-          <label>व्याकरण कोटि (Hindi Grammar)<input type="text" class="devanagari" data-gkey="grammaticalCategoryHindi" value="${esc(trHi.grammaticalCategory || '')}" /></label>
-          <label>शाब्दिक अर्थ (Hindi Literal Meaning)<textarea class="devanagari" rows="3" data-gkey="literalMeaningHindi">${esc(trHi.literalMeaning || '')}</textarea></label>
-          <label>वेदान्त अर्थ (Hindi Vedantic Meaning)<textarea class="devanagari" rows="4" data-gkey="vedanticMeaningHindi">${esc(trHi.vedanticMeaning || '')}</textarea></label>
-          <label>शास्त्रीय दृष्टान्त (Hindi Analogy)<textarea class="devanagari" rows="3" data-gkey="classicalAnalogyHindi">${esc(trHi.classicalAnalogy || '')}</textarea></label>
+          <label>व्याकरण<input type="text" class="devanagari" data-gkey="grammaticalCategoryHindi" value="${esc(trHi.grammaticalCategory || '')}" /></label>
+          <label>शाब्दिक अर्थ<textarea class="devanagari" rows="3" data-gkey="literalMeaningHindi">${esc(trHi.literalMeaning || '')}</textarea></label>
+          <label>वेदान्त अर्थ<textarea class="devanagari" rows="3" data-gkey="vedanticMeaningHindi">${esc(trHi.vedanticMeaning || '')}</textarea></label>
+          <label>दृष्टान्त<textarea class="devanagari" rows="2" data-gkey="classicalAnalogyHindi">${esc(trHi.classicalAnalogy || '')}</textarea></label>
         </div>
       </div>
     `;
   } else if (collection === 'concepts') {
+    const artStem = item?.id ? (item.id.startsWith('concept_') ? item.id : `concept_${item.id}`) : '';
+    const artFile = artStem ? `${artStem}.jpg` : '';
+    const hasArt = Boolean(artFile && state.conceptAssetFiles?.has(artFile.toLowerCase()));
+    const artUrl = hasArt ? `/cloud_data/concepts/${encodeURIComponent(artFile)}` : '';
     formBodyHtml = `
-      <div class="form-grid" style="margin-bottom:10px">
-        <label class="col-span-2">Sanskrit Concept Title *
-          <input type="text" class="devanagari" data-gkey="titleSanskrit" value="${esc(item?.titleSanskrit || '')}" />
-        </label>
+      <div class="form-grid" style="margin-bottom:12px">
+        <label>Sanskrit Concept Title *<input type="text" class="devanagari" data-gkey="titleSanskrit" value="${esc(item?.titleSanskrit || '')}" /></label>
+        <div class="cover-box">
+          <img class="banner-thumb ${artUrl ? '' : 'hidden'}" id="conceptArtPreview" src="${esc(artUrl)}" onerror="this.classList.add('hidden');document.getElementById('conceptArtEmpty')?.classList.remove('hidden')" />
+          <div class="banner-thumb empty-thumb ${artUrl ? 'hidden' : ''}" id="conceptArtEmpty">No Art</div>
+          <div>
+            <div style="font-weight:600;font-size:12px;margin-bottom:4px">Concept Illustration</div>
+            <div class="muted truncate-path" style="margin-bottom:6px" title="${artFile ? `cloud_data/concepts/${esc(artFile)}` : ''}">${artFile ? `cloud_data/concepts/${esc(artFile)}` : 'Save concept first to link art'}</div>
+            ${item?.id ? `<label class="btn btn-xs" style="display:inline-flex;flex-direction:row;width:auto;cursor:pointer"><span>Upload Illustration</span><input type="file" id="conceptArtFile" accept="image/*" class="hidden" /></label>` : ''}
+          </div>
+        </div>
       </div>
       <div class="lang-card-grid">
         <div class="lang-col-card">
           <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${item?.titleEnglish ? 'ready' : ''}">EN</span></div>
-          <label>English Title *<input type="text" data-gkey="titleEnglish" value="${esc(item?.titleEnglish || trEn.title || '')}" /></label>
-          <label>Subtitle (EN)<input type="text" data-gkey="subtitleEnglish" value="${esc(item?.subtitle || trEn.subtitle || '')}" /></label>
-          <label>Core Definition (EN) *<textarea rows="3" data-gkey="coreDefinitionEnglish">${esc(item?.coreDefinition || trEn.coreDefinition || '')}</textarea></label>
-          <label>Analogy (EN)<textarea rows="3" data-gkey="analogyEnglish">${esc(item?.analogy || trEn.analogy || '')}</textarea></label>
-          <label>Deep Explanation (EN)<textarea rows="4" data-gkey="deepExplanationEnglish">${esc(item?.deepExplanation || trEn.deepExplanation || '')}</textarea></label>
-          <label>Practical Insight (EN)<textarea rows="2" data-gkey="practicalInsightEnglish">${esc(item?.practicalInsight || trEn.practicalInsight || '')}</textarea></label>
+          <label>Title *<input type="text" data-gkey="titleEnglish" value="${esc(item?.titleEnglish || trEn.title || '')}" /></label>
+          <label>Subtitle<input type="text" data-gkey="subtitleEnglish" value="${esc(item?.subtitle || trEn.subtitle || '')}" /></label>
+          <label>Core Definition *<textarea rows="3" data-gkey="coreDefinitionEnglish">${esc(item?.coreDefinition || trEn.coreDefinition || '')}</textarea></label>
+          <label>Analogy<textarea rows="3" data-gkey="analogyEnglish">${esc(item?.analogy || trEn.analogy || '')}</textarea></label>
+          <label>Deep Explanation<textarea rows="3" data-gkey="deepExplanationEnglish">${esc(item?.deepExplanation || trEn.deepExplanation || '')}</textarea></label>
+          <label>Practical Insight<textarea rows="2" data-gkey="practicalInsightEnglish">${esc(item?.practicalInsight || trEn.practicalInsight || '')}</textarea></label>
         </div>
         <div class="lang-col-card">
           <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${trNe.coreDefinition ? 'ready' : ''}">NE</span></div>
-          <label>नेपाली शीर्षक (Title)<input type="text" class="devanagari" data-gkey="titleNepali" value="${esc(trNe.title || '')}" /></label>
-          <label>उपशीर्षक (Subtitle)<input type="text" class="devanagari" data-gkey="subtitleNepali" value="${esc(trNe.subtitle || '')}" /></label>
-          <label>मूल परिभाषा (Core Definition)<textarea class="devanagari" rows="3" data-gkey="coreDefinitionNepali">${esc(trNe.coreDefinition || '')}</textarea></label>
-          <label>दृष्टान्त (Analogy)<textarea class="devanagari" rows="3" data-gkey="analogyNepali">${esc(trNe.analogy || '')}</textarea></label>
-          <label>गहिरो व्याख्या (Deep Explanation)<textarea class="devanagari" rows="4" data-gkey="deepExplanationNepali">${esc(trNe.deepExplanation || '')}</textarea></label>
-          <label>व्यावहारिक बोध (Practical Insight)<textarea class="devanagari" rows="2" data-gkey="practicalInsightNepali">${esc(trNe.practicalInsight || '')}</textarea></label>
+          <label>शीर्षक<input type="text" class="devanagari" data-gkey="titleNepali" value="${esc(trNe.title || '')}" /></label>
+          <label>उपशीर्षक<input type="text" class="devanagari" data-gkey="subtitleNepali" value="${esc(trNe.subtitle || '')}" /></label>
+          <label>मूल परिभाषा<textarea class="devanagari" rows="3" data-gkey="coreDefinitionNepali">${esc(trNe.coreDefinition || '')}</textarea></label>
+          <label>दृष्टान्त<textarea class="devanagari" rows="3" data-gkey="analogyNepali">${esc(trNe.analogy || '')}</textarea></label>
+          <label>गहिरो व्याख्या<textarea class="devanagari" rows="3" data-gkey="deepExplanationNepali">${esc(trNe.deepExplanation || '')}</textarea></label>
+          <label>व्यावहारिक बोध<textarea class="devanagari" rows="2" data-gkey="practicalInsightNepali">${esc(trNe.practicalInsight || '')}</textarea></label>
         </div>
         <div class="lang-col-card">
           <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${trHi.coreDefinition ? 'ready' : ''}">HI</span></div>
-          <label>हिन्दी शीर्षक (Title)<input type="text" class="devanagari" data-gkey="titleHindi" value="${esc(trHi.title || '')}" /></label>
-          <label>उपशीर्षक (Subtitle)<input type="text" class="devanagari" data-gkey="subtitleHindi" value="${esc(trHi.subtitle || '')}" /></label>
-          <label>मूल परिभाषा (Core Definition)<textarea class="devanagari" rows="3" data-gkey="coreDefinitionHindi">${esc(trHi.coreDefinition || '')}</textarea></label>
-          <label>दृष्टान्त (Analogy)<textarea class="devanagari" rows="3" data-gkey="analogyHindi">${esc(trHi.analogy || '')}</textarea></label>
-          <label>गहन व्याख्या (Deep Explanation)<textarea class="devanagari" rows="4" data-gkey="deepExplanationHindi">${esc(trHi.deepExplanation || '')}</textarea></label>
-          <label>व्यावहारिक बोध (Practical Insight)<textarea class="devanagari" rows="2" data-gkey="practicalInsightHindi">${esc(trHi.practicalInsight || '')}</textarea></label>
+          <label>शीर्षक<input type="text" class="devanagari" data-gkey="titleHindi" value="${esc(trHi.title || '')}" /></label>
+          <label>उपशीर्षक<input type="text" class="devanagari" data-gkey="subtitleHindi" value="${esc(trHi.subtitle || '')}" /></label>
+          <label>मूल परिभाषा<textarea class="devanagari" rows="3" data-gkey="coreDefinitionHindi">${esc(trHi.coreDefinition || '')}</textarea></label>
+          <label>दृष्टान्त<textarea class="devanagari" rows="3" data-gkey="analogyHindi">${esc(trHi.analogy || '')}</textarea></label>
+          <label>गहन व्याख्या<textarea class="devanagari" rows="3" data-gkey="deepExplanationHindi">${esc(trHi.deepExplanation || '')}</textarea></label>
+          <label>व्यावहारिक बोध<textarea class="devanagari" rows="2" data-gkey="practicalInsightHindi">${esc(trHi.practicalInsight || '')}</textarea></label>
         </div>
       </div>
     `;
   } else if (collection === 'faqs') {
     formBodyHtml = `
-      <div class="form-grid" style="margin-bottom:10px">
-        <label>Category
-          <input type="text" data-gkey="category" value="${esc(item?.category || '')}" />
-        </label>
-        <label>Scripture Reference
-          <input type="text" data-gkey="scriptureReference" value="${esc(item?.scriptureReference || '')}" />
-        </label>
+      <div class="form-grid" style="margin-bottom:12px">
+        <label>Category<input type="text" data-gkey="category" value="${esc(item?.category || '')}" /></label>
+        <label>Scripture Reference<input type="text" data-gkey="scriptureReference" value="${esc(item?.scriptureReference || '')}" /></label>
       </div>
       <div class="lang-card-grid">
         <div class="lang-col-card">
           <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${item?.questionEnglish ? 'ready' : ''}">EN</span></div>
-          <label>Question (English) *<textarea rows="3" data-gkey="questionEnglish">${esc(item?.questionEnglish || '')}</textarea></label>
-          <label>Answer (English) *<textarea rows="5" data-gkey="quickAnswerEnglish">${esc(item?.quickAnswerEnglish || '')}</textarea></label>
+          <label>Question *<textarea rows="3" data-gkey="questionEnglish">${esc(item?.questionEnglish || '')}</textarea></label>
+          <label>Answer *<textarea rows="5" data-gkey="quickAnswerEnglish">${esc(item?.quickAnswerEnglish || '')}</textarea></label>
         </div>
         <div class="lang-col-card">
           <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${item?.questionNepali ? 'ready' : ''}">NE</span></div>
-          <label>प्रश्न (Nepali)<textarea class="devanagari" rows="3" data-gkey="questionNepali">${esc(item?.questionNepali || '')}</textarea></label>
-          <label>उत्तर (Nepali)<textarea class="devanagari" rows="5" data-gkey="quickAnswerNepali">${esc(item?.quickAnswerNepali || '')}</textarea></label>
+          <label>प्रश्न<textarea class="devanagari" rows="3" data-gkey="questionNepali">${esc(item?.questionNepali || '')}</textarea></label>
+          <label>उत्तर<textarea class="devanagari" rows="5" data-gkey="quickAnswerNepali">${esc(item?.quickAnswerNepali || '')}</textarea></label>
         </div>
         <div class="lang-col-card">
           <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${item?.questionHindi ? 'ready' : ''}">HI</span></div>
-          <label>प्रश्न (Hindi)<textarea class="devanagari" rows="3" data-gkey="questionHindi">${esc(item?.questionHindi || '')}</textarea></label>
-          <label>उत्तर (Hindi)<textarea class="devanagari" rows="5" data-gkey="quickAnswerHindi">${esc(item?.quickAnswerHindi || '')}</textarea></label>
+          <label>प्रश्न<textarea class="devanagari" rows="3" data-gkey="questionHindi">${esc(item?.questionHindi || '')}</textarea></label>
+          <label>उत्तर<textarea class="devanagari" rows="5" data-gkey="quickAnswerHindi">${esc(item?.quickAnswerHindi || '')}</textarea></label>
+        </div>
+      </div>
+    `;
+  } else if (collection === 'calendar_events') {
+    const allScriptures = (state.tree?.categories || []).flatMap(c => c.scriptures || []);
+    const selectedSc = new Set(Array.isArray(item?.recommendedScriptureIds) ? item.recommendedScriptureIds : []);
+    const isRangeInit = Boolean((item?.exactEndDate && item.exactEndDate !== item.exactStartDate) || (item?.durationDays && item.durationDays > 1));
+    formBodyHtml = `
+      <div class="form-grid" style="margin-bottom:12px">
+        <label>Category<select data-gkey="category">${['FESTIVAL', 'VRATA', 'JAYANTI', 'EKADASHI', 'PURNIMA', 'SANKRANTI', 'SEASONAL', 'CULTURAL'].map(c => `<option value="${c}" ${(item?.category || 'FESTIVAL') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+        <label>Cultural Region<select data-gkey="region"><option value="BOTH" ${(item?.region || 'BOTH') === 'BOTH' ? 'selected' : ''}>India &amp; Nepal</option><option value="NEPAL" ${item?.region === 'NEPAL' ? 'selected' : ''}>Nepal</option><option value="INDIA" ${item?.region === 'INDIA' ? 'selected' : ''}>India</option><option value="UNIVERSAL" ${item?.region === 'UNIVERSAL' ? 'selected' : ''}>Universal</option></select></label>
+        <label>Early Reminder (Days Before)<input type="number" min="0" max="30" data-gkey="earlyReminderDays" value="${esc(item?.earlyReminderDays ?? 2)}" /></label>
+        <label>Sanskrit Title<input type="text" class="devanagari" data-gkey="titleSanskrit" value="${esc(item?.titleSanskrit || '')}" /></label>
+      </div>
+      <div class="card" style="background:var(--surface-2);margin-bottom:12px;padding:12px" id="calSimplePickerCard">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+          <strong>Date Schedule</strong>
+          <label class="check-inline"><input type="checkbox" id="calIsRangeToggle" ${isRangeInit ? 'checked' : ''} /> Multi-day Range</label>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:170px">
+            <label style="margin:0"><span id="calStartLabel">${isRangeInit ? 'Start Date' : 'Date'}</span>
+              <input type="date" id="calAdStart" value="${esc(item?.exactStartDate || new Date().toISOString().slice(0, 10))}" />
+              <button type="button" id="calBsStartBtn" class="btn btn-sm hidden" style="width:100%;justify-content:flex-start"></button>
+            </label>
+          </div>
+          <div id="calEndDateWrap" class="${isRangeInit ? '' : 'hidden'}" style="flex:1;min-width:170px">
+            <label style="margin:0"><span>End Date</span>
+              <input type="date" id="calAdEnd" value="${esc(item?.exactEndDate || item?.exactStartDate || new Date().toISOString().slice(0, 10))}" />
+              <button type="button" id="calBsEndBtn" class="btn btn-sm hidden" style="width:100%;justify-content:flex-start"></button>
+            </label>
+          </div>
+          <div class="seg-bar">
+            <button type="button" class="seg-btn active" data-cal-mode="AD">AD</button>
+            <button type="button" class="seg-btn" data-cal-mode="BS">BS</button>
+          </div>
+        </div>
+        <div id="calDatePreview" class="muted" style="margin-top:6px"></div>
+        <div id="calBsPopover" class="hidden" style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);max-width:340px">
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><select id="calBsYear" style="width:92px"></select><select id="calBsMonth" style="flex:1"></select><button type="button" class="btn btn-xs btn-ghost" id="calBsClose">✕</button></div>
+          <div id="calBsGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px"></div>
+        </div>
+        <div class="check-grid" style="margin-top:10px;border:none;padding:8px 0 0;background:transparent">
+          <label class="check-inline"><input type="checkbox" id="calShowOnHome" ${item?.showOnHome !== false ? 'checked' : ''} /> Homepage Spotlight</label>
+          <label class="check-inline"><input type="checkbox" id="calNotifyPhone" ${item?.notifyPhone !== false ? 'checked' : ''} /> Phone Alert</label>
+          <label class="check-inline"><input type="checkbox" id="calNotifyInApp" ${item?.notifyInApp !== false ? 'checked' : ''} /> In-App Bell</label>
+          <label class="check-inline"><input type="checkbox" id="calIsMajor" ${item?.isMajor ? 'checked' : ''} /> Major Highlight</label>
+          <label class="check-inline"><input type="checkbox" id="calIsActive" ${item?.isActive !== false ? 'checked' : ''} /> Active</label>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:12px;padding:12px">
+        <strong style="display:block;margin-bottom:8px;font-size:12.5px">Recommended Scriptures</strong>
+        <div style="display:flex;flex-wrap:wrap;gap:6px" id="calScripturesBox">
+          ${allScriptures.map(sc => `<label class="check-inline" style="padding:3px 8px;border:1px solid var(--border);border-radius:99px;font-size:11.5px;background:var(--surface-2)"><input type="checkbox" class="cal-sc-check" value="${esc(sc.id)}" ${selectedSc.has(sc.id) ? 'checked' : ''} /> ${esc(sc.titleEnglish)}</label>`).join('')}
+        </div>
+      </div>
+      <div class="lang-card-grid">
+        <div class="lang-col-card">
+          <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${item?.titleEn ? 'ready' : ''}">EN</span></div>
+          <label>Title *<input type="text" data-gkey="titleEn" value="${esc(item?.titleEn || '')}" /></label>
+          <label>Subtitle<input type="text" data-gkey="subtitleEn" value="${esc(item?.subtitleEn || '')}" /></label>
+          <label>Home Headline<input type="text" data-gkey="homeHeadlineEn" value="${esc(item?.homeHeadlineEn || '')}" /></label>
+          <label>Description<textarea rows="3" data-gkey="descriptionEn">${esc(item?.descriptionEn || '')}</textarea></label>
+          <label>Early Reminder<textarea rows="2" data-gkey="earlyReminderEn">${esc(item?.earlyReminderEn || '')}</textarea></label>
+          <label>Cultural Note<textarea rows="2" data-gkey="culturalNoteEn">${esc(item?.culturalNoteEn || '')}</textarea></label>
+        </div>
+        <div class="lang-col-card">
+          <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${item?.titleNe ? 'ready' : ''}">NE</span></div>
+          <label>पर्व शीर्षक<input type="text" class="devanagari" data-gkey="titleNe" value="${esc(item?.titleNe || '')}" /></label>
+          <label>उपशीर्षक<input type="text" class="devanagari" data-gkey="subtitleNe" value="${esc(item?.subtitleNe || '')}" /></label>
+          <label>होमपेज सन्देश<input type="text" class="devanagari" data-gkey="homeHeadlineNe" value="${esc(item?.homeHeadlineNe || '')}" /></label>
+          <label>विवरण<textarea class="devanagari" rows="3" data-gkey="descriptionNe">${esc(item?.descriptionNe || '')}</textarea></label>
+          <label>पूर्व सूचना<textarea class="devanagari" rows="2" data-gkey="earlyReminderNe">${esc(item?.earlyReminderNe || '')}</textarea></label>
+          <label>सांस्कृतिक टिप्पणी<textarea class="devanagari" rows="2" data-gkey="culturalNoteNe">${esc(item?.culturalNoteNe || '')}</textarea></label>
+        </div>
+        <div class="lang-col-card">
+          <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${item?.titleHi ? 'ready' : ''}">HI</span></div>
+          <label>पर्व शीर्षक<input type="text" class="devanagari" data-gkey="titleHi" value="${esc(item?.titleHi || '')}" /></label>
+          <label>उपशीर्षक<input type="text" class="devanagari" data-gkey="subtitleHi" value="${esc(item?.subtitleHi || '')}" /></label>
+          <label>होमपेज संदेश<input type="text" class="devanagari" data-gkey="homeHeadlineHi" value="${esc(item?.homeHeadlineHi || '')}" /></label>
+          <label>विवरण<textarea class="devanagari" rows="3" data-gkey="descriptionHi">${esc(item?.descriptionHi || '')}</textarea></label>
+          <label>पूर्व सूचना<textarea class="devanagari" rows="2" data-gkey="earlyReminderHi">${esc(item?.earlyReminderHi || '')}</textarea></label>
+          <label>सांस्कृतिक टिप्पणी<textarea class="devanagari" rows="2" data-gkey="culturalNoteHi">${esc(item?.culturalNoteHi || '')}</textarea></label>
         </div>
       </div>
     `;
   } else {
-    // canon
     formBodyHtml = `
-      <div class="form-grid" style="margin-bottom:10px">
+      <div class="form-grid" style="margin-bottom:12px">
         <label>Canon Number *<input type="number" data-gkey="number" value="${esc(item?.number ?? '')}" /></label>
         <label>Sanskrit Name *<input type="text" class="devanagari" data-gkey="nameSanskrit" value="${esc(item?.nameSanskrit || '')}" /></label>
         <label>Veda *<input type="text" data-gkey="veda" value="${esc(item?.veda || '')}" /></label>
-        <label>Linked Scripture ID (optional)<input type="text" data-gkey="availableScriptureId" value="${esc(item?.availableScriptureId || '')}" /></label>
+        <label>Linked Scripture ID<input type="text" data-gkey="availableScriptureId" value="${esc(item?.availableScriptureId || '')}" /></label>
       </div>
       <div class="lang-card-grid">
-        <div class="lang-col-card">
-          <div class="lang-col-header"><span>English (EN)</span></div>
-          <label>English Name *<input type="text" data-gkey="nameEnglish" value="${esc(item?.nameEnglish || '')}" /></label>
-          <label>Brief Theme (English)<textarea rows="3" data-gkey="briefThemeEnglish">${esc(item?.briefTheme || trEn.briefTheme || '')}</textarea></label>
-        </div>
-        <div class="lang-col-card">
-          <div class="lang-col-header"><span>नेपाली (Nepali)</span></div>
-          <label>नेपाली नाम<input type="text" class="devanagari" data-gkey="nameNepali" value="${esc(trNe.name || '')}" /></label>
-          <label>मुख्य विषय (Nepali Theme)<textarea class="devanagari" rows="3" data-gkey="briefThemeNepali">${esc(trNe.briefTheme || '')}</textarea></label>
-        </div>
-        <div class="lang-col-card">
-          <div class="lang-col-header"><span>हिन्दी (Hindi)</span></div>
-          <label>हिन्दी नाम<input type="text" class="devanagari" data-gkey="nameHindi" value="${esc(trHi.name || '')}" /></label>
-          <label>मुख्य विषय (Hindi Theme)<textarea class="devanagari" rows="3" data-gkey="briefThemeHindi">${esc(trHi.briefTheme || '')}</textarea></label>
-        </div>
+        <div class="lang-col-card"><div class="lang-col-header"><span>English (EN)</span></div><label>Name *<input type="text" data-gkey="nameEnglish" value="${esc(item?.nameEnglish || '')}" /></label><label>Brief Theme<textarea rows="3" data-gkey="briefThemeEnglish">${esc(item?.briefTheme || trEn.briefTheme || '')}</textarea></label></div>
+        <div class="lang-col-card"><div class="lang-col-header"><span>नेपाली (Nepali)</span></div><label>नेपाली नाम<input type="text" class="devanagari" data-gkey="nameNepali" value="${esc(trNe.name || '')}" /></label><label>मुख्य विषय<textarea class="devanagari" rows="3" data-gkey="briefThemeNepali">${esc(trNe.briefTheme || '')}</textarea></label></div>
+        <div class="lang-col-card"><div class="lang-col-header"><span>हिन्दी (Hindi)</span></div><label>हिन्दी नाम<input type="text" class="devanagari" data-gkey="nameHindi" value="${esc(trHi.name || '')}" /></label><label>मुख्य विषय<textarea class="devanagari" rows="3" data-gkey="briefThemeHindi">${esc(trHi.briefTheme || '')}</textarea></label></div>
       </div>
     `;
   }
@@ -3414,162 +4241,314 @@ function openGenericEditor(collection, item) {
   el.innerHTML = `
     <div class="card">
       <div class="editor-header">
-        <h2 class="editor-title">${item ? 'Edit' : 'New'} ${esc(collection)} (All Languages: EN · NE · HI)</h2>
+        <div>
+          <div class="editor-breadcrumb">${esc(collection)} ${item?.id && state.prefs.devMode ? `› <code class="mono">${esc(item.id)}</code>` : ''}</div>
+          <h2 class="editor-title">${item ? 'Edit' : 'New'} ${esc(collection.replace(/_/g, ' '))}</h2>
+        </div>
         <div class="editor-actions">
-          ${item ? `<button class="btn btn-danger" id="btnDelGen">Delete</button>` : ''}
-          <button class="btn btn-ok" id="btnSaveGen">Save (Ctrl+S)</button>
+          ${collection === 'calendar_events' ? `<button class="btn btn-sm" id="btnBackCalTable">All Events</button>` : ''}
+          ${item && state.prefs.devMode ? `<button class="btn btn-sm" id="btnInspectGenJson">${ico('code', 13)} JSON</button>` : ''}
+          ${item ? `<button class="btn btn-sm btn-danger" id="btnDelGen">${ico('trash', 13)}</button>` : ''}
+          <button class="btn btn-sm btn-ok" id="btnSaveGen">${ico('save', 13)} Save</button>
         </div>
       </div>
-      ${renderAiFormToolbar(collection, `Enter a ${collection.slice(0, -1)} term, topic, or question and click ✦ Auto-Fill to populate English, Nepali & Hindi...`)}
+      ${renderAiFormToolbar(collection, `Ask AI to auto-fill or refine this ${collection.replace(/_/g, ' ')} across EN, NE & HI...`)}
       ${formBodyHtml}
     </div>
   `;
 
   bindAiFormToolbar(collection);
+  if ($('btnBackCalTable')) $('btnBackCalTable').onclick = () => renderCalendarDataTable();
+  if ($('btnInspectGenJson')) $('btnInspectGenJson').onclick = () => openModal(`${collection} JSON`, `<pre class="ai-script-code" style="max-height:68vh">${esc(JSON.stringify(item, null, 2))}</pre>`);
 
-  $('btnSaveGen').onclick = async () => {
+  if ($('conceptArtFile') && item?.id) {
+    $('conceptArtFile').onchange = async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const artFilename = item.id.startsWith('concept_') ? `${item.id}.jpg` : `concept_${item.id}.jpg`;
+      await uploadAndCompressAsset({ file: f, folder: 'concepts', targetFilename: artFilename });
+      if (!state.conceptAssetFiles) state.conceptAssetFiles = new Set();
+      state.conceptAssetFiles.add(artFilename.toLowerCase());
+      if ($('conceptArtPreview')) {
+        $('conceptArtPreview').src = `/cloud_data/concepts/${encodeURIComponent(artFilename)}?t=${Date.now()}`;
+        $('conceptArtPreview').classList.remove('hidden');
+        $('conceptArtPreview').style.opacity = '1';
+      }
+      $('conceptArtEmpty')?.classList.add('hidden');
+    };
+  }
+
+  const calPickerState = collection === 'calendar_events' ? initSimpleCalendarPicker(item) : null;
+
+  const saveGenericItem = async (showToast = true) => {
+    const saveEpoch = state.navEpoch;
     const raw = {};
-    el.querySelectorAll('[data-gkey]').forEach(inp => {
-      raw[inp.dataset.gkey] = inp.type === 'number' ? Number(inp.value) : inp.value.trim();
-    });
-
+    el.querySelectorAll('[data-gkey]').forEach(inp => { raw[inp.dataset.gkey] = inp.type === 'number' ? Number(inp.value) : inp.value.trim(); });
     const payload = item ? { ...item, id: item.id } : {};
     if (collection === 'dictionary') {
       Object.assign(payload, {
-        sanskritWord: raw.sanskritWord,
-        transliteration: raw.transliteration,
-        rootAndBreakdown: raw.rootAndBreakdown,
-        category: raw.category,
-        grammaticalCategory: raw.grammaticalCategoryEnglish,
-        literalMeaning: raw.literalMeaningEnglish,
-        vedanticMeaning: raw.vedanticMeaningEnglish,
-        classicalAnalogy: raw.classicalAnalogyEnglish,
+        sanskritWord: raw.sanskritWord, transliteration: raw.transliteration, rootAndBreakdown: raw.rootAndBreakdown, category: raw.category,
+        grammaticalCategory: raw.grammaticalCategoryEnglish, literalMeaning: raw.literalMeaningEnglish, vedanticMeaning: raw.vedanticMeaningEnglish, classicalAnalogy: raw.classicalAnalogyEnglish,
         translations: {
-          en: {
-            grammaticalCategory: raw.grammaticalCategoryEnglish,
-            literalMeaning: raw.literalMeaningEnglish,
-            vedanticMeaning: raw.vedanticMeaningEnglish,
-            classicalAnalogy: raw.classicalAnalogyEnglish,
-          },
-          ne: {
-            grammaticalCategory: raw.grammaticalCategoryNepali,
-            literalMeaning: raw.literalMeaningNepali,
-            vedanticMeaning: raw.vedanticMeaningNepali,
-            classicalAnalogy: raw.classicalAnalogyNepali,
-          },
-          hi: {
-            grammaticalCategory: raw.grammaticalCategoryHindi,
-            literalMeaning: raw.literalMeaningHindi,
-            vedanticMeaning: raw.vedanticMeaningHindi,
-            classicalAnalogy: raw.classicalAnalogyHindi,
-          },
+          en: { grammaticalCategory: raw.grammaticalCategoryEnglish, literalMeaning: raw.literalMeaningEnglish, vedanticMeaning: raw.vedanticMeaningEnglish, classicalAnalogy: raw.classicalAnalogyEnglish },
+          ne: { grammaticalCategory: raw.grammaticalCategoryNepali, literalMeaning: raw.literalMeaningNepali, vedanticMeaning: raw.vedanticMeaningNepali, classicalAnalogy: raw.classicalAnalogyNepali },
+          hi: { grammaticalCategory: raw.grammaticalCategoryHindi, literalMeaning: raw.literalMeaningHindi, vedanticMeaning: raw.vedanticMeaningHindi, classicalAnalogy: raw.classicalAnalogyHindi },
         },
       });
     } else if (collection === 'concepts') {
       Object.assign(payload, {
-        titleSanskrit: raw.titleSanskrit,
-        titleEnglish: raw.titleEnglish,
-        subtitle: raw.subtitleEnglish,
-        coreDefinition: raw.coreDefinitionEnglish,
-        analogy: raw.analogyEnglish,
-        deepExplanation: raw.deepExplanationEnglish,
-        practicalInsight: raw.practicalInsightEnglish,
+        titleSanskrit: raw.titleSanskrit, titleEnglish: raw.titleEnglish, subtitle: raw.subtitleEnglish, coreDefinition: raw.coreDefinitionEnglish, analogy: raw.analogyEnglish, deepExplanation: raw.deepExplanationEnglish, practicalInsight: raw.practicalInsightEnglish,
         translations: {
-          en: {
-            title: raw.titleEnglish,
-            subtitle: raw.subtitleEnglish,
-            coreDefinition: raw.coreDefinitionEnglish,
-            analogy: raw.analogyEnglish,
-            deepExplanation: raw.deepExplanationEnglish,
-            practicalInsight: raw.practicalInsightEnglish,
-          },
-          ne: {
-            title: raw.titleNepali,
-            subtitle: raw.subtitleNepali,
-            coreDefinition: raw.coreDefinitionNepali,
-            analogy: raw.analogyNepali,
-            deepExplanation: raw.deepExplanationNepali,
-            practicalInsight: raw.practicalInsightNepali,
-          },
-          hi: {
-            title: raw.titleHindi,
-            subtitle: raw.subtitleHindi,
-            coreDefinition: raw.coreDefinitionHindi,
-            analogy: raw.analogyHindi,
-            deepExplanation: raw.deepExplanationHindi,
-            practicalInsight: raw.practicalInsightHindi,
-          },
+          en: { title: raw.titleEnglish, subtitle: raw.subtitleEnglish, coreDefinition: raw.coreDefinitionEnglish, analogy: raw.analogyEnglish, deepExplanation: raw.deepExplanationEnglish, practicalInsight: raw.practicalInsightEnglish },
+          ne: { title: raw.titleNepali, subtitle: raw.subtitleNepali, coreDefinition: raw.coreDefinitionNepali, analogy: raw.analogyNepali, deepExplanation: raw.deepExplanationNepali, practicalInsight: raw.practicalInsightNepali },
+          hi: { title: raw.titleHindi, subtitle: raw.subtitleHindi, coreDefinition: raw.coreDefinitionHindi, analogy: raw.analogyHindi, deepExplanation: raw.deepExplanationHindi, practicalInsight: raw.practicalInsightHindi },
         },
       });
     } else if (collection === 'faqs') {
       Object.assign(payload, raw, {
-        translations: {
-          en: { question: raw.questionEnglish, answer: raw.quickAnswerEnglish },
-          ne: { question: raw.questionNepali, answer: raw.quickAnswerNepali },
-          hi: { question: raw.questionHindi, answer: raw.quickAnswerHindi },
-        },
+        translations: { en: { question: raw.questionEnglish, answer: raw.quickAnswerEnglish }, ne: { question: raw.questionNepali, answer: raw.quickAnswerNepali }, hi: { question: raw.questionHindi, answer: raw.quickAnswerHindi } },
       });
     } else if (collection === 'canon') {
       Object.assign(payload, {
-        number: raw.number,
-        nameEnglish: raw.nameEnglish,
-        nameSanskrit: raw.nameSanskrit,
-        veda: raw.veda,
-        availableScriptureId: raw.availableScriptureId,
-        briefTheme: raw.briefThemeEnglish,
-        translations: {
-          en: { name: raw.nameEnglish, briefTheme: raw.briefThemeEnglish },
-          ne: { name: raw.nameNepali, briefTheme: raw.briefThemeNepali },
-          hi: { name: raw.nameHindi, briefTheme: raw.briefThemeHindi },
-        },
+        number: raw.number, nameEnglish: raw.nameEnglish, nameSanskrit: raw.nameSanskrit, veda: raw.veda, availableScriptureId: raw.availableScriptureId, briefTheme: raw.briefThemeEnglish,
+        translations: { en: { name: raw.nameEnglish, briefTheme: raw.briefThemeEnglish }, ne: { name: raw.nameNepali, briefTheme: raw.briefThemeNepali }, hi: { name: raw.nameHindi, briefTheme: raw.briefThemeHindi } },
       });
+    } else if (collection === 'calendar_events') {
+      const checkedScriptures = Array.from(el.querySelectorAll('.cal-sc-check:checked')).map(cb => cb.value);
+      const picked = calPickerState ? calPickerState.read() : {};
+      Object.assign(payload, raw, picked, {
+        isMajor: Boolean($('calIsMajor')?.checked), isActive: $('calIsActive')?.checked !== false,
+        showOnHome: $('calShowOnHome')?.checked !== false, notifyPhone: $('calNotifyPhone')?.checked !== false, notifyInApp: $('calNotifyInApp')?.checked !== false,
+        recommendedScriptureIds: checkedScriptures,
+      });
+      if (!payload.id) delete payload.id;
     }
 
     try {
       const saved = await api(`/api/collection/${collection}`, { method: 'POST', body: JSON.stringify(payload) });
-      await loadGenericList(collection);
+      state.isDirty = false;
       await refreshTree();
-      openGenericEditor(collection, saved);
-      setSaveStatus('Saved locally ✓');
-      toast('Saved across English, Nepali & Hindi!', 'ok');
+      if (saveEpoch === state.navEpoch) {
+        await loadGenericList(collection);
+        openGenericEditor(collection, saved);
+      }
+      setSaveStatus('Saved locally');
+      if (showToast) toast('Saved!', 'ok');
     } catch (err) { toast(err.message, 'err'); }
   };
 
-  if (item) {
+  state.isDirty = false;
+  el.querySelectorAll('[data-gkey]').forEach(inp => {
+    const onEdit = () => { state.isDirty = true; setSaveStatus('Unsaved changes (Ctrl+S)'); };
+    inp.addEventListener('input', onEdit);
+    if (inp.tagName === 'SELECT') inp.addEventListener('change', onEdit);
+  });
+  state.activeGenericSaveFn = saveGenericItem;
+  $('btnSaveGen').onclick = () => saveGenericItem(true);
+
+  if (item && $('btnDelGen')) {
     $('btnDelGen').onclick = async () => {
       if (!confirm('Delete this item?')) return;
       await api(`/api/collection/${collection}/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
-      await loadGenericList(collection);
-      await refreshTree();
-      $('editorContent').classList.add('hidden');
-      $('emptyState').classList.remove('hidden');
+      await loadGenericList(collection); await refreshTree();
+      $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden');
       toast('Deleted');
     };
   }
 }
 
-// ---- Global Search Results ----
-function renderSearchResults(results) {
-  const box = $('searchDropdown');
-  if (!results.length) {
-    box.innerHTML = '<div class="search-item muted">No matching items found.</div>';
-    box.classList.remove('hidden');
-    return;
+// ---- BS / AD Visual Calendar Picker ----
+const STUDIO_BS_MONTHS = ['Baisakh (वैशाख)', 'Jestha (जेठ)', 'Ashadh (असार)', 'Shrawan (साउन)', 'Bhadra (भदौ)', 'Ashwin (असोज)', 'Kartik (कात्तिक)', 'Mangsir (मङ्सिर)', 'Poush (पुस)', 'Magh (माघ)', 'Falgun (फागुन)', 'Chaitra (चैत)'];
+const STUDIO_BS_TABLE = {
+  2080: { start: '2023-04-14', days: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30] },
+  2081: { start: '2024-04-13', days: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31] },
+  2082: { start: '2025-04-14', days: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30] },
+  2083: { start: '2026-04-14', days: [31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30] },
+  2084: { start: '2027-04-14', days: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31] },
+  2085: { start: '2028-04-13', days: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31] },
+  2086: { start: '2029-04-13', days: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30] },
+  2087: { start: '2030-04-14', days: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30] },
+  2088: { start: '2031-04-14', days: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31] },
+  2089: { start: '2032-04-13', days: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31] },
+};
+function studioBsToAdIso(bsYear, bsMonth, bsDay) {
+  const row = STUDIO_BS_TABLE[bsYear] || STUDIO_BS_TABLE[2083];
+  const base = new Date(`${row.start}T00:00:00Z`);
+  let offset = 0; for (let m = 0; m < bsMonth - 1; m++) offset += row.days[m];
+  base.setUTCDate(base.getUTCDate() + offset + bsDay - 1);
+  return base.toISOString().slice(0, 10);
+}
+function studioAdIsoToBs(iso) {
+  if (!iso) return { year: 2083, month: 8, day: 13 };
+  const target = new Date(`${iso}T00:00:00Z`).getTime();
+  for (const [yStr, row] of Object.entries(STUDIO_BS_TABLE)) {
+    const startMs = new Date(`${row.start}T00:00:00Z`).getTime();
+    let diff = Math.round((target - startMs) / 86400000);
+    if (diff >= 0 && diff < row.days.reduce((a, b) => a + b, 0)) {
+      for (let m = 0; m < 12; m++) { if (diff < row.days[m]) return { year: Number(yStr), month: m + 1, day: diff + 1 }; diff -= row.days[m]; }
+    }
   }
+  return { year: 2083, month: 8, day: 13 };
+}
+
+function initSimpleCalendarPicker(item) {
+  const card = $('calSimplePickerCard'); if (!card) return null;
+  let mode = 'AD', isRange = Boolean($('calIsRangeToggle')?.checked), dateTouched = !item || item.dateType !== 'LUNAR_TITHI', activeBsTarget = 'start';
+  const todayIso = new Date().toISOString().slice(0, 10);
+  let startAd = item?.exactStartDate || (item?.bsMonth && item?.bsDay ? studioBsToAdIso(2083, item.bsMonth, item.bsDay) : todayIso);
+  let endAd = item?.exactEndDate || startAd;
+  const yearSel = $('calBsYear'), monthSel = $('calBsMonth');
+  const formatBs = iso => { const b = studioAdIsoToBs(iso); return `${STUDIO_BS_MONTHS[b.month - 1].split(' ')[0]} ${b.day}, ${b.year} BS`; };
+  if (yearSel) yearSel.innerHTML = Object.keys(STUDIO_BS_TABLE).map(y => `<option value="${y}">${y} BS</option>`).join('');
+  if (monthSel) monthSel.innerHTML = STUDIO_BS_MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+
+  const syncDisplays = () => {
+    if ($('calAdStart')) $('calAdStart').value = startAd;
+    if ($('calAdEnd')) $('calAdEnd').value = endAd;
+    if ($('calBsStartBtn')) $('calBsStartBtn').textContent = formatBs(startAd);
+    if ($('calBsEndBtn')) $('calBsEndBtn').textContent = formatBs(endAd);
+    if ($('calStartLabel')) $('calStartLabel').textContent = isRange ? 'Start Date' : 'Date';
+    if ($('calDatePreview')) $('calDatePreview').textContent = mode === 'AD' ? `BS: ${formatBs(startAd)}${isRange && endAd !== startAd ? ` → ${formatBs(endAd)}` : ''}` : `AD: ${startAd}${isRange && endAd !== startAd ? ` → ${endAd}` : ''}`;
+  };
+  const renderBsGrid = () => {
+    const y = Number(yearSel?.value || 2083), m = Number(monthSel?.value || 1), row = STUDIO_BS_TABLE[y] || STUDIO_BS_TABLE[2083];
+    const totalDays = row.days[m - 1] || 30, leadingBlanks = new Date(`${studioBsToAdIso(y, m, 1)}T00:00:00Z`).getUTCDay();
+    const grid = $('calBsGrid'); if (!grid) return;
+    const hdr = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<div style="text-align:center;font-size:10.5px;font-weight:700;opacity:0.6;padding:2px 0">${d}</div>`).join('');
+    const blanks = Array.from({ length: leadingBlanks }, () => '<div></div>').join('');
+    const cells = Array.from({ length: totalDays }, (_, i) => {
+      const iso = studioBsToAdIso(y, m, i + 1), isSel = iso === (activeBsTarget === 'end' ? endAd : startAd), inRng = isRange && iso > startAd && iso < endAd;
+      return `<button type="button" data-bs-iso="${iso}" style="border:1px solid var(--border);border-radius:6px;padding:5px 0;font-size:12px;cursor:pointer;${isSel ? 'background:var(--primary);color:var(--primary-fg);font-weight:700;' : inRng ? 'background:var(--accent-soft);' : 'background:transparent;'}">${i + 1}</button>`;
+    }).join('');
+    grid.innerHTML = hdr + blanks + cells;
+    grid.querySelectorAll('[data-bs-iso]').forEach(btn => {
+      btn.onclick = () => {
+        dateTouched = true;
+        if (activeBsTarget === 'end') endAd = btn.dataset.bsIso < startAd ? startAd : btn.dataset.bsIso;
+        else { startAd = btn.dataset.bsIso; if (!isRange || endAd < startAd) endAd = startAd; }
+        syncDisplays(); $('calBsPopover')?.classList.add('hidden');
+      };
+    });
+  };
+  const applyMode = nextMode => {
+    mode = nextMode;
+    card.querySelectorAll('[data-cal-mode]').forEach(b => b.classList.toggle('active', b.dataset.calMode === mode));
+    $('calAdStart')?.classList.toggle('hidden', mode !== 'AD'); $('calAdEnd')?.classList.toggle('hidden', mode !== 'AD');
+    $('calBsStartBtn')?.classList.toggle('hidden', mode !== 'BS'); $('calBsEndBtn')?.classList.toggle('hidden', mode !== 'BS');
+    $('calBsPopover')?.classList.add('hidden'); syncDisplays();
+  };
+  card.querySelectorAll('[data-cal-mode]').forEach(b => { b.onclick = () => applyMode(b.dataset.calMode); });
+  $('calBsStartBtn')?.addEventListener('click', () => { activeBsTarget = 'start'; const b = studioAdIsoToBs(startAd); yearSel.value = String(b.year); monthSel.value = String(b.month); renderBsGrid(); $('calBsPopover')?.classList.remove('hidden'); });
+  $('calBsEndBtn')?.addEventListener('click', () => { activeBsTarget = 'end'; const b = studioAdIsoToBs(endAd); yearSel.value = String(b.year); monthSel.value = String(b.month); renderBsGrid(); $('calBsPopover')?.classList.remove('hidden'); });
+  $('calBsClose')?.addEventListener('click', () => $('calBsPopover')?.classList.add('hidden'));
+  $('calIsRangeToggle')?.addEventListener('change', e => { isRange = e.target.checked; dateTouched = true; $('calEndDateWrap')?.classList.toggle('hidden', !isRange); if (!isRange) endAd = startAd; syncDisplays(); });
+  $('calAdStart')?.addEventListener('change', e => { dateTouched = true; startAd = e.target.value || startAd; if (!isRange || endAd < startAd) endAd = startAd; syncDisplays(); });
+  $('calAdEnd')?.addEventListener('change', e => { dateTouched = true; endAd = (e.target.value || startAd) < startAd ? startAd : e.target.value; syncDisplays(); });
+  yearSel?.addEventListener('change', renderBsGrid); monthSel?.addEventListener('change', renderBsGrid);
+  applyMode('AD');
+  return {
+    read() {
+      if (!dateTouched && item?.dateType === 'LUNAR_TITHI') return {};
+      const s = startAd, e = isRange && endAd >= s ? endAd : s;
+      const bsS = studioAdIsoToBs(s);
+      return { dateType: 'EXACT_AD', exactStartDate: s, exactEndDate: isRange ? e : null, durationDays: Math.max(1, Math.round((new Date(`${e}T00:00:00Z`) - new Date(`${s}T00:00:00Z`)) / 86400000) + 1), bsMonth: bsS.month, bsDay: bsS.day, adMonth: Number(s.slice(5, 7)), adDay: Number(s.slice(8, 10)), lunarMonth: null, lunarPaksha: null, lunarTithi: null };
+    },
+  };
+}
+
+function renderCalendarDataTable() {
+  state.selection = { type: 'calendar_table', collection: 'calendar_events', id: null };
+  state.activeRecord = null;
+  renderGenericSidebar();
+  updateAiContext();
+  $('emptyState').classList.add('hidden');
+  const el = $('editorContent'); el.classList.remove('hidden');
+
+  const LUNAR_MONTHS = ['Every Month', 'Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashwin', 'Kartika', 'Margashirsha', 'Pausha', 'Magha', 'Phalguna'];
+  const BS_MONTHS = ['', 'Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+  const describeDate = ev => {
+    if (ev.dateType === 'EXACT_AD') return `${ev.exactStartDate || '?'}${ev.exactEndDate ? ` → ${ev.exactEndDate}` : ''} (AD)`;
+    if (ev.dateType === 'FIXED_BS') return `${BS_MONTHS[ev.bsMonth] || `BS M${ev.bsMonth}`} ${ev.bsDay || '?'} (BS)`;
+    if (ev.dateType === 'FIXED_AD') return `AD ${ev.adMonth || '?'}/${ev.adDay || '?'}`;
+    return `${LUNAR_MONTHS[ev.lunarMonth ?? 0] || `M${ev.lunarMonth}`} · ${ev.lunarPaksha || 'ANY'} T${ev.lunarTithi || '?'}${ev.durationDays > 1 ? ` (${ev.durationDays}d)` : ''}`;
+  };
+
+  let regionFilter = 'ALL', searchQ = '';
+  const renderRows = () => {
+    const items = (state.genericItems || []).filter(ev => regionFilter === 'ALL' || ev.region === regionFilter).filter(ev => !searchQ || JSON.stringify(ev).toLowerCase().includes(searchQ)).sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    const tbody = $('calTableBody'); if (!tbody) return;
+    tbody.innerHTML = items.length ? items.map(ev => `
+      <tr data-bulk-id="${esc(ev.id)}">
+        <td><strong>${esc(ev.titleEn || ev.id)}</strong>${ev.titleNe ? `<div class="muted devanagari" style="font-size:11.5px">${esc(ev.titleNe)}</div>` : ''}</td>
+        <td><span class="pill">${esc(ev.category || 'FESTIVAL')}</span></td>
+        <td>${esc(ev.region || 'BOTH')}</td>
+        <td>${esc(describeDate(ev))}</td>
+        <td>${ev.earlyReminderDays ?? 0}d</td>
+        <td>${(ev.recommendedScriptureIds || []).slice(0, 3).map(id => `<code class="mono" style="font-size:11px">${esc(id)}</code>`).join(' ') || '<span class="muted">—</span>'}</td>
+        <td>${ev.isActive !== false ? '<span class="pill pill-ok">Active</span>' : '<span class="pill">Off</span>'}</td>
+        <td style="white-space:nowrap"><button class="btn btn-xs" data-cal-edit="${esc(ev.id)}">Edit</button> <button class="btn btn-xs btn-danger" data-cal-del="${esc(ev.id)}">${ico('x', 11)}</button></td>
+      </tr>
+    `).join('') : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">No calendar events match.</td></tr>';
+    tbody.querySelectorAll('[data-cal-edit]').forEach(b => { b.onclick = () => { const t = state.genericItems.find(x => x.id === b.dataset.calEdit); if (t) openGenericEditor('calendar_events', t); }; });
+    tbody.querySelectorAll('[data-cal-del]').forEach(b => {
+      b.onclick = async () => {
+        if (!confirm(`Delete event "${b.dataset.calDel}"?`)) return;
+        await api(`/api/collection/calendar_events/${encodeURIComponent(b.dataset.calDel)}`, { method: 'DELETE' });
+        await loadGenericList('calendar_events'); renderCalendarDataTable(); toast('Event deleted');
+      };
+    });
+    mountBulkDeleteList({ root: el, rowSelector: 'tr[data-bulk-id]', idAttribute: 'bulkId', payload: { collection: 'calendar_events' }, refresh: async () => { await loadGenericList('calendar_events'); renderCalendarDataTable(); }, noun: 'event' });
+  };
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="editor-header">
+        <div>
+          <div class="editor-breadcrumb">Sacred Calendar</div>
+          <h2 class="editor-title">Calendar Occasions (${(state.genericItems || []).length})</h2>
+        </div>
+        <div class="editor-actions">
+          <button class="btn btn-sm btn-ai" id="btnCalAiPrompt">${ico('sparkles', 13)} AI Suggest Events</button>
+          <button class="btn btn-sm btn-primary" id="btnCalAddNew">+ Add Event</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <input type="text" id="calTableSearch" placeholder="Filter occasions, tithis, or scriptures..." style="flex:1;min-width:200px" />
+        <select id="calRegionFilter" style="width:175px"><option value="ALL">All Regions</option><option value="BOTH">India &amp; Nepal</option><option value="NEPAL">Nepal Only</option><option value="INDIA">India Only</option><option value="UNIVERSAL">Universal</option></select>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Occasion</th><th>Category</th><th>Region</th><th>Schedule</th><th>Remind</th><th>Scriptures</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="calTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  $('btnCalAddNew').onclick = () => openGenericEditor('calendar_events', null);
+  $('btnCalAiPrompt').onclick = () => {
+    savePrefs({ aiPaneOpen: true });
+    $('aiPromptInput').value = 'Add 2 upcoming sacred Hindu/Nepali calendar events in English, Nepali, and Hindi with recommended scriptures.';
+    $('aiPromptInput').focus();
+  };
+  $('calTableSearch').oninput = e => { searchQ = e.target.value.trim().toLowerCase(); renderRows(); };
+  $('calRegionFilter').onchange = e => { regionFilter = e.target.value; renderRows(); };
+  renderRows();
+}
+
+// ---- Global Search ----
+function renderSearchResults(results) {
+  const box = $('searchDropdown'); if (!box) return;
+  if (!results.length) { box.innerHTML = '<div class="search-item muted">No matching items found.</div>'; box.classList.remove('hidden'); return; }
+  const inputRect = $('globalSearch')?.getBoundingClientRect();
+  if (inputRect) box.style.left = `${Math.max(8, Math.min(inputRect.left, window.innerWidth - 410))}px`;
   box.innerHTML = results.map(r => `
     <div class="search-item" data-stype="${esc(r.type)}" data-sid="${esc(r.id)}">
-      <div class="search-item-title">
-        <span>${esc(r.title)}</span>
-        <span class="tree-badge">${esc(r.type)}</span>
-      </div>
+      <div class="search-item-title"><span>${esc(r.title)}</span><span class="tree-badge">${esc(r.type)}</span></div>
       <div class="search-item-sub">${esc(r.subtitle)}</div>
     </div>
   `).join('');
   box.classList.remove('hidden');
-
   box.onclick = async e => {
-    const item = e.target.closest('.search-item[data-stype]');
-    if (!item) return;
+    const item = e.target.closest('.search-item[data-stype]'); if (!item) return;
     box.classList.add('hidden');
     const t = item.dataset.stype, id = item.dataset.sid;
     if (t === 'scripture') { switchTab('scriptures'); await openScripture(id); }
@@ -3578,7 +4557,8 @@ function renderSearchResults(results) {
     else if (t === 'reading_block') { switchTab('scriptures'); await openReadingBlock(id); }
     else if (t === 'vidhi_step') { switchTab('scriptures'); await openVidhiStep(id); }
     else {
-      switchTab(t);
+      switchTab(KNOWLEDGE_COLLECTIONS.includes(t) ? 'knowledge' : t);
+      if (KNOWLEDGE_COLLECTIONS.includes(t)) state.knowledgeCollection = t;
       await loadGenericList(t);
       const found = state.genericItems.find(x => x.id === id);
       if (found) openGenericEditor(t, found);
@@ -3586,292 +4566,598 @@ function renderSearchResults(results) {
   };
 }
 
-function switchTab(tab) {
-  state.tab = tab;
-  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  $('scriptureTreeBtns').classList.toggle('hidden', !['home', 'scriptures'].includes(tab));
-}
-
 // ---- AI Assistant Controller ----
 async function refreshAiStatus() {
   try {
     state.aiStatus = await api('/api/ai/status');
     const dot = $('aiStatusDot');
-    dot.className = `ai-status-dot ${state.aiStatus.configured ? 'ok' : 'err'}`;
-    dot.title = state.aiStatus.configured ? `Connected (${state.aiStatus.model})` : 'API Key needed — click Settings';
+    if (dot) {
+      dot.className = `ai-status-dot ${state.aiStatus.configured ? 'ok' : 'err'}`;
+      dot.title = state.aiStatus.configured ? `Connected (${state.aiStatus.model})` : 'API key required — click Settings';
+    }
   } catch {}
 }
 
 function updateAiContext() {
   const chip = $('aiContextChip');
-  if (!state.selection) chip.textContent = 'Context: Whole Library';
-  else if (state.selection.type === 'verse') chip.textContent = `Context: Verse ${state.selection.scriptureId} ${state.selection.chapterNumber}.${state.activeRecord?.verseNumber || ''}`;
-  else if (state.selection.type === 'reading_block') chip.textContent = `Context: Reading Block ${state.selection.scriptureId} ${state.selection.chapterNumber}.${state.activeRecord?.blockNumber || ''}`;
-  else if (state.selection.type === 'vidhi_step') chip.textContent = `Context: Vidhi Step ${state.selection.scriptureId} #${state.activeRecord?.stepNumber || ''}`;
-  else if (state.selection.type === 'chapter') chip.textContent = `Context: ${state.selection.scriptureId} Chapter ${state.selection.chapterNumber}`;
-  else if (state.selection.type === 'scripture') chip.textContent = `Context: Scripture "${state.activeRecord?.titleEnglish || state.selection.id}"`;
-  else chip.textContent = `Context: ${state.selection.type}`;
+  const autoFillBtn = $('btnAiAutoFillActive');
+  const hasActiveForm = Boolean(
+    state.aiUseContext && state.selection && (
+      ['category', 'scripture', 'chapter', 'verse', 'reading_block', 'vidhi_step', 'generic'].includes(state.selection.type)
+    )
+  );
+  if (autoFillBtn) autoFillBtn.classList.toggle('hidden', !hasActiveForm);
+
+  if (!chip) return;
+  if (!state.aiUseContext) {
+    chip.textContent = 'No Context: Global Database';
+    updateQuickChips();
+    return;
+  }
+
+  const sel = state.selection;
+  if (!sel) chip.textContent = 'Context: Home / Whole Library';
+  else if (sel.type === 'verse') chip.textContent = `Context: Verse ${sel.scriptureId} ${sel.chapterNumber}.${state.activeRecord?.verseNumber || ''}`;
+  else if (sel.type === 'reading_block') chip.textContent = `Context: Block ${sel.scriptureId} ${sel.chapterNumber}.${state.activeRecord?.blockNumber || ''}`;
+  else if (sel.type === 'vidhi_step') chip.textContent = `Context: Vidhi ${sel.scriptureId} #${state.activeRecord?.stepNumber || ''}`;
+  else if (sel.type === 'chapter') chip.textContent = `Context: ${sel.scriptureId} Ch ${sel.chapterNumber}`;
+  else if (sel.type === 'scripture') chip.textContent = `Context: ${state.activeRecord?.titleEnglish || sel.id}`;
+  else if (sel.type === 'generic') chip.textContent = `Context: ${sel.collection}${sel.id && sel.id !== 'new' ? ` (${sel.id})` : ' (New)'}`;
+  else if (sel.type === 'calendar_table') chip.textContent = 'Context: Calendar Events Table';
+  else if (sel.type === 'assets') chip.textContent = `Context: Media (${sel.folder || 'all'})`;
+  else if (sel.type === 'database_table') chip.textContent = `Context: Table "${sel.table}"`;
+  else if (sel.type === 'workflows') chip.textContent = 'Context: Studio Workflows';
+  else chip.textContent = `Context: ${sel.type}`;
   updateQuickChips();
 }
 
 function updateQuickChips() {
   const chips = [];
-  if (state.selection?.type === 'verse') {
-    chips.push(['✦ Auto-Fill Verse Form (EN·NE·HI)', '__AUTOFILL_ACTIVE__']);
-    chips.push(['Refine Commentary (3 Langs)', 'Refine the English, Nepali, and Hindi Vedantic commentary of the current verse so it is warm, clear, and deeply insightful.']);
-  } else if (state.selection?.type === 'reading_block') {
-    chips.push(['✦ Auto-Fill Block Form (EN·NE·HI)', '__AUTOFILL_ACTIVE__']);
-  } else if (state.selection?.type === 'vidhi_step') {
-    chips.push(['✦ Auto-Fill Step Form (EN·NE·HI)', '__AUTOFILL_ACTIVE__']);
-  } else if (state.selection?.type === 'chapter') {
-    chips.push(['✦ Auto-Fill Chapter Form', '__AUTOFILL_ACTIVE__']);
-    chips.push(['Add 5 Verses to Ch', `Generate the next 5 foundational verses for this chapter (${state.selection.scriptureId} Ch ${state.selection.chapterNumber}) with Sanskrit, transliteration, word-by-word, EN/NE/HI translations.`]);
-  } else if (state.selection?.type === 'scripture') {
-    chips.push(['✦ Auto-Fill Scripture Form (EN·NE·HI)', '__AUTOFILL_ACTIVE__']);
-    chips.push(['Generate 5 FAQs', `Generate 5 helpful FAQs in English, Nepali, and Hindi for ${state.activeRecord?.titleEnglish}.`]);
-    chips.push(['Generate 3 Concepts', `Generate 3 core Vedantic concepts taught in ${state.activeRecord?.titleEnglish}.`]);
+  if (!state.aiUseContext) {
+    chips.push(['Audit Missing Translations', 'Audit the database and list scriptures or dictionary entries missing Nepali or Hindi translations.']);
+    chips.push(['+ 10 Vedanta Words', 'Add 10 Advaita Vedanta Sanskrit dictionary terms in English, Nepali Devanagari, and Hindi Devanagari.']);
+    chips.push(['Suggest Calendar Events', 'Suggest 2 upcoming Nepal/India sacred calendar events with recommended scriptures.']);
+  } else {
+    const sel = state.selection;
+    if (sel?.type === 'verse') {
+      chips.push(['Refine Commentary (3 Langs)', 'Refine the English, Nepali, and Hindi Vedantic commentary of the current verse clearly.']);
+    } else if (sel?.type === 'chapter') {
+      chips.push(['Fill Missing Verses in Ch', `Fill all missing verses in ${sel.scriptureId} Chapter ${sel.chapterNumber} with Sanskrit, IAST, words, and EN/NE/HI translations.`]);
+    } else if (sel?.type === 'scripture') {
+      chips.push(['Generate 5 FAQs', `Generate 5 helpful FAQs in English, Nepali, and Hindi for ${state.activeRecord?.titleEnglish || sel.id}.`]);
+      chips.push(['Generate 3 Concepts', `Generate 3 core Vedantic concepts taught in ${state.activeRecord?.titleEnglish || sel.id}.`]);
+      chips.push(['+ 8 Words From Book', `Extract 8 key Sanskrit vocabulary words from ${state.activeRecord?.titleEnglish || sel.id} and add them to dictionary in EN, NE, HI.`]);
+    } else if (sel?.type === 'calendar_table' || sel?.collection === 'calendar_events') {
+      chips.push(['Add Festival Event', 'Create a Nepali & Indian sacred calendar event with early reminders and linked scriptures.']);
+    } else if (sel?.type === 'database_table') {
+      chips.push([`Audit ${sel.table}`, `Inspect the "${sel.table}" table and list any missing fields or inconsistencies.`]);
+    } else if (sel?.type === 'generic' && sel?.collection === 'dictionary') {
+      chips.push(['+ 5 Sanskrit Words', 'Add 5 core Advaita Vedanta Sanskrit dictionary words in EN, NE, and HI.']);
+      chips.push(['+ 20 Words (Bulk)', 'Generate 20 Advaita Vedanta dictionary vocabulary entries in EN, NE, and HI.']);
+      chips.push(['Translate Missing NE/HI', 'Translate all dictionary words missing Nepali or Hindi meanings cleanly.']);
+    } else if (sel?.type === 'generic' && sel?.collection === 'concepts') {
+      chips.push(['+ 3 Concepts', 'Add 3 core Vedanta concepts with EN, NE, and HI definitions and analogies.']);
+      chips.push(['Translate Concepts', 'Translate all concepts missing Nepali or Hindi layers.']);
+    } else if (sel?.type === 'generic' && sel?.collection === 'faqs') {
+      chips.push(['+ 5 Seeker FAQs', 'Add 5 insightful Vedanta seeker FAQs in EN, NE, and HI.']);
+      chips.push(['Translate Missing FAQs', 'Translate all FAQs missing Nepali or Hindi translations.']);
+    } else if (sel?.type === 'generic') {
+      chips.push([`Expand ${sel.collection}`, `Enrich or add 3 high-quality ${sel.collection} entries in EN, NE, and HI.`]);
+    } else {
+      chips.push(['Database Health Summary', 'Summarize the current AtmaDeepa database coverage across scriptures, dictionary, knowledge, and calendar.']);
+      chips.push(['+ 10 Dictionary Words', 'Add 10 foundational Vedanta Sanskrit dictionary words across EN, NE, and HI.']);
+    }
   }
-  chips.push(['Create Swasthani Brata Katha', 'Create category Puranas & Vrata Katha, create scripture Swasthani Brata Katha with its chapter outline and sample verses, and prepare a multi-chapter generation plan.']);
 
-  $('aiQuickChips').innerHTML = chips.map(([label, prompt]) =>
-    `<button class="chip" data-chip-prompt="${esc(prompt)}">${esc(label)}</button>`
-  ).join('');
-  $('aiQuickChips').querySelectorAll('[data-chip-prompt]').forEach(btn => {
-    btn.onclick = () => {
-      if (btn.dataset.chipPrompt === '__AUTOFILL_ACTIVE__') {
-        runFormAutoFillForActive({ overwrite: false, autoSave: false, instruction: $('aiPromptInput').value.trim() });
-      } else {
-        $('aiPromptInput').value = btn.dataset.chipPrompt;
-        $('aiPromptInput').focus();
-      }
-    };
+  const box = $('aiQuickChips');
+  if (!box) return;
+  box.innerHTML = chips.map(([lbl, p]) => `<button type="button" class="chip" data-chip-prompt="${esc(p)}">${esc(lbl)}</button>`).join('');
+  box.querySelectorAll('[data-chip-prompt]').forEach(btn => {
+    btn.onclick = () => { $('aiPromptInput').value = btn.dataset.chipPrompt; $('aiPromptInput').focus(); };
   });
 }
 
 async function handleAiPrompt() {
-  const prompt = $('aiPromptInput').value.trim();
-  if (!prompt) return toast('Type an instruction for the AI first.', 'err');
-
+  const prompt = $('aiPromptInput')?.value.trim();
+  if (!prompt) return toast('Enter an instruction or question first.', 'err');
   const btn = $('btnAiSend');
-  btn.disabled = true;
-  btn.textContent = '⏳ Thinking...';
-  $('aiOutput').innerHTML = '<div class="muted">Calling Gemini AI and validating schema...</div>';
-
+  const ctrl = beginAiAbort();
+  btn.disabled = true; btn.textContent = 'Running...';
+  $('aiOutput').innerHTML = renderProgressBoxHtml('Running AI Studio command...', null, { cancelId: 'btnCancelAiRun' });
+  $('btnCancelAiRun')?.addEventListener('click', () => cancelActiveAiRequest());
   try {
     const res = await api('/api/ai/prompt', {
       method: 'POST',
-      body: JSON.stringify({
-        prompt,
-        selection: state.selection || {},
-      }),
+      signal: ctrl.signal,
+      activityLabel: 'AI processing command...',
+      body: JSON.stringify({ prompt, selection: state.aiUseContext ? (state.selection || {}) : {}, useContext: state.aiUseContext }),
     });
     state.aiPending = res;
     renderAiPreview(res);
   } catch (err) {
-    $('aiOutput').innerHTML = `<div class="ai-accuracy-note" style="background:var(--danger-soft);color:var(--danger);border-color:#fca5a5">${esc(err.message)}</div>`;
+    if (err?.isAbort) {
+      $('aiOutput').innerHTML = `<div class="muted" style="padding:10px">AI processing cancelled.</div>`;
+      toast('AI processing cancelled.');
+    } else {
+      $('aiOutput').innerHTML = `<div class="ai-accuracy-note" style="background:var(--danger-soft);color:var(--danger);border-color:rgba(185,28,28,0.3)">${esc(err.message)}</div>`;
+    }
   } finally {
-    btn.disabled = false;
-    btn.textContent = '✦ Run AI Command';
+    endAiAbort(ctrl);
+    btn.disabled = false; btn.textContent = 'Run AI';
   }
 }
 
 async function handleAiSourceImport() {
-  const scriptureId = $('aiSourceScripture').value;
-  const chapterNumber = Number($('aiSourceChapter').value) || 1;
-  const startVerseNumber = Number($('aiSourceStartVerse').value) || 1;
-  const sourceText = $('aiSourceText').value.trim();
-  const instruction = $('aiSourceInstruction').value.trim();
-  if (!sourceText) return toast('Paste authentic shlokas or story text first.', 'err');
+  const targetType = $('aiSourceTarget')?.value || 'auto';
+  const updateMode = $('aiSourceMode')?.value || 'preserve_upsert';
+  const scriptureId = $('aiSourceScripture')?.value;
+  const chapterNumber = Number($('aiSourceChapter')?.value) || 1;
+  const startVerseNumber = Number($('aiSourceStartVerse')?.value) || 1;
+  const sourceText = $('aiSourceText')?.value.trim();
+  const instruction = $('aiSourceInstruction')?.value.trim();
+  const languages = Array.from(document.querySelectorAll('.ai-src-lang:checked')).map(cb => cb.value);
+  if (!sourceText) return toast('Paste source text first.', 'err');
 
   const btn = $('btnAiParseSource');
-  btn.disabled = true;
-  btn.textContent = '⏳ Parsing authentic text & generating EN/NE/HI translations...';
-  $('aiOutput').innerHTML = '<div class="muted">Processing your authentic text chunk-by-chunk...</div>';
-
+  const ctrl = beginAiAbort();
+  btn.disabled = true; btn.textContent = 'Processing...';
+  $('aiOutput').innerHTML = renderProgressBoxHtml('Parsing source text & translating...', null, { cancelId: 'btnCancelSourceRun' });
+  $('btnCancelSourceRun')?.addEventListener('click', () => cancelActiveAiRequest());
   try {
     const res = await api('/api/ai/source-import', {
       method: 'POST',
-      body: JSON.stringify({ scriptureId, chapterNumber, startVerseNumber, sourceText, instruction }),
+      signal: ctrl.signal,
+      activityLabel: 'Processing source text...',
+      body: JSON.stringify({ scriptureId, chapterNumber, startVerseNumber, sourceText, instruction, targetType, updateMode, languages }),
     });
     state.aiPending = res;
     renderAiPreview(res);
   } catch (err) {
-    $('aiOutput').innerHTML = `<div class="ai-accuracy-note" style="background:var(--danger-soft);color:var(--danger);border-color:#fca5a5">${esc(err.message)}</div>`;
+    if (err?.isAbort) {
+      $('aiOutput').innerHTML = `<div class="muted" style="padding:10px">Source processing cancelled.</div>`;
+      toast('AI processing cancelled.');
+    } else {
+      $('aiOutput').innerHTML = `<div class="ai-accuracy-note" style="background:var(--danger-soft);color:var(--danger);border-color:rgba(185,28,28,0.3)">${esc(err.message)}</div>`;
+    }
   } finally {
-    btn.disabled = false;
-    btn.textContent = '✦ Parse & Auto-Fill Verses';
+    endAiAbort(ctrl);
+    btn.disabled = false; btn.textContent = 'Parse & Update From Source';
   }
 }
 
-function renderAiPreview(res) {
+function formatPlanActionLabel(action) {
+  return ({
+    fill_missing_verses: 'Fill Missing Only',
+    generate_verses: 'Generate Verses',
+    generate_reading_blocks: 'Generate Blocks',
+    generate_vidhi_steps: 'Generate Steps',
+    translate_existing: 'Translate Existing',
+    bulk_update_existing: 'Bulk Update',
+    bulk_generate_collection: 'Bulk Generate',
+    bulk_translate_collection: 'Translate Collection',
+    bulk_update_collection: 'Update Collection',
+  })[action] || action || 'Batch Plan';
+}
+
+function renderAiPreview(res, opts = {}) {
   const cs = res.changeset || {};
   const pills = [];
   for (const [k, arr] of Object.entries(cs)) {
-    if (Array.isArray(arr) && arr.length) pills.push(`<span class="pill">+${arr.length} ${k}</span>`);
+    if (!Array.isArray(arr) || !arr.length) continue;
+    if (k === 'deletions') {
+      pills.push(`<span class="pill pill-danger">-${arr.length} delete</span>`);
+    } else if (k === 'bulkDeletes') {
+      const est = arr.reduce((sum, bd) => sum + (Number(bd.estimatedCount) || 0), 0);
+      pills.push(`<span class="pill pill-danger">-${est > 0 ? est : arr.length} bulk delete</span>`);
+    } else {
+      pills.push(`<span class="pill pill-ok">+${arr.length} ${k}</span>`);
+    }
   }
-  const hasChanges = pills.length > 0;
-  const previewRows = [];
-  for (const s of cs.scriptures || []) previewRows.push(`<div class="ai-preview-item"><strong>📖 Scripture:</strong> ${esc(s.titleEnglish)} (${esc(s.titleSanskrit)})</div>`);
-  for (const ch of cs.chapters || []) previewRows.push(`<div class="ai-preview-item"><strong>📄 Ch ${ch.chapterNumber}:</strong> ${esc(ch.titleEnglish)}</div>`);
-  for (const v of (cs.verses || []).slice(0, 15)) {
-    previewRows.push(`<div class="ai-preview-item"><strong>Verse ${v.chapterNumber}.${v.verseNumber}:</strong> <span class="devanagari">${esc((v.sanskritVerse || '').slice(0, 70))}</span><br/><span class="muted">EN: ${esc((v.asItIsMeaning || '').slice(0, 70))} | NE: ${esc((v.translations?.ne?.meaning || '').slice(0, 70))}</span></div>`);
+  const hasChanges = pills.length > 0 && !opts.alreadyApplied;
+  const rows = [];
+  for (const cat of cs.categories || []) rows.push(`<div class="ai-preview-item"><strong>Category:</strong> ${esc(cat.titleEnglish)}</div>`);
+  for (const s of cs.scriptures || []) rows.push(`<div class="ai-preview-item"><strong>Scripture:</strong> ${esc(s.titleEnglish)}</div>`);
+  for (const ch of (cs.chapters || []).slice(0, 12)) rows.push(`<div class="ai-preview-item"><strong>Ch ${ch.chapterNumber}:</strong> ${esc(ch.titleEnglish)}</div>`);
+  for (const v of (cs.verses || []).slice(0, 12)) {
+    const previewTxt = v.sanskritVerse || v.meaning?.en || v.englishMeaning || v.meaning?.ne || v.meaning?.hi || '(updated fields)';
+    rows.push(`<div class="ai-preview-item"><strong>Verse ${v.chapterNumber}.${v.verseNumber}:</strong> <span class="devanagari">${esc(String(previewTxt).slice(0, 65))}</span></div>`);
   }
-  for (const b of (cs.reading_blocks || []).slice(0, 15)) {
-    previewRows.push(`<div class="ai-preview-item"><strong>Block ${b.chapterNumber}.${b.blockNumber} (${esc(b.blockType || 'PROSE')}):</strong> <span class="devanagari">${esc((b.primaryText || b.contentTranslations?.ne || '').slice(0, 90))}</span></div>`);
+  for (const b of (cs.reading_blocks || []).slice(0, 12)) rows.push(`<div class="ai-preview-item"><strong>Block ${b.chapterNumber}.${b.blockNumber}:</strong> <span class="devanagari">${esc((b.primaryText || b.contentTranslations?.ne || '').slice(0, 75))}</span></div>`);
+  for (const st of (cs.vidhi_steps || []).slice(0, 12)) rows.push(`<div class="ai-preview-item"><strong>Step #${st.stepNumber}:</strong> ${esc(st.titleTranslations?.en || st.titleTranslations?.ne || '')}</div>`);
+  for (const f of cs.faqs || []) rows.push(`<div class="ai-preview-item"><strong>FAQ:</strong> ${esc(f.questionEnglish)}</div>`);
+  for (const c of cs.concepts || []) rows.push(`<div class="ai-preview-item"><strong>Concept:</strong> ${esc(c.titleEnglish)}</div>`);
+  for (const d of cs.dictionary || []) {
+    const langTag = [d.literalMeaning ? 'EN' : '', d.translations?.ne?.literalMeaning ? 'NE' : '', d.translations?.hi?.literalMeaning ? 'HI' : ''].filter(Boolean).join('·');
+    rows.push(`<div class="ai-preview-item"><strong>Word:</strong> <span class="devanagari">${esc(d.sanskritWord || d.id)}</span> (${esc(d.transliteration || '')})${langTag ? ` <span class="muted">· ${langTag}</span>` : ''}</div>`);
   }
-  for (const st of (cs.vidhi_steps || []).slice(0, 15)) {
-    previewRows.push(`<div class="ai-preview-item"><strong>Step #${st.stepNumber} (${esc(st.stepType || 'PUJA_STEP')}):</strong> ${esc(st.titleTranslations?.en || st.titleTranslations?.ne || '')}</div>`);
+  for (const c of cs.canon || []) rows.push(`<div class="ai-preview-item"><strong>Canon:</strong> ${esc(c.nameEnglish)}</div>`);
+  for (const ev of cs.calendar_events || []) rows.push(`<div class="ai-preview-item"><strong>Event:</strong> ${esc(ev.titleEn)} (${esc(ev.region)})</div>`);
+  for (const del of cs.deletions || []) rows.push(`<div class="ai-preview-item" style="color:var(--danger)"><strong>Delete [${esc(del.collection)}]:</strong> <code>${esc(del.id)}</code></div>`);
+  for (const bd of cs.bulkDeletes || []) {
+    const scope = bd.scriptureId
+      ? `${bd.scriptureId} · ${bd.chapterNumber ? `Ch ${bd.chapterNumber}` : 'ALL chapters'}`
+      : [bd.category, bd.filterQuery, bd.deleteAll ? 'ALL records' : ''].filter(Boolean).join(' · ') || 'matching';
+    const col = bd.collection && bd.collection !== 'all' ? bd.collection : 'verses/blocks/steps';
+    const cnt = bd.estimatedCount != null ? ` (${bd.estimatedCount} record${bd.estimatedCount === 1 ? '' : 's'})` : '';
+    rows.push(`<div class="ai-preview-item" style="color:var(--danger)"><strong>Bulk Delete ${esc(col)} [${esc(scope)}]${cnt}</strong>${bd.reason ? ` — ${esc(bd.reason)}` : ''}</div>`);
   }
-  if ((cs.verses || []).length > 15) previewRows.push(`<div class="ai-preview-item muted">...and ${cs.verses.length - 15} more verses</div>`);
-  for (const f of cs.faqs || []) previewRows.push(`<div class="ai-preview-item"><strong>FAQ:</strong> ${esc(f.questionEnglish)}</div>`);
-  for (const c of cs.concepts || []) previewRows.push(`<div class="ai-preview-item"><strong>Concept:</strong> ${esc(c.titleEnglish)}</div>`);
-  for (const d of cs.dictionary || []) previewRows.push(`<div class="ai-preview-item"><strong>Word:</strong> ${esc(d.sanskritWord)} (${esc(d.transliteration)})</div>`);
 
-  const multi = res.suggestedMultiChapterJob;
+  const plan = res.executionPlan || null;
+  let planHtml = '';
+  if (plan && plan.kind === 'collection' && plan.collection) {
+    const isGen = plan.action === 'bulk_generate_collection';
+    planHtml = `
+      <div class="ai-plan-box">
+        <div class="ai-plan-head"><strong>Collection Batch Plan</strong><span class="pill">${esc(formatPlanActionLabel(plan.action))}</span></div>
+        <div class="muted" style="margin-bottom:6px">${esc(plan.collection.replace(/_/g, ' '))} · ${plan.totalPlannedUnits} item(s) across ~${plan.estimatedBatches} batch(es)</div>
+        <div class="ai-plan-controls">
+          <label>Mode<select id="planActionSel"><option value="bulk_generate_collection" ${plan.action === 'bulk_generate_collection' ? 'selected' : ''}>Generate New</option><option value="bulk_translate_collection" ${plan.action === 'bulk_translate_collection' ? 'selected' : ''}>Translate Missing</option><option value="bulk_update_collection" ${plan.action === 'bulk_update_collection' ? 'selected' : ''}>Bulk Update Existing</option></select></label>
+          <label>${isGen ? 'Count' : 'Batch size'}<input type="number" id="planOverrideVpc" value="${isGen ? (plan.count || plan.totalPlannedUnits || 15) : (plan.batchSize || 8)}" min="1" max="200" /></label>
+        </div>
+        <label class="check-inline" style="margin:4px 0 8px;font-size:11.5px"><input type="checkbox" id="planAutoSave" checked /> Auto-save batches (Undo safe)</label>
+        <button class="btn btn-ai solid btn-sm btn-block" id="btnRunExecutionPlan">${hasChanges ? 'Apply & Execute Plan' : 'Execute Batch Plan'}</button>
+      </div>
+    `;
+  } else if (plan && Array.isArray(plan.chapters) && plan.chapters.length) {
+    const unitLabel = plan.unitType === 'reading_blocks' ? 'blocks' : plan.unitType === 'vidhi_steps' ? 'steps' : 'verses';
+    planHtml = `
+      <div class="ai-plan-box">
+        <div class="ai-plan-head"><strong>Batch Plan</strong><span class="pill">${esc(formatPlanActionLabel(plan.action))}</span></div>
+        <div class="muted" style="margin-bottom:6px">${esc(plan.scriptureTitle || plan.scriptureId)} · ${plan.totalPlannedUnits} ${unitLabel} across ${plan.chapters.length} ch</div>
+        <div class="ai-plan-controls">
+          <label>Mode<select id="planActionSel"><option value="fill_missing_verses" ${plan.action === 'fill_missing_verses' ? 'selected' : ''}>Fill Missing</option><option value="${esc(plan.unitType === 'reading_blocks' ? 'generate_reading_blocks' : plan.unitType === 'vidhi_steps' ? 'generate_vidhi_steps' : 'generate_verses')}">Generate Full</option><option value="translate_existing">Translate Existing</option></select></label>
+          <label>Units/ch override<input type="number" id="planOverrideVpc" placeholder="Auto" min="1" max="300" /></label>
+        </div>
+        <label class="check-inline" style="margin:4px 0 8px;font-size:11.5px"><input type="checkbox" id="planAutoSave" checked /> Auto-save batches (Undo safe)</label>
+        <button class="btn btn-ai solid btn-sm btn-block" id="btnRunExecutionPlan">${hasChanges ? 'Apply & Execute Plan' : 'Execute Plan'}</button>
+      </div>
+    `;
+  }
+
+  const scriptJson = JSON.stringify({ ...(res.commandSummary ? { commandSummary: res.commandSummary } : {}), ...(Object.fromEntries(Object.entries(cs).filter(([, a]) => Array.isArray(a) && a.length))), ...(plan ? { executionPlan: plan } : {}) }, null, 2);
 
   $('aiOutput').innerHTML = `
     <div class="ai-preview-card">
       <div style="font-weight:600;margin-bottom:4px">${esc(res.reply)}</div>
-      ${res.accuracyNote ? `<div class="ai-accuracy-note">⚠ ${esc(res.accuracyNote)}</div>` : ''}
-      <div class="ai-counts">${pills.join('') || '<span class="muted">No database mutations proposed.</span>'}</div>
-      ${previewRows.length ? `<div class="ai-preview-list">${previewRows.join('')}</div>` : ''}
-      ${hasChanges ? `
-        <div style="display:flex;gap:6px;margin-top:8px">
-          <button class="btn btn-ok" style="flex:1;justify-content:center" id="btnApplyAi">✓ Apply to Studio</button>
-          <button class="btn" id="btnDiscardAi">Discard</button>
-        </div>
-      ` : ''}
-      ${multi ? `
-        <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #c4b5fd">
-          <div style="font-size:12px;font-weight:700;color:var(--ai);margin-bottom:5px">⚡ Full Book Auto-Generator Ready</div>
-          <p class="muted" style="margin:0 0 6px">Apply the outline first, then auto-generate all chapters of <strong>${esc(multi.scriptureTitle || multi.scriptureId)}</strong> cleanly one-by-one without timeouts.</p>
-          <label style="margin-bottom:6px">Units per chapter:
-            <input type="number" id="multiJobVpc" value="${multi.versesPerChapter || 5}" min="1" max="15" />
-          </label>
-          <button class="btn btn-ai solid btn-block" id="btnStartMultiJob">⚡ Apply Outline &amp; Generate All Chapters</button>
-        </div>
-      ` : ''}
+      ${res.queryAnswer ? `<div class="ai-query-answer">${esc(res.queryAnswer)}</div>` : ''}
+      ${res.commandSummary && state.prefs.devMode ? `<div class="ai-cmd-banner">${esc(res.commandSummary)}</div>` : ''}
+      ${res.accuracyNote ? `<div class="ai-accuracy-note">${esc(res.accuracyNote)}</div>` : ''}
+      ${pills.length ? `<div class="ai-counts">${pills.join('')}</div>` : ''}
+      ${rows.length ? `<div class="ai-preview-list">${rows.join('')}</div>` : ''}
+      ${state.prefs.devMode ? `<details class="ai-script-details"><summary>{ } View DB Script (JSON)</summary><pre class="ai-script-code">${esc(scriptJson.slice(0, 10000))}</pre></details>` : ''}
+      ${hasChanges ? `<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-ok btn-sm" style="flex:1" id="btnApplyAi">Apply to Studio</button><button class="btn btn-sm" id="btnDiscardAi">Discard</button></div>` : ''}
+      ${planHtml}
     </div>
   `;
 
   if (hasChanges) {
-    $('btnApplyAi').onclick = async () => {
-      await applyPendingChangeset();
-    };
-    $('btnDiscardAi').onclick = () => {
-      state.aiPending = null;
-      $('aiOutput').innerHTML = '<div class="muted">Discarded.</div>';
-    };
+    $('btnApplyAi').onclick = () => applyPendingChangeset();
+    $('btnDiscardAi').onclick = () => { state.aiPending = null; $('aiOutput').innerHTML = '<div class="muted">Discarded.</div>'; };
   }
-  if (multi) {
-    $('btnStartMultiJob').onclick = async () => {
-      const vpc = Number($('multiJobVpc').value) || 5;
-      await applyPendingChangeset(true);
-      await startBackgroundJob({
-        type: 'generate_chapters',
-        scriptureId: multi.scriptureId,
-        versesPerChapter: vpc,
-      });
+  if (plan && $('btnRunExecutionPlan')) {
+    $('btnRunExecutionPlan').onclick = async () => {
+      const selectedAction = $('planActionSel').value;
+      const overrideVal = Number($('planOverrideVpc').value);
+      if (hasChanges) { const ok = await applyPendingChangeset(true); if (!ok) return; }
+      if (plan.kind === 'collection') {
+        await startBackgroundJob({
+          action: selectedAction,
+          type: selectedAction,
+          collection: plan.collection,
+          count: selectedAction === 'bulk_generate_collection' ? (Number.isFinite(overrideVal) && overrideVal >= 1 ? overrideVal : (plan.count || 15)) : undefined,
+          batchSize: selectedAction !== 'bulk_generate_collection' && Number.isFinite(overrideVal) ? overrideVal : (plan.batchSize || 8),
+          missingLang: plan.missingLang || 'ne',
+          filterQuery: plan.filterQuery,
+          instruction: plan.instruction || $('aiPromptInput').value.trim(),
+          autoApplyPerBatch: $('planAutoSave').checked,
+        });
+      } else {
+        const chaptersPayload = Number.isFinite(overrideVal) && overrideVal >= 1 ? plan.chapters.map(c => ({ ...c, startUnit: 1, endUnit: Math.min(300, overrideVal) })) : plan.chapters;
+        await startBackgroundJob({ action: selectedAction, type: selectedAction, scriptureId: plan.scriptureId, unitType: plan.unitType, chapters: chaptersPayload, batchSize: plan.batchSize || 5, instruction: plan.instruction || $('aiPromptInput').value.trim(), autoApplyPerBatch: $('planAutoSave').checked });
+      }
     };
   }
 }
 
 async function applyPendingChangeset(keepOutput = false) {
-  if (!state.aiPending?.changeset) return;
+  if (!state.aiPending?.changeset) return false;
   try {
     const cs = state.aiPending.changeset;
-    const res = await api('/api/ai/apply', {
-      method: 'POST',
-      body: JSON.stringify({ changeset: cs, label: 'ai_assistant' }),
-    });
+    const res = await api('/api/ai/apply', { method: 'POST', body: JSON.stringify({ changeset: cs, label: 'ai_assistant' }) });
     await refreshTree();
-    if (cs.scriptures?.length) await openScripture(cs.scriptures[0].id);
-    else if (cs.verses?.length && state.selection?.type === 'verse') await openVerse(state.selection.id);
-    else if (cs.verses?.length) await openVerse(cs.verses[0].id);
-    else if (cs.reading_blocks?.length) await openReadingBlock(cs.reading_blocks[0].id);
-    else if (cs.vidhi_steps?.length) await openVidhiStep(cs.vidhi_steps[0].id);
+
+    const knowledgeColsChanged = ['dictionary', 'concepts', 'faqs', 'canon'].filter(k => cs[k]?.length);
+    if (cs.scriptures?.length) { switchTab('scriptures'); await openScripture(cs.scriptures[0].id); }
+    else if (cs.verses?.length) { switchTab('scriptures'); await openVerse(state.selection?.type === 'verse' ? state.selection.id : cs.verses[0].id); }
+    else if (cs.reading_blocks?.length) { switchTab('scriptures'); await openReadingBlock(cs.reading_blocks[0].id); }
+    else if (cs.vidhi_steps?.length) { switchTab('scriptures'); await openVidhiStep(cs.vidhi_steps[0].id); }
+    else if (cs.chapters?.length && state.selection?.type === 'chapter') await openChapter(state.selection.id);
+    else if (cs.calendar_events?.length) {
+      await loadGenericList('calendar_events');
+      if (state.tab === 'calendar_events') {
+        if (state.selection?.type === 'generic' && state.selection.collection === 'calendar_events') {
+          const updated = state.genericItems.find(x => x.id === state.selection.id) || state.genericItems.find(x => x.id === cs.calendar_events[0].id);
+          if (updated) openGenericEditor('calendar_events', updated);
+        } else renderCalendarDataTable();
+      }
+    } else if (knowledgeColsChanged.length) {
+      const col = knowledgeColsChanged[0];
+      if (state.tab === 'knowledge') {
+        state.knowledgeCollection = col;
+        await loadGenericList(col);
+        const matchWord = cs[col][0]?.sanskritWord;
+        const matchTitle = cs[col][0]?.titleEnglish || cs[col][0]?.questionEnglish || cs[col][0]?.nameEnglish;
+        const reopened = state.genericItems.find(x =>
+          (state.selection?.id && state.selection.id !== 'new' && x.id === state.selection.id) ||
+          (cs[col][0]?.id && x.id === cs[col][0].id) ||
+          (matchWord && x.sanskritWord === matchWord) ||
+          (matchTitle && (x.titleEnglish === matchTitle || x.questionEnglish === matchTitle || x.nameEnglish === matchTitle))
+        );
+        if (reopened && (cs[col].length === 1 || state.selection?.collection === col)) {
+          openGenericEditor(col, reopened);
+        }
+      }
+    } else if ((cs.deletions?.length || cs.bulkDeletes?.length)) {
+      if (state.selection?.type === 'chapter' && state.selection.id) {
+        await openChapter(state.selection.id).catch(() => { $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden'); });
+      } else if (state.selection?.type === 'scripture' && state.selection.id) {
+        await openScripture(state.selection.id).catch(() => { $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden'); });
+      } else if (state.tab === 'knowledge') {
+        await loadGenericList(state.knowledgeCollection);
+      } else if (state.tab === 'calendar_events') {
+        await loadGenericList('calendar_events'); renderCalendarDataTable();
+      } else if (state.tab === 'database') {
+        await openDatabaseTab();
+      }
+    }
+    if (state.tab === 'home') renderHomeDashboard();
+    else if (state.tab === 'database' && !(cs.deletions?.length || cs.bulkDeletes?.length)) await openDatabaseTab();
 
     const total = Object.values(res.applied).reduce((a, b) => a + b, 0);
-    toast(`Applied ${total} item(s) to Studio! (Undo available)`, 'ok');
-    if (!keepOutput) {
-      state.aiPending = null;
-      $('aiOutput').innerHTML = `<div class="muted" style="color:var(--ok)">✓ Applied ${total} item(s) safely. You can click Undo anytime.</div>`;
-    }
-  } catch (err) {
-    toast(err.message, 'err');
-  }
+    toast(`Applied ${total} change(s)!`, 'ok');
+    if (!keepOutput) { state.aiPending = null; $('aiOutput').innerHTML = `<div class="muted" style="color:var(--ok)">Applied ${total} change(s) safely.</div>`; }
+    return true;
+  } catch (err) { toast(err.message, 'err'); return false; }
 }
 
-function openAiBookJobModal(sc) {
-  openModal(`AI Chapter-by-Chapter Generator — ${sc.titleEnglish}`, `
-    <p class="muted" style="margin-top:0">Generates or translates chapters one-by-one safely across English, Nepali &amp; Hindi without timeouts. Everything goes to a Preview first before saving.</p>
+function openAiChapterOutlinesModal(sc) {
+  let generatedChapters = [];
+  openModal(`AI Generate Chapter Outlines — ${sc.titleEnglish}`, `
+    <p class="muted" style="margin-top:0">Generate all chapter &amp; section outlines across Sanskrit, English, Nepali &amp; Hindi, preview them, and add them to this scripture.</p>
     <div class="form-grid">
-      <label>Action
-        <select id="jobTypeSel">
-          <option value="generate_chapters">Generate Content &amp; 3-Language Translations (EN · NE · HI) for Chapters</option>
-          <option value="translate_chapters">Translate Existing Content to English / Nepali / Hindi</option>
+      <label class="col-span-2">How should generated chapters be applied?
+        <select id="olApplyMode">
+          <option value="missing" selected>Add missing chapters only — preserve every existing chapter</option>
+          <option value="append">Append as new chapters after the existing chapters</option>
+          <option value="replace">Update matching existing chapters (keeps their content)</option>
+          <option value="preview">Preview only — do not change the database</option>
         </select>
       </label>
-      <label>Units Per Chapter (for generate mode)
-        <input type="number" id="jobVpc" value="5" min="1" max="15" />
+      <label>Main Chapters Count <span class="muted">(blank = auto)</span>
+        <input type="number" id="olTargetCount" placeholder="Auto (traditional count)" min="1" max="150" value="${sc.totalChapters > 0 ? sc.totalChapters : ''}" />
       </label>
-      <label class="col-span-2">Extra Instruction (optional)
-        <input type="text" id="jobInst" placeholder="e.g. Write clear, devotional Nepali & Hindi meanings" />
+      <label>Extra Instruction
+        <input type="text" id="olInstruction" placeholder="Optional (e.g. traditional chapter names)..." />
       </label>
+      <label class="check-inline"><input type="checkbox" id="olIncludePrelim" ${sc.chapters?.length ? '' : 'checked'} /> Include Preliminary (Māṅgalācaraṇam / Pūrvāṅgam)</label>
+      <label class="check-inline"><input type="checkbox" id="olIncludeConcl" ${sc.chapters?.length ? '' : 'checked'} /> Include Concluding (Phalaśruti / Uttarāṅgam)</label>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-ai solid" id="btnGenOutlinesRun">${ico('sparkles', 13)} Generate Outline Preview</button>
+    </div>
+    <div id="olPreviewArea" style="margin-top:14px"></div>
+  `);
+
+  $('btnGenOutlinesRun').onclick = async () => {
+    const btn = $('btnGenOutlinesRun');
+    const previewEl = $('olPreviewArea');
+    const ctrl = beginAiAbort();
+    btn.disabled = true;
+    previewEl.innerHTML = renderProgressBoxHtml('Generating chapter outlines across SA, EN, NE & HI...', null, { cancelId: 'btnCancelOutlinesRun' });
+    $('btnCancelOutlinesRun')?.addEventListener('click', () => cancelActiveAiRequest());
+    try {
+      const res = await api('/api/ai/generate-chapter-outlines', {
+        method: 'POST',
+        signal: ctrl.signal,
+        silent: true,
+        activityLabel: `Generating outlines for ${sc.titleEnglish}...`,
+        body: JSON.stringify({
+          scriptureId: sc.id,
+          targetChapters: Number($('olTargetCount').value) || 0,
+          includePreliminary: $('olIncludePrelim').checked,
+          includeConcluding: $('olIncludeConcl').checked,
+          outlineMode: $('olApplyMode').value,
+          instruction: $('olInstruction').value.trim(),
+        }),
+      });
+      generatedChapters = res.chapters || [];
+      if (!generatedChapters.length) {
+        previewEl.innerHTML = '<div class="muted">No chapters returned. Try adding an instruction.</div>';
+        return;
+      }
+      previewEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+          <div style="font-size:12.5px;font-weight:600;color:var(--ok)">${esc(res.summary || `Generated ${generatedChapters.length} section(s)`)}</div>
+          <label class="check-inline" style="font-size:12px"><input type="checkbox" id="olSelectAll" checked /> Select All (${generatedChapters.length})</label>
+        </div>
+        <div class="table-wrap" style="max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:8px">
+          <table class="data-table">
+            <thead><tr><th style="width:34px"></th><th style="width:82px">Section</th><th>English &amp; Summary</th><th>Sanskrit / NE / HI</th></tr></thead>
+            <tbody>
+              ${generatedChapters.map((c, idx) => `
+                <tr>
+                  <td><input type="checkbox" class="ol-chk" data-ol-idx="${idx}" checked /></td>
+                  <td><span class="tree-num-tag ${c.is_chapter ? '' : 'extra'}">${esc(sectionBadgeText(c))}</span>${c.existsAlready ? '<div class="muted" style="font-size:10px">Exists</div>' : ''}</td>
+                  <td><strong>${esc(c.titleEnglish)}</strong><div class="muted" style="font-size:11.5px">${esc((c.summary || '').slice(0, 120))}</div></td>
+                  <td class="devanagari" style="font-size:12px"><div>${esc(c.titleSanskrit)}</div><div class="muted">${esc([c.titles?.ne, c.titles?.hi].filter(Boolean).join(' · '))}</div></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn btn-ok" id="btnApplyOutlines">${ico('check', 13)} Apply Selected Chapters</button>
+        </div>
+      `;
+      $('olSelectAll').onchange = e => {
+        previewEl.querySelectorAll('.ol-chk').forEach(cb => { cb.checked = e.target.checked; });
+      };
+      $('btnApplyOutlines').onclick = async () => {
+        const mode = $('olApplyMode')?.value || 'missing';
+        const checked = generatedChapters.filter((_, idx) => previewEl.querySelector(`.ol-chk[data-ol-idx="${idx}"]`)?.checked);
+        if (mode === 'preview') return toast('Preview only selected. No chapters were changed.', 'ok');
+        const selected = mode === 'missing'
+          ? checked.filter(ch => !ch.existsAlready)
+          : checked;
+        if (!selected.length) return toast('Select at least one chapter.', 'err');
+        const applyBtn = $('btnApplyOutlines');
+        applyBtn.disabled = true;
+        try {
+          const existing = sc.chapters || [];
+          const maxChapter = existing.filter(ch => ch.is_chapter !== false).reduce((max, ch) => Math.max(max, Number(ch.chapterNumber) || 0), 0);
+          let appendNum = maxChapter;
+          let appendSectionNum = existing.reduce((max, ch) => Math.max(max, Number(ch.chapterNumber) || 0), 0);
+          let appendSortOrder = existing.reduce((max, ch) => Math.max(max, Number(ch.sortOrder) || 0), 0);
+          const payloadChapters = selected.map(({ existsAlready, ...rest }) => {
+            // Preserve-only mode must never send an existing record to the
+            // upsert endpoint. That protects its titles, summaries and body.
+            if (mode === 'missing' && existsAlready) return null;
+            if (mode === 'append' && rest.is_chapter !== false) {
+              appendNum += 1;
+              appendSortOrder += 100;
+              const { id, ...newChapter } = rest;
+              return { ...newChapter, chapterNumber: appendNum, sortOrder: appendSortOrder };
+            }
+            if (mode === 'append' && rest.is_chapter === false) {
+              appendSectionNum += 1;
+              appendSortOrder += 100;
+              const { id, ...newSection } = rest;
+              return { ...newSection, chapterNumber: appendSectionNum, sortOrder: appendSortOrder };
+            }
+            return rest;
+          }).filter(Boolean);
+          if (!payloadChapters.length) return toast('No missing chapters were selected. Existing chapters remain unchanged.', 'ok');
+          const isAddOnly = mode === 'missing';
+          const applyResult = await api(isAddOnly ? '/api/ai/apply-chapter-outlines' : '/api/ai/apply', {
+            method: 'POST',
+            body: JSON.stringify({
+              ...(isAddOnly
+                ? { scriptureId: sc.id, chapters: payloadChapters }
+                : { label: `ai_chapter_outlines_${sc.id}`, changeset: { chapters: payloadChapters } }),
+            }),
+          });
+          closeModal();
+          await refreshTree();
+          await openScripture(sc.id);
+          const appliedCount = isAddOnly ? Number(applyResult?.inserted) || 0 : payloadChapters.length;
+          toast(`${mode === 'replace' ? 'Updated' : 'Added'} ${appliedCount} chapter outline(s) in ${sc.titleEnglish}.`, 'ok');
+        } catch (err) {
+          toast(err.message, 'err');
+          applyBtn.disabled = false;
+        }
+      };
+    } catch (err) {
+      previewEl.innerHTML = err?.isAbort
+        ? '<div class="muted" style="font-size:12.5px">Outline generation cancelled.</div>'
+        : `<div style="color:var(--danger);font-size:12.5px">${esc(err.message)}</div>`;
+    } finally {
+      endAiAbort(ctrl);
+      btn.disabled = false;
+    }
+  };
+}
+
+function openAiBookJobModal(sc, presetChapterNumber = null) {
+  const unitLabel = sc.contentEngine === 'DIRECT_READING' ? 'Blocks' : sc.contentEngine === 'RITUAL_VIDHI' ? 'Steps' : 'Verses';
+  const hasChapters = Array.isArray(sc.chapters) && sc.chapters.length > 0;
+  const chapterOptions = (sc.chapters || []).map(c =>
+    `<option value="${c.chapterNumber}" ${Number(presetChapterNumber) === Number(c.chapterNumber) ? 'selected' : ''}>${esc(sectionBadgeText(c))} — ${esc(c.titleEnglish)}</option>`
+  ).join('');
+  openModal(`AI Batch Generator — ${sc.titleEnglish}`, `
+    ${!hasChapters ? `
+      <div class="op-progress-box" style="border-color:var(--warn,#d97706);margin-bottom:12px">
+        <div style="font-weight:600;margin-bottom:6px">This scripture has 0 chapters yet.</div>
+        <div class="muted" style="margin-bottom:8px">Generate chapter outlines first so Batch Generator knows which chapters to populate.</div>
+        <button type="button" class="btn btn-sm btn-ai solid" id="btnBatchNeedOutlines">${ico('sparkles', 13)} AI Generate Chapter Outlines First</button>
+      </div>
+    ` : ''}
+    <p class="muted" style="margin-top:0">Automatically processes chapters in safe batches across EN, NE &amp; HI.</p>
+    <div class="form-grid">
+      <label>Action<select id="jobTypeSel"><option value="fill_missing_verses">Fill Missing ${esc(unitLabel)}</option><option value="generate_verses">Generate / Overwrite All</option><option value="translate_existing">Translate Existing</option><option value="bulk_update_existing">Bulk Update Existing</option></select></label>
+      <label>${esc(unitLabel)} Per Chapter<input type="number" id="jobVpc" value="${sc.contentEngine === 'DIRECT_READING' ? 8 : 12}" min="1" max="250" /></label>
+      ${hasChapters ? `
+        <label class="col-span-2">Chapter Scope
+          <select id="jobScopeSel">
+            <option value="all" ${!presetChapterNumber ? 'selected' : ''}>All Chapters (${sc.chapters.length})</option>
+            ${chapterOptions}
+          </select>
+        </label>
+      ` : ''}
+      <label class="col-span-2">Extra Instruction<input type="text" id="jobInst" placeholder="Optional instruction..." /></label>
+      <label class="check-inline col-span-2"><input type="checkbox" id="jobAutoSave" checked /> Auto-save each batch (Undo safe)</label>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-ai solid" id="btnLaunchBookJob">⚡ Start Chapter-by-Chapter Job</button>
+      <button class="btn btn-ai solid" id="btnLaunchBookJob" ${!hasChapters ? 'disabled' : ''}>Start Batch Job</button>
     </div>
   `);
+  $('btnBatchNeedOutlines')?.addEventListener('click', () => openAiChapterOutlinesModal(sc));
   $('btnLaunchBookJob').onclick = async () => {
-    closeModal();
-    $('aiPane').classList.remove('hidden');
-    $('btnToggleAi').classList.add('active');
-    await startBackgroundJob({
-      type: $('jobTypeSel').value,
-      scriptureId: sc.id,
-      versesPerChapter: Number($('jobVpc').value) || 5,
-      instruction: $('jobInst').value.trim(),
-    });
+    const scopeVal = $('jobScopeSel')?.value || 'all';
+    const chapterNumbers = scopeVal !== 'all' ? [Number(scopeVal)] : undefined;
+    closeModal(); savePrefs({ aiPaneOpen: true });
+    await startBackgroundJob({ action: $('jobTypeSel').value, type: $('jobTypeSel').value, scriptureId: sc.id, ...(chapterNumbers ? { chapterNumbers } : {}), versesPerChapter: Number($('jobVpc').value) || 10, instruction: $('jobInst').value.trim(), autoApplyPerBatch: $('jobAutoSave').checked });
   };
 }
 
 async function startBackgroundJob(payload) {
   try {
     const job = await api('/api/ai/jobs', { method: 'POST', body: JSON.stringify(payload) });
-    state.activeJobId = job.id;
-    $('aiJobBox').classList.remove('hidden');
-    pollJob(job.id);
+    state.activeJobId = job.id; $('aiJobBox')?.classList.remove('hidden'); pollJob(job.id);
   } catch (err) { toast(err.message, 'err'); }
 }
 
 function pollJob(jobId) {
   clearInterval(state.jobTimer);
+  const jobTaskId = beginActivity('Running AI batch job...', 0);
+  let lastAppliedCount = 0;
   const update = async () => {
     try {
-      const job = await api(`/api/ai/jobs/${jobId}`);
+      const job = await api(`/api/ai/jobs/${jobId}`, { silent: true });
       const pct = job.totalSteps ? Math.round((job.completedSteps / job.totalSteps) * 100) : 0;
-      $('aiJobTitle').textContent = `${job.scriptureTitle} (${job.completedSteps}/${job.totalSteps} ch)`;
+      $('aiJobTitle').textContent = `${job.scriptureTitle} (${job.completedSteps}/${job.totalSteps} · ${pct}%)`;
       $('aiJobBar').style.width = `${pct}%`;
-      $('aiJobStatus').textContent = `${job.currentLabel} • ${job.versesGenerated} units ready`;
-      $('aiJobLogs').innerHTML = job.logs.slice(-8).map(l => `<div>${esc(l)}</div>`).join('');
-
+      $('aiJobStatus').textContent = `${job.currentLabel} · ${job.versesGenerated}/${job.totalPlannedUnits || job.versesGenerated}`;
+      $('aiJobLogs').innerHTML = job.logs.slice(-6).map(l => `<div>${esc(l)}</div>`).join('');
+      updateActivity(jobTaskId, `AI: ${job.scriptureTitle} (${pct}%)`, pct);
+      if (job.autoApplyPerBatch && (job.appliedCount || 0) > lastAppliedCount) { lastAppliedCount = job.appliedCount || 0; refreshTree().catch(() => {}); }
       if (job.status !== 'running') {
-        clearInterval(state.jobTimer);
-        state.activeJobId = null;
-        if (job.status === 'completed' || job.versesGenerated > 0) {
-          state.aiPending = job.result;
-          renderAiPreview(job.result);
-          toast(`AI job finished: ${job.versesGenerated} unit(s) ready to apply!`, 'ok');
-        } else if (job.error) {
-          toast(job.error, 'err');
+        clearInterval(state.jobTimer); endActivity(jobTaskId); state.activeJobId = null;
+        if (job.autoApplyPerBatch && (job.appliedCount || 0) > 0) {
+          await refreshTree();
+          if (job.collection) {
+            if (state.tab === 'knowledge' && state.knowledgeCollection === job.collection) await loadGenericList(job.collection);
+            else if (state.tab === 'calendar_events' && job.collection === 'calendar_events') { await loadGenericList('calendar_events'); renderCalendarDataTable(); }
+            else if (state.tab === 'database') await openDatabaseTab();
+          } else if (state.selection?.scriptureId === job.scriptureId) {
+            if (state.selection.type === 'chapter' && state.selection.id) await openChapter(state.selection.id);
+            else if (state.selection.type === 'scripture') await openScripture(job.scriptureId);
+          }
         }
+        if (job.status === 'completed' || job.versesGenerated > 0) {
+          state.aiPending = job.autoApplyPerBatch ? null : job.result;
+          renderAiPreview(job.result, { alreadyApplied: Boolean(job.autoApplyPerBatch && job.appliedCount > 0) });
+          if (job.status === 'completed') {
+            toast(`AI batch done (${job.versesGenerated} units)`, 'ok');
+          } else if (job.error) {
+            toast(`AI batch stopped after ${job.versesGenerated} unit(s): ${job.error}`, 'err');
+          }
+        } else if (job.error) toast(job.error, 'err');
       }
-    } catch { clearInterval(state.jobTimer); }
+    } catch { clearInterval(state.jobTimer); endActivity(jobTaskId); }
   };
-  update();
-  state.jobTimer = setInterval(update, 1800);
+  update(); state.jobTimer = setInterval(update, 1600);
 }
 
 async function handleCancelJob() {
@@ -3880,205 +5166,330 @@ async function handleCancelJob() {
   toast('Stopping AI job...');
 }
 
-const TIER_LABEL = { free: 'Free', paid: 'Paid', 'free+paid': 'Free tier + Paid', local: 'Local / offline', custom: 'Your endpoint' };
+function openAiPromptsModal() {
+  if (!window.AtmaPromptLibrary) return toast('Prompt Library failed to load.', 'err');
+  window.AtmaPromptLibrary.renderPromptLibraryModal({
+    openModal,
+    closeModal,
+    toast,
+    esc,
+    setAiMode(mode, opts = {}) {
+      savePrefs({ aiPaneOpen: true });
+      document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b.dataset.aimode === mode));
+      $('aiModePrompt')?.classList.toggle('hidden', mode !== 'prompt');
+      $('aiModeSource')?.classList.toggle('hidden', mode !== 'source');
+      if (mode === 'source') {
+        if (opts.target && $('aiSourceTarget')) {
+          $('aiSourceTarget').value = opts.target;
+          syncSourceTargetUi();
+        }
+        if (opts.updateMode && $('aiSourceMode')) $('aiSourceMode').value = opts.updateMode;
+        if (opts.text !== undefined && $('aiSourceText')) {
+          $('aiSourceText').value = opts.text;
+          $('aiSourceText').focus();
+        }
+      }
+    },
+    applyPromptToAi(promptText) {
+      savePrefs({ aiPaneOpen: true });
+      document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b.dataset.aimode === 'prompt'));
+      $('aiModePrompt')?.classList.remove('hidden');
+      $('aiModeSource')?.classList.add('hidden');
+      if ($('aiPromptInput')) {
+        $('aiPromptInput').value = promptText;
+        $('aiPromptInput').focus();
+      }
+    },
+    async runPromptNow() {
+      await handleAiPrompt();
+    },
+  });
+}
+
+// ---- Settings, Audit, Undo & Sync ----
+const TIER_LABEL = { free: 'Free', paid: 'Paid', 'free+paid': 'Free + Paid', local: 'Local', custom: 'Custom' };
 
 function openStudioSettingsModal(focusSection = 'general') {
   const p = state.prefs;
-  const st = state.aiStatus || { provider: 'gemini', model: 'gemini-3.5-flash-lite', models: [], providers: [] };
-  openModal('⚙ Studio Settings', `
+  const st = state.aiStatus || { provider: 'gemini', model: 'gemini-3.8-flash-lite', models: [], providers: [] };
+  openModal('Studio Settings', `
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="card" style="margin:0">
-        <div class="studio-section-title">Appearance &amp; Display</div>
+        <div class="stat-label" style="margin-bottom:10px">Appearance &amp; Display</div>
         <div class="form-grid">
           <label>Color Theme
             <select id="setTheme">
-              <option value="light" ${p.theme === 'light' ? 'selected' : ''}>☀ Light Mode</option>
-              <option value="dark" ${p.theme === 'dark' ? 'selected' : ''}>🌙 Dark Mode</option>
-              <option value="system" ${p.theme === 'system' ? 'selected' : ''}>💻 Match Windows Theme</option>
+              <option value="light" ${p.theme === 'light' ? 'selected' : ''}>Light</option>
+              <option value="dark" ${p.theme === 'dark' ? 'selected' : ''}>Dark</option>
+              <option value="system" ${p.theme === 'system' ? 'selected' : ''}>System Default</option>
             </select>
           </label>
-          <label>UI Spacing / Density
+          <label>UI Density
             <select id="setDensity">
               <option value="comfortable" ${p.density === 'comfortable' ? 'selected' : ''}>Comfortable</option>
-              <option value="compact" ${p.density === 'compact' ? 'selected' : ''}>Compact (More rows visible)</option>
+              <option value="compact" ${p.density === 'compact' ? 'selected' : ''}>Compact</option>
             </select>
           </label>
-          <label>Devanagari / Sanskrit Font Size (<span id="setFontVal">${Number(p.devFontSize) || 15}px</span>)
+          <label>
+            <span class="label-row"><span>Devanagari Font Size</span><span class="pill" id="setFontVal">${Number(p.devFontSize) || 15}px</span></span>
             <input type="range" id="setDevFont" min="13" max="22" step="1" value="${Number(p.devFontSize) || 15}" style="padding:0" />
           </label>
-          <label>Default Studio Language View
+          <label>Default Language View
             <select id="setDefLang">
-              <option value="all" ${p.defaultLang === 'all' ? 'selected' : ''}>🌐 All (EN·NE·HI)</option>
-              <option value="en" ${p.defaultLang === 'en' ? 'selected' : ''}>EN · English</option>
-              <option value="ne" ${p.defaultLang === 'ne' ? 'selected' : ''}>NE · नेपाली</option>
-              <option value="hi" ${p.defaultLang === 'hi' ? 'selected' : ''}>HI · हिन्दी</option>
-              <option value="sa" ${p.defaultLang === 'sa' ? 'selected' : ''}>SA · संस्कृत</option>
+              <option value="all" ${p.defaultLang === 'all' ? 'selected' : ''}>All (EN·NE·HI)</option>
+              <option value="en" ${p.defaultLang === 'en' ? 'selected' : ''}>English</option>
+              <option value="ne" ${p.defaultLang === 'ne' ? 'selected' : ''}>Nepali</option>
+              <option value="hi" ${p.defaultLang === 'hi' ? 'selected' : ''}>Hindi</option>
+              <option value="sa" ${p.defaultLang === 'sa' ? 'selected' : ''}>Sanskrit</option>
             </select>
           </label>
         </div>
       </div>
 
       <div class="card" style="margin:0">
-        <div class="studio-section-title">Editor &amp; Workspace Behavior</div>
+        <div class="stat-label" style="margin-bottom:10px">Workspace &amp; Mode</div>
         <div class="check-grid">
-          <label class="check-inline"><input type="checkbox" id="setAutoSave" ${p.autoSave !== false ? 'checked' : ''} /> Auto-Save changes while typing</label>
+          <label class="check-inline"><input type="checkbox" id="setDevMode" ${p.devMode ? 'checked' : ''} /> Developer Mode (Schema, ER, JSON, Workflows)</label>
+          <label class="check-inline"><input type="checkbox" id="setAutoSave" ${p.autoSave !== false ? 'checked' : ''} /> Auto-Save while typing</label>
           <label class="check-inline"><input type="checkbox" id="setRememberNav" ${p.rememberLastView !== false ? 'checked' : ''} /> Reopen last page on startup</label>
-          <label class="check-inline"><input type="checkbox" id="setSideCollapsed" ${p.sidebarCollapsed ? 'checked' : ''} /> Collapse Left Library Panel (Ctrl+B)</label>
+          <label class="check-inline"><input type="checkbox" id="setSideCollapsed" ${p.sidebarCollapsed ? 'checked' : ''} /> Collapse Explorer Panel</label>
           <label class="check-inline"><input type="checkbox" id="setAiOpen" ${p.aiPaneOpen !== false ? 'checked' : ''} /> Show AI Assistant Panel</label>
         </div>
-        <div class="form-grid" style="margin-top:8px">
+        <div class="form-grid" style="margin-top:10px">
           <label>Auto-Save Delay
-            <select id="setAutoDelay">
-              <option value="650" ${Number(p.autoSaveDelayMs) === 650 ? 'selected' : ''}>Fast (0.65 sec)</option>
-              <option value="1500" ${Number(p.autoSaveDelayMs) === 1500 ? 'selected' : ''}>Relaxed (1.5 sec)</option>
-              <option value="3000" ${Number(p.autoSaveDelayMs) === 3000 ? 'selected' : ''}>Calm (3 sec)</option>
-            </select>
+            <select id="setAutoDelay"><option value="650" ${Number(p.autoSaveDelayMs) === 650 ? 'selected' : ''}>Fast (0.65s)</option><option value="1500" ${Number(p.autoSaveDelayMs) === 1500 ? 'selected' : ''}>Relaxed (1.5s)</option><option value="3000" ${Number(p.autoSaveDelayMs) === 3000 ? 'selected' : ''}>Calm (3s)</option></select>
           </label>
           <div style="display:flex;align-items:flex-end;gap:6px">
-            <button type="button" class="btn btn-sm" id="btnManualBackup">💾 Create Backup Now</button>
-            <button type="button" class="btn btn-sm" id="btnResetPrefs">↺ Reset UI Prefs</button>
+            <button type="button" class="btn btn-sm" id="btnManualBackup">Create Bundle</button>
+            <button type="button" class="btn btn-sm" id="btnResetPrefs">Reset UI</button>
           </div>
         </div>
       </div>
 
       <div class="card" style="margin:0;${focusSection === 'ai' ? 'border-color:var(--ai)' : ''}">
-        <div class="studio-section-title" style="color:var(--ai)">✦ AI Scripture Assistant</div>
+        <div class="stat-label" style="color:var(--ai);margin-bottom:10px">AI Assistant Provider</div>
         <div class="form-grid">
-          <label class="col-span-2">AI Provider
-            <select id="setAiProvider">
-              ${(st.providers || []).map(pr => `<option value="${esc(pr.id)}" ${pr.id === st.provider ? 'selected' : ''}>${esc(pr.label)} — ${esc(TIER_LABEL[pr.tier] || pr.tier)}${pr.hasKey ? ' ✓' : ''}</option>`).join('')}
+          <label class="col-span-2">Provider
+            <select id="setAiProvider">${(st.providers || []).map(pr => `<option value="${esc(pr.id)}" ${pr.id === st.provider ? 'selected' : ''}>${esc(pr.label)} — ${esc(TIER_LABEL[pr.tier] || pr.tier)}${pr.hasKey ? ' ✓' : ''}</option>`).join('')}</select>
+          </label>
+          <label class="col-span-2 hidden" id="setGeminiModeWrap">Gemini API Mode
+            <select id="setGeminiMode">
+              <option value="auto">Auto Pool — AtmaDeepa APIs</option>
+              <option value="manual">Manual API — use my key</option>
             </select>
+            <span class="muted" id="setGeminiModeHint">Auto rotates through the configured AtmaDeepa Gemini API pool and skips quota-limited APIs.</span>
           </label>
-          <label class="col-span-2">Model
-            <select id="setAiModel"></select>
-          </label>
-          <label class="col-span-2 hidden" id="setAiCustomModelWrap">Custom model ID
-            <input type="text" id="setAiCustomModel" placeholder="e.g. my-model-name" />
-          </label>
-          <label class="col-span-2 hidden" id="setAiBaseWrap">Endpoint base URL
-            <input type="text" id="setAiBase" placeholder="https://host/v1" />
-          </label>
-          <label class="col-span-2" id="setAiKeyWrap"><span id="setAiKeyLabel">API Key</span>
-            <input type="password" id="setAiKey" />
-          </label>
+          <label class="col-span-2">Model<select id="setAiModel"></select></label>
+          <label class="col-span-2 hidden" id="setAiCustomModelWrap">Custom Model ID<input type="text" id="setAiCustomModel" /></label>
+          <label class="col-span-2 hidden" id="setAiBaseWrap">Base URL<input type="text" id="setAiBase" /></label>
+          <label class="col-span-2" id="setAiKeyWrap"><span id="setAiKeyLabel">API Key</span><input type="password" id="setAiKey" /></label>
           <div class="col-span-2" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <a class="btn btn-sm" id="btnOpenKeyPage" href="#" target="_blank" rel="noopener noreferrer">🔑 Get API key ↗</a>
-            <a class="btn btn-sm" id="btnOpenModelDocs" href="#" target="_blank" rel="noopener noreferrer">📖 All models &amp; pricing ↗</a>
+            <a class="btn btn-sm" id="btnOpenKeyPage" href="#" target="_blank" rel="noopener noreferrer">Get API Key ↗</a>
+            <a class="btn btn-sm" id="btnOpenModelDocs" href="#" target="_blank" rel="noopener noreferrer">Model Docs ↗</a>
             <span class="muted" id="setAiKeyState"></span>
           </div>
         </div>
       </div>
     </div>
-
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
-      <button class="btn" onclick="closeModal()">Close</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
       <button class="btn btn-primary" id="btnSaveStudioSet">Save Settings</button>
     </div>
   `);
 
-  // Live preview for Theme, Density & Font Size!
   $('setTheme').onchange = e => savePrefs({ theme: e.target.value });
   $('setDensity').onchange = e => savePrefs({ density: e.target.value });
-  $('setDevFont').oninput = e => {
-    $('setFontVal').textContent = `${e.target.value}px`;
-    savePrefs({ devFontSize: Number(e.target.value) });
-  };
+  $('setDevFont').oninput = e => { $('setFontVal').textContent = `${e.target.value}px`; savePrefs({ devFontSize: Number(e.target.value) }); };
 
   const refreshProviderUi = () => {
     const pr = (st.providers || []).find(x => x.id === $('setAiProvider').value) || {};
+    const isGemini = pr.id === 'gemini';
+    $('setGeminiModeWrap').classList.toggle('hidden', !isGemini);
+    $('setGeminiMode').value = st.geminiMode === 'manual' ? 'manual' : 'auto';
+    $('setGeminiModeHint').textContent = isGemini && $('setGeminiMode').value === 'auto'
+      ? `Auto rotates through ${st.firebasePoolSize || 0} configured AtmaDeepa Gemini API(s) and skips quota-limited APIs.`
+      : 'Manual mode uses only the API key entered below.';
     const saved = (st.savedModels || {})[pr.id] || (pr.id === st.provider ? st.model : '') || (pr.models?.[0]?.id || '');
     const inList = (pr.models || []).some(m => m.id === saved);
-    const tierTag = t => ({ free: '🆓 Free', paid: '💳 Paid', 'free+paid': '🆓 Free tier / 💳 Paid', local: '🖥 Local' }[t] || '');
-    $('setAiModel').innerHTML = (pr.models || []).map(m =>
-      `<option value="${esc(m.id)}" ${m.id === saved ? 'selected' : ''}>${esc(m.label)} · ${tierTag(m.tier)}</option>`).join('')
-      + `<option value="__custom__" ${!inList && saved ? 'selected' : ''}>✎ Other / custom model ID…</option>`;
+    $('setAiModel').innerHTML = (pr.models || []).map(m => `<option value="${esc(m.id)}" ${m.id === saved ? 'selected' : ''}>${esc(m.label)}</option>`).join('')
+      + `<option value="__custom__" ${!inList && saved ? 'selected' : ''}>Custom model ID…</option>`;
     $('setAiCustomModelWrap').classList.toggle('hidden', $('setAiModel').value !== '__custom__');
     $('setAiCustomModel').value = !inList ? saved : '';
     $('setAiBaseWrap').classList.toggle('hidden', !(pr.customBase || pr.id === 'ollama'));
     $('setAiBase').value = (st.baseUrls || {})[pr.id] || '';
-    $('setAiBase').placeholder = pr.baseUrl || 'https://host/v1';
     $('setAiKeyWrap').classList.toggle('hidden', Boolean(pr.noKey));
     $('setAiKey').placeholder = pr.hasKey ? 'Saved ✓ — leave blank to keep' : (pr.keyHint || 'API key');
-    $('setAiKeyLabel').textContent = `${pr.label || 'Provider'} API Key` + (pr.id === 'gemini' && st.firebasePoolSize ? ` (auto-connected to ${st.firebasePoolSize}-key Firebase pool ✓ — blank to use pool)` : '');
-    $('setAiKeyState').textContent = pr.noKey ? 'No key needed — make sure Ollama is running.' : (pr.hasKey ? 'Key saved ✓' : 'No key saved yet');
+    $('setAiKeyLabel').textContent = `${pr.label || 'Provider'} API Key` + (pr.id === 'gemini' && st.firebasePoolSize ? ` (connected to ${st.firebasePoolSize}-key pool ✓)` : '');
+    $('setAiKeyState').textContent = pr.noKey ? 'Local Ollama' : (pr.hasKey ? 'Key saved ✓' : 'No key saved');
     const keyBtn = $('btnOpenKeyPage'); keyBtn.href = pr.keyUrl || '#'; keyBtn.classList.toggle('hidden', !pr.keyUrl);
-    keyBtn.textContent = pr.noKey ? '⬇ Install Ollama ↗' : '🔑 Get API key ↗';
     const docBtn = $('btnOpenModelDocs'); docBtn.href = pr.docsUrl || '#'; docBtn.classList.toggle('hidden', !pr.docsUrl);
   };
   $('setAiProvider').onchange = refreshProviderUi;
+  $('setGeminiMode').onchange = () => {
+    $('setGeminiModeHint').textContent = $('setGeminiMode').value === 'auto'
+      ? `Auto rotates through ${st.firebasePoolSize || 0} configured AtmaDeepa Gemini API(s) and skips quota-limited APIs.`
+      : 'Manual mode uses only the API key entered below.';
+  };
   $('setAiModel').onchange = () => $('setAiCustomModelWrap').classList.toggle('hidden', $('setAiModel').value !== '__custom__');
   refreshProviderUi();
 
-  $('btnManualBackup').onclick = async () => {
-    try {
-      await api('/api/cloud/export-bundle', { method: 'POST' });
-      toast('Updated local bundle & manifest!', 'ok');
-    } catch (err) { toast(err.message, 'err'); }
-  };
-
-  $('btnResetPrefs').onclick = () => {
-    savePrefs({ ...DEFAULT_PREFS, lastNav: state.prefs.lastNav });
-    closeModal();
-    openStudioSettingsModal(focusSection);
-    toast('Preferences reset to default.');
-  };
-
+  $('btnManualBackup').onclick = async () => { try { await api('/api/cloud/export-bundle', { method: 'POST' }); toast('Bundle updated', 'ok'); } catch (err) { toast(err.message, 'err'); } };
+  $('btnResetPrefs').onclick = () => { savePrefs({ ...DEFAULT_PREFS, lastNav: state.prefs.lastNav }); closeModal(); openStudioSettingsModal(focusSection); toast('UI reset'); };
   $('btnSaveStudioSet').onclick = async () => {
     try {
+      const nextDev = $('setDevMode').checked;
       savePrefs({
-        theme: $('setTheme').value,
-        density: $('setDensity').value,
-        devFontSize: Number($('setDevFont').value) || 15,
-        defaultLang: $('setDefLang').value,
-        autoSave: $('setAutoSave').checked,
-        autoSaveDelayMs: Number($('setAutoDelay').value) || 650,
-        sidebarCollapsed: $('setSideCollapsed').checked,
-        aiPaneOpen: $('setAiOpen').checked,
-        rememberLastView: $('setRememberNav').checked,
+        theme: $('setTheme').value, density: $('setDensity').value, devFontSize: Number($('setDevFont').value) || 15,
+        defaultLang: $('setDefLang').value, devMode: nextDev, autoSave: $('setAutoSave').checked,
+        autoSaveDelayMs: Number($('setAutoDelay').value) || 650, sidebarCollapsed: $('setSideCollapsed').checked,
+        aiPaneOpen: $('setAiOpen').checked, rememberLastView: $('setRememberNav').checked,
       });
-
-      const customModel = $('setAiCustomModel').value.trim();
-      const modelVal = $('setAiModel').value === '__custom__' ? customModel : $('setAiModel').value;
-      const payload = { provider: $('setAiProvider').value, model: modelVal };
+      const modelVal = $('setAiModel').value === '__custom__' ? $('setAiCustomModel').value.trim() : $('setAiModel').value;
+      const payload = { provider: $('setAiProvider').value, model: modelVal, geminiMode: $('setGeminiMode').value };
       if ($('setAiKey').value.trim()) payload.apiKey = $('setAiKey').value.trim();
       if (!$('setAiBaseWrap').classList.contains('hidden')) payload.baseUrl = $('setAiBase').value.trim();
       state.aiStatus = await api('/api/ai/config', { method: 'POST', body: JSON.stringify(payload) });
       await refreshAiStatus();
       closeModal();
-      toast('Studio settings saved!', 'ok');
+      toast('Settings saved!', 'ok');
     } catch (err) { toast(err.message, 'err'); }
   };
 }
-const openAiSettingsModal = () => openStudioSettingsModal('ai');
 
-// ---- Undo & Health Audit ----
-async function handleUndo() {
+async function refreshViewAfterHistoryOp() {
+  await refreshTree();
+  const sel = state.selection;
   try {
-    const { backups } = await api('/api/backups');
-    if (!backups.length) return toast('No backup snapshot to undo yet.');
-    if (!confirm(`Restore workspace to previous backup (${backups[0].name})?`)) return;
-    await api('/api/undo', { method: 'POST', body: JSON.stringify({ name: backups[0].name }) });
-    await refreshTree();
+    if (state.tab === 'home') {
+      renderHomeDashboard();
+      return;
+    }
+    if (state.tab === 'database') {
+      await openDatabaseTab();
+      return;
+    }
+    if (state.tab === 'workflows') {
+      await openWorkflowsTab();
+      return;
+    }
+    if (state.tab === 'calendar_events') {
+      await loadGenericList('calendar_events');
+      if (sel?.type === 'generic' && sel.collection === 'calendar_events' && sel.id && sel.id !== 'new') {
+        const item = state.genericItems.find(x => x.id === sel.id);
+        if (item) { openGenericEditor('calendar_events', item); return; }
+      }
+      renderCalendarDataTable();
+      return;
+    }
+    if (state.tab === 'knowledge') {
+      const col = sel?.collection || state.knowledgeCollection;
+      state.knowledgeCollection = col;
+      await loadGenericList(col);
+      if (sel?.type === 'generic' && sel.id && sel.id !== 'new') {
+        const item = state.genericItems.find(x => x.id === sel.id);
+        if (item) { openGenericEditor(col, item); return; }
+      }
+      $('editorContent').classList.add('hidden');
+      $('emptyState').classList.remove('hidden');
+      state.selection = { type: 'generic', collection: col, id: 'new' };
+      updateAiContext();
+      return;
+    }
+    if (sel?.type === 'verse' && sel.id) {
+      await openVerse(sel.id).catch(async () => {
+        const chId = findChapterId(sel.scriptureId, sel.chapterNumber);
+        if (chId) await openChapter(chId);
+        else { $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden'); state.selection = null; }
+      });
+      return;
+    }
+    if (sel?.type === 'reading_block' && sel.id) {
+      await openReadingBlock(sel.id).catch(async () => {
+        const chId = findChapterId(sel.scriptureId, sel.chapterNumber);
+        if (chId) await openChapter(chId);
+        else { $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden'); state.selection = null; }
+      });
+      return;
+    }
+    if (sel?.type === 'vidhi_step' && sel.id) {
+      await openVidhiStep(sel.id).catch(async () => {
+        const chId = findChapterId(sel.scriptureId, sel.chapterNumber);
+        if (chId) await openChapter(chId);
+        else { $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden'); state.selection = null; }
+      });
+      return;
+    }
+    if (sel?.type === 'chapter' && sel.id) {
+      await openChapter(sel.id).catch(async () => {
+        if (sel.scriptureId) await openScripture(sel.scriptureId).catch(() => {});
+        else { $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden'); state.selection = null; }
+      });
+      return;
+    }
+    if (sel?.type === 'scripture' && sel.id) {
+      await openScripture(sel.id).catch(() => {
+        $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden'); state.selection = null;
+      });
+      return;
+    }
+    if (sel?.type === 'category' && sel.id) {
+      const cat = state.tree?.categories?.find(c => c.code === sel.id);
+      if (cat) openCategoryForm(cat);
+      else { $('editorContent').classList.add('hidden'); $('emptyState').classList.remove('hidden'); state.selection = null; }
+      return;
+    }
+  } catch {
     $('editorContent').classList.add('hidden');
     $('emptyState').classList.remove('hidden');
-    state.selection = null;
-    toast('Restored previous snapshot!', 'ok');
-  } catch (err) { toast(err.message, 'err'); }
+  }
+}
+
+let _historyOpInFlight = false;
+async function handleUndo() {
+  if (_historyOpInFlight) return;
+  _historyOpInFlight = true;
+  try {
+    cancelPendingAutoSave();
+    const res = await api('/api/undo', { method: 'POST', activityLabel: 'Undoing change...' });
+    await refreshViewAfterHistoryOp(res);
+    setSaveStatus('Undone (Ctrl+Shift+Z to redo)');
+    toast(`Undone: ${res.label || 'last change'}`, 'ok');
+  } catch (err) {
+    toast(err.message || 'Nothing to undo', err.message === 'Nothing to undo.' ? '' : 'err');
+  } finally {
+    _historyOpInFlight = false;
+  }
+}
+
+async function handleRedo() {
+  if (_historyOpInFlight) return;
+  _historyOpInFlight = true;
+  try {
+    cancelPendingAutoSave();
+    const res = await api('/api/redo', { method: 'POST', activityLabel: 'Redoing change...' });
+    await refreshViewAfterHistoryOp(res);
+    setSaveStatus('Redone');
+    toast(`Redone: ${res.label || 'change'}`, 'ok');
+  } catch (err) {
+    toast(err.message || 'Nothing to redo', err.message === 'Nothing to redo.' ? '' : 'err');
+  } finally {
+    _historyOpInFlight = false;
+  }
 }
 
 async function openAuditModal() {
   const report = await api('/api/audit');
-  openModal('Scripture Health Check', `
-    <div style="display:flex;gap:10px;margin-bottom:12px">
-      <span class="pill" style="background:${report.errorCount ? 'var(--danger-soft)' : 'var(--ok-soft)'};color:${report.errorCount ? 'var(--danger)' : 'var(--ok)'}">Errors: ${report.errorCount}</span>
-      <span class="pill" style="background:var(--warn-soft);color:${report.warn}">Warnings: ${report.warningCount}</span>
+  openModal('Database Health Check', `
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <span class="pill ${report.errorCount ? 'pill-danger' : 'pill-ok'}">Errors: ${report.errorCount}</span>
+      <span class="pill pill-warn">Warnings: ${report.warningCount}</span>
     </div>
-    ${report.errors.length ? `<h4>Errors (Must fix before publish)</h4><div class="ai-preview-list">${report.errors.map(e => `<div class="ai-preview-item" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(e.message)}</span><button class="btn btn-xs" data-jump-type="${esc(e.type)}" data-jump-id="${esc(e.id)}">Open</button></div>`).join('')}</div>` : '<p style="color:var(--ok);font-weight:600">✓ Zero blocking errors! Your scripture database is structurally clean.</p>'}
-    ${report.warnings.length ? `<h4>Warnings (Optional refinements — showing first 50)</h4><div class="ai-preview-list">${report.warnings.slice(0, 50).map(w => `<div class="ai-preview-item" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(w.message)}</span><button class="btn btn-xs" data-jump-type="${esc(w.type)}" data-jump-id="${esc(w.id)}">Open</button></div>`).join('')}</div>` : ''}
+    ${report.errors.length ? `<h4>Blocking Errors</h4><div class="ai-preview-list">${report.errors.map(e => `<div class="ai-preview-item" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(e.message)}</span><button class="btn btn-xs" data-jump-type="${esc(e.type)}" data-jump-id="${esc(e.id)}">Open</button></div>`).join('')}</div>` : '<p style="color:var(--ok);font-weight:600">Zero blocking errors! Database is structurally clean.</p>'}
+    ${report.warnings.length ? `<h4>Optional Refinements (${report.warnings.length})</h4><div class="ai-preview-list">${report.warnings.slice(0, 50).map(w => `<div class="ai-preview-item" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(w.message)}</span><button class="btn btn-xs" data-jump-type="${esc(w.type)}" data-jump-id="${esc(w.id)}">Open</button></div>`).join('')}</div>` : ''}
   `);
   $('modalBody').querySelectorAll('[data-jump-id]').forEach(btn => {
     btn.onclick = async () => {
-      closeModal();
+      closeModal(); switchTab('scriptures');
       const t = btn.dataset.jumpType, id = btn.dataset.jumpId;
       if (t === 'scripture') await openScripture(id);
       else if (t === 'chapter') await openChapter(id);
@@ -4089,206 +5500,176 @@ async function openAuditModal() {
   });
 }
 
-// ---- Sync & Publish Dialog ----
-async function openSyncModal() {
-  openModal('☁ Cloud Sync & Publish to App', '<div class="muted">Connecting to Firebase project atmadipa-1b2a1...</div>');
+function getNextFirestoreQuotaReset(now = new Date()) {
+  const fmtParts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  const toMap = d => Object.fromEntries(fmtParts.formatToParts(d).map(p => [p.type, Number(p.value)]));
+  const ptNow = toMap(now);
+  const nextUtcGuess = new Date(Date.UTC(ptNow.year, ptNow.month - 1, ptNow.day + 1, 8, 0, 0));
+  const ptGuess = toMap(nextUtcGuess);
+  let resetAt = new Date(nextUtcGuess.getTime() - ((ptGuess.hour === 24 ? 0 : ptGuess.hour) * 3600 + ptGuess.minute * 60 + ptGuess.second) * 1000);
+  return { resetAt, localTimeStr: resetAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), localDayLabel: resetAt.toDateString() === now.toDateString() ? 'Today' : 'Tomorrow' };
+}
+function formatCountdownHms(ms) {
+  const sTot = Math.max(0, Math.floor(ms / 1000)), pad = n => String(n).padStart(2, '0');
+  return `${pad(Math.floor(sTot / 3600))}h ${pad(Math.floor((sTot % 3600) / 60))}m ${pad(sTot % 60)}s`;
+}
+
+async function openSyncModal(opts = {}) {
+  stopSyncQuotaTimer();
+  if (!opts.preserveBanner) openModal('Cloud Sync & Publish', '<div class="muted">Connecting to Firebase...</div>');
   try {
     const st = await api('/api/cloud/status');
-    const cols = ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'dictionary', 'concepts', 'faqs', 'canon'];
+    const cols = ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'];
     const rd = st.releaseDelta || {};
-    const changedCols = Object.entries(st.delta?.byCollection || {})
-      .filter(([, counts]) => (counts.write || 0) + (counts.delete || 0) > 0)
-      .map(([col, counts]) => `${col}: ${counts.write ? `+${counts.write}` : ''}${counts.delete ? ` -${counts.delete}` : ''}`.trim());
-    const deltaBreakdown = changedCols.length ? changedCols.join(' · ') : 'Everything already synced';
-    const relLabel = rd.recommendedMode === 'delta'
-      ? `⚡ Fast Delta Patch (${(rd.toUpsert || 0) + (rd.toDelete || 0)} changed of ${rd.totalRecords || 0} docs, base v${rd.lastPublishedVersion})`
-      : `Full Snapshot Baseline (${rd.totalRecords || 0} docs — future updates will be fast deltas!)`;
+    const changedCols = Object.entries(st.delta?.byCollection || {}).filter(([, c]) => (c.write || 0) + (c.delete || 0) > 0).map(([col, c]) => `${col}: ${c.write ? `+${c.write}` : ''}${c.delete ? ` -${c.delete}` : ''}`.trim());
+    const deltaBreakdown = changedCols.length ? changedCols.join(' · ') : 'Everything synced';
+    const isQuotaExceeded = !st.connected && /RESOURCE_EXHAUSTED|Quota exceeded/i.test(String(st.error || ''));
+    const resetInfo = isQuotaExceeded ? getNextFirestoreQuotaReset() : null;
+    const totalPendingOps = (st.delta?.toWrite || 0) + (st.delta?.toDelete || 0);
+    const hasCloudMismatch = Boolean(st.cloudCounts && cols.some(c => st.cloudCounts[c] !== (st.localCounts?.[c] ?? 0)));
 
     $('modalBody').innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <div>
-          <strong>Firebase Project:</strong> <code>${esc(st.projectId)}</code>
-          &nbsp;•&nbsp;
-          ${st.connected ? '<span style="color:var(--ok);font-weight:700">● Connected</span>' : `<span style="color:var(--danger)">● Offline (${esc(st.error)})</span>`}
-        </div>
-        <div class="muted">Live Release: <strong>${esc(st.latestRelease?.version || 'None')}</strong>${st.latestRelease?.releaseMode ? ` (${esc(st.latestRelease.releaseMode)})` : ''}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        <div><strong>Project:</strong> <code class="mono">${esc(st.projectId)}</code> · ${st.connected ? '<span style="color:var(--ok);font-weight:700">Connected</span>' : `<span style="color:var(--danger)">Offline (${esc(st.error)})</span>`}</div>
+        <div class="muted">Live Release: <strong>${esc(st.latestRelease?.version || 'None')}</strong></div>
       </div>
 
-      <table class="data-table">
-        <thead><tr><th>Collection</th><th>Your PC Studio</th><th>Pending Delta</th><th>Live Firebase Cloud</th><th>Latest Release (${esc(st.latestRelease?.version || '-')})</th></tr></thead>
-        <tbody>
-          ${cols.map(c => {
-            const dc = st.delta?.byCollection?.[c] || { write: 0, delete: 0 };
-            const dText = (dc.write || dc.delete)
-              ? `<span style="color:var(--primary);font-weight:700">${dc.write ? `~${dc.write} ` : ''}${dc.delete ? `-${dc.delete}` : ''}</span>`
-              : '<span class="muted">0</span>';
-            return `
-              <tr>
-                <td><strong>${c}</strong></td>
-                <td>${st.localCounts?.[c] ?? 0}</td>
-                <td>${dText}</td>
-                <td>${st.cloudCounts ? st.cloudCounts[c] : '—'}</td>
-                <td>${st.latestRelease?.counts?.[c] ?? '—'}</td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-
-      <div class="sync-grid">
-        <div class="sync-card">
-          <h4>1. Build Free App Bundle &amp; Push Covers to GitHub</h4>
-          <p>Packs scriptures into <code>ui_fixture.json.gz</code>${st.bundle ? ` (${st.bundle.sizeMB} MB)` : ''}, rebuilds <code>manifest.json</code>, and pushes <code>cloud_data/</code> to GitHub so phones auto-sync added, updated &amp; deleted covers.</p>
-          <div style="display:flex;gap:6px">
-            <button class="btn btn-ok" id="btnBuildBundle" style="flex:1">📦 Build Bundle</button>
-            <button class="btn btn-primary" id="btnPushGithub" style="flex:1">⬆ Push Assets to GitHub</button>
-          </div>
+      ${isQuotaExceeded ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 12px;margin-bottom:10px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:12px">
+          <span><strong>Daily Firebase Free Quota Reached</strong> — Resets ${esc(resetInfo.localDayLabel)} at ${esc(resetInfo.localTimeStr)}</span>
+          <span><strong id="syncQuotaCountdown" class="mono">${esc(formatCountdownHms(resetInfo.resetAt.getTime() - Date.now()))}</strong> <button type="button" class="btn btn-xs" id="btnQuotaRetry">Retry</button></span>
         </div>
+      ` : ''}
 
-        <div class="sync-card">
-          <h4>2. Smart Sync Changes to Firebase</h4>
-          <p>Only writes <strong>changed/new</strong> docs (${esc(deltaBreakdown)}). Pending: <strong>${st.delta.toWrite} writes, ${st.delta.toDelete} deletes</strong> (${st.delta.unchanged} skipped).</p>
-          <label class="check-inline" style="font-size:11.5px;margin-bottom:4px"><input type="checkbox" id="chkPushGitDelta" ${st.mediaStatus?.mediaChanged ? 'checked' : ''} /> Push changed covers/media to GitHub (${st.mediaStatus?.mediaChanged || 0} media file(s))</label>
-          <button class="btn btn-primary" id="btnPushDelta" ${st.connected ? '' : 'disabled'}>⚡ Sync Changes Only (${st.delta.toWrite + st.delta.toDelete} ops)</button>
-        </div>
-
-        <div class="sync-card">
-          <h4>3. Publish Live App Release</h4>
-          <p>${esc(relLabel)}</p>
-          <div class="form-row-2">
-            <input type="text" id="pubVersion" value="${esc(st.suggestedNextVersion)}" placeholder="1.0.6" />
-            <input type="text" id="pubNotes" placeholder="Release notes..." />
+      <div class="sync-card" style="margin-bottom:12px;border-color:var(--accent-border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <h4 style="margin:0 0 4px">1-Click Delta Sync &amp; Publish</h4>
+            <p>${totalPendingOps > 0 ? `Syncs ${totalPendingOps} changed doc(s) (${esc(deltaBreakdown)}) and publishes v${esc(st.suggestedNextVersion)}.` : (hasCloudMismatch || (rd.changedCount || 0) > 0 ? `Publishes ${rd.changedCount || 0} delta change(s) in v${esc(st.suggestedNextVersion)}.` : 'All changes are already live!')}</p>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0">
-            <label class="check-inline" style="font-size:11.5px"><input type="checkbox" id="chkFullSnapshot" ${rd.recommendedMode === 'full' ? 'checked' : ''} /> Force Full Snapshot</label>
-            <label class="check-inline" style="font-size:11.5px"><input type="checkbox" id="chkPushGitRelease" /> Also Git Push Bundle/Assets</label>
-          </div>
-          <button class="btn btn-primary" id="btnPublishRel" ${st.connected ? '' : 'disabled'}>🚀 Publish Release</button>
-        </div>
-
-        <div class="sync-card">
-          <h4>4. Pull from Live Firebase</h4>
-          <p>Bring your latest Nepali/Hindi translations or edits from live Firestore into this PC Studio (auto-creates a backup first).</p>
-          <div style="display:flex;gap:6px">
-            <button class="btn" id="btnPullMerge" style="flex:1" ${st.connected ? '' : 'disabled'}>⬇ Smart Merge</button>
-            <button class="btn" id="btnPullReplace" style="flex:1" ${st.connected ? '' : 'disabled'}>⬇ Replace Local</button>
-          </div>
+          <button class="btn btn-primary" id="btnOneClickPublish" ${st.connected && (totalPendingOps > 0 || hasCloudMismatch || (rd.changedCount || 0) > 0) ? '' : 'disabled'}>
+            ${(totalPendingOps > 0 || hasCloudMismatch || (rd.changedCount || 0) > 0) ? 'Sync Delta & Publish' : 'Everything Synced'}
+          </button>
         </div>
       </div>
-      <div id="syncOpLog" style="margin-top:12px;font-size:12.5px"></div>
+
+      <div class="table-wrap" style="margin-bottom:12px">
+        <table class="data-table">
+          <thead><tr><th>Table</th><th>Local Studio</th><th>Pending</th><th>Live Cloud</th><th>Release</th></tr></thead>
+          <tbody>
+            ${cols.map(c => {
+              const dc = st.delta?.byCollection?.[c] || { write: 0, delete: 0 };
+              const dText = (dc.write || dc.delete) ? `<span style="color:var(--accent);font-weight:700">${dc.write ? `+${dc.write} ` : ''}${dc.delete ? `-${dc.delete}` : ''}</span>` : '<span class="muted">0</span>';
+              return `<tr><td><code class="mono">${c}</code></td><td>${st.localCounts?.[c] ?? 0}</td><td>${dText}</td><td>${st.cloudCounts ? st.cloudCounts[c] : '—'}</td><td>${st.latestRelease?.counts?.[c] ?? '—'}</td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <details class="studio-advanced">
+        <summary>Advanced Sync, Bundle &amp; Release Options</summary>
+        <div class="sync-grid">
+          <div class="sync-card">
+            <h4>Offline Bundle &amp; GitHub Media</h4>
+            <p>Pack compressed bundles${st.bundle ? ` (${st.bundle.sizeMB} MB)` : ''} and push <code>cloud_data/</code> to GitHub.</p>
+            <div style="display:flex;gap:6px"><button class="btn btn-sm" id="btnBuildBundle" style="flex:1">Build Bundle</button><button class="btn btn-sm btn-primary" id="btnPushGithub" style="flex:1">Push GitHub</button></div>
+          </div>
+          <div class="sync-card">
+            <h4>Push Delta to Firestore</h4>
+            <p>Pending: ${st.delta.toWrite} writes, ${st.delta.toDelete} deletes.</p>
+            <label class="check-inline" style="font-size:11.5px"><input type="checkbox" id="chkPushGitDelta" ${st.mediaStatus?.mediaChanged ? 'checked' : ''} /> Push media (${st.mediaStatus?.mediaChanged || 0})</label>
+            <button class="btn btn-sm btn-primary" id="btnPushDelta" ${st.connected && (totalPendingOps > 0 || hasCloudMismatch) ? '' : 'disabled'}>Push Changes</button>
+          </div>
+          <div class="sync-card">
+            <h4>Custom Release Publish</h4>
+            <div class="form-row-2"><input type="text" id="pubVersion" value="${esc(st.suggestedNextVersion)}" /><input type="text" id="pubNotes" placeholder="Release notes..." /></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap"><label class="check-inline" style="font-size:11.5px"><input type="checkbox" id="chkFullSnapshot" ${rd.recommendedMode === 'full' ? 'checked' : ''} /> Full Snapshot</label><label class="check-inline" style="font-size:11.5px"><input type="checkbox" id="chkPushGitRelease" /> Push GitHub</label></div>
+            <button class="btn btn-sm btn-primary" id="btnPublishRel" ${st.connected ? '' : 'disabled'}>Publish Release</button>
+          </div>
+          <div class="sync-card">
+            <h4>Pull from Firebase</h4>
+            <p>Download cloud collections into this Studio.</p>
+            <div style="display:flex;gap:6px"><button class="btn btn-sm" id="btnPullMerge" style="flex:1" ${st.connected ? '' : 'disabled'}>Smart Merge</button><button class="btn btn-sm" id="btnPullReplace" style="flex:1" ${st.connected ? '' : 'disabled'}>Replace Local</button></div>
+          </div>
+        </div>
+      </details>
+      <div id="syncOpLog" style="margin-top:10px">${opts.statusBannerHtml || ''}</div>
     `;
 
+    if (isQuotaExceeded && resetInfo) {
+      $('btnQuotaRetry')?.addEventListener('click', () => openSyncModal());
+      _syncQuotaTimer = setInterval(() => {
+        const left = resetInfo.resetAt.getTime() - Date.now();
+        if (!$('syncQuotaCountdown') || $('modalBackdrop').classList.contains('hidden')) { stopSyncQuotaTimer(); return; }
+        $('syncQuotaCountdown').textContent = left <= 0 ? '00h 00m 00s' : formatCountdownHms(left);
+      }, 1000);
+    }
+
     const logEl = $('syncOpLog');
-    const runOp = async (btn, fn) => {
-      btn.disabled = true;
-      logEl.innerHTML = '<span class="muted">Working... please wait...</span>';
+    const runOp = async (label, fn) => {
+      logEl.innerHTML = renderProgressBoxHtml(label);
       try {
-        const msg = await fn();
-        logEl.innerHTML = `<span style="color:var(--ok);font-weight:600">✓ ${esc(msg)}</span>`;
+        const msg = await withActivity(label, fn);
         toast(msg, 'ok');
+        await openSyncModal({ preserveBanner: true, statusBannerHtml: `<div class="op-progress-box" style="border-color:var(--ok)"><span style="color:var(--ok);font-weight:600">✓ ${esc(msg)}</span></div>` });
       } catch (err) {
-        logEl.innerHTML = `<span style="color:var(--danger);font-weight:600">✕ ${esc(err.message)}</span>`;
+        logEl.innerHTML = `<div class="op-progress-box" style="border-color:var(--danger)"><span style="color:var(--danger);font-weight:600">✕ ${esc(err.message)}</span></div>`;
         toast(err.message, 'err');
-      } finally {
-        btn.disabled = false;
       }
     };
 
-    $('btnBuildBundle').onclick = () => runOp($('btnBuildBundle'), async () => {
-      const r = await api('/api/cloud/export-bundle', { method: 'POST' });
-      return `Built ui_fixture.json.gz (${r.gzipMB} MB from ${r.rawMB} MB raw, ${r.counts.verses} verses) & updated manifest.json!`;
+    $('btnBuildBundle').onclick = () => runOp('Building compressed bundles...', async () => { const r = await api('/api/cloud/export-bundle', { method: 'POST', silent: true }); return `Built bundle (${r.gzipMB} MB)`; });
+    $('btnOneClickPublish').onclick = () => runOp('Syncing delta & publishing...', async () => {
+      if (totalPendingOps > 0 || hasCloudMismatch) await api('/api/cloud/push-delta', { method: 'POST', silent: true, body: JSON.stringify({ pushAssets: Boolean(st.mediaStatus?.mediaChanged) }) });
+      const r = await api('/api/cloud/publish-release', { method: 'POST', silent: true, body: JSON.stringify({ version: $('pubVersion').value.trim(), releaseNotes: $('pubNotes').value.trim(), releaseMode: 'delta', strictDelta: true, pushGitHub: false }) });
+      return `Published v${r.version} (${r.writtenDocs} docs)`;
     });
-
-    $('btnPushGithub').onclick = () => runOp($('btnPushGithub'), async () => {
-      const r = await api('/api/cloud/push-github', { method: 'POST' });
-      return r.message;
+    $('btnPushGithub').onclick = () => runOp('Pushing assets to GitHub...', async () => (await api('/api/cloud/push-github', { method: 'POST', silent: true })).message);
+    $('btnPushDelta').onclick = () => runOp('Syncing to Firestore...', async () => { const r = await api('/api/cloud/push-delta', { method: 'POST', silent: true, body: JSON.stringify({ pushAssets: Boolean($('chkPushGitDelta')?.checked) }) }); return `Synced: ${r.written} written, ${r.deleted} deleted`; });
+    $('btnPublishRel').onclick = () => runOp('Publishing release...', async () => {
+      const version = $('pubVersion').value.trim(), releaseMode = $('chkFullSnapshot')?.checked ? 'full' : 'delta';
+      if (!confirm(`Publish v${version} (${releaseMode})?`)) throw new Error('Cancelled.');
+      const r = await api('/api/cloud/publish-release', { method: 'POST', silent: true, body: JSON.stringify({ version, releaseNotes: $('pubNotes').value.trim(), releaseMode, pushGitHub: Boolean($('chkPushGitRelease')?.checked) }) });
+      return `Published v${r.version} (${r.writtenDocs} docs)`;
     });
-
-    $('btnPushDelta').onclick = () => runOp($('btnPushDelta'), async () => {
-      const pushAssets = $('chkPushGitDelta')?.checked ? true : false;
-      const r = await api('/api/cloud/push-delta', { method: 'POST', body: JSON.stringify({ pushAssets }) });
-      const ghNote = r.githubSync?.pushed ? ` + pushed ${r.githubSync.changedCount} cover/asset file(s) to GitHub` : '';
-      return `Synced in ${(r.durationMs / 1000).toFixed(2)}s: ${r.written} written, ${r.deleted} deleted, ${r.unchanged} unchanged${ghNote}!`;
+    $('btnPullMerge').onclick = () => runOp('Merging from Firebase...', async () => { const r = await api('/api/cloud/pull', { method: 'POST', silent: true, body: JSON.stringify({ mode: 'merge' }) }); await refreshTree(); return `Merged ${r.pulledCounts.verses} verses`; });
+    $('btnPullReplace').onclick = () => runOp('Replacing from Firebase...', async () => {
+      if (!confirm('Replace local Studio with live Firebase?')) throw new Error('Cancelled.');
+      const r = await api('/api/cloud/pull', { method: 'POST', silent: true, body: JSON.stringify({ mode: 'replace' }) }); await refreshTree(); return `Replaced (${r.pulledCounts.verses} verses)`;
     });
-
-    $('btnPublishRel').onclick = () => runOp($('btnPublishRel'), async () => {
-      const version = $('pubVersion').value.trim();
-      const releaseNotes = $('pubNotes').value.trim();
-      const releaseMode = $('chkFullSnapshot')?.checked ? 'full' : 'delta';
-      const pushGitHub = Boolean($('chkPushGitRelease')?.checked);
-      if (!confirm(`Publish live release v${version} (${releaseMode.toUpperCase()}) to AtmaDeepa mobile apps?`)) throw new Error('Cancelled.');
-      const r = await api('/api/cloud/publish-release', {
-        method: 'POST',
-        body: JSON.stringify({ version, releaseNotes, releaseMode, pushGitHub }),
-      });
-      return `Published v${r.version} (${r.releaseMode}) in ${(r.durationMs / 1000).toFixed(2)}s — wrote ${r.writtenDocs} docs (vs ${r.totalRecords} total)!`;
-    });
-
-    $('btnPullMerge').onclick = () => runOp($('btnPullMerge'), async () => {
-      const r = await api('/api/cloud/pull', { method: 'POST', body: JSON.stringify({ mode: 'merge' }) });
-      await refreshTree();
-      return `Merged live Firebase data (${r.pulledCounts.scriptures} scriptures, ${r.pulledCounts.verses} verses) into your local Studio!`;
-    });
-
-    $('btnPullReplace').onclick = () => runOp($('btnPullReplace'), async () => {
-      if (!confirm('Replace local Studio workspace with live Firebase collections? (Backup created automatically)')) throw new Error('Cancelled.');
-      const r = await api('/api/cloud/pull', { method: 'POST', body: JSON.stringify({ mode: 'replace' }) });
-      await refreshTree();
-      return `Replaced local workspace from live Firebase (${r.pulledCounts.verses} verses).`;
-    });
-  } catch (err) {
-    $('modalBody').innerHTML = `<div style="color:var(--danger)">${esc(err.message)}</div>`;
-  }
+  } catch (err) { $('modalBody').innerHTML = `<div style="color:var(--danger)">${esc(err.message)}</div>`; }
 }
 
-// ============================================================================
-// Asset Manager (Covers, Concepts, Inner States, Audio, Bundles & GitHub Sync)
-// ============================================================================
+// ---- Media & Assets Manager (Paginated, Clean) ----
 const ASSET_FOLDERS = [
-  ['all', '🗂 All Cloud Assets'],
-  ['covers', '📖 Book Covers'],
-  ['missing', '⚠ Missing Scripture Covers'],
-  ['concepts', '💡 Concept Illustrations'],
-  ['inner_states', '🪷 Inner State Cards'],
-  ['Scriptures', '🕉 Scripture Banners'],
-  ['audio', '🔊 Audio & Chants'],
-  ['content', '📦 App Data Bundles'],
+  ['all', 'All Cloud Assets', 'folder'],
+  ['covers', 'Book Covers', 'book'],
+  ['missing', 'Missing Covers', 'alert'],
+  ['concepts', 'Concept Illustrations', 'sparkles'],
+  ['inner_states', 'Inner State Cards', 'compass'],
+  ['Scriptures', 'Scripture Banners', 'image'],
+  ['audio', 'Audio & Chants', 'volume'],
+  ['content', 'App Data Bundles', 'package'],
 ];
 
-function fmtBytes(b) {
-  if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
-  return `${Math.max(1, Math.round(b / 1024))} KB`;
-}
+function fmtBytes(b) { return b >= 1048576 ? `${(b / 1048576).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`; }
 
 async function compressImageBlobOrUrl(src, maxW = 640, maxH = 960) {
-  const img = await new Promise((resolve, reject) => {
-    const im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = () => resolve(im);
-    im.onerror = () => reject(new Error('Could not decode image.'));
-    im.src = src;
-  });
+  const img = await new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => rej(new Error('Image decode failed')); im.src = src; });
   const scale = Math.min(1, maxW / (img.naturalWidth || maxW), maxH / (img.naturalHeight || maxH));
-  const w = Math.max(1, Math.round((img.naturalWidth || maxW) * scale));
-  const h = Math.max(1, Math.round((img.naturalHeight || maxH) * scale));
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, 0, 0, w, h);
-  const webp = canvas.toDataURL('image/webp', 0.80);
-  const jpeg = canvas.toDataURL('image/jpeg', 0.82);
-  const candidates = [
-    { dataUrl: jpeg, ext: 'jpg' },
-    ...(webp.startsWith('data:image/webp') ? [{ dataUrl: webp, ext: 'webp' }] : []),
-  ].sort((a, b) => a.dataUrl.length - b.dataUrl.length);
-  return candidates[0];
+  canvas.width = Math.max(1, Math.round((img.naturalWidth || maxW) * scale));
+  canvas.height = Math.max(1, Math.round((img.naturalHeight || maxH) * scale));
+  const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const webp = canvas.toDataURL('image/webp', 0.80), jpeg = canvas.toDataURL('image/jpeg', 0.82);
+  return [{ dataUrl: jpeg, ext: 'jpg' }, ...(webp.startsWith('data:image/webp') ? [{ dataUrl: webp, ext: 'webp' }] : [])].sort((a, b) => a.dataUrl.length - b.dataUrl.length)[0];
 }
 
 async function loadAssetsManager() {
-  const q = $('treeFilter').value.trim();
+  state.selection = { type: 'assets', folder: state.assetFolder, id: state.assetFolder };
+  updateAiContext();
+  const q = $('treeFilter')?.value.trim() || '';
   state.assetData = await api(`/api/assets?folder=${encodeURIComponent(state.assetFolder)}&q=${encodeURIComponent(q)}`);
   recordNav({ tab: 'assets', folder: state.assetFolder });
   renderAssetsSidebar();
@@ -4296,39 +5677,31 @@ async function loadAssetsManager() {
 }
 
 function renderAssetsSidebar() {
-  const data = state.assetData;
-  if (!data) return;
+  const data = state.assetData; if (!data) return;
+  if ($('sidebarTitle')) $('sidebarTitle').textContent = 'Media & Assets';
+  if ($('treeFilter')) $('treeFilter').placeholder = 'Filter covers, audio...';
+  $('sidebarTools')?.classList.add('hidden');
+  $('scriptureTreeBtns')?.classList.add('hidden');
   const fc = data.foldersCount || {};
   $('sidebarBody').innerHTML = `
-    <div style="padding:4px 4px 8px">
-      <button class="btn btn-sm btn-primary btn-block" id="btnSideUploadAsset">+ Upload New Asset</button>
+    <div style="padding:4px 2px 8px">
+      <button class="btn btn-sm btn-primary btn-block" id="btnSideUploadAsset">+ Upload Asset</button>
     </div>
-    ${ASSET_FOLDERS.map(([key, label]) => {
+    ${ASSET_FOLDERS.map(([key, label, iconName]) => {
       const count = key === 'missing' ? (data.missingCovers?.length || 0) : (fc[key] ?? 0);
-      return `
-        <div class="tree-row ${state.assetFolder === key ? 'selected' : ''}" data-afolder="${esc(key)}">
-          <span class="tree-label">${esc(label)}</span>
-          <span class="tree-badge">${count}</span>
-        </div>
-      `;
+      return `<div class="tree-row ${state.assetFolder === key ? 'selected' : ''}" data-afolder="${esc(key)}">${ico(iconName, 13)}<span class="tree-label">${esc(label)}</span><span class="tree-badge">${count}</span></div>`;
     }).join('')}
   `;
   $('btnSideUploadAsset').onclick = () => openUploadAssetModal();
   $('sidebarBody').querySelectorAll('[data-afolder]').forEach(row => {
-    row.onclick = () => {
-      state.assetFolder = row.dataset.afolder;
-      loadAssetsManager();
-    };
+    row.onclick = () => { state.assetFolder = row.dataset.afolder; state.assetLimit = 48; loadAssetsManager(); };
   });
 }
 
 function renderAssetsWorkspace() {
-  const data = state.assetData;
-  if (!data) return;
+  const data = state.assetData; if (!data) return;
   $('emptyState').classList.add('hidden');
-  const el = $('editorContent');
-  el.classList.remove('hidden');
-
+  const el = $('editorContent'); el.classList.remove('hidden');
   const pending = data.pendingPushCount || 0;
   const folderLabel = ASSET_FOLDERS.find(x => x[0] === state.assetFolder)?.[1] || 'Assets';
 
@@ -4336,50 +5709,42 @@ function renderAssetsWorkspace() {
   if (state.assetFolder === 'missing') {
     bodyHtml = `
       <div class="card">
-        <h3 style="margin:0 0 8px">Scriptures Without a Cover (${data.missingCovers.length})</h3>
-        <table class="data-table">
-          <thead><tr><th>Scripture</th><th>Category</th><th style="width:160px">Action</th></tr></thead>
-          <tbody>
-            ${data.missingCovers.map(s => `
-              <tr>
-                <td><strong>${esc(s.titleEnglish)}</strong> <span class="devanagari muted">${esc(s.titleSanskrit)}</span></td>
-                <td>${esc(s.category)}</td>
-                <td><button class="btn btn-sm btn-primary" data-upload-missing="${esc(s.id)}">📷 Upload Cover</button></td>
-              </tr>
-            `).join('') || '<tr><td colspan="3" style="color:var(--ok);font-weight:600">✓ Every scripture has a cover image!</td></tr>'}
-          </tbody>
-        </table>
+        <h3 style="margin:0 0 10px;font-size:15px">Scriptures Without a Cover (${data.missingCovers.length})</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Scripture</th><th>Category</th><th style="width:150px">Action</th></tr></thead>
+            <tbody>
+              ${data.missingCovers.map(s => `<tr><td><strong>${esc(s.titleEnglish)}</strong> <span class="devanagari muted">${esc(s.titleSanskrit)}</span></td><td>${esc(s.category)}</td><td><button class="btn btn-xs btn-primary" data-upload-missing="${esc(s.id)}">Upload Cover</button></td></tr>`).join('') || '<tr><td colspan="3" style="color:var(--ok);font-weight:600">Every scripture has a cover image!</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   } else {
+    const visibleAssets = data.assets.slice(0, state.assetLimit);
+    const hasMore = data.assets.length > visibleAssets.length;
     bodyHtml = `
       <div class="asset-grid">
-        ${data.assets.map(a => {
-          const statusBadge = a.gitStatus
-            ? `<span class="asset-badge-corner">${a.gitStatus === '??' ? 'New' : 'Updated'}</span>`
-            : `<span class="asset-badge-corner ok">Synced</span>`;
-          const preview = a.isImage
-            ? `<img src="${esc(a.url)}" loading="lazy" alt="${esc(a.filename)}" />`
-            : a.isAudio
-              ? `<audio controls preload="none" src="${esc(a.url)}"></audio>`
-              : `<div class="muted" style="font-weight:700">📦 ${esc(a.ext.toUpperCase())}</div>`;
-          return `
-            <div class="asset-card">
-              <div class="asset-preview ${a.isAudio ? 'audio-preview' : ''}">${preview}${statusBadge}</div>
-              <div class="asset-body">
-                <div class="asset-name">${esc(a.filename)}</div>
-                <div class="asset-meta">${esc(a.folder)} • ${fmtBytes(a.bytes)}${a.isLargeImage ? ' <span style="color:var(--warn);font-weight:700">(Large)</span>' : ''}</div>
-                ${a.linkedTo ? `<div class="asset-meta" style="color:var(--primary)">🔗 ${esc(a.linkedTo.title)}</div>` : ''}
-                <div class="asset-actions">
-                  <button class="btn btn-xs" data-areplace="${esc(a.relPath)}" data-afolder="${esc(a.folder)}" data-alink="${esc(a.linkedTo?.id || '')}">↻ Replace</button>
-                  ${a.isImage && a.isLargeImage ? `<button class="btn btn-xs btn-ai" data-ashrink="${esc(a.relPath)}" data-aurl="${esc(a.url)}" data-afolder="${esc(a.folder)}" data-alink="${esc(a.linkedTo?.id || '')}">⚡ Shrink</button>` : ''}
-                  <button class="btn btn-xs btn-danger" data-adel="${esc(a.relPath)}">✕</button>
-                </div>
+        ${visibleAssets.map(a => `
+          <div class="asset-card">
+            <div class="asset-preview ${a.isAudio ? 'audio-preview' : ''}">
+              ${a.isImage ? `<img src="${esc(a.url)}" loading="lazy" alt="${esc(a.filename)}" />` : a.isAudio ? `<audio controls preload="none" src="${esc(a.url)}"></audio>` : `<div class="muted" style="font-weight:700">${esc(a.ext.toUpperCase())}</div>`}
+              <span class="asset-badge-corner ${a.gitStatus ? '' : 'ok'}">${a.gitStatus ? (a.gitStatus === '??' ? 'New' : 'Updated') : 'Synced'}</span>
+            </div>
+            <div class="asset-body">
+              <div class="asset-name">${esc(a.filename)}</div>
+              <div class="asset-meta">${esc(a.folder)} · ${fmtBytes(a.bytes)}${a.isLargeImage ? ' <span style="color:var(--warn);font-weight:700">(Large)</span>' : ''}</div>
+              ${a.linkedTo ? `<div class="asset-meta" style="color:var(--accent)">Linked: ${esc(a.linkedTo.title)}</div>` : ''}
+              <div class="asset-actions">
+                <button class="btn btn-xs" data-areplace="${esc(a.relPath)}" data-afolder="${esc(a.folder)}" data-alink="${esc(a.linkedTo?.id || '')}">Replace</button>
+                ${a.isImage && a.isLargeImage ? `<button class="btn btn-xs btn-ai" data-ashrink="${esc(a.relPath)}" data-aurl="${esc(a.url)}" data-afolder="${esc(a.folder)}" data-alink="${esc(a.linkedTo?.id || '')}">Shrink</button>` : ''}
+                <button class="btn btn-xs btn-danger" data-adel="${esc(a.relPath)}">${ico('trash', 11)}</button>
               </div>
             </div>
-          `;
-        }).join('') || '<div class="card muted">No matching assets in this folder.</div>'}
+          </div>
+        `).join('') || '<div class="card muted">No matching assets in this folder.</div>'}
       </div>
+      ${hasMore ? `<div style="text-align:center;margin-top:14px"><button class="btn btn-sm" id="btnAssetsLoadMore">Show More (${data.assets.length - visibleAssets.length} remaining)</button></div>` : ''}
     `;
   }
 
@@ -4387,158 +5752,88 @@ function renderAssetsWorkspace() {
     <div class="card">
       <div class="editor-header" style="margin-bottom:0;border-bottom:none;padding-bottom:0">
         <div>
-          <div class="editor-breadcrumb">App Media &amp; Data Manager (<code>cloud_data/</code>)</div>
+          <div class="editor-breadcrumb">Cloud Media &amp; Illustrations (<code>cloud_data/</code>)</div>
           <h2 class="editor-title">${esc(folderLabel)} (${state.assetFolder === 'missing' ? data.missingCovers.length : data.assets.length})</h2>
         </div>
         <div class="editor-actions">
-          <button class="btn btn-primary" id="btnAssetUploadTop">+ Upload / Add Asset</button>
-          <button class="btn btn-ok" id="btnAssetRebuild">📦 Rebuild Bundle &amp; Manifest</button>
-          <button class="btn ${pending ? 'btn-primary' : ''}" id="btnAssetPushAll">
-            ☁ Push Assets to GitHub ${pending ? `(${pending} pending)` : '✓'}
-          </button>
-          <button class="btn btn-ai solid" id="btnAssetPushBoth" title="Push images to GitHub AND sync updated scripture links to Firebase">🚀 Sync Everything Live</button>
+          <button class="btn btn-sm btn-primary" id="btnAssetUploadTop">+ Upload</button>
+          <button class="btn btn-sm" id="btnAssetRebuild">${ico('package', 13)} Rebuild Bundle</button>
+          <button class="btn btn-sm ${pending ? 'btn-accent' : ''}" id="btnAssetPushAll">${ico('cloud', 13)} Push GitHub ${pending ? `(${pending})` : ''}</button>
         </div>
       </div>
+      <div id="assetOpProgress"></div>
     </div>
     ${bodyHtml}
   `;
 
+  const runAssetOp = async (label, fn) => {
+    if ($('assetOpProgress')) $('assetOpProgress').innerHTML = renderProgressBoxHtml(label);
+    try { return await withActivity(label, fn); } finally { if ($('assetOpProgress')) $('assetOpProgress').innerHTML = ''; }
+  };
+
   $('btnAssetUploadTop').onclick = () => openUploadAssetModal();
-  $('btnAssetRebuild').onclick = async () => {
-    try {
-      const r = await api('/api/cloud/export-bundle', { method: 'POST' });
-      await loadAssetsManager();
-      toast(`Rebuilt bundle (${r.gzipMB} MB) & manifest.json!`, 'ok');
-    } catch (err) { toast(err.message, 'err'); }
-  };
-  $('btnAssetPushAll').onclick = async () => {
-    const btn = $('btnAssetPushAll');
-    btn.disabled = true;
-    try {
-      const r = await api('/api/cloud/push-github', { method: 'POST' });
-      await loadAssetsManager();
-      toast(r.message, 'ok');
-    } catch (err) { toast(err.message, 'err'); }
-    finally { btn.disabled = false; }
-  };
-  $('btnAssetPushBoth').onclick = async () => {
-    const btn = $('btnAssetPushBoth');
-    btn.disabled = true;
-    try {
-      const r = await api('/api/cloud/push-delta', { method: 'POST' });
-      await loadAssetsManager();
-      const gh = r.githubSync?.pushed ? ` + ${r.githubSync.changedCount} file(s) pushed to GitHub` : '';
-      toast(`All synced! Firebase: ${r.written} updated${gh}`, 'ok');
-    } catch (err) { toast(err.message, 'err'); }
-    finally { btn.disabled = false; }
-  };
-
-  el.querySelectorAll('[data-upload-missing]').forEach(btn => {
-    btn.onclick = () => openUploadAssetModal({ defaultFolder: 'covers', defaultScriptureId: btn.dataset.uploadMissing });
-  });
-
+  $('btnAssetRebuild').onclick = async () => { try { const r = await runAssetOp('Building bundles...', () => api('/api/cloud/export-bundle', { method: 'POST', silent: true })); await loadAssetsManager(); toast(`Rebuilt (${r.gzipMB} MB)`, 'ok'); } catch (e) { toast(e.message, 'err'); } };
+  $('btnAssetPushAll').onclick = async () => { try { const r = await runAssetOp('Pushing to GitHub...', () => api('/api/cloud/push-github', { method: 'POST', silent: true })); await loadAssetsManager(); toast(r.message, 'ok'); } catch (e) { toast(e.message, 'err'); } };
+  $('btnAssetsLoadMore')?.addEventListener('click', () => { state.assetLimit += 48; renderAssetsWorkspace(); });
+  el.querySelectorAll('[data-upload-missing]').forEach(btn => { btn.onclick = () => openUploadAssetModal({ defaultFolder: 'covers', defaultScriptureId: btn.dataset.uploadMissing }); });
   el.querySelectorAll('[data-areplace]').forEach(btn => {
     btn.onclick = () => {
-      const rel = btn.dataset.areplace;
-      const folder = btn.dataset.afolder;
-      const linkId = btn.dataset.alink;
-      const parts = rel.split('/');
-      const filename = parts.pop();
-      const subfolder = parts.slice(1).join('/');
-      const inp = document.createElement('input');
-      inp.type = 'file';
-      inp.accept = folder === 'audio' ? 'audio/*' : folder === 'content' ? '*/*' : 'image/*';
-      inp.onchange = async () => {
-        const f = inp.files?.[0];
-        if (!f) return;
-        await uploadAndCompressAsset({ file: f, folder, subfolder, targetFilename: filename, linkScriptureId: linkId });
-      };
+      const rel = btn.dataset.areplace, folder = btn.dataset.afolder, linkId = btn.dataset.alink, parts = rel.split('/'), filename = parts.pop(), subfolder = parts.slice(1).join('/');
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = folder === 'audio' ? 'audio/*' : 'image/*';
+      inp.onchange = async () => { if (inp.files?.[0]) await uploadAndCompressAsset({ file: inp.files[0], folder, subfolder, targetFilename: filename, linkScriptureId: linkId }); };
       inp.click();
     };
   });
-
   el.querySelectorAll('[data-ashrink]').forEach(btn => {
     btn.onclick = async () => {
-      const rel = btn.dataset.ashrink;
-      const folder = btn.dataset.afolder;
-      const linkId = btn.dataset.alink;
-      const parts = rel.split('/');
-      const origName = parts.pop();
-      const stem = origName.replace(/\.[^.]+$/, '');
-      const subfolder = parts.slice(1).join('/');
+      const rel = btn.dataset.ashrink, folder = btn.dataset.afolder, linkId = btn.dataset.alink, parts = rel.split('/'), origName = parts.pop(), stem = origName.replace(/\.[^.]+$/, ''), subfolder = parts.slice(1).join('/');
       try {
-        const maxDim = folder === 'covers' ? [640, 960] : [1080, 1080];
-        const { dataUrl, ext } = await compressImageBlobOrUrl(btn.dataset.aurl, maxDim[0], maxDim[1]);
-        const newName = `${stem}.${ext}`;
-        await api('/api/assets/upload', {
-          method: 'POST',
-          body: JSON.stringify({ folder, subfolder, filename: newName, dataUrl, linkScriptureId: linkId || undefined }),
-        });
-        if (newName !== origName && !linkId) {
-          await api('/api/assets/delete', { method: 'POST', body: JSON.stringify({ relPath: rel }) });
-        }
-        await loadAssetsManager();
-        toast(`Compressed ${origName} → ${newName}!`, 'ok');
-      } catch (err) { toast(err.message, 'err'); }
+        const best = await compressImageBlobOrUrl(btn.dataset.aurl, folder === 'covers' ? 640 : 1080, folder === 'covers' ? 960 : 1080);
+        const newName = `${stem}.${best.ext}`;
+        await api('/api/assets/upload', { method: 'POST', body: JSON.stringify({ folder, subfolder, filename: newName, dataUrl: best.dataUrl, linkScriptureId: linkId || undefined }) });
+        if (newName !== origName && !linkId) await api('/api/assets/delete', { method: 'POST', body: JSON.stringify({ relPath: rel }) });
+        await loadAssetsManager(); toast(`Compressed ${origName}`, 'ok');
+      } catch (e) { toast(e.message, 'err'); }
     };
   });
-
   el.querySelectorAll('[data-adel]').forEach(btn => {
     btn.onclick = async () => {
-      const rel = btn.dataset.adel;
-      if (!confirm(`Delete "${rel}"? Mobile apps will also remove it from their cache on next sync.`)) return;
-      try {
-        await api('/api/assets/delete', { method: 'POST', body: JSON.stringify({ relPath: rel }) });
-        await loadAssetsManager();
-        toast(`Deleted ${rel}`);
-      } catch (err) { toast(err.message, 'err'); }
+      if (!confirm(`Delete "${btn.dataset.adel}"?`)) return;
+      try { await api('/api/assets/delete', { method: 'POST', body: JSON.stringify({ relPath: btn.dataset.adel }) }); await loadAssetsManager(); toast('Deleted asset'); } catch (e) { toast(e.message, 'err'); }
     };
   });
 }
 
 function openUploadAssetModal({ defaultFolder, defaultScriptureId } = {}) {
   const folder = defaultFolder || (['covers', 'concepts', 'inner_states', 'Scriptures', 'audio', 'content'].includes(state.assetFolder) ? state.assetFolder : 'covers');
-  const scriptures = [];
-  for (const cat of state.tree?.categories || []) {
-    for (const sc of cat.scriptures) scriptures.push(sc);
-  }
-  openModal('Upload / Add App Asset', `
+  const scriptures = (state.tree?.categories || []).flatMap(c => c.scriptures || []);
+  openModal('Upload App Asset', `
     <div class="form-grid">
       <label>Destination Folder
         <select id="upAssetFolder">
-          <option value="covers" ${folder === 'covers' ? 'selected' : ''}>📖 Book Covers (covers/)</option>
-          <option value="concepts" ${folder === 'concepts' ? 'selected' : ''}>💡 Concept Illustrations (concepts/)</option>
-          <option value="inner_states" ${folder === 'inner_states' ? 'selected' : ''}>🪷 Inner States (inner_states/)</option>
-          <option value="Scriptures" ${folder === 'Scriptures' ? 'selected' : ''}>🕉 Scripture Banners (Scriptures/)</option>
-          <option value="audio" ${folder === 'audio' ? 'selected' : ''}>🔊 Audio &amp; Chants (audio/)</option>
-          <option value="content" ${folder === 'content' ? 'selected' : ''}>📦 App Bundles (content/)</option>
+          <option value="covers" ${folder === 'covers' ? 'selected' : ''}>Book Covers (covers/)</option>
+          <option value="concepts" ${folder === 'concepts' ? 'selected' : ''}>Concept Illustrations (concepts/)</option>
+          <option value="inner_states" ${folder === 'inner_states' ? 'selected' : ''}>Inner States (inner_states/)</option>
+          <option value="Scriptures" ${folder === 'Scriptures' ? 'selected' : ''}>Scripture Banners (Scriptures/)</option>
+          <option value="audio" ${folder === 'audio' ? 'selected' : ''}>Audio &amp; Chants (audio/)</option>
+          <option value="content" ${folder === 'content' ? 'selected' : ''}>App Bundles (content/)</option>
         </select>
       </label>
-      <label id="upLinkWrap">Link to Scripture Cover (optional)
-        <select id="upAssetLink">
-          <option value="">-- Don't auto-link / Use filename --</option>
-          ${scriptures.map(s => `<option value="${esc(s.id)}" ${s.id === defaultScriptureId ? 'selected' : ''}>${esc(s.titleEnglish)}</option>`).join('')}
-        </select>
+      <label id="upLinkWrap">Link to Scripture Cover
+        <select id="upAssetLink"><option value="">-- Use filename --</option>${scriptures.map(s => `<option value="${esc(s.id)}" ${s.id === defaultScriptureId ? 'selected' : ''}>${esc(s.titleEnglish)}</option>`).join('')}</select>
       </label>
-      <label class="col-span-2">Choose File (Images are auto-compressed to smallest size!)
-        <input type="file" id="upAssetFile" />
-      </label>
+      <label class="col-span-2">Choose File<input type="file" id="upAssetFile" /></label>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn" onclick="closeModal()">Cancel</button>
       <button class="btn btn-primary" id="btnRunAssetUpload">Upload &amp; Optimize</button>
     </div>
   `);
-  const toggleLink = () => {
-    $('upLinkWrap').style.display = $('upAssetFolder').value === 'covers' ? '' : 'none';
-  };
-  toggleLink();
-  $('upAssetFolder').onchange = toggleLink;
+  const toggleLink = () => { $('upLinkWrap').style.display = $('upAssetFolder').value === 'covers' ? '' : 'none'; };
+  toggleLink(); $('upAssetFolder').onchange = toggleLink;
   $('btnRunAssetUpload').onclick = async () => {
-    const file = $('upAssetFile').files?.[0];
-    if (!file) return toast('Choose a file first.', 'err');
-    const targetFolder = $('upAssetFolder').value;
-    const linkScriptureId = targetFolder === 'covers' ? $('upAssetLink').value : '';
+    const file = $('upAssetFile').files?.[0]; if (!file) return toast('Choose a file first.', 'err');
+    const targetFolder = $('upAssetFolder').value, linkScriptureId = targetFolder === 'covers' ? $('upAssetLink').value : '';
     closeModal();
     await uploadAndCompressAsset({ file, folder: targetFolder, linkScriptureId });
   };
@@ -4546,144 +5841,102 @@ function openUploadAssetModal({ defaultFolder, defaultScriptureId } = {}) {
 
 async function uploadAndCompressAsset({ file, folder, subfolder = '', targetFilename = '', linkScriptureId = '' }) {
   try {
-    let dataUrl;
-    let finalName = targetFilename || file.name;
-    const origBytes = file.size || 0;
-    let finalBytes = origBytes;
-
+    let dataUrl, finalName = targetFilename || file.name;
     if (file.type.startsWith('image/') && file.type !== 'image/svg+xml') {
-      const maxDim = folder === 'covers' ? [640, 960] : [1080, 1080];
-      const compressed = await compressCoverImage(file);
-      if (folder !== 'covers') {
-        const rawUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-        const best = await compressImageBlobOrUrl(rawUrl, maxDim[0], maxDim[1]);
-        dataUrl = best.dataUrl;
-        finalBytes = Math.round((dataUrl.split(',')[1]?.length || 0) * 0.75);
-        const stem = finalName.replace(/\.[^.]+$/, '');
-        finalName = `${stem}.${best.ext}`;
+      if (folder === 'covers') {
+        const c = await compressCoverImage(file);
+        dataUrl = c.dataUrl;
+        finalName = `${linkScriptureId || finalName.replace(/\.[^.]+$/, '')}.${c.extLabel}`;
       } else {
-        dataUrl = compressed.dataUrl;
-        finalBytes = compressed.finalBytes;
-        const stem = (linkScriptureId || finalName.replace(/\.[^.]+$/, ''));
-        finalName = `${stem}.${compressed.extLabel}`;
+        const rawUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+        const forceJpeg = targetFilename && /\.jpe?g$/i.test(targetFilename);
+        const best = await compressImageBlobOrUrl(rawUrl, 1080, 1080);
+        if (forceJpeg && best.ext !== 'jpg') {
+          const im = await new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = rawUrl; });
+          const sc = Math.min(1, 1080 / (im.naturalWidth || 1080), 1080 / (im.naturalHeight || 1080));
+          const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round((im.naturalWidth || 1080) * sc)); cv.height = Math.max(1, Math.round((im.naturalHeight || 1080) * sc));
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          dataUrl = cv.toDataURL('image/jpeg', 0.84);
+          finalName = `${finalName.replace(/\.[^.]+$/, '')}.jpg`;
+        } else {
+          dataUrl = best.dataUrl;
+          finalName = `${finalName.replace(/\.[^.]+$/, '')}.${best.ext}`;
+        }
       }
     } else {
-      dataUrl = await new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result);
-        r.onerror = rej;
-        r.readAsDataURL(file);
-      });
+      dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
     }
-
-    await api('/api/assets/upload', {
-      method: 'POST',
-      body: JSON.stringify({ folder, subfolder, filename: finalName, dataUrl, linkScriptureId }),
-    });
-    await Promise.all([refreshTree(), loadAssetsManager()]);
-    const savedPct = origBytes > 0 && finalBytes < origBytes ? ` (${fmtBytes(origBytes)} → ${fmtBytes(finalBytes)})` : '';
-    toast(`Saved ${folder}/${finalName}${savedPct}!`, 'ok');
-  } catch (err) {
-    toast(err.message, 'err');
-  }
+    await api('/api/assets/upload', { method: 'POST', body: JSON.stringify({ folder, subfolder, filename: finalName, dataUrl, linkScriptureId }) });
+    await refreshTree();
+    if (state.tab === 'assets') await loadAssetsManager();
+    toast(`Saved ${folder}/${finalName}`, 'ok');
+  } catch (err) { toast(err.message, 'err'); }
 }
 
-// ============================================================================
-// Home Dashboard (Overview, Language Progress, Action Checklist & Bookshelf)
-// ============================================================================
+// ---- Home Dashboard ----
 async function renderHomeDashboard() {
   state.selection = null;
   recordNav({ tab: 'home' });
   updateAiContext();
-
   $('emptyState').classList.add('hidden');
-  const el = $('editorContent');
-  el.classList.remove('hidden');
+  const el = $('editorContent'); el.classList.remove('hidden');
 
   try {
     const d = await api('/api/dashboard');
-    const c = d.summary?.counts || {};
-    const cov = d.coverage || {};
+    const c = d.summary?.counts || {}, cov = d.coverage || {};
     const totalUnits = (c.verses || 0) + (c.reading_blocks || 0) + (c.vidhi_steps || 0);
-    const missingCovers = d.assets?.missingCovers || [];
-    const pendingPush = d.assets?.pendingPushCount || 0;
+    const missingCovers = d.assets?.missingCovers || [], pendingPush = d.assets?.pendingPushCount || 0;
 
     const todos = [];
-    for (const m of missingCovers) {
-      todos.push({
-        label: `<strong>${esc(m.titleEnglish)}</strong> has no book cover image yet`,
-        btnText: 'Upload Cover',
-        action: `data-dash-cover="${esc(m.id)}"`,
-      });
-    }
-    if (pendingPush > 0) {
-      todos.push({
-        label: `<strong>${pendingPush}</strong> local asset file(s) in <code>cloud_data/</code> waiting to push to GitHub`,
-        btnText: 'Push Assets Now',
-        action: 'data-dash-push="1"',
-      });
-    }
-    for (const m of (d.missingMetadata || []).slice(0, 4)) {
-      const miss = [!m.hasNeMeta ? 'Nepali' : '', !m.hasHiMeta ? 'Hindi' : ''].filter(Boolean).join(' & ');
-      todos.push({
-        label: `<strong>${esc(m.titleEnglish)}</strong> book summary/title missing in ${miss}`,
-        btnText: 'Open & Auto-Fill',
-        action: `data-dash-sc="${esc(m.id)}"`,
-      });
-    }
-    if (d.audit?.errorCount > 0) {
-      todos.push({
-        label: `<span style="color:var(--danger)"><strong>${d.audit.errorCount}</strong> structural error(s) found by Health Check</span>`,
-        btnText: 'Fix Errors',
-        action: 'data-dash-audit="1"',
-      });
-    }
+    for (const m of missingCovers) todos.push({ label: `<strong>${esc(m.titleEnglish)}</strong> is missing a book cover`, btnText: 'Upload Cover', action: `data-dash-cover="${esc(m.id)}"` });
+    if (pendingPush > 0) todos.push({ label: `<strong>${pendingPush}</strong> media asset(s) waiting to push to GitHub`, btnText: 'Push Assets', action: 'data-dash-push="1"' });
+    for (const m of (d.missingMetadata || []).slice(0, 4)) todos.push({ label: `<strong>${esc(m.titleEnglish)}</strong> missing ${[!m.hasNeMeta ? 'Nepali' : '', !m.hasHiMeta ? 'Hindi' : ''].filter(Boolean).join(' & ')} metadata`, btnText: 'Open', action: `data-dash-sc="${esc(m.id)}"` });
+    if (d.audit?.errorCount > 0) todos.push({ label: `<span style="color:var(--danger)"><strong>${d.audit.errorCount}</strong> structural error(s) in Health Check</span>`, btnText: 'Inspect', action: 'data-dash-audit="1"' });
 
     el.innerHTML = `
       <div class="dash-wrap">
         <div class="dash-hero">
           <div>
-            <h1 class="dash-hero-title">AtmaDeepa Scripture Studio</h1>
+            <h1 class="dash-hero-title">AtmaDeepa Studio</h1>
             <p class="dash-hero-sub">
-              ${d.summary?.categoriesCount || 0} Categories · ${c.scriptures || 0} Scriptures · ${totalUnits} Content Units ·
-              ${d.audit?.errorCount === 0 ? '<span style="color:var(--ok);font-weight:600">✓ Database Healthy</span>' : `<span style="color:var(--danger);font-weight:600">${d.audit.errorCount} Error(s)</span>`}
+              ${d.summary?.categoriesCount || 0} Categories · ${c.scriptures || 0} Scriptures · ${totalUnits.toLocaleString()} Content Units ·
+              ${d.audit?.errorCount === 0 ? '<span style="color:var(--ok);font-weight:600">Database Healthy</span>' : `<span style="color:var(--danger);font-weight:600">${d.audit.errorCount} Error(s)</span>`}
             </p>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
             <button class="btn btn-sm btn-primary" id="dashNewSc">+ New Scripture</button>
             <button class="btn btn-sm" id="dashNewCat">+ Category</button>
-            <button class="btn btn-sm" id="dashAssets">🖼 Assets</button>
-            <button class="btn btn-sm btn-ai" id="dashAi">✦ Ask AI</button>
-            <button class="btn btn-sm btn-ok" id="dashSync">☁ Sync &amp; Publish</button>
+            <button class="btn btn-sm" id="dashAssets">${ico('image', 13)} Media</button>
+            <button class="btn btn-sm dev-only" id="dashSchema">${ico('database', 13)} Schema &amp; Tables</button>
+            <button class="btn btn-sm btn-ai" id="dashAi">${ico('sparkles', 13)} Ask AI</button>
+            <button class="btn btn-sm" id="dashPrompts">${ico('code', 13)} Prompts Guide</button>
+            <button class="btn btn-sm btn-ok" id="dashSync">${ico('cloud', 13)} Sync &amp; Publish</button>
           </div>
         </div>
 
         <div class="dash-stats">
           <div class="stat-card">
-            <div class="stat-label">Library Size</div>
-            <div class="stat-val">${c.scriptures || 0} <span class="muted" style="font-size:13px;font-weight:500">Scriptures</span></div>
+            <div class="stat-label">Library</div>
+            <div class="stat-val">${c.scriptures || 0} <span class="muted" style="font-size:13px">Scriptures</span></div>
             <div class="stat-sub">${d.summary?.categoriesCount || 0} Categories · ${c.chapters || 0} Chapters</div>
           </div>
-
           <div class="stat-card">
-            <div class="stat-label">Total Content Units</div>
+            <div class="stat-label">Content Units</div>
             <div class="stat-val">${totalUnits.toLocaleString()}</div>
             <div class="stat-sub">${c.verses || 0} Verses · ${c.reading_blocks || 0} Blocks · ${c.vidhi_steps || 0} Vidhi</div>
           </div>
-
           <div class="stat-card">
-            <div class="stat-label">Verse Translation Coverage</div>
+            <div class="stat-label">Verse Translations</div>
             <div class="lang-meter">
-              <div class="lang-meter-row"><span style="width:24px">EN</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.en?.pct || 0}%"></div></div><span>${cov.en?.pct || 0}%</span></div>
-              <div class="lang-meter-row"><span style="width:24px">NE</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.ne?.pct || 0}%"></div></div><span>${cov.ne?.pct || 0}%</span></div>
-              <div class="lang-meter-row"><span style="width:24px">HI</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.hi?.pct || 0}%"></div></div><span>${cov.hi?.pct || 0}%</span></div>
+              <div class="lang-meter-row"><span style="width:22px">EN</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.en?.pct || 0}%"></div></div><span>${cov.en?.pct || 0}%</span></div>
+              <div class="lang-meter-row"><span style="width:22px">NE</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.ne?.pct || 0}%"></div></div><span>${cov.ne?.pct || 0}%</span></div>
+              <div class="lang-meter-row"><span style="width:22px">HI</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.hi?.pct || 0}%"></div></div><span>${cov.hi?.pct || 0}%</span></div>
             </div>
           </div>
-
           <div class="stat-card">
-            <div class="stat-label">Cloud Media &amp; Sync</div>
-            <div class="stat-val">${d.assets?.total || 0} <span class="muted" style="font-size:13px;font-weight:500">Assets</span></div>
-            <div class="stat-sub">${d.assets?.covers || 0} Covers · ${d.assets?.audio || 0} Audio · ${pendingPush} Pending Push</div>
+            <div class="stat-label">Media &amp; Illustrations</div>
+            <div class="stat-val">${d.assets?.total || 0} <span class="muted" style="font-size:13px">Assets</span></div>
+            <div class="stat-sub">${d.assets?.covers || 0} Covers · ${d.assets?.audio || 0} Audio · ${pendingPush} Pending</div>
           </div>
         </div>
 
@@ -4691,41 +5944,42 @@ async function renderHomeDashboard() {
           <div class="card" style="margin:0">
             <div class="editor-header" style="margin-bottom:10px;padding-bottom:8px">
               <h3 style="margin:0;font-size:14px">Needs Attention</h3>
-              <span class="muted">${todos.length ? `${todos.length} item(s)` : 'All caught up ✓'}</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                ${(d.missingMetadata || []).length ? `<button class="btn btn-xs btn-ai" id="btnDashAiFixMeta">${ico('sparkles', 11)} AI Fix Metadata</button>` : ''}
+                <span class="muted">${todos.length ? `${todos.length} item(s)` : 'All caught up'}</span>
+              </div>
             </div>
-            ${todos.length
-              ? todos.map(t => `<div class="todo-row"><span>${t.label}</span><button class="btn btn-xs btn-primary" ${t.action}>${esc(t.btnText)}</button></div>`).join('')
-              : '<div style="color:var(--ok);font-weight:600;font-size:13px">✓ All covers, health checks, and assets are clean!</div>'}
+            ${todos.length ? todos.map(t => `<div class="todo-row"><span>${t.label}</span><button class="btn btn-xs btn-primary" ${t.action}>${esc(t.btnText)}</button></div>`).join('') : '<div style="color:var(--ok);font-weight:600;font-size:13px">All covers, metadata, and health checks are clean!</div>'}
           </div>
 
           <div class="card" style="margin:0">
             <div class="editor-header" style="margin-bottom:10px;padding-bottom:8px">
-              <h3 style="margin:0;font-size:14px">Reference &amp; Knowledge Collections</h3>
-              <span class="muted">Click to manage</span>
+              <h3 style="margin:0;font-size:14px">Collections &amp; Tools</h3>
+              <span class="muted">Click to open</span>
             </div>
             <div class="coll-strip">
-              <div class="coll-pill-card" data-dash-tab="dictionary"><span>📖 Dictionary</span><span class="tree-badge">${c.dictionary || 0}</span></div>
-              <div class="coll-pill-card" data-dash-tab="concepts"><span>💡 Concepts</span><span class="tree-badge">${c.concepts || 0}</span></div>
-              <div class="coll-pill-card" data-dash-tab="faqs"><span>❓ FAQs</span><span class="tree-badge">${c.faqs || 0}</span></div>
-              <div class="coll-pill-card" data-dash-tab="canon"><span>🏛 Upanishad Canon</span><span class="tree-badge">${c.canon || 0}</span></div>
-              <div class="coll-pill-card" data-dash-tab="assets"><span>🖼 Media Assets</span><span class="tree-badge">${d.assets?.total || 0}</span></div>
-              <div class="coll-pill-card" id="dashOpenHealth"><span>✓ Health Audit</span><span class="tree-badge">${d.audit?.warningCount || 0} notes</span></div>
+              <div class="coll-pill-card" data-dash-tab="dictionary"><span>Dictionary</span><span class="tree-badge">${c.dictionary || 0}</span></div>
+              <div class="coll-pill-card" data-dash-tab="concepts"><span>Concepts</span><span class="tree-badge">${c.concepts || 0}</span></div>
+              <div class="coll-pill-card" data-dash-tab="faqs"><span>FAQs</span><span class="tree-badge">${c.faqs || 0}</span></div>
+              <div class="coll-pill-card" data-dash-tab="canon"><span>108 Canon</span><span class="tree-badge">${c.canon || 0}</span></div>
+              <div class="coll-pill-card" data-dash-tab="calendar_events"><span>Calendar</span><span class="tree-badge">${c.calendar_events || 0}</span></div>
+              <div class="coll-pill-card" data-dash-tab="assets"><span>Media</span><span class="tree-badge">${d.assets?.total || 0}</span></div>
+              <div class="coll-pill-card" id="dashOpenHealth"><span>Health Check</span><span class="tree-badge">${d.audit?.warningCount || 0}</span></div>
+              <div class="coll-pill-card" id="dashToggleDev"><span>${state.prefs.devMode ? 'Database Map' : 'Developer View'}</span><span class="tree-badge">${state.prefs.devMode ? 'Dev' : 'Off'}</span></div>
             </div>
           </div>
         </div>
 
         <div class="card" style="margin:0">
           <div class="editor-header" style="margin-bottom:10px;padding-bottom:8px">
-            <h3 style="margin:0;font-size:14px">Your Scripture Bookshelf (${d.bookshelf.length})</h3>
-            <span class="muted">Click any book to edit chapters, shlokas &amp; translations</span>
+            <h3 style="margin:0;font-size:14px">Scripture Bookshelf (${d.bookshelf.length})</h3>
+            <span class="muted">Click any book to edit chapters &amp; translations</span>
           </div>
           <div class="dash-books">
             ${d.bookshelf.map(b => `
               <div class="book-tile" data-dash-sc="${esc(b.id)}">
                 <div class="book-tile-cover">
-                  ${b.coverUrl
-                    ? `<img src="${esc(b.coverUrl)}" loading="lazy" alt="${esc(b.titleEnglish)}" />`
-                    : `<span class="devanagari" style="font-size:26px;color:var(--accent-warm)">${esc(b.badgeSymbol || 'ॐ')}</span>`}
+                  ${b.coverUrl ? `<img src="${esc(b.coverUrl)}" loading="lazy" alt="${esc(b.titleEnglish)}" />` : `<span class="devanagari" style="font-size:24px;color:var(--accent)">${esc(b.badgeSymbol || 'ॐ')}</span>`}
                 </div>
                 <div class="book-tile-title">${esc(displayTitleForScripture(b))}</div>
                 <div class="book-tile-meta">${b.totalChapters} Ch · ${b.totalUnits} Units</div>
@@ -4739,39 +5993,41 @@ async function renderHomeDashboard() {
     $('dashNewSc').onclick = () => openNewScriptureModal();
     $('dashNewCat').onclick = () => openCategoryForm(null);
     $('dashAssets').onclick = async () => { switchTab('assets'); await loadAssetsManager(); };
-    $('dashAi').onclick = () => { savePrefs({ aiPaneOpen: true }); $('aiPromptInput').focus(); };
+    $('dashSchema')?.addEventListener('click', () => openDatabaseTab());
+    $('dashAi').onclick = () => { savePrefs({ aiPaneOpen: true }); $('aiPromptInput')?.focus(); };
+    $('dashPrompts')?.addEventListener('click', () => openAiPromptsModal());
+    $('btnDashAiFixMeta')?.addEventListener('click', () => {
+      const ids = (d.missingMetadata || []).slice(0, 6).map(m => m.id).join(', ');
+      savePrefs({ aiPaneOpen: true });
+      if ($('aiPromptInput')) {
+        $('aiPromptInput').value = `Fill missing Nepali and Hindi metadata (titles, author, theme, summary) for scriptures: ${ids}`;
+        $('aiPromptInput').focus();
+      }
+    });
     $('dashSync').onclick = () => openSyncModal();
     $('dashOpenHealth').onclick = () => openAuditModal();
+    $('dashToggleDev').onclick = () => { if (!state.prefs.devMode) toggleDevMode(true); openDatabaseTab(); };
 
-    el.querySelectorAll('[data-dash-sc]').forEach(node => {
-      node.onclick = async () => { switchTab('scriptures'); await openScripture(node.dataset.dashSc); };
-    });
-    el.querySelectorAll('[data-dash-tab]').forEach(node => {
-      node.onclick = async () => {
-        const t = node.dataset.dashTab;
-        switchTab(t);
-        if (t === 'assets') await loadAssetsManager();
-        else await loadGenericList(t);
+    el.querySelectorAll('[data-dash-sc]').forEach(n => { n.onclick = async () => { switchTab('scriptures'); await openScripture(n.dataset.dashSc); }; });
+    el.querySelectorAll('[data-dash-tab]').forEach(n => {
+      n.onclick = async () => {
+        const t = n.dataset.dashTab;
+        if (t === 'assets') { switchTab('assets'); await loadAssetsManager(); }
+        else if (t === 'calendar_events') { switchTab('calendar_events'); await loadGenericList('calendar_events'); renderCalendarDataTable(); }
+        else { switchTab('knowledge'); await openKnowledgeCollection(t); }
       };
     });
-    el.querySelectorAll('[data-dash-cover]').forEach(btn => {
-      btn.onclick = () => openUploadAssetModal({ defaultFolder: 'covers', defaultScriptureId: btn.dataset.dashCover });
-    });
+    el.querySelectorAll('[data-dash-cover]').forEach(btn => { btn.onclick = () => openUploadAssetModal({ defaultFolder: 'covers', defaultScriptureId: btn.dataset.dashCover }); });
     el.querySelectorAll('[data-dash-push]').forEach(btn => {
       btn.onclick = async () => {
-        btn.disabled = true;
-        try {
-          const r = await api('/api/cloud/push-github', { method: 'POST' });
-          toast(r.message, 'ok');
-          await renderHomeDashboard();
-        } catch (err) { toast(err.message, 'err'); btn.disabled = false; }
+        btn.disabled = true; btn.textContent = 'Pushing...';
+        try { const r = await api('/api/cloud/push-github', { method: 'POST' }); toast(r.message, 'ok'); renderHomeDashboard(); }
+        catch (err) { toast(err.message, 'err'); btn.disabled = false; btn.textContent = 'Push Assets'; }
       };
     });
-    el.querySelectorAll('[data-dash-audit]').forEach(btn => {
-      btn.onclick = () => openAuditModal();
-    });
+    el.querySelectorAll('[data-dash-audit]').forEach(btn => { btn.onclick = () => openAuditModal(); });
   } catch (err) {
-    el.innerHTML = `<div class="card" style="color:var(--danger)">Failed to load dashboard: ${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="card" style="color:var(--danger)">Failed to load overview: ${esc(err.message)}</div>`;
   }
 }
 

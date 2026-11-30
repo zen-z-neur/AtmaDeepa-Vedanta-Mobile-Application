@@ -30,31 +30,74 @@ class DirectReaderScreen extends StatefulWidget {
 class _DirectReaderScreenState extends State<DirectReaderScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
+  String? _markedChapterKey;
 
   AppController get app => widget.app;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_checkScrollCompletion);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && widget.scriptureId.isNotEmpty) {
         unawaited(app.ensureScriptureLoaded(widget.scriptureId));
       }
+      _checkScrollCompletion();
     });
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _scrollController
+      ..removeListener(_checkScrollCompletion)
+      ..dispose();
     super.dispose();
+  }
+
+  void _checkScrollCompletion() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.maxScrollExtent <= 0 ||
+        pos.pixels >= pos.maxScrollExtent - 80) {
+      final scripture = app.catalog.scriptures
+          .where((s) => s.id == widget.scriptureId)
+          .firstOrNull;
+      if (scripture == null) return;
+      final chapters = app.catalog.chaptersFor(scripture.id);
+      final activeChapterNum = chapters.isEmpty
+          ? app.activeDirectChapterNumber
+          : (chapters.any((c) => c.number == app.activeDirectChapterNumber)
+                ? app.activeDirectChapterNumber
+                : chapters.first.number);
+      final blocks = app.catalog.readingBlocksForChapter(
+        scripture.id,
+        activeChapterNum,
+      );
+      final steps = app.catalog.vidhiStepsForChapter(
+        scripture.id,
+        activeChapterNum,
+      );
+      final count = blocks.length + steps.length;
+      if (count <= 0) return;
+      final key = '${scripture.id}:$activeChapterNum';
+      if (_markedChapterKey == key) return;
+      _markedChapterKey = key;
+      app.markDirectChapterRead(
+        scripture,
+        activeChapterNum,
+        unitCount: count,
+      );
+    }
   }
 
   void _selectChapter(int chapterNumber) {
     HapticFeedback.selectionClick();
-    app.openDirectScripture(widget.scriptureId, chapterNumber: chapterNumber);
+    _markedChapterKey = null;
+    app.openChapter(widget.scriptureId, chapterNumber);
     if (_scrollController.hasClients) {
       _scrollController.jumpTo(0);
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkScrollCompletion());
   }
 
   @override
@@ -141,9 +184,10 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
                               return ListTile(
                                 selected: selected,
                                 leading: AtmaText(
-                                  '${ch.number}',
+                                  ch.shortTag(app.uiLanguage),
                                   translate: false,
                                   style: TextStyle(
+                                    fontSize: ch.isChapter ? 14 : 11,
                                     fontWeight: FontWeight.w700,
                                     color: selected
                                         ? AtmaColors.accent(context)
@@ -250,8 +294,14 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
               ? SafeArea(
                   minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: _ChapterNavDock(
-                    currentNumber: activeChapterNum,
-                    totalChapters: chapters.length,
+                    label: activeChapter == null || activeChapter.isChapter
+                        ? 'Chapter ${activeChapter?.effectiveChapterNumber ?? activeChapterNum} of ${chapters.where((c) => c.isChapter).isNotEmpty ? chapters.where((c) => c.isChapter).length : chapters.length}'
+                        : activeChapter.titleFor(
+                            AppLanguage.values.firstWhere(
+                              (l) => l.code == langCode,
+                              orElse: () => app.readingLanguage,
+                            ),
+                          ),
                     hasPrev: activeChapterIndex > 0,
                     hasNext:
                         activeChapterIndex >= 0 &&
@@ -944,8 +994,7 @@ class _OptionalChapterVedanticPerspectiveState
 
 class _ChapterNavDock extends StatelessWidget {
   const _ChapterNavDock({
-    required this.currentNumber,
-    required this.totalChapters,
+    required this.label,
     required this.hasPrev,
     required this.hasNext,
     required this.onPrev,
@@ -953,7 +1002,7 @@ class _ChapterNavDock extends StatelessWidget {
     required this.onPickChapter,
   });
 
-  final int currentNumber, totalChapters;
+  final String label;
   final bool hasPrev, hasNext;
   final VoidCallback onPrev, onNext, onPickChapter;
 
@@ -982,7 +1031,9 @@ class _ChapterNavDock extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       AtmaText(
-                        'Chapter $currentNumber of $totalChapters',
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,

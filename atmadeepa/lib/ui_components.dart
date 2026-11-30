@@ -2327,7 +2327,7 @@ class ScriptureTile extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   Tag(
-                    '${catalog.chaptersFor(scripture.id).length} ch · ${catalog.versesFor(scripture.id).length} v',
+                    '${catalog.mainChapterCountFor(scripture.id)} ch · ${catalog.mainVerseCountFor(scripture.id)} v',
                   ),
                   if (scripture.origin.isNotEmpty) Tag(scripture.origin),
                 ],

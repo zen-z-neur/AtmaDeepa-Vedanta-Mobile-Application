@@ -16,6 +16,7 @@ import 'content_catalog.dart';
 import 'services/cloud_asset_manager.dart';
 import 'services/gemini_key_pool.dart';
 import 'screens/acharya_screen.dart';
+import 'screens/atma_calendar_screen.dart';
 import 'screens/dipa_hub_screen.dart';
 import 'screens/daily_quiz_screen.dart';
 import 'screens/grantha_vaani_screen.dart';
@@ -28,6 +29,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/preparing_sanctuary_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/reader_screen.dart';
+import 'screens/book_chapter_screen.dart';
 import 'screens/direct_reader_screen.dart';
 import 'screens/guided_sadhana_screen.dart';
 import 'screens/sadhana_screen.dart';
@@ -153,7 +155,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       if (app != null && app!.connectivity.isMonitoring) {
         unawaited(
-          app!.connectivity.checkConnection().then((online) {
+          app!.connectivity.checkConnection(notifyWhileChecking: false).then((online) {
             if (online && app!.auth.isAuthenticated) {
               unawaited(app!.triggerCloudSync(force: false));
             }
@@ -529,15 +531,9 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 AnimatedSwitcher(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : destination == Destination.sadhanaGuided
-                      ? const Duration(milliseconds: 480)
-                      : destination == Destination.acharya
-                      ? const Duration(milliseconds: 320)
                       : const Duration(milliseconds: 200),
                   reverseDuration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : destination == Destination.sadhanaGuided
-                      ? const Duration(milliseconds: 340)
                       : const Duration(milliseconds: 180),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
@@ -545,66 +541,13 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     fit: StackFit.expand,
                     children: <Widget>[...previousChildren, ?currentChild],
                   ),
-                  transitionBuilder: (child, animation) {
-                    final key = child.key;
-                    final isAcharya =
-                        destination == Destination.acharya ||
-                        (key is ValueKey<AppRoute> &&
-                            key.value.destination == Destination.acharya);
-                    final isSadhanaGuided =
-                        destination == Destination.sadhanaGuided ||
-                        (key is ValueKey<AppRoute> &&
-                            key.value.destination == Destination.sadhanaGuided);
-
-                    if (isSadhanaGuided) {
-                      return FadeTransition(
-                        opacity: CurvedAnimation(
-                          parent: animation,
-                          curve: Curves.easeOutCubic,
-                        ),
-                        child: ScaleTransition(
-                          scale: Tween<double>(begin: 0.96, end: 1.0).animate(
-                            CurvedAnimation(
-                              parent: animation,
-                              curve: Curves.easeOutQuart,
-                            ),
-                          ),
-                          child: RepaintBoundary(child: child),
-                        ),
-                      );
-                    }
-
-                    if (isAcharya) {
-                      final slideAnimation =
-                          Tween<Offset>(
-                            begin: const Offset(0, 0.95),
-                            end: Offset.zero,
-                          ).animate(
-                            CurvedAnimation(
-                              parent: animation,
-                              curve: Curves.easeOutCubic,
-                              reverseCurve: Curves.easeInCubic,
-                            ),
-                          );
-                      return SlideTransition(
-                        position: slideAnimation,
-                        child: FadeTransition(
-                          opacity: animation,
-                          child: RepaintBoundary(child: child),
-                        ),
-                      );
-                    }
-
-                    // All other destinations (bottom tabs, scriptures, verse reader, library, etc.):
-                    // Pure smooth fade on empty canvas with zero sliding/flying animations.
-                    return FadeTransition(
-                      opacity: CurvedAnimation(
-                        parent: animation,
-                        curve: Curves.easeOutQuad,
-                      ),
-                      child: RepaintBoundary(child: child),
-                    );
-                  },
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutQuad,
+                    ),
+                    child: RepaintBoundary(child: child),
+                  ),
                   child: KeyedSubtree(
                     key: ValueKey(app.route),
                     child: RepaintBoundary(child: _page(app.route)),
@@ -653,6 +596,31 @@ class _ApplicationShellState extends State<ApplicationShell> {
     return false;
   }
 
+  String? _chapterAiPrompt(String? routeId, AppController app) {
+    if (routeId == null || !routeId.startsWith('chapter:')) return null;
+    final parts = routeId.split(':');
+    if (parts.length != 3) return null;
+    final scriptureId = parts[1];
+    final chapterNum = int.tryParse(parts[2]);
+    if (chapterNum == null) return null;
+    final sc = app.catalog.scriptures
+        .where((s) => s.id == scriptureId)
+        .firstOrNull;
+    final ch = app.catalog.chapterFor(scriptureId, chapterNum);
+    if (sc == null || ch == null) return null;
+    final lang = app.readingLanguage;
+    final scTitle = sc.titleFor(lang);
+    final chTitle = ch.titleFor(lang);
+    return switch (lang) {
+      AppLanguage.hindi =>
+        '$scTitle — $chTitle का आध्यात्मिक और वेदान्ती तात्पर्य समझाइए।',
+      AppLanguage.nepali =>
+        '$scTitle — $chTitle को आध्यात्मिक र वेदान्ती तात्पर्य बुझाइदिनुहोस्।',
+      AppLanguage.english =>
+        'Explain the inner spiritual and Vedantic significance of $scTitle — $chTitle.',
+    };
+  }
+
   Widget _page(AppRoute route) {
     final pageWidget = switch (route.destination) {
       Destination.home => HomeScreen(app: app),
@@ -667,6 +635,10 @@ class _ApplicationShellState extends State<ApplicationShell> {
         scripture: app.catalog.scripture(route.id!),
       ),
       Destination.reader || Destination.verseDetail => ReaderScreen(app: app),
+      Destination.bookReader => BookChapterScreen(
+        app: app,
+        scriptureId: route.id ?? app.activeDirectScriptureId ?? '',
+      ),
       Destination.directReader => DirectReaderScreen(
         app: app,
         scriptureId: route.id ?? app.activeDirectScriptureId ?? '',
@@ -682,16 +654,24 @@ class _ApplicationShellState extends State<ApplicationShell> {
       ),
       Destination.acharya => AcharyaScreen(
         app: app,
-        verseId: route.id?.startsWith('quiz:') == true ? null : route.id,
-        initialQuestion: quizAiPrompt(
-          route.id,
-          app.uiLanguage,
-          catalog: app.catalog,
-        ),
+        verseId:
+            (route.id?.startsWith('quiz:') == true ||
+                route.id?.startsWith('chapter:') == true)
+            ? null
+            : route.id,
+        initialQuestion:
+            quizAiPrompt(
+              route.id,
+              app.uiLanguage,
+              catalog: app.catalog,
+            ) ??
+            _chapterAiPrompt(route.id, app),
         quizFollowUp: route.id?.startsWith('quiz:') == true,
         inquiryLanguage: route.id?.startsWith('quiz:') == true
             ? app.uiLanguage
-            : null,
+            : (route.id?.startsWith('chapter:') == true
+                  ? app.readingLanguage
+                  : null),
       ),
       Destination.saved => SavedScreen(app: app),
       Destination.sangha => SanghaScreen(app: app),
@@ -727,6 +707,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
         practiceId: route.id ?? '',
       ),
       Destination.streak => StreakScreen(app: app, onBack: app.back),
+      Destination.calendar => AtmaCalendarScreen(app: app),
     };
     return PageStorage(
       bucket: _bucket,

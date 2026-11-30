@@ -18,12 +18,30 @@ class AiVerseStudy extends StatefulWidget {
   const AiVerseStudy({
     super.key,
     required this.app,
-    required this.verse,
+    required Passage this.verse,
     this.contemplation = false,
-  });
+  }) : scripture = null,
+       chapter = null,
+       chapterBodyExcerpt = '';
+
+  const AiVerseStudy.chapter({
+    super.key,
+    required this.app,
+    required Scripture this.scripture,
+    required ChapterInfo this.chapter,
+    this.chapterBodyExcerpt = '',
+    this.contemplation = false,
+  }) : verse = null;
+
   final AppController app;
-  final Passage verse;
+  final Passage? verse;
+  final Scripture? scripture;
+  final ChapterInfo? chapter;
+  final String chapterBodyExcerpt;
   final bool contemplation;
+
+  bool get isChapterMode => verse == null && chapter != null && scripture != null;
+
   @override
   State<AiVerseStudy> createState() => _AiVerseStudyState();
 }
@@ -36,8 +54,13 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
   String? error;
   int _generationSeq = 0;
   int? _activeGenerationId;
+
+  String get _contextKeyPrefix => widget.verse != null
+      ? widget.verse!.id
+      : 'book:${widget.scripture!.id}:ch${widget.chapter!.number}';
+
   String get cacheKey =>
-      '${widget.verse.id}:${widget.app.readingLanguage.code}:'
+      '$_contextKeyPrefix:${widget.app.readingLanguage.code}:'
       '${widget.app.provider}:${widget.app.model}:${widget.contemplation}:${length.name}';
 
   void _cancelGeneration() {
@@ -46,6 +69,68 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
       _activeGenerationId = null;
       busy = false;
     });
+  }
+
+  String _buildTaskPrompt() {
+    if (!widget.isChapterMode) {
+      return widget.contemplation
+          ? 'Provide ONLY a direct, structured Nididhyasana (contemplative meditation) guidance rooted directly in this specific shloka\'s teaching and key insight (never generic meditation). '
+                'Do NOT explain the verse, give background commentary, or write any greeting/introduction—start immediately with the practice. '
+                'Keep it crisp, immersive, and concise (90–120 words total) using this exact clean structure:\n'
+                '**1. Anchor** (1 short sentence): The single non-dual truth of this shloka to hold in awareness.\n'
+                '**2. Practice** (3–4 short, actionable steps): Step-by-step inward Nididhyasana guidance (such as Sakshi-Bhava, Drg-Drsya-Viveka, Neti-Neti, or Atma-Vichara) to gently disidentify from passing thoughts/feelings and rest as the silent Witness.\n'
+                '**3. Abidance** (1–2 crisp lines): A memorable, grounded pointer for staying anchored in this awareness during daily life.'
+          : switch (length) {
+              CommentaryLength.short =>
+                'Write a direct, lucid Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
+                    'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
+                    'It must be strictly ONE single concise paragraph without any headings, sub-headings, or bullet points. '
+                    'Directly unpack the shloka\'s key Sanskrit terms and core non-dual truth in clear, elegant language. '
+                    'Remain faithful to the supplied verse and do not invent surrounding verses.',
+              CommentaryLength.medium =>
+                'Write a direct, insightful Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
+                    'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
+                    'Keep it well-proportioned (2 clear, balanced paragraphs). '
+                    'Paragraph 1 directly unfolds what this exact shloka teaches, weaving in its key Sanskrit words and context in clear, accessible language. '
+                    'Paragraph 2 illuminates that insight with a vivid everyday analogy (drstanta) and resolves a common practical misunderstanding. '
+                    'Remain faithful to the supplied verse, distinguish interpretation from literal meaning, and avoid filler.',
+              CommentaryLength.long =>
+                'Write a direct, in-depth Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
+                    'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
+                    'Provide philosophical depth and clear reasoning while keeping the length disciplined (3 to 4 focused paragraphs). '
+                    'Carefully develop: 1) Direct verse-aligned exposition and immediate context; 2) Unpacking key Sanskrit words from the verse and subtle Advaitic distinctions; '
+                    '3) A clarifying everyday analogy (drstanta) and resolution of a common misunderstanding; 4) A grounded self-inquiry (Atma-Vichara) takeaway. '
+                    'Remain faithful to the supplied verse and distinguish interpretation from literal meaning.',
+            };
+    }
+
+    return widget.contemplation
+        ? 'Provide ONLY a direct, structured Nididhyasana (contemplative reflection and inner practice) rooted directly in this specific chapter\'s narrative teaching and spiritual essence (never generic meditation). '
+              'Do NOT summarize the story or write any greeting/introduction—start immediately with the practice. '
+              'Keep it crisp, immersive, and concise (90–120 words total) using this exact clean structure:\n'
+              '**1. Anchor** (1 short sentence): The single non-dual or dharmic truth of this chapter to hold in awareness.\n'
+              '**2. Practice** (3–4 short, actionable steps): Step-by-step inward Nididhyasana guidance (such as Sakshi-Bhava, surrender, or Atma-Vichara) connecting the chapter\'s symbolism to immediate inner experience.\n'
+              '**3. Abidance** (1–2 crisp lines): A memorable, grounded pointer for carrying this insight into daily life.'
+        : switch (length) {
+            CommentaryLength.short =>
+              'Write a direct, lucid Advaita Vedanta explanation illuminating the inner spiritual symbolism and teaching of this chapter in ${length.target}. '
+                  'Begin immediately with the insight—do NOT include any greeting, welcome message, or self-introduction. '
+                  'It must be strictly ONE single concise paragraph without headings or bullet points. '
+                  'Remain faithful to the supplied chapter without inventing unrelated episodes.',
+            CommentaryLength.medium =>
+              'Write a direct, insightful Advaita Vedanta explanation illuminating the deeper spiritual symbolism and non-dual meaning of this chapter in ${length.target}. '
+                  'Begin immediately with the explanation—do NOT include any greeting, welcome message, or self-introduction. '
+                  'Keep it well-proportioned (2 clear, balanced paragraphs). '
+                  'Paragraph 1 unfolds the chapter\'s inner Vedantic meaning and spiritual symbolism in clear, respectful language. '
+                  'Paragraph 2 connects that insight with a vivid everyday analogy (drstanta) and practical dharma/self-inquiry takeaway. '
+                  'Remain faithful to the supplied chapter and distinguish interpretation from literal narration.',
+            CommentaryLength.long =>
+              'Write a direct, in-depth Advaita Vedanta explanation illuminating the philosophical and spiritual purport of this chapter in ${length.target}. '
+                  'Begin immediately with the explanation—do NOT include any greeting, welcome message, or self-introduction. '
+                  'Keep the length disciplined (3 to 4 focused paragraphs) covering: '
+                  '1) The chapter\'s core spiritual message; 2) Advaita Vedanta symbolism behind the characters, events, or prayers; '
+                  '3) A clarifying everyday analogy (drstanta) resolving common literalist misunderstandings; 4) A grounded self-inquiry (Atma-Vichara) takeaway.',
+          };
   }
 
   Future<void> _generate() async {
@@ -96,35 +181,10 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
     if (busy) return;
     final targetKey = cacheKey;
     final language = app.readingLanguage;
-    final task = widget.contemplation
-        ? 'Provide ONLY a direct, structured Nididhyasana (contemplative meditation) guidance rooted directly in this specific shloka\'s teaching and key insight (never generic meditation). '
-              'Do NOT explain the verse, give background commentary, or write any greeting/introduction—start immediately with the practice. '
-              'Keep it crisp, immersive, and concise (90–120 words total) using this exact clean structure:\n'
-              '**1. Anchor** (1 short sentence): The single non-dual truth of this shloka to hold in awareness.\n'
-              '**2. Practice** (3–4 short, actionable steps): Step-by-step inward Nididhyasana guidance (such as Sakshi-Bhava, Drg-Drsya-Viveka, Neti-Neti, or Atma-Vichara) to gently disidentify from passing thoughts/feelings and rest as the silent Witness.\n'
-              '**3. Abidance** (1–2 crisp lines): A memorable, grounded pointer for staying anchored in this awareness during daily life.'
-        : switch (length) {
-            CommentaryLength.short =>
-              'Write a direct, lucid Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
-                  'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
-                  'It must be strictly ONE single concise paragraph without any headings, sub-headings, or bullet points. '
-                  'Directly unpack the shloka\'s key Sanskrit terms and core non-dual truth in clear, elegant language. '
-                  'Remain faithful to the supplied verse and do not invent surrounding verses.',
-            CommentaryLength.medium =>
-              'Write a direct, insightful Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
-                  'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
-                  'Keep it well-proportioned (2 clear, balanced paragraphs). '
-                  'Paragraph 1 directly unfolds what this exact shloka teaches, weaving in its key Sanskrit words and context in clear, accessible language. '
-                  'Paragraph 2 illuminates that insight with a vivid everyday analogy (drstanta) and resolves a common practical misunderstanding. '
-                  'Remain faithful to the supplied verse, distinguish interpretation from literal meaning, and avoid filler.',
-            CommentaryLength.long =>
-              'Write a direct, in-depth Advaita Vedanta commentary aligned closely with this exact shloka in ${length.target}. '
-                  'Begin immediately with the shloka\'s explanation—do NOT include any greeting, welcome message, or self-introduction. '
-                  'Provide philosophical depth and clear reasoning while keeping the length disciplined (3 to 4 focused paragraphs). '
-                  'Carefully develop: 1) Direct verse-aligned exposition and immediate context; 2) Unpacking key Sanskrit words from the verse and subtle Advaitic distinctions; '
-                  '3) A clarifying everyday analogy (drstanta) and resolution of a common misunderstanding; 4) A grounded self-inquiry (Atma-Vichara) takeaway. '
-                  'Remain faithful to the supplied verse and distinguish interpretation from literal meaning.',
-          };
+    final task = _buildTaskPrompt();
+    final userContent = widget.isChapterMode
+        ? 'Study this chapter: ${AcharyaService.chapterContext(widget.scripture!, widget.chapter!, language.code, bodyExcerpt: widget.chapterBodyExcerpt)}'
+        : 'Study this verse: ${AcharyaService.verseContext(widget.verse!, language.code)}';
     final thisId = ++_generationSeq;
     _activeGenerationId = thisId;
     setState(() {
@@ -137,16 +197,12 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
       final answer = await app.generateAcharyaResponse(
         instruction:
             '${AcharyaService.teacherInstruction(language.name)}\n'
-            'CRITICAL OPENING RULE: You are writing an embedded scripture-page note, NOT a chat greeting. Never greet, welcome, or introduce yourself (no "Hari Om", "Namaskaram", "Welcome from Acharya-AI", "आचार्य-AI को तर्फबाट स्वागत छ"). Start immediately with the substance of the shloka.\n'
+            'CRITICAL OPENING RULE: You are writing an embedded scripture-page note, NOT a chat greeting. Never greet, welcome, or introduce yourself (no "Hari Om", "Namaskaram", "Welcome from Acharya-AI", "आचार्य-AI को तर्फबाट स्वागत छ"). Start immediately with the substance of the ${widget.isChapterMode ? 'chapter' : 'shloka'}.\n'
             '$task\n'
             'The entire answer, including headings, must be in ${language.name}. '
-            'Use Devanagari for Hindi and Nepali. This is the verse-page language, independent of the interface language.',
+            'Use Devanagari for Hindi and Nepali. This is the reading-page language, independent of the interface language.',
         messages: [
-          {
-            'role': 'user',
-            'content':
-                'Study this verse: ${AcharyaService.verseContext(widget.verse, language.code)}',
-          },
+          {'role': 'user', 'content': userContent},
         ],
         maxTokens: widget.contemplation ? 512 : 2048,
         onRetry: (attempt, maxRetries) {
@@ -160,11 +216,17 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
       if (!mounted || _activeGenerationId != thisId) return;
       app.aiStudyResults[targetKey] = answer;
       if (app.dipti.hasEnough(action)) {
-        app.dipti.consume(action, note: 'Verse ${widget.verse.location}');
-        app.changed();
+        final note = widget.isChapterMode
+            ? '${widget.scripture!.title} Ch ${widget.chapter!.effectiveChapterNumber}'
+            : 'Verse ${widget.verse!.location}';
+        app.dipti.consume(action, note: note);
       }
-      // Changing verses, provider, language, or length cannot attach an old
-      // result to the newly selected study context.
+      if (widget.contemplation) {
+        app.dipti.recordNididhyasana();
+      } else {
+        app.dipti.recordAcharyaStudy();
+      }
+      app.changed();
       if (mounted && cacheKey == targetKey) setState(() {});
     } catch (e) {
       if (mounted && _activeGenerationId == thisId && cacheKey == targetKey) {
@@ -172,7 +234,9 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
           app.connectivity.setOffline();
         }
         setState(
-          () => error = e is AcharyaException ? e.message : 'Could not connect to AI. Check your internet connection and try again.',
+          () => error = e is AcharyaException
+              ? e.message
+              : 'Could not connect to AI. Check your internet connection and try again.',
         );
         if (e is AcharyaException && (e.isOffline || e.isTimeout)) {
           _activeGenerationId = null;
@@ -193,6 +257,12 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
   Widget build(BuildContext context) {
     final app = widget.app;
     final answer = app.aiStudyResults[cacheKey];
+    final actionLabel = widget.contemplation
+        ? (widget.isChapterMode
+              ? 'Bring this chapter into daily life'
+              : 'Bring this verse into daily life')
+        : 'More commentary from Acharya AI';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -331,9 +401,7 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                         const SizedBox(width: 8),
                         Flexible(
                           child: AtmaText(
-                            widget.contemplation
-                                ? 'Bring this verse into daily life'
-                                : 'More commentary from Acharya AI',
+                            actionLabel,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontWeight: FontWeight.w700,

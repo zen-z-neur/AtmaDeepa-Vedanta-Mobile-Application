@@ -23,13 +23,15 @@ part 'database.g.dart';
     UserLibraryBookmarks,
     UserLibraryPositions,
     ContentSyncMetadata,
+    CalendarEvents,
+    UserCalendarEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +62,35 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(vidhiSteps);
         await m.createTable(userLibraryBookmarks);
         await m.createTable(userLibraryPositions);
+        await _ensureIndexes();
+      }
+      if (from < 3) {
+        await m.createTable(calendarEvents);
+        await _ensureIndexes();
+      }
+      if (from < 4) {
+        await m.addColumn(calendarEvents, calendarEvents.showOnHome);
+        await m.addColumn(calendarEvents, calendarEvents.homeHeadlineEn);
+        await m.addColumn(calendarEvents, calendarEvents.homeHeadlineNe);
+        await m.addColumn(calendarEvents, calendarEvents.homeHeadlineHi);
+        await m.addColumn(calendarEvents, calendarEvents.homeCtaEn);
+        await m.addColumn(calendarEvents, calendarEvents.homeCtaNe);
+        await m.addColumn(calendarEvents, calendarEvents.homeCtaHi);
+        await m.addColumn(calendarEvents, calendarEvents.notifyPhone);
+        await m.addColumn(calendarEvents, calendarEvents.notifyInApp);
+        await m.createTable(userCalendarEvents);
+        await _ensureIndexes();
+      }
+      if (from < 5) {
+        await m.addColumn(chapters, chapters.isChapter);
+        await m.addColumn(chapters, chapters.sectionType);
+        await m.addColumn(chapters, chapters.sortOrder);
+        await _ensureIndexes();
+      }
+      if (from < 6) {
+        await m.addColumn(chapters, chapters.hasVerses);
+        await m.addColumn(chapters, chapters.readingFormat);
+        await m.addColumn(chapters, chapters.chapterBodyJson);
         await _ensureIndexes();
       }
     },
@@ -114,7 +145,10 @@ class AppDatabase extends _$AppDatabase {
   Future<List<Chapter>> getChaptersForScripture(String scriptureId) {
     return (select(chapters)
           ..where((t) => t.scriptureId.equals(scriptureId))
-          ..orderBy([(t) => OrderingTerm(expression: t.chapterNumber)]))
+          ..orderBy([
+            (t) => OrderingTerm(expression: t.sortOrder),
+            (t) => OrderingTerm(expression: t.chapterNumber),
+          ]))
         .get();
   }
 
@@ -329,6 +363,160 @@ class AppDatabase extends _$AppDatabase {
     return result ?? 0;
   }
 
+  Future<Set<String>> getAllScriptureIds() async {
+    final rows = await (selectOnly(scriptures)..addColumns([scriptures.id]))
+        .get();
+    return rows.map((r) => r.read(scriptures.id)).whereType<String>().toSet();
+  }
+
+  Future<String?> getContentVersion() async {
+    final row = await (select(contentSyncMetadata)
+          ..where((t) => t.keyName.equals('manifest_version')))
+        .getSingleOrNull();
+    return row?.contentVersion;
+  }
+
+  Future<void> _deleteInChunks(
+    Set<String> ids,
+    Future<void> Function(List<String> chunk) deleteBatch,
+  ) async {
+    if (ids.isEmpty) return;
+    final list = ids.toList(growable: false);
+    const chunkSize = 400;
+    for (var i = 0; i < list.length; i += chunkSize) {
+      final end = (i + chunkSize < list.length) ? i + chunkSize : list.length;
+      await deleteBatch(list.sublist(i, end));
+    }
+  }
+
+  Future<void> _deleteRemovedIds<T extends Table, D>(
+    TableInfo<T, D> table,
+    GeneratedColumn<String> idColumn,
+    Set<String> activeIds,
+  ) async {
+    final rows = await (selectOnly(table)..addColumns([idColumn])).get();
+    final existingIds = rows
+        .map((r) => r.read(idColumn))
+        .whereType<String>()
+        .toSet();
+    final toDelete = existingIds.difference(activeIds);
+    await _deleteInChunks(
+      toDelete,
+      (chunk) => (delete(table)..where((_) => idColumn.isIn(chunk))).go(),
+    );
+  }
+
+  Future<void> _upsertInChunks<T extends Table, D>(
+    Batch batch,
+    TableInfo<T, D> table,
+    List<Insertable<D>> rows,
+  ) async {
+    if (rows.isEmpty) return;
+    batch.insertAllOnConflictUpdate(table, rows);
+  }
+
+  /// Drops duplicated scripture corpus rows from SQLite while leaving all
+  /// user data (bookmarks, reflections, reading positions, calendar) intact.
+  Future<void> clearCorpusCacheTables() async {
+    await transaction(() async {
+      await delete(readingBlocks).go();
+      await delete(vidhiSteps).go();
+      await delete(verses).go();
+      await delete(chapters).go();
+      await delete(scriptures).go();
+      await delete(dictionaryEntries).go();
+      await delete(concepts).go();
+      await delete(faqs).go();
+      await delete(contentSyncMetadata).go();
+    });
+  }
+
+  /// Removes deleted scriptures and all their dependent content rows while
+  /// leaving user tables (bookmarks, reflections, reading positions) intact.
+  Future<void> deleteScripturesByIds(Set<String> scriptureIds) async {
+    if (scriptureIds.isEmpty) return;
+    await transaction(() async {
+      await _deleteInChunks(scriptureIds, (chunk) async {
+        await (delete(chapters)..where((t) => t.scriptureId.isIn(chunk))).go();
+        await (delete(verses)..where((t) => t.scriptureId.isIn(chunk))).go();
+        await (delete(readingBlocks)
+              ..where((t) => t.scriptureId.isIn(chunk)))
+            .go();
+        await (delete(vidhiSteps)..where((t) => t.scriptureId.isIn(chunk))).go();
+        await (delete(scriptures)..where((t) => t.id.isIn(chunk))).go();
+      });
+    });
+  }
+
+  /// Applies a full catalog snapshot delta inside one transaction: deletes any
+  /// content rows no longer present in the authoritative catalog and upserts
+  /// current records, without touching user tables.
+  Future<void> syncCatalogDelta({
+    required List<ScripturesCompanion> newScriptures,
+    required Set<String> activeScriptureIds,
+    required List<ChaptersCompanion> newChapters,
+    required Set<String> activeChapterIds,
+    required List<VersesCompanion> newVerses,
+    required Set<String> activeVerseIds,
+    required List<ReadingBlocksCompanion> newReadingBlocks,
+    required Set<String> activeReadingBlockIds,
+    required List<VidhiStepsCompanion> newVidhiSteps,
+    required Set<String> activeVidhiStepIds,
+    required List<DictionaryEntriesCompanion> newDictionary,
+    required Set<String> activeDictionaryIds,
+    required List<ConceptsCompanion> newConcepts,
+    required Set<String> activeConceptIds,
+    required List<FaqsCompanion> newFaqs,
+    required Set<String> activeFaqIds,
+    String? contentVersion,
+  }) async {
+    await transaction(() async {
+      await _deleteRemovedIds(scriptures, scriptures.id, activeScriptureIds);
+      await _deleteRemovedIds(chapters, chapters.id, activeChapterIds);
+      await _deleteRemovedIds(verses, verses.id, activeVerseIds);
+      await _deleteRemovedIds(
+        readingBlocks,
+        readingBlocks.id,
+        activeReadingBlockIds,
+      );
+      await _deleteRemovedIds(vidhiSteps, vidhiSteps.id, activeVidhiStepIds);
+      if (activeDictionaryIds.isNotEmpty) {
+        await _deleteRemovedIds(
+          dictionaryEntries,
+          dictionaryEntries.id,
+          activeDictionaryIds,
+        );
+      }
+      if (activeConceptIds.isNotEmpty) {
+        await _deleteRemovedIds(concepts, concepts.id, activeConceptIds);
+      }
+      if (activeFaqIds.isNotEmpty) {
+        await _deleteRemovedIds(faqs, faqs.id, activeFaqIds);
+      }
+
+      await batch((b) {
+        _upsertInChunks(b, scriptures, newScriptures);
+        _upsertInChunks(b, chapters, newChapters);
+        _upsertInChunks(b, verses, newVerses);
+        _upsertInChunks(b, readingBlocks, newReadingBlocks);
+        _upsertInChunks(b, vidhiSteps, newVidhiSteps);
+        _upsertInChunks(b, dictionaryEntries, newDictionary);
+        _upsertInChunks(b, concepts, newConcepts);
+        _upsertInChunks(b, faqs, newFaqs);
+      });
+
+      if (contentVersion != null) {
+        await into(contentSyncMetadata).insertOnConflictUpdate(
+          ContentSyncMetadataCompanion.insert(
+            keyName: 'manifest_version',
+            contentVersion: contentVersion,
+            lastSyncedAt: Value(DateTime.now()),
+          ),
+        );
+      }
+    });
+  }
+
   Future<void> batchInsertContent({
     required List<ScripturesCompanion> newScriptures,
     required List<ChaptersCompanion> newChapters,
@@ -516,5 +704,57 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
     }
+  }
+
+  // -------------------------------------------------------------
+  // AtmaDeepa Cultural & Scriptural Calendar Events Queries
+  // -------------------------------------------------------------
+
+  Future<List<CalendarEvent>> getAllCalendarEvents() {
+    return (select(calendarEvents)..orderBy([
+          (t) => OrderingTerm(expression: t.sortOrder),
+          (t) => OrderingTerm(expression: t.titleEn),
+        ]))
+        .get();
+  }
+
+  Future<void> upsertCalendarEvents(List<CalendarEventsCompanion> rows) async {
+    if (rows.isEmpty) return;
+    await batch((b) {
+      b.insertAllOnConflictUpdate(calendarEvents, rows);
+    });
+  }
+
+  Future<void> replaceAllCalendarEvents(
+    List<CalendarEventsCompanion> rows,
+  ) async {
+    await transaction(() async {
+      await delete(calendarEvents).go();
+      if (rows.isNotEmpty) {
+        await batch((b) {
+          b.insertAllOnConflictUpdate(calendarEvents, rows);
+        });
+      }
+    });
+  }
+
+  // -------------------------------------------------------------
+  // User Personal Calendar Events Queries (1-day & Multi-day Range)
+  // -------------------------------------------------------------
+
+  Future<List<UserCalendarEvent>> getAllUserCalendarEvents() {
+    return (select(userCalendarEvents)..orderBy([
+          (t) => OrderingTerm(expression: t.startDate),
+          (t) => OrderingTerm(expression: t.title),
+        ]))
+        .get();
+  }
+
+  Future<void> upsertUserCalendarEvent(UserCalendarEventsCompanion row) {
+    return into(userCalendarEvents).insertOnConflictUpdate(row);
+  }
+
+  Future<void> deleteUserCalendarEvent(String id) {
+    return (delete(userCalendarEvents)..where((t) => t.id.equals(id))).go();
   }
 }

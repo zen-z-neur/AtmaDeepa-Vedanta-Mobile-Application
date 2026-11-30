@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { createHash } = require('node:crypto');
+const { DEFAULT_CALENDAR_EVENTS } = require('./default_calendar_events');
 
 const COLLECTIONS = [
   'scriptures',
@@ -15,7 +16,41 @@ const COLLECTIONS = [
   'concepts',
   'faqs',
   'canon',
+  'calendar_events',
 ];
+
+const DICTIONARY_CATEGORIES = [
+  'Tattva (Ontology)',
+  'Pramana (Epistemology)',
+  'Sadhana (Practice)',
+  'Consciousness (चेतना)',
+  'Moksha (Liberation)',
+  'Cosmology (सृष्टि)',
+];
+
+function normalizeDictionaryCategory(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return DICTIONARY_CATEGORIES[0];
+  const lower = s.toLowerCase();
+  const exact = DICTIONARY_CATEGORIES.find(c => c.toLowerCase() === lower);
+  if (exact) return exact;
+  if (/pramana|epistem|jnana|knowledge|logic|adhyasa|perception|inference/.test(lower)) {
+    return 'Pramana (Epistemology)';
+  }
+  if (/sadhana|practice|karmakanda|karma-kanda|agama|tantra|puja|pūjā|ritual|vidhi|yoga|dharma|bhakti|ethics/.test(lower)) {
+    return 'Sadhana (Practice)';
+  }
+  if (/consciousness|चेतना|चैतन्य|chaitanya|cit|sakshi|turiya|antahkarana|avastha|awareness/.test(lower)) {
+    return 'Consciousness (चेतना)';
+  }
+  if (/moksha|liberation|mukti|kaivalya|nirvana|freedom/.test(lower)) {
+    return 'Moksha (Liberation)';
+  }
+  if (/cosmology|सृष्टि|cosmos|samsara|karma|punarjanma|creation|universe|jagat|loka/.test(lower)) {
+    return 'Cosmology (सृष्टि)';
+  }
+  return 'Tattva (Ontology)';
+}
 
 const DEFAULT_CATEGORIES = [
   {
@@ -175,6 +210,17 @@ function categoryCode(text) {
   return cleaned || 'CUSTOM_CATEGORY';
 }
 
+function cleanStringMap(obj) {
+  const out = {};
+  if (!obj || typeof obj !== 'object') return out;
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    const str = String(v).trim();
+    if (str) out[k] = str;
+  }
+  return out;
+}
+
 function ensureDirs(dataDir = DATA_DIR, backupDir = BACKUP_DIR) {
   fs.mkdirSync(dataDir, { recursive: true });
   fs.mkdirSync(backupDir, { recursive: true });
@@ -226,11 +272,13 @@ function normalizeScriptureMetadata(s) {
     ? s.availableLanguages.map(l => String(l).trim().toLowerCase()).filter(Boolean)
     : ['en', 'hi', 'ne'];
   s.enabledLayers = s.enabledLayers && typeof s.enabledLayers === 'object' ? s.enabledLayers : {};
-  s.titles = s.titles && typeof s.titles === 'object' ? s.titles : {};
+  s.titles = cleanStringMap(s.titles);
   s.translations = s.translations && typeof s.translations === 'object' ? s.translations : {};
   for (const loc of ['en', 'ne', 'hi']) {
     if (!s.translations[loc] || typeof s.translations[loc] !== 'object') {
       s.translations[loc] = {};
+    } else {
+      s.translations[loc] = cleanStringMap(s.translations[loc]);
     }
   }
   if (s.titles.ne && !s.translations.ne.title) s.translations.ne.title = s.titles.ne;
@@ -238,6 +286,110 @@ function normalizeScriptureMetadata(s) {
   if (s.translations.ne.title && !s.titles.ne) s.titles.ne = s.translations.ne.title;
   if (s.translations.hi.title && !s.titles.hi) s.titles.hi = s.translations.hi.title;
   return s;
+}
+
+const SECTION_TYPES = {
+  CHAPTER: { code: 'CHAPTER', is_chapter: true, sanskrit: 'अध्यायः', english: 'Main Chapter' },
+  PURVANGA: { code: 'PURVANGA', is_chapter: false, sanskrit: 'पूर्वाङ्गम्', english: 'Preliminary (Pūrvāṅga)' },
+  MANGALACHARANA: { code: 'MANGALACHARANA', is_chapter: false, sanskrit: 'मङ्गलाचरणम्', english: 'Invocation (Maṅgalācaraṇa)' },
+  STUTI: { code: 'STUTI', is_chapter: false, sanskrit: 'स्तुतिः', english: 'Stuti (Hymn of Praise)' },
+  DHYANA: { code: 'DHYANA', is_chapter: false, sanskrit: 'ध्यानम्', english: 'Dhyāna (Meditation / Nyāsa)' },
+  UTTARANGA: { code: 'UTTARANGA', is_chapter: false, sanskrit: 'उत्तराङ्गम्', english: 'Concluding (Uttarāṅga)' },
+  PHALASHRUTI: { code: 'PHALASHRUTI', is_chapter: false, sanskrit: 'फलश्रुतिः', english: 'Phalaśruti (Closing Fruit)' },
+};
+
+function isMainChapter(ch) {
+  if (!ch) return true;
+  if (ch.is_chapter !== undefined) return Boolean(ch.is_chapter);
+  if (ch.isChapter !== undefined) return Boolean(ch.isChapter);
+  return true;
+}
+
+const VALID_CONTENT_ENGINES = new Set(['SHLOKA_STUDY', 'DIRECT_READING', 'RITUAL_VIDHI']);
+
+function normalizeEngineOrNull(val) {
+  if (val == null || val === '' || String(val).trim().toUpperCase() === 'INHERIT') return null;
+  const up = String(val).trim().toUpperCase();
+  return VALID_CONTENT_ENGINES.has(up) ? up : null;
+}
+
+function resolveChapterEngine(ch, scripture = null) {
+  if (scripture) {
+    return normalizeEngineOrNull(scripture.contentEngine) || 'SHLOKA_STUDY';
+  }
+  const explicit = normalizeEngineOrNull(ch?.readingFormat ?? ch?.reading_format);
+  if (explicit) return explicit;
+  return 'SHLOKA_STUDY';
+}
+
+function countBodyParagraphs(chapterBody) {
+  if (!chapterBody || typeof chapterBody !== 'object') return 0;
+  let maxP = 0;
+  for (const val of Object.values(chapterBody)) {
+    const txt = String(val || '').trim();
+    if (!txt) continue;
+    const parts = txt.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+    if (parts.length > maxP) maxP = parts.length;
+  }
+  return maxP;
+}
+
+function normalizeChapterMetadata(ch, scripture = null) {
+  const isCh = isMainChapter(ch);
+  ch.is_chapter = isCh;
+  delete ch.isChapter;
+  let secType = String(ch.sectionType || (isCh ? 'CHAPTER' : 'PURVANGA')).trim().toUpperCase();
+  if (!SECTION_TYPES[secType]) {
+    secType = isCh ? 'CHAPTER' : 'PURVANGA';
+  }
+  if (!isCh && secType === 'CHAPTER') secType = 'PURVANGA';
+  if (isCh) secType = 'CHAPTER';
+  ch.sectionType = secType;
+  ch.sortOrder = Number.isFinite(Number(ch.sortOrder))
+    ? Number(ch.sortOrder)
+    : ((Number(ch.chapterNumber) || 1) * 100);
+  ch.titles = ch.titles && typeof ch.titles === 'object' ? ch.titles : {};
+  ch.summaries = ch.summaries && typeof ch.summaries === 'object' ? ch.summaries : {};
+  if (ch.summary && !ch.summaries.en) ch.summaries.en = ch.summary;
+  ch.vedanticReflection = ch.vedanticReflection && typeof ch.vedanticReflection === 'object' ? ch.vedanticReflection : {};
+
+  // Chapters always follow the parent scripture's reading engine
+  ch.readingFormat = null;
+  delete ch.reading_format;
+
+  const rawBody = ch.chapterBody !== undefined ? ch.chapterBody : ch.chapter_body;
+  const cleanBody = {};
+  if (rawBody && typeof rawBody === 'object') {
+    for (const [k, v] of Object.entries(rawBody)) {
+      const str = String(v || '').trim();
+      if (str) cleanBody[k] = str;
+    }
+  }
+  ch.chapterBody = cleanBody;
+  delete ch.chapter_body;
+
+  const effective = resolveChapterEngine(ch, scripture);
+  ch.effectiveEngine = effective;
+  if (ch.hasVerses === undefined && ch.has_verses !== undefined) {
+    ch.hasVerses = Boolean(ch.has_verses);
+  }
+  delete ch.has_verses;
+  ch.hasVerses = effective === 'SHLOKA_STUDY';
+  return ch;
+}
+
+function compareChaptersOrder(a, b) {
+  const sa = Number.isFinite(Number(a.sortOrder)) ? Number(a.sortOrder) : ((Number(a.chapterNumber) || 0) * 100);
+  const sb = Number.isFinite(Number(b.sortOrder)) ? Number(b.sortOrder) : ((Number(b.chapterNumber) || 0) * 100);
+  if (sa !== sb) return sa - sb;
+  return (Number(a.chapterNumber) || 0) - (Number(b.chapterNumber) || 0);
+}
+
+function compareVersesOrder(a, b) {
+  const sa = Number.isFinite(Number(a.sortOrder)) ? Number(a.sortOrder) : ((Number(a.verseNumber) || 0) * 100);
+  const sb = Number.isFinite(Number(b.sortOrder)) ? Number(b.sortOrder) : ((Number(b.verseNumber) || 0) * 100);
+  if (sa !== sb) return sa - sb;
+  return (Number(a.verseNumber) || 0) - (Number(b.verseNumber) || 0);
 }
 
 function normalizeVerseTranslations(row) {
@@ -251,11 +403,53 @@ function normalizeVerseTranslations(row) {
     }
     if (t.wordBreakdown !== undefined && t.words === undefined) {
       t.words = t.wordBreakdown;
-      delete t.wordBreakdown;
     }
-    if (!t.reviewStatus) t.reviewStatus = 'reviewed';
+    delete t.wordBreakdown;
+    for (const field of ['meaning', 'commentary', 'contemplation', 'anvaya', 'source']) {
+      if (t[field] !== undefined) {
+        const trimmed = String(t[field] || '').trim();
+        if (trimmed) t[field] = trimmed;
+        else delete t[field];
+      }
+    }
+    if (Array.isArray(t.words)) {
+      t.words = t.words
+        .filter(w => w && (String(w.sanskritWord || '').trim() || String(w.directMeaning || w.meaning || '').trim()))
+        .map(w => ({
+          sanskritWord: String(w.sanskritWord || '').trim(),
+          transliteration: String(w.transliteration || '').trim(),
+          grammaticalRole: String(w.grammaticalRole || '').trim(),
+          directMeaning: String(w.directMeaning || w.meaning || '').trim(),
+        }));
+      if (!t.words.length) delete t.words;
+    }
+    const hasContent = Boolean(
+      t.meaning || t.commentary || t.contemplation || t.anvaya || (Array.isArray(t.words) && t.words.length)
+    );
+    if (!hasContent) {
+      delete translations[loc];
+      continue;
+    }
+    if (!t.reviewStatus || !String(t.reviewStatus).trim()) t.reviewStatus = 'reviewed';
   }
   return translations;
+}
+
+const ACTIVE_STORES = new Set();
+let exitHookRegistered = false;
+function registerStoreExitHook(store) {
+  ACTIVE_STORES.add(store);
+  if (exitHookRegistered) return;
+  exitHookRegistered = true;
+  process.on('exit', () => {
+    for (const st of ACTIVE_STORES) {
+      if (st._pendingDiskWrite) {
+        try {
+          st._writeDisk(st._pendingDiskData || st.data, { sync: true });
+        } catch {}
+      }
+    }
+  });
 }
 
 class StudioStore {
@@ -268,6 +462,15 @@ class StudioStore {
       ? path.resolve(options.backupDir)
       : path.join(this.dataDir, 'backups');
     ensureDirs(this.dataDir, this.backupDir);
+    this._tmpSeq = 0;
+    this._diskWriteVersion = 0;
+    this._lastFlushedVersion = 0;
+    this._pendingDiskWrite = false;
+    this._undoStack = [];
+    this._redoStack = [];
+    this._suppressHistory = 0;
+    this._maxHistory = 40;
+    registerStoreExitHook(this);
     this.data = this._loadOrBootstrap();
     this._recomputeDerived();
   }
@@ -324,6 +527,9 @@ class StudioStore {
     for (const col of COLLECTIONS) {
       out[col] = Array.isArray(input?.[col]) ? input[col].filter(r => r && r.isDeleted !== true) : [];
     }
+    if (!out.calendar_events.length) {
+      out.calendar_events = structuredClone(DEFAULT_CALENDAR_EVENTS);
+    }
     // Ensure all categories referenced by scriptures exist in categories list
     const knownCodes = new Set(out.categories.map(c => c.code));
     for (const s of out.scriptures) {
@@ -342,10 +548,10 @@ class StudioStore {
       }
     }
     for (const ch of out.chapters) {
-      ch.titles = ch.titles && typeof ch.titles === 'object' ? ch.titles : {};
-      ch.summaries = ch.summaries && typeof ch.summaries === 'object' ? ch.summaries : {};
-      if (ch.summary && !ch.summaries.en) ch.summaries.en = ch.summary;
-      ch.vedanticReflection = ch.vedanticReflection && typeof ch.vedanticReflection === 'object' ? ch.vedanticReflection : {};
+      normalizeChapterMetadata(ch);
+    }
+    for (const d of out.dictionary) {
+      d.category = normalizeDictionaryCategory(d.category);
     }
     // Normalize canon IDs & verse translations
     for (const c of out.canon) {
@@ -364,21 +570,28 @@ class StudioStore {
   _recomputeDerived() {
     const scriptureById = new Map(this.data.scriptures.map(s => [s.id, s]));
     const chaptersByKey = new Map();
-    const chapterCountByScripture = new Map();
-    const verseCountByScripture = new Map();
+    const chaptersByScripture = new Map();
     const verseCountByChapter = new Map();
-    const blockCountByScripture = new Map();
     const blockCountByChapter = new Map();
-    const stepCountByScripture = new Map();
     const stepCountByChapter = new Map();
 
     for (const ch of this.data.chapters) {
+      const sc = scriptureById.get(ch.scriptureId) || null;
+      normalizeChapterMetadata(ch, sc);
       const key = `${ch.scriptureId}:${ch.chapterNumber}`;
       chaptersByKey.set(key, ch);
-      chapterCountByScripture.set(ch.scriptureId, (chapterCountByScripture.get(ch.scriptureId) || 0) + 1);
+      if (!chaptersByScripture.has(ch.scriptureId)) chaptersByScripture.set(ch.scriptureId, []);
+      chaptersByScripture.get(ch.scriptureId).push(ch);
     }
+    for (const arr of chaptersByScripture.values()) {
+      arr.sort(compareChaptersOrder);
+      let mainIdx = 0;
+      for (const ch of arr) {
+        ch.displayChapterNumber = isMainChapter(ch) ? (++mainIdx) : null;
+      }
+    }
+
     for (const v of this.data.verses) {
-      verseCountByScripture.set(v.scriptureId, (verseCountByScripture.get(v.scriptureId) || 0) + 1);
       const key = `${v.scriptureId}:${v.chapterNumber}`;
       verseCountByChapter.set(key, (verseCountByChapter.get(key) || 0) + 1);
       const sc = scriptureById.get(v.scriptureId);
@@ -388,12 +601,10 @@ class StudioStore {
       if (!v.reference) v.reference = `${v.chapterNumber}.${v.verseNumber}`;
     }
     for (const b of this.data.reading_blocks) {
-      blockCountByScripture.set(b.scriptureId, (blockCountByScripture.get(b.scriptureId) || 0) + 1);
       const key = `${b.scriptureId}:${b.chapterNumber || 1}`;
       blockCountByChapter.set(key, (blockCountByChapter.get(key) || 0) + 1);
     }
     for (const st of this.data.vidhi_steps) {
-      stepCountByScripture.set(st.scriptureId, (stepCountByScripture.get(st.scriptureId) || 0) + 1);
       const key = `${st.scriptureId}:${st.chapterNumber || 1}`;
       stepCountByChapter.set(key, (stepCountByChapter.get(key) || 0) + 1);
     }
@@ -402,26 +613,130 @@ class StudioStore {
       ch.verseCount = verseCountByChapter.get(key) || 0;
       ch.blockCount = blockCountByChapter.get(key) || 0;
       ch.stepCount = stepCountByChapter.get(key) || 0;
-      ch.unitCount = ch.verseCount || ch.blockCount || ch.stepCount || 0;
+      ch.paragraphCount = countBodyParagraphs(ch.chapterBody);
+      ch.hasBodyText = ch.paragraphCount > 0;
+      if (ch.effectiveEngine === 'DIRECT_READING') {
+        ch.unitCount = ch.blockCount || ch.paragraphCount || ch.verseCount || 0;
+      } else if (ch.effectiveEngine === 'RITUAL_VIDHI') {
+        ch.unitCount = ch.stepCount || ch.blockCount || ch.paragraphCount || 0;
+      } else {
+        ch.unitCount = ch.verseCount || ch.blockCount || ch.paragraphCount || ch.stepCount || 0;
+      }
     }
+
     for (const s of this.data.scriptures) {
-      const chCount = chapterCountByScripture.get(s.id) || 0;
-      const vCount = verseCountByScripture.get(s.id) || 0;
-      const bCount = blockCountByScripture.get(s.id) || 0;
-      const stCount = stepCountByScripture.get(s.id) || 0;
-      if (chCount > 0) s.totalChapters = chCount;
+      const scChs = chaptersByScripture.get(s.id) || [];
+      let mainChCount = 0;
+      let extraChCount = 0;
+      let vCount = 0, bCount = 0, stCount = 0, extraUnits = 0;
+      for (const ch of scChs) {
+        if (isMainChapter(ch)) {
+          mainChCount++;
+          vCount += ch.verseCount || 0;
+          bCount += ch.blockCount || 0;
+          stCount += ch.stepCount || 0;
+        } else {
+          extraChCount++;
+          extraUnits += ch.unitCount || 0;
+        }
+      }
+      if (scChs.length > 0) s.totalChapters = mainChCount;
       s.totalVerses = vCount;
       s.totalBlocks = bCount;
       s.totalSteps = stCount;
       s.totalUnits = vCount || bCount || stCount || 0;
+      s.extraSectionsCount = extraChCount;
+      s.extraUnitsCount = extraUnits;
     }
   }
 
-  _writeDisk(data = this.data) {
+  _renameWithRetrySync(tmp, dest) {
+    let lastErr;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        fs.renameSync(tmp, dest);
+        return;
+      } catch (err) {
+        lastErr = err;
+        if (err.code !== 'EPERM' && err.code !== 'EBUSY') throw err;
+      }
+    }
+    throw lastErr;
+  }
+
+  async _renameWithRetryAsync(tmp, dest) {
+    let lastErr;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await fs.promises.rename(tmp, dest);
+        return;
+      } catch (err) {
+        lastErr = err;
+        if (err.code !== 'EPERM' && err.code !== 'EBUSY') throw err;
+        await new Promise(r => setTimeout(r, 15));
+      }
+    }
+    throw lastErr;
+  }
+
+  _writeDisk(data = this.data, { sync = false } = {}) {
     data.meta.updatedAt = new Date().toISOString();
-    const tmp = `${this.workspaceFile}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-    fs.renameSync(tmp, this.workspaceFile);
+    const version = ++this._diskWriteVersion;
+    if (sync) {
+      if (this._diskWriteTimer) {
+        clearTimeout(this._diskWriteTimer);
+        this._diskWriteTimer = null;
+      }
+      fs.mkdirSync(path.dirname(this.workspaceFile), { recursive: true });
+      const tmp = `${this.workspaceFile}.${process.pid}.${++this._tmpSeq}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(data), 'utf8');
+      this._renameWithRetrySync(tmp, this.workspaceFile);
+      this._lastFlushedVersion = Math.max(this._lastFlushedVersion || 0, version);
+      this._pendingDiskWrite = false;
+      return;
+    }
+    this._pendingDiskData = data;
+    this._pendingDiskWrite = true;
+    if (this._diskWriteTimer) clearTimeout(this._diskWriteTimer);
+    this._diskWriteTimer = setTimeout(() => {
+      this._diskWriteTimer = null;
+      this._enqueueAsyncWrite(version);
+    }, 150);
+  }
+
+  _enqueueAsyncWrite(targetVersion = this._diskWriteVersion) {
+    const targetData = this._pendingDiskData || this.data;
+    this._diskWriteChain = (this._diskWriteChain || Promise.resolve()).then(async () => {
+      if ((this._lastFlushedVersion || 0) >= targetVersion) return;
+      const dir = path.dirname(this.workspaceFile);
+      if (!fs.existsSync(dir)) return;
+      const tmp = `${this.workspaceFile}.${process.pid}.${++this._tmpSeq}.tmp`;
+      try {
+        await fs.promises.writeFile(tmp, JSON.stringify(targetData), 'utf8');
+        await this._renameWithRetryAsync(tmp, this.workspaceFile);
+        this._lastFlushedVersion = Math.max(this._lastFlushedVersion || 0, targetVersion);
+        if (this._lastFlushedVersion >= this._diskWriteVersion) {
+          this._pendingDiskWrite = false;
+        }
+      } catch (err) {
+        try { fs.unlinkSync(tmp); } catch {}
+        throw err;
+      }
+    }).catch(err => {
+      if (err && err.code === 'ENOENT' && !fs.existsSync(path.dirname(this.workspaceFile))) return;
+      console.error('Background workspace save error:', err);
+    });
+    return this._diskWriteChain;
+  }
+
+  async flush() {
+    if (this._diskWriteTimer) {
+      clearTimeout(this._diskWriteTimer);
+      this._diskWriteTimer = null;
+      await this._enqueueAsyncWrite(this._diskWriteVersion);
+    } else if (this._diskWriteChain) {
+      await this._diskWriteChain;
+    }
   }
 
   createBackup(label = 'auto') {
@@ -452,18 +767,110 @@ class StudioStore {
       });
   }
 
-  restoreBackup(name) {
-    const backups = this.listBackups();
-    const targetName = name || backups[0]?.name;
-    if (!targetName) throw new Error('No backup available to undo/restore.');
-    const safe = path.basename(targetName);
-    const full = path.join(this.backupDir, safe);
-    if (!fs.existsSync(full)) throw new Error('Backup not found.');
-    const restored = JSON.parse(zlib.gunzipSync(fs.readFileSync(full)).toString('utf8'));
-    this.data = this._ensureShape(restored);
+  getHistoryState() {
+    const uTop = this._undoStack[this._undoStack.length - 1];
+    const rTop = this._redoStack[this._redoStack.length - 1];
+    return {
+      canUndo: this._undoStack.length > 0,
+      canRedo: this._redoStack.length > 0,
+      undoCount: this._undoStack.length,
+      redoCount: this._redoStack.length,
+      undoLabel: uTop?.label || null,
+      redoLabel: rTop?.label || null,
+    };
+  }
+
+  _withHistory(label, fn) {
+    if (this._suppressHistory > 0) return fn();
+    const before = {};
+    for (const col of COLLECTIONS) before[col] = [...this.data[col]];
+    this._suppressHistory++;
+    let result;
+    try {
+      result = fn();
+    } finally {
+      this._suppressHistory--;
+    }
+    const patches = [];
+    for (const col of COLLECTIONS) {
+      const a = before[col];
+      const b = this.data[col];
+      let changed = a.length !== b.length;
+      if (!changed) {
+        for (let i = 0; i < a.length; i++) {
+          if (a[i] !== b[i]) { changed = true; break; }
+        }
+      }
+      if (changed) patches.push({ col, before: a, after: [...b] });
+    }
+    if (patches.length > 0) {
+      this._redoStack = [];
+      this._undoStack.push({ label: String(label || 'Edit').trim(), timestamp: Date.now(), patches });
+      if (this._undoStack.length > this._maxHistory) this._undoStack.shift();
+    }
+    return result;
+  }
+
+  undo() {
+    if (!this._undoStack.length) {
+      const e = new Error('Nothing to undo.');
+      e.status = 400;
+      throw e;
+    }
+    const entry = this._undoStack.pop();
+    this._redoStack.push(entry);
+    for (const p of entry.patches) {
+      this.data[p.col] = [...p.before];
+    }
     this._recomputeDerived();
-    this._writeDisk();
-    return { restoredFrom: safe, summary: this.getSummary() };
+    this._writeDisk(this.data, { sync: true });
+    return {
+      ok: true,
+      action: 'undo',
+      label: entry.label,
+      affectedCollections: entry.patches.map(p => p.col),
+      history: this.getHistoryState(),
+      summary: this.getSummary(),
+    };
+  }
+
+  redo() {
+    if (!this._redoStack.length) {
+      const e = new Error('Nothing to redo.');
+      e.status = 400;
+      throw e;
+    }
+    const entry = this._redoStack.pop();
+    this._undoStack.push(entry);
+    for (const p of entry.patches) {
+      this.data[p.col] = [...p.after];
+    }
+    this._recomputeDerived();
+    this._writeDisk(this.data, { sync: true });
+    return {
+      ok: true,
+      action: 'redo',
+      label: entry.label,
+      affectedCollections: entry.patches.map(p => p.col),
+      history: this.getHistoryState(),
+      summary: this.getSummary(),
+    };
+  }
+
+  restoreBackup(name) {
+    return this._withHistory(`Restore backup ${name || 'latest'}`, () => {
+      const backups = this.listBackups();
+      const targetName = name || backups[0]?.name;
+      if (!targetName) throw new Error('No backup available to undo/restore.');
+      const safe = path.basename(targetName);
+      const full = path.join(this.backupDir, safe);
+      if (!fs.existsSync(full)) throw new Error('Backup not found.');
+      const restored = JSON.parse(zlib.gunzipSync(fs.readFileSync(full)).toString('utf8'));
+      this.data = this._ensureShape(restored);
+      this._recomputeDerived();
+      this._writeDisk(this.data, { sync: true });
+      return { restoredFrom: safe, summary: this.getSummary(), history: this.getHistoryState() };
+    });
   }
 
   save() {
@@ -477,6 +884,7 @@ class StudioStore {
       categoriesCount: this.data.categories.length,
       counts: Object.fromEntries(COLLECTIONS.map(c => [c, this.data[c].length])),
       backupsCount: this.listBackups().length,
+      history: this.getHistoryState(),
     };
   }
 
@@ -547,7 +955,7 @@ class StudioStore {
       chaptersByScripture.get(ch.scriptureId).push(ch);
     }
     for (const arr of chaptersByScripture.values()) {
-      arr.sort((a, b) => (a.chapterNumber || 0) - (b.chapterNumber || 0));
+      arr.sort(compareChaptersOrder);
     }
 
     const versesByChapter = new Map();
@@ -562,6 +970,7 @@ class StudioStore {
         id: v.id,
         verseNumber: v.verseNumber,
         chapterNumber: v.chapterNumber,
+        sortOrder: v.sortOrder ?? ((Number(v.verseNumber) || 0) * 100),
         scriptureId: v.scriptureId,
         reference: v.reference || `${v.chapterNumber}.${v.verseNumber}`,
         preview: saM.slice(0, 48),
@@ -582,7 +991,7 @@ class StudioStore {
       });
     }
     for (const arr of versesByChapter.values()) {
-      arr.sort((a, b) => (a.verseNumber || 0) - (b.verseNumber || 0));
+      arr.sort(compareVersesOrder);
     }
 
     const blocksByChapter = new Map();
@@ -654,10 +1063,20 @@ class StudioStore {
         const chVerses = versesByChapter.get(key) || [];
         const chBlocks = blocksByChapter.get(key) || [];
         const chSteps = stepsByChapter.get(key) || [];
+        const mainCh = isMainChapter(ch);
         return {
           id: ch.id,
           scriptureId: ch.scriptureId,
           chapterNumber: ch.chapterNumber,
+          displayChapterNumber: ch.displayChapterNumber ?? (mainCh ? ch.chapterNumber : null),
+          is_chapter: mainCh,
+          sectionType: ch.sectionType || (mainCh ? 'CHAPTER' : 'PURVANGA'),
+          sortOrder: ch.sortOrder ?? (ch.chapterNumber * 100),
+          readingFormat: ch.readingFormat || null,
+          effectiveEngine: ch.effectiveEngine || resolveChapterEngine(ch, s),
+          hasVerses: ch.hasVerses !== undefined ? Boolean(ch.hasVerses) : (resolveChapterEngine(ch, s) === 'SHLOKA_STUDY'),
+          hasBodyText: Boolean(ch.hasBodyText),
+          paragraphCount: ch.paragraphCount || 0,
           titleEnglish: ch.titleEnglish,
           titleSanskrit: ch.titleSanskrit,
           titles: ch.titles || {},
@@ -665,12 +1084,14 @@ class StudioStore {
           verseCount: chVerses.length,
           blockCount: chBlocks.length,
           stepCount: chSteps.length,
-          unitCount: chVerses.length || chBlocks.length || chSteps.length,
+          unitCount: ch.unitCount ?? (chVerses.length || chBlocks.length || chSteps.length || ch.paragraphCount || 0),
           verses: chVerses,
           readingBlocks: chBlocks,
           vidhiSteps: chSteps,
         };
       });
+      const mainChs = chs.filter(c => c.is_chapter !== false);
+      const extraChs = chs.filter(c => c.is_chapter === false);
       scripturesByCat.get(cat).push({
         id: s.id,
         titleEnglish: s.titleEnglish,
@@ -689,11 +1110,13 @@ class StudioStore {
         primaryLanguage: s.primaryLanguage || 'sa',
         availableLanguages: s.availableLanguages || ['en', 'hi', 'ne'],
         sortOrder: s.sortOrder ?? 999,
-        totalChapters: chs.length,
-        totalVerses: chs.reduce((sum, c) => sum + c.verseCount, 0),
-        totalBlocks: chs.reduce((sum, c) => sum + c.blockCount, 0),
-        totalSteps: chs.reduce((sum, c) => sum + c.stepCount, 0),
-        totalUnits: chs.reduce((sum, c) => sum + c.unitCount, 0),
+        totalChapters: mainChs.length,
+        totalVerses: mainChs.reduce((sum, c) => sum + c.verseCount, 0),
+        totalBlocks: mainChs.reduce((sum, c) => sum + c.blockCount, 0),
+        totalSteps: mainChs.reduce((sum, c) => sum + c.stepCount, 0),
+        totalUnits: mainChs.reduce((sum, c) => sum + c.unitCount, 0),
+        extraSections: extraChs.length,
+        extraUnits: extraChs.reduce((sum, c) => sum + c.unitCount, 0),
         chapters: chs,
       });
     }
@@ -717,46 +1140,50 @@ class StudioStore {
 
   // ---- Categories ----
   upsertCategory(input) {
-    const code = categoryCode(input.code || input.titleEnglish);
-    const idx = this.data.categories.findIndex(c => c.code === code);
-    const existing = idx >= 0 ? this.data.categories[idx] : null;
-    const titles = {
-      ...(existing?.titles || {}),
-      ...(input.titles && typeof input.titles === 'object' ? input.titles : {}),
-    };
-    const streams = {
-      ...(existing?.streams || {}),
-      ...(input.streams && typeof input.streams === 'object' ? input.streams : {}),
-    };
-    const descriptions = {
-      ...(existing?.descriptions || {}),
-      ...(input.descriptions && typeof input.descriptions === 'object' ? input.descriptions : {}),
-    };
-    const record = {
-      ...(existing || {}),
-      code,
-      realm: String(input.realm || existing?.realm || defaultRealmForCategory(code)).trim().toUpperCase(),
-      titleEnglish: String(input.titleEnglish || titles.en || existing?.titleEnglish || code).trim(),
-      titleSanskrit: String(input.titleSanskrit ?? titles.sa ?? existing?.titleSanskrit ?? '').trim(),
-      stream: String(input.stream ?? streams.en ?? existing?.stream ?? '').trim(),
-      description: String(input.description ?? descriptions.en ?? existing?.description ?? '').trim(),
-      titles,
-      streams,
-      descriptions,
-      sortOrder: Number.isFinite(Number(input.sortOrder)) ? Number(input.sortOrder) : (existing?.sortOrder ?? this.data.categories.length + 1),
-    };
-    if (idx >= 0) this.data.categories[idx] = record;
-    else this.data.categories.push(record);
-    this.save();
-    return record;
+    return this._withHistory(`Save category ${input.code || input.titleEnglish || ''}`, () => {
+      const code = categoryCode(input.code || input.titleEnglish);
+      const idx = this.data.categories.findIndex(c => c.code === code);
+      const existing = idx >= 0 ? this.data.categories[idx] : null;
+      const titles = cleanStringMap({
+        ...(existing?.titles || {}),
+        ...(input.titles && typeof input.titles === 'object' ? input.titles : {}),
+      });
+      const streams = cleanStringMap({
+        ...(existing?.streams || {}),
+        ...(input.streams && typeof input.streams === 'object' ? input.streams : {}),
+      });
+      const descriptions = cleanStringMap({
+        ...(existing?.descriptions || {}),
+        ...(input.descriptions && typeof input.descriptions === 'object' ? input.descriptions : {}),
+      });
+      const record = {
+        ...(existing || {}),
+        code,
+        realm: String(input.realm || existing?.realm || defaultRealmForCategory(code)).trim().toUpperCase(),
+        titleEnglish: String(input.titleEnglish || titles.en || existing?.titleEnglish || code).trim(),
+        titleSanskrit: String(input.titleSanskrit ?? titles.sa ?? existing?.titleSanskrit ?? '').trim(),
+        stream: String(input.stream ?? streams.en ?? existing?.stream ?? '').trim(),
+        description: String(input.description ?? descriptions.en ?? existing?.description ?? '').trim(),
+        titles,
+        streams,
+        descriptions,
+        sortOrder: Number.isFinite(Number(input.sortOrder)) ? Number(input.sortOrder) : (existing?.sortOrder ?? this.data.categories.length + 1),
+      };
+      if (idx >= 0) this.data.categories[idx] = record;
+      else this.data.categories.push(record);
+      this.save();
+      return record;
+    });
   }
 
   deleteCategory(code) {
-    const used = this.data.scriptures.some(s => s.category === code);
-    if (used) throw new Error('Move or delete scriptures inside this category first.');
-    this.data.categories = this.data.categories.filter(c => c.code !== code);
-    this.save();
-    return { deleted: code };
+    return this._withHistory(`Delete category ${code}`, () => {
+      const used = this.data.scriptures.some(s => s.category === code);
+      if (used) throw new Error('Move or delete scriptures inside this category first.');
+      this.data.categories = this.data.categories.filter(c => c.code !== code);
+      this.save();
+      return { deleted: code };
+    });
   }
 
   // ---- Scriptures ----
@@ -765,11 +1192,15 @@ class StudioStore {
     if (!sc) return null;
     const chapters = this.data.chapters
       .filter(c => c.scriptureId === id)
-      .sort((a, b) => a.chapterNumber - b.chapterNumber);
+      .sort(compareChaptersOrder);
     return { ...sc, chapters };
   }
 
   upsertScripture(input) {
+    return this._withHistory(`Save scripture ${input.titleEnglish || input.id || ''}`, () => this._upsertScriptureImpl(input));
+  }
+
+  _upsertScriptureImpl(input) {
     const isNew = !input.id || !this.data.scriptures.some(s => s.id === input.id);
     const id = input.id ? slugId(input.id, 'scripture') : this._uniqueId('scriptures', slugId(input.titleEnglish || input.titleSanskrit, 'scripture'));
     const category = normalizeCategory(input.category);
@@ -778,19 +1209,29 @@ class StudioStore {
     }
     const idx = this.data.scriptures.findIndex(s => s.id === id);
     const existing = idx >= 0 ? this.data.scriptures[idx] : {};
-    const mergedTitles = {
+    const mergedTitles = cleanStringMap({
       ...(existing.titles || {}),
       ...(input.titles && typeof input.titles === 'object' ? input.titles : {}),
-    };
+    });
     const mergedTranslations = {
-      en: { ...(existing.translations?.en || {}), ...(input.translations?.en || {}) },
-      ne: { ...(existing.translations?.ne || {}), ...(input.translations?.ne || {}) },
-      hi: { ...(existing.translations?.hi || {}), ...(input.translations?.hi || {}) },
+      en: cleanStringMap({ ...(existing.translations?.en || {}), ...(input.translations?.en || {}) }),
+      ne: cleanStringMap({ ...(existing.translations?.ne || {}), ...(input.translations?.ne || {}) }),
+      hi: cleanStringMap({ ...(existing.translations?.hi || {}), ...(input.translations?.hi || {}) }),
     };
-    if (mergedTitles.ne) mergedTranslations.ne.title = mergedTitles.ne;
-    if (mergedTitles.hi) mergedTranslations.hi.title = mergedTitles.hi;
-    if (mergedTranslations.ne.title) mergedTitles.ne = mergedTranslations.ne.title;
-    if (mergedTranslations.hi.title) mergedTitles.hi = mergedTranslations.hi.title;
+    // Respect explicit empty string clears on titles or translations.*.title
+    for (const loc of ['ne', 'hi']) {
+      const hasInputTitle = input.titles && Object.prototype.hasOwnProperty.call(input.titles, loc);
+      const hasInputTrTitle = input.translations?.[loc] && Object.prototype.hasOwnProperty.call(input.translations[loc], 'title');
+      if (hasInputTitle && !mergedTitles[loc] && !(hasInputTrTitle && mergedTranslations[loc].title)) {
+        delete mergedTranslations[loc].title;
+      } else if (hasInputTrTitle && !mergedTranslations[loc].title && !(hasInputTitle && mergedTitles[loc])) {
+        delete mergedTitles[loc];
+      } else if (mergedTitles[loc] && !mergedTranslations[loc].title) {
+        mergedTranslations[loc].title = mergedTitles[loc];
+      } else if (mergedTranslations[loc].title && !mergedTitles[loc]) {
+        mergedTitles[loc] = mergedTranslations[loc].title;
+      }
+    }
 
     const record = normalizeScriptureMetadata({
       ...existing,
@@ -799,11 +1240,16 @@ class StudioStore {
       titleSanskrit: String(input.titleSanskrit ?? existing.titleSanskrit ?? input.titleEnglish ?? '').trim(),
       category,
       realm: input.realm ?? existing.realm ?? defaultRealmForCategory(category),
-      contentEngine: input.contentEngine ?? existing.contentEngine ?? 'SHLOKA_STUDY',
+      // Structural engine & chapter-mode flags are locked after creation
+      contentEngine: isNew
+        ? (input.contentEngine ?? 'SHLOKA_STUDY')
+        : (existing.contentEngine ?? 'SHLOKA_STUDY'),
       authenticityTier: input.authenticityTier ?? existing.authenticityTier ?? 'CANONICAL_SHASTRIC',
       hasSanskrit: input.hasSanskrit !== undefined ? Boolean(input.hasSanskrit) : existing.hasSanskrit,
       hasShlokas: input.hasShlokas !== undefined ? Boolean(input.hasShlokas) : existing.hasShlokas,
-      hasChapters: input.hasChapters !== undefined ? Boolean(input.hasChapters) : existing.hasChapters,
+      hasChapters: isNew
+        ? (input.hasChapters !== undefined ? Boolean(input.hasChapters) : true)
+        : (existing.hasChapters !== undefined ? Boolean(existing.hasChapters) : true),
       isLocalized: input.isLocalized !== undefined ? Boolean(input.isLocalized) : existing.isLocalized,
       regionOrigin: input.regionOrigin ?? existing.regionOrigin ?? 'UNIVERSAL',
       primaryLanguage: input.primaryLanguage ?? existing.primaryLanguage,
@@ -845,14 +1291,16 @@ class StudioStore {
   }
 
   deleteScripture(id) {
-    this.createBackup(`del_${id}`);
-    this.data.verses = this.data.verses.filter(v => v.scriptureId !== id);
-    this.data.reading_blocks = this.data.reading_blocks.filter(b => b.scriptureId !== id);
-    this.data.vidhi_steps = this.data.vidhi_steps.filter(st => st.scriptureId !== id);
-    this.data.chapters = this.data.chapters.filter(c => c.scriptureId !== id);
-    this.data.scriptures = this.data.scriptures.filter(s => s.id !== id);
-    this.save();
-    return { deleted: id };
+    return this._withHistory(`Delete scripture ${id}`, () => {
+      this.createBackup(`del_${id}`);
+      this.data.verses = this.data.verses.filter(v => v.scriptureId !== id);
+      this.data.reading_blocks = this.data.reading_blocks.filter(b => b.scriptureId !== id);
+      this.data.vidhi_steps = this.data.vidhi_steps.filter(st => st.scriptureId !== id);
+      this.data.chapters = this.data.chapters.filter(c => c.scriptureId !== id);
+      this.data.scriptures = this.data.scriptures.filter(s => s.id !== id);
+      this.save();
+      return { deleted: id };
+    });
   }
 
   // ---- Chapters ----
@@ -862,7 +1310,7 @@ class StudioStore {
     const sc = this.data.scriptures.find(s => s.id === ch.scriptureId);
     const verses = this.data.verses
       .filter(v => v.scriptureId === ch.scriptureId && v.chapterNumber === ch.chapterNumber)
-      .sort((a, b) => a.verseNumber - b.verseNumber);
+      .sort(compareVersesOrder);
     const readingBlocks = this.data.reading_blocks
       .filter(b => b.scriptureId === ch.scriptureId && (b.chapterNumber || 1) === ch.chapterNumber)
       .sort((a, b) => a.blockNumber - b.blockNumber);
@@ -879,10 +1327,100 @@ class StudioStore {
   }
 
   upsertChapter(input) {
+    return this._withHistory(`Save chapter ${input.scriptureId || ''} ${input.chapterNumber || ''}`, () => this._upsertChapterImpl(input));
+  }
+
+  // Add AI generated outlines without passing through the chapter upsert path.
+  // Upsert deliberately matches by chapter number and can therefore replace a
+  // different record (including a preliminary section) when generated numbers
+  // collide with existing records. This method only ever inserts new records.
+  addGeneratedChapters(scriptureId, chapters = []) {
+    return this._withHistory(`Add generated chapter outlines ${scriptureId}`, () => {
+      const scripture = this.data.scriptures.find(s => s.id === scriptureId);
+      if (!scripture) throw new Error(`Scripture "${scriptureId}" not found.`);
+      if (!Array.isArray(chapters)) throw new Error('Generated chapters must be a list.');
+      this.createBackup(`ai_add_chapter_outlines_${scriptureId}`);
+
+      const inserted = [];
+      let maxNum = this.data.chapters
+        .filter(c => c.scriptureId === scriptureId)
+        .reduce((m, c) => Math.max(m, Number(c.chapterNumber) || 0), 0);
+      const occupiedNumbers = new Set(this.data.chapters
+        .filter(c => c.scriptureId === scriptureId)
+        .map(c => Number(c.chapterNumber)));
+      // Unit rows can outlive a damaged/missing chapter metadata row. Keep
+      // their numbers reserved too, or adding an outline could relabel their
+      // existing content as a newly generated chapter.
+      for (const rows of [this.data.verses, this.data.reading_blocks, this.data.vidhi_steps]) {
+        for (const row of rows) {
+          if (row.scriptureId === scriptureId) occupiedNumbers.add(Number(row.chapterNumber) || 1);
+        }
+      }
+      maxNum = Math.max(maxNum, ...occupiedNumbers);
+      const existingMainNumbers = new Set(this.data.chapters
+        .filter(c => c.scriptureId === scriptureId && c.is_chapter !== false)
+        .map(c => Number(c.chapterNumber)));
+      const existingMainTitleNumbers = new Set(this.data.chapters
+        .filter(c => c.scriptureId === scriptureId && c.is_chapter !== false)
+        .map(c => String(c.titleEnglish || c.titles?.en || '').match(/^(?:chapter|adhyaya)\s*\.?\s*(\d+)\b/i))
+        .filter(Boolean)
+        .map(match => Number(match[1])));
+      const seenMainNumbers = new Set();
+      let appendSortOrder = this.data.chapters
+        .filter(c => c.scriptureId === scriptureId)
+        .reduce((max, c) => Math.max(max, Number(c.sortOrder) || 0), 0);
+      for (const input of chapters) {
+        if (!input || input.scriptureId !== scriptureId) throw new Error('Every generated chapter must belong to the selected scripture.');
+        const isMain = input.is_chapter !== false;
+        const wanted = Math.max(1, Number(input.chapterNumber) || maxNum + 1);
+        // A matching main chapter is already present. Never alter it.
+        const titleMatch = String(input.titleEnglish || input.titles?.en || '').match(/^(?:chapter|adhyaya)\s*\.?\s*(\d+)\b/i);
+        const titleNumber = titleMatch ? Number(titleMatch[1]) : 0;
+        if (isMain && (existingMainNumbers.has(wanted) || existingMainTitleNumbers.has(wanted) || (titleNumber && existingMainNumbers.has(titleNumber)) || seenMainNumbers.has(wanted))) continue;
+        // Chapter numbers are also used by verses and sections in this store;
+        // choose a free slot if another record occupies the requested number.
+        let chapterNumber = wanted;
+        if (occupiedNumbers.has(chapterNumber)) {
+          chapterNumber = maxNum + 1;
+          while (occupiedNumbers.has(chapterNumber)) chapterNumber++;
+        }
+        maxNum = Math.max(maxNum, chapterNumber);
+        occupiedNumbers.add(chapterNumber);
+        if (isMain) seenMainNumbers.add(wanted);
+        appendSortOrder += 100;
+        const sectionType = isMain ? 'CHAPTER' : String(input.sectionType || 'PURVANGA').toUpperCase();
+        const idBase = isMain ? `${scriptureId}_ch${chapterNumber}` : `${scriptureId}_${sectionType.toLowerCase()}`;
+        const id = this._uniqueId('chapters', idBase);
+        const record = normalizeChapterMetadata({
+          ...input,
+          id,
+          scriptureId,
+          chapterNumber,
+          is_chapter: isMain,
+          sectionType,
+          // New outlines are appended after the existing display order so
+          // their insertion cannot renumber the existing chapters in the tree.
+          sortOrder: appendSortOrder,
+          chapterBody: {},
+          verseCount: 0,
+        }, scripture);
+        this.data.chapters.push(record);
+        inserted.push(record);
+      }
+      if (inserted.length) this.save();
+      return { inserted: inserted.length, chapters: inserted.map(ch => this.getChapter(ch.id)) };
+    });
+  }
+
+  _upsertChapterImpl(input) {
     const scriptureId = input.scriptureId;
     const scripture = this.data.scriptures.find(s => s.id === scriptureId);
     if (!scripture) throw new Error(`Scripture "${scriptureId}" not found.`);
     const existingById = input.id ? this.data.chapters.find(c => c.id === input.id) : null;
+    const requestedNumber = Number(input.chapterNumber);
+    if (existingById && Number.isSafeInteger(requestedNumber) && requestedNumber >= 1 && requestedNumber !== Number(existingById.chapterNumber)) {
+      throw new Error(`Chapter ID "${existingById.id}" already belongs to chapter ${existingById.chapterNumber}; refusing to move it to chapter ${requestedNumber}. Use the explicit chapter reorder action.`);
+    }
     const maxNum = this.data.chapters
       .filter(c => c.scriptureId === scriptureId)
       .reduce((m, c) => Math.max(m, c.chapterNumber || 0), 0);
@@ -890,29 +1428,76 @@ class StudioStore {
       ? Number(input.chapterNumber)
       : (existingById?.chapterNumber ?? maxNum + 1);
     const existingByNum = this.data.chapters.find(c => c.scriptureId === scriptureId && c.chapterNumber === chapterNumber);
+    if (existingByNum && existingByNum.id !== existingById?.id) {
+      throw new Error(`Chapter number ${chapterNumber} is already occupied by "${existingByNum.titleEnglish || existingByNum.id}". Refusing to overwrite it; use a free chapter number or the explicit edit action.`);
+    }
     const target = existingById || existingByNum;
-    const id = target?.id || (input.id ? slugId(input.id, 'ch') : this._uniqueId('chapters', `${scriptureId}_ch${chapterNumber}`));
-    const mergedSummaries = input.summaries && typeof input.summaries === 'object'
-      ? { ...(target?.summaries || {}), ...input.summaries }
-      : { ...(target?.summaries || {}) };
-    const summaryEn = String(input.summary ?? mergedSummaries.en ?? target?.summary ?? '').trim();
+    const isCh = input.is_chapter !== undefined
+      ? Boolean(input.is_chapter)
+      : (input.isChapter !== undefined ? Boolean(input.isChapter) : (target ? isMainChapter(target) : true));
+    let sectionType = String(input.sectionType ?? target?.sectionType ?? (isCh ? 'CHAPTER' : 'PURVANGA')).trim().toUpperCase();
+    if (!SECTION_TYPES[sectionType]) sectionType = isCh ? 'CHAPTER' : 'PURVANGA';
+    if (!isCh && sectionType === 'CHAPTER') sectionType = 'PURVANGA';
+    if (isCh) sectionType = 'CHAPTER';
+    const metaDef = SECTION_TYPES[sectionType] || SECTION_TYPES.CHAPTER;
+    const id = target?.id || (input.id ? slugId(input.id, 'ch') : this._uniqueId('chapters', isCh ? `${scriptureId}_ch${chapterNumber}` : `${scriptureId}_${sectionType.toLowerCase()}`));
+    const mergedSummaries = cleanStringMap(
+      input.summaries && typeof input.summaries === 'object'
+        ? { ...(target?.summaries || {}), ...input.summaries }
+        : (target?.summaries || {})
+    );
+    const summaryEn = input.summary !== undefined
+      ? String(input.summary || '').trim()
+      : (input.summaries && Object.prototype.hasOwnProperty.call(input.summaries, 'en')
+        ? (mergedSummaries.en || '')
+        : String(mergedSummaries.en ?? target?.summary ?? '').trim());
     if (summaryEn) mergedSummaries.en = summaryEn;
-    const record = {
+    else delete mergedSummaries.en;
+    const defaultEnTitle = isCh ? `Chapter ${chapterNumber}` : metaDef.english;
+    const defaultSaTitle = isCh ? `अध्यायः ${chapterNumber}` : metaDef.sanskrit;
+    const sortOrder = Number.isFinite(Number(input.sortOrder))
+      ? Number(input.sortOrder)
+      : (Number.isFinite(Number(target?.sortOrder)) ? Number(target.sortOrder) : (chapterNumber * 100));
+
+    // Chapter reading engine always follows the parent scripture
+    const incomingReadingFormat = null;
+    const incomingHasVerses = scripture.contentEngine === 'SHLOKA_STUDY';
+    const hasIncomingBody = input.chapterBody !== undefined || input.chapter_body !== undefined;
+    const incomingBody = input.chapterBody !== undefined
+      ? input.chapterBody
+      : (input.chapter_body !== undefined ? input.chapter_body : (target?.chapterBody || {}));
+    const mergedBody = hasIncomingBody && incomingBody && typeof incomingBody === 'object'
+      ? (input.replaceChapterBody === true ? incomingBody : { ...(target?.chapterBody || {}), ...incomingBody })
+      : (target?.chapterBody || {});
+
+    const record = normalizeChapterMetadata({
       ...(target || {}),
       id,
       scriptureId,
       chapterNumber,
-      titleEnglish: String(input.titleEnglish ?? target?.titleEnglish ?? `Chapter ${chapterNumber}`).trim(),
-      titleSanskrit: String(input.titleSanskrit ?? target?.titleSanskrit ?? `अध्यायः ${chapterNumber}`).trim(),
-      titles: input.titles && typeof input.titles === 'object' ? { ...(target?.titles || {}), ...input.titles } : (target?.titles || {}),
+      is_chapter: isCh,
+      sectionType,
+      sortOrder,
+      readingFormat: incomingReadingFormat,
+      ...(incomingHasVerses !== undefined ? { hasVerses: incomingHasVerses } : {}),
+      chapterBody: mergedBody,
+      titleEnglish: String(input.titleEnglish ?? target?.titleEnglish ?? defaultEnTitle).trim() || defaultEnTitle,
+      titleSanskrit: String(input.titleSanskrit ?? target?.titleSanskrit ?? defaultSaTitle).trim() || defaultSaTitle,
+      titles: cleanStringMap(
+        input.titles && typeof input.titles === 'object'
+          ? { ...(target?.titles || {}), ...input.titles }
+          : (target?.titles || {})
+      ),
       summary: summaryEn,
       summaries: mergedSummaries,
-      vedanticReflection: input.vedanticReflection && typeof input.vedanticReflection === 'object'
-        ? { ...(target?.vedanticReflection || {}), ...input.vedanticReflection }
-        : (target?.vedanticReflection || {}),
+      vedanticReflection: cleanStringMap(
+        input.vedanticReflection && typeof input.vedanticReflection === 'object'
+          ? { ...(target?.vedanticReflection || {}), ...input.vedanticReflection }
+          : (target?.vedanticReflection || {})
+      ),
       audioAssetUrl: String(input.audioAssetUrl ?? target?.audioAssetUrl ?? '').trim(),
       verseCount: target?.verseCount || 0,
-    };
+    }, scripture);
     const idx = this.data.chapters.findIndex(c => c.id === id);
     if (idx >= 0) this.data.chapters[idx] = record;
     else this.data.chapters.push(record);
@@ -920,16 +1505,224 @@ class StudioStore {
     return this.getChapter(id);
   }
 
-  deleteChapter(id) {
-    const ch = this.data.chapters.find(c => c.id === id);
-    if (!ch) throw new Error('Chapter not found.');
-    this.createBackup(`del_${id}`);
-    this.data.verses = this.data.verses.filter(v => !(v.scriptureId === ch.scriptureId && v.chapterNumber === ch.chapterNumber));
-    this.data.reading_blocks = this.data.reading_blocks.filter(b => !(b.scriptureId === ch.scriptureId && (b.chapterNumber || 1) === ch.chapterNumber));
-    this.data.vidhi_steps = this.data.vidhi_steps.filter(st => !(st.scriptureId === ch.scriptureId && (st.chapterNumber || 1) === ch.chapterNumber));
-    this.data.chapters = this.data.chapters.filter(c => c.id !== id);
+  _reassignChapterNumber(scriptureId, oldNum, newNum) {
+    if (oldNum === newNum) return;
+    for (let i = 0; i < this.data.verses.length; i++) {
+      const v = this.data.verses[i];
+      if (v.scriptureId === scriptureId && v.chapterNumber === oldNum) {
+        const ref = (!v.reference || v.reference === `${oldNum}.${v.verseNumber}`)
+          ? `${newNum}.${v.verseNumber}`
+          : v.reference;
+        this.data.verses[i] = { ...v, chapterNumber: newNum, reference: ref, sortOrder: newNum * 1000 + (v.verseNumber || 0) };
+      }
+    }
+    for (let i = 0; i < this.data.reading_blocks.length; i++) {
+      const b = this.data.reading_blocks[i];
+      if (b.scriptureId === scriptureId && (b.chapterNumber || 1) === oldNum) {
+        this.data.reading_blocks[i] = { ...b, chapterNumber: newNum };
+      }
+    }
+    for (let i = 0; i < this.data.vidhi_steps.length; i++) {
+      const st = this.data.vidhi_steps[i];
+      if (st.scriptureId === scriptureId && (st.chapterNumber || 1) === oldNum) {
+        this.data.vidhi_steps[i] = { ...st, chapterNumber: newNum };
+      }
+    }
+  }
+
+  _resequenceScriptureSections(scriptureId, { insertedId = null, insertIndex = null, position = 'end', anchorChapterId = null } = {}) {
+    const records = this.data.chapters.filter(c => c.scriptureId === scriptureId);
+    const main = records.filter(isMainChapter).sort((a, b) =>
+      (Number(a.chapterNumber) || 0) - (Number(b.chapterNumber) || 0) || compareChaptersOrder(a, b),
+    );
+    const extras = records.filter(c => !isMainChapter(c)).sort(compareChaptersOrder);
+    const inserted = insertedId ? main.find(c => c.id === insertedId) : null;
+    if (inserted) {
+      main.splice(main.indexOf(inserted), 1);
+      let index = insertIndex == null ? (position === 'start' ? 0 : main.length) : insertIndex;
+      if (insertIndex == null && anchorChapterId) {
+        const anchor = main.findIndex(c => c.id === anchorChapterId);
+        if (anchor >= 0) index = position === 'before' ? anchor : anchor + 1;
+      }
+      main.splice(index, 0, inserted);
+    }
+
+    // Move every section's associated units to temporary, unique chapter keys
+    // before assigning final numbers, avoiding collisions during the reindex.
+    let temp = records.reduce((max, c) => Math.max(max, Number(c.chapterNumber) || 0), 0) + 10000;
+    for (const record of records) {
+      const oldNum = Number(record.chapterNumber) || 1;
+      this._reassignChapterNumber(scriptureId, oldNum, temp);
+      record.chapterNumber = temp++;
+    }
+
+    main.forEach((record, index) => {
+      const next = index + 1;
+      this._reassignChapterNumber(scriptureId, record.chapterNumber, next);
+      record.chapterNumber = next;
+      record.sortOrder = next * 100;
+      record.is_chapter = true;
+      record.sectionType = 'CHAPTER';
+      if (record.id === insertedId && !record.titleEnglish) record.titleEnglish = `Chapter ${next}`;
+    });
+    extras.forEach((record, index) => {
+      const next = main.length + index + 1;
+      this._reassignChapterNumber(scriptureId, record.chapterNumber, next);
+      record.chapterNumber = next;
+      const type = String(record.sectionType || '').toUpperCase();
+      record.sortOrder = /PHALA|UTTARA|CONCLUD/.test(type)
+        ? (main.length + index + 1) * 100 + 50
+        : (index + 1) * 100 - 50;
+      record.is_chapter = false;
+    });
+  }
+
+  insertSection(input = {}) {
+    return this._withHistory(`Insert section ${input.scriptureId || ''}`, () => this._insertSectionImpl(input));
+  }
+
+  _insertSectionImpl(input = {}) {
+    const scriptureId = input.scriptureId;
+    const scripture = this.data.scriptures.find(s => s.id === scriptureId);
+    if (!scripture) throw new Error(`Scripture "${scriptureId}" not found.`);
+    this.createBackup(`ins_${scriptureId}`);
+    // Clone parent scripture's chapters so prior undo references remain untouched
+    this.data.chapters = this.data.chapters.map(c => (c.scriptureId === scriptureId ? { ...c } : c));
+
+    const isCh = input.is_chapter !== undefined
+      ? Boolean(input.is_chapter)
+      : (input.isChapter !== undefined ? Boolean(input.isChapter) : true);
+    let sectionType = String(input.sectionType || (isCh ? 'CHAPTER' : 'PURVANGA')).trim().toUpperCase();
+    if (!SECTION_TYPES[sectionType]) sectionType = isCh ? 'CHAPTER' : 'PURVANGA';
+    if (!isCh && sectionType === 'CHAPTER') sectionType = 'PURVANGA';
+    if (isCh) sectionType = 'CHAPTER';
+    const metaDef = SECTION_TYPES[sectionType] || SECTION_TYPES.CHAPTER;
+
+    const ordered = this.data.chapters
+      .filter(c => c.scriptureId === scriptureId)
+      .sort(compareChaptersOrder);
+
+    const pos = String(input.position || 'end').toLowerCase();
+    let insertIdx = ordered.length;
+    if (pos === 'start') {
+      insertIdx = 0;
+    } else if (pos === 'end') {
+      insertIdx = ordered.length;
+    } else if (input.anchorChapterId) {
+      const aIdx = ordered.findIndex(c => c.id === input.anchorChapterId);
+      if (aIdx >= 0) {
+        insertIdx = pos === 'before' ? aIdx : aIdx + 1;
+      }
+    }
+
+    const maxNum = ordered.filter(isMainChapter).reduce((m, c) => Math.max(m, Number(c.chapterNumber) || 0), 0);
+    const tempKey = maxNum + 10000;
+    const newId = input.id
+      ? slugId(input.id, 'ch')
+      : this._uniqueId('chapters', isCh ? `${scriptureId}_ch` : `${scriptureId}_${sectionType.toLowerCase()}`);
+
+    const mergedSummaries = input.summaries && typeof input.summaries === 'object' ? { ...input.summaries } : {};
+    const summaryEn = String(input.summary ?? mergedSummaries.en ?? '').trim();
+    if (summaryEn) mergedSummaries.en = summaryEn;
+
+    const newRec = normalizeChapterMetadata({
+      id: newId,
+      scriptureId,
+      chapterNumber: tempKey,
+      is_chapter: isCh,
+      sectionType,
+      sortOrder: 0,
+      readingFormat: null,
+      hasVerses: scripture.contentEngine === 'SHLOKA_STUDY',
+      chapterBody: input.chapterBody && typeof input.chapterBody === 'object' ? { ...input.chapterBody } : {},
+      titleEnglish: String(input.titleEnglish || (isCh ? 'New Chapter' : metaDef.english)).trim(),
+      titleSanskrit: String(input.titleSanskrit || (isCh ? 'अध्यायः' : metaDef.sanskrit)).trim(),
+      titles: input.titles && typeof input.titles === 'object' ? { ...input.titles } : {},
+      summary: summaryEn,
+      summaries: mergedSummaries,
+      vedanticReflection: {},
+      audioAssetUrl: '',
+      verseCount: 0,
+    }, scripture);
+
+    if (isCh) {
+      const mains = ordered.filter(isMainChapter);
+      let index = pos === 'start' ? 0 : mains.length;
+      if (input.anchorChapterId) {
+        const anchor = mains.findIndex(c => c.id === input.anchorChapterId);
+        if (anchor >= 0) index = pos === 'before' ? anchor : anchor + 1;
+      }
+      const provisionalNum = Math.max(0, ...mains.map(c => Number(c.chapterNumber) || 0)) + 1;
+      newRec.chapterNumber = provisionalNum;
+      this.data.chapters.push(newRec);
+      this._resequenceScriptureSections(scriptureId, {
+        insertedId: newId,
+        insertIndex: index,
+      });
+      if (input.titleEnglish === undefined) {
+        const inserted = this.data.chapters.find(c => c.id === newId);
+        inserted.titleEnglish = `Chapter ${inserted.chapterNumber}`;
+        inserted.titleSanskrit = `अध्यायः ${inserted.chapterNumber}`;
+      }
+    } else {
+      // Extra sections retain their semantic identity and never shift main chapter numbers.
+      newRec.chapterNumber = Math.max(0, ...ordered.map(c => Number(c.chapterNumber) || 0)) + 1;
+      const isConcluding = /PHALA|UTTARA|CONCLUD/.test(sectionType);
+      newRec.sortOrder = isConcluding ? (maxNum + 1) * 100 + 50 : 50;
+      this.data.chapters.push(newRec);
+    }
     this.save();
-    return { deleted: id };
+    return this.getChapter(newId);
+  }
+
+  moveChapter(id, direction) {
+    return this._withHistory(`Move chapter ${id} ${direction < 0 ? 'up' : 'down'}`, () => {
+      const chapter = this.data.chapters.find(c => c.id === id);
+      if (!chapter) throw new Error('Chapter not found.');
+      const step = Number(direction);
+      if (![ -1, 1 ].includes(step)) throw new Error('Chapter move direction must be -1 or 1.');
+
+      const siblings = this.data.chapters
+        .filter(c => c.scriptureId === chapter.scriptureId)
+        .sort(compareChaptersOrder);
+      const index = siblings.findIndex(c => c.id === id);
+      const target = siblings[index + step];
+      if (!target) return { moved: false, chapter: this.getChapter(id) };
+
+      const chapterOrder = Number.isFinite(Number(chapter.sortOrder))
+        ? Number(chapter.sortOrder)
+        : (index + 1) * 100;
+      const targetOrder = Number.isFinite(Number(target.sortOrder))
+        ? Number(target.sortOrder)
+        : (index + step + 1) * 100;
+      const sameOrder = chapterOrder === targetOrder;
+      const movedChapterOrder = sameOrder ? chapterOrder + (step < 0 ? -0.5 : 0.5) : targetOrder;
+      const movedTargetOrder = sameOrder ? targetOrder + (step < 0 ? 0.5 : -0.5) : chapterOrder;
+
+      this.createBackup(`move_${id}`);
+      this.data.chapters = this.data.chapters.map(record => {
+        if (record.id === id) return { ...record, sortOrder: movedChapterOrder };
+        if (record.id === target.id) return { ...record, sortOrder: movedTargetOrder };
+        return record;
+      });
+      this.save();
+      return { moved: true, direction: step, chapter: this.getChapter(id), swappedWith: target.id };
+    });
+  }
+
+  deleteChapter(id) {
+    return this._withHistory(`Delete chapter ${id}`, () => {
+      const ch = this.data.chapters.find(c => c.id === id);
+      if (!ch) throw new Error('Chapter not found.');
+      this.createBackup(`del_${id}`);
+      this.data.verses = this.data.verses.filter(v => !(v.scriptureId === ch.scriptureId && v.chapterNumber === ch.chapterNumber));
+      this.data.reading_blocks = this.data.reading_blocks.filter(b => !(b.scriptureId === ch.scriptureId && (b.chapterNumber || 1) === ch.chapterNumber));
+      this.data.vidhi_steps = this.data.vidhi_steps.filter(st => !(st.scriptureId === ch.scriptureId && (st.chapterNumber || 1) === ch.chapterNumber));
+      this.data.chapters = this.data.chapters.filter(c => c.id !== id);
+      if (isMainChapter(ch)) this._resequenceScriptureSections(ch.scriptureId);
+      this.save();
+      return { deleted: id };
+    });
   }
 
   // ---- Verses ----
@@ -938,6 +1731,10 @@ class StudioStore {
   }
 
   upsertVerse(input) {
+    return this._withHistory(`Save verse ${input.scriptureId || ''} ${input.chapterNumber || ''}.${input.verseNumber || ''}`, () => this._upsertVerseImpl(input));
+  }
+
+  _upsertVerseImpl(input) {
     const scriptureId = input.scriptureId;
     const scripture = this.data.scriptures.find(s => s.id === scriptureId);
     if (!scripture) throw new Error(`Scripture "${scriptureId}" not found.`);
@@ -970,11 +1767,20 @@ class StudioStore {
     const translations = normalizeVerseTranslations({
       translations: mergedRawTranslations,
     });
-    // Keep English top-level fields and translations.en gently in sync
-    const asItIsMeaning = String(input.asItIsMeaning ?? translations.en?.meaning ?? target?.asItIsMeaning ?? '').trim();
-    const vedanticExplanation = String(input.vedanticExplanation ?? translations.en?.commentary ?? target?.vedanticExplanation ?? '').trim();
-    const contemplationQuestion = String(input.contemplationQuestion ?? translations.en?.contemplation ?? target?.contemplationQuestion ?? '').trim();
-    const anvaya = String(input.anvaya ?? translations.en?.anvaya ?? target?.anvaya ?? '').trim();
+    // Keep English top-level fields and translations.en gently in sync (respecting explicit clears)
+    const hasEnTrInput = Boolean(input.translations && Object.prototype.hasOwnProperty.call(input.translations, 'en'));
+    const asItIsMeaning = String(
+      input.asItIsMeaning !== undefined ? input.asItIsMeaning : (hasEnTrInput ? (translations.en?.meaning ?? '') : (translations.en?.meaning ?? target?.asItIsMeaning ?? ''))
+    ).trim();
+    const vedanticExplanation = String(
+      input.vedanticExplanation !== undefined ? input.vedanticExplanation : (hasEnTrInput ? (translations.en?.commentary ?? '') : (translations.en?.commentary ?? target?.vedanticExplanation ?? ''))
+    ).trim();
+    const contemplationQuestion = String(
+      input.contemplationQuestion !== undefined ? input.contemplationQuestion : (hasEnTrInput ? (translations.en?.contemplation ?? '') : (translations.en?.contemplation ?? target?.contemplationQuestion ?? ''))
+    ).trim();
+    const anvaya = String(
+      input.anvaya !== undefined ? input.anvaya : (hasEnTrInput ? (translations.en?.anvaya ?? '') : (translations.en?.anvaya ?? target?.anvaya ?? ''))
+    ).trim();
 
     const wordBreakdown = Array.isArray(input.wordBreakdown)
       ? input.wordBreakdown
@@ -1025,9 +1831,165 @@ class StudioStore {
   }
 
   deleteVerse(id) {
-    this.data.verses = this.data.verses.filter(v => v.id !== id);
-    this.save();
-    return { deleted: id };
+    return this._withHistory(`Delete verse ${id}`, () => {
+      this.data.verses = this.data.verses.filter(v => v.id !== id);
+      this.save();
+      return { deleted: id };
+    });
+  }
+
+  moveVerse(id, direction) {
+    return this._withHistory(`Move verse ${id} ${direction < 0 ? 'up' : 'down'}`, () => {
+      const verse = this.data.verses.find(v => v.id === id);
+      if (!verse) throw new Error('Verse not found.');
+      const step = Number(direction);
+      if (![ -1, 1 ].includes(step)) throw new Error('Verse move direction must be -1 or 1.');
+
+      const siblings = this.data.verses
+        .filter(v => v.scriptureId === verse.scriptureId && v.chapterNumber === verse.chapterNumber)
+        .sort(compareVersesOrder);
+      const index = siblings.findIndex(v => v.id === id);
+      const target = siblings[index + step];
+      if (!target) return { moved: false, verse: this.getVerse(id) };
+
+      const verseOrder = Number.isFinite(Number(verse.sortOrder))
+        ? Number(verse.sortOrder)
+        : (index + 1) * 100;
+      const targetOrder = Number.isFinite(Number(target.sortOrder))
+        ? Number(target.sortOrder)
+        : (index + step + 1) * 100;
+      const sameOrder = verseOrder === targetOrder;
+      const movedVerseOrder = sameOrder ? verseOrder + (step < 0 ? -0.5 : 0.5) : targetOrder;
+      const movedTargetOrder = sameOrder ? targetOrder + (step < 0 ? 0.5 : -0.5) : verseOrder;
+
+      this.createBackup(`move_${id}`);
+      this.data.verses = this.data.verses.map(record => {
+        if (record.id === id) return { ...record, sortOrder: movedVerseOrder };
+        if (record.id === target.id) return { ...record, sortOrder: movedTargetOrder };
+        return record;
+      });
+      this.save();
+      return { moved: true, direction: step, verse: this.getVerse(id), swappedWith: target.id };
+    });
+  }
+
+  /**
+   * Bulk delete content units (verses / reading_blocks / vidhi_steps) for
+   * an entire scripture or a single chapter. Never removes the scripture or
+   * chapter records themselves — only the content rows.
+   *
+   * @param {object} opts
+   * @param {string}  opts.scriptureId   - required
+   * @param {number}  [opts.chapterNumber] - when present, scope to that chapter only
+   * @param {string}  [opts.collection]  - 'verses' | 'reading_blocks' | 'vidhi_steps' | 'all'
+   *                                       defaults to 'all'
+   * @returns {{ deleted: number, collection: string, scriptureId: string }}
+   */
+  bulkDeleteContent(opts = {}) {
+    return this._withHistory(`Bulk delete ${opts.collection || 'content'} (${opts.scriptureId || ''})`, () => this._bulkDeleteContentImpl(opts));
+  }
+
+  _bulkDeleteContentImpl({ scriptureId, chapterNumber, collection = 'all', ids, skipBackup = false }) {
+    if (!scriptureId) throw new Error('scriptureId is required.');
+    const sc = this.data.scriptures.find(s => s.id === scriptureId);
+    if (!sc) throw new Error(`Scripture "${scriptureId}" not found.`);
+
+    if (!skipBackup) {
+      this.createBackup(`bulk_del_${scriptureId}${chapterNumber ? `_ch${chapterNumber}` : ''}`);
+    }
+
+    const chNum = chapterNumber != null ? Number(chapterNumber) : null;
+    const idSet = Array.isArray(ids) && ids.length ? new Set(ids.map(String)) : null;
+    const matchVerse = v => v.scriptureId === scriptureId && (chNum === null || v.chapterNumber === chNum);
+    const matchBlock = b => b.scriptureId === scriptureId && (chNum === null || (b.chapterNumber || 1) === chNum);
+    const matchStep  = s => s.scriptureId === scriptureId && (chNum === null || (s.chapterNumber || 1) === chNum);
+
+    let deleted = 0;
+    if (collection === 'all' || collection === 'verses') {
+      const before = this.data.verses.length;
+      this.data.verses = this.data.verses.filter(v => !(idSet ? matchVerse(v) && idSet.has(String(v.id)) : matchVerse(v)));
+      deleted += before - this.data.verses.length;
+    }
+    if (collection === 'all' || collection === 'reading_blocks') {
+      const before = this.data.reading_blocks.length;
+      this.data.reading_blocks = this.data.reading_blocks.filter(b => !(idSet ? matchBlock(b) && idSet.has(String(b.id)) : matchBlock(b)));
+      deleted += before - this.data.reading_blocks.length;
+    }
+    if (collection === 'all' || collection === 'vidhi_steps') {
+      const before = this.data.vidhi_steps.length;
+      this.data.vidhi_steps = this.data.vidhi_steps.filter(st => !(idSet ? matchStep(st) && idSet.has(String(st.id)) : matchStep(st)));
+      deleted += before - this.data.vidhi_steps.length;
+    }
+
+    if (deleted > 0) this.save();
+    return { deleted, collection, scriptureId, chapterNumber: chNum };
+  }
+
+  /**
+   * Flexible bulk delete across scripture content units OR knowledge/calendar collections.
+   */
+  bulkDeleteRecords(opts = {}) {
+    return this._withHistory(`Bulk delete ${opts.collection || 'records'}`, () => this._bulkDeleteRecordsImpl(opts));
+  }
+
+  _bulkDeleteRecordsImpl({
+    collection = 'all',
+    scriptureId,
+    chapterNumber,
+    category,
+    filterQuery,
+    ids,
+    deleteAll = false,
+    skipBackup = false,
+  } = {}) {
+    const col = String(collection || 'all').trim();
+    if (scriptureId && ['all', 'verses', 'reading_blocks', 'vidhi_steps'].includes(col)) {
+      return this.bulkDeleteContent({ scriptureId, chapterNumber, collection: col, ids, skipBackup });
+    }
+    if (col === 'chapters' && scriptureId) {
+      if (!skipBackup) this.createBackup(`bulk_del_ch_${scriptureId}`);
+      const chNum = chapterNumber != null ? Number(chapterNumber) : null;
+      const idSet = Array.isArray(ids) && ids.length ? new Set(ids.map(String)) : null;
+      const targetChapters = this.data.chapters.filter(c => c.scriptureId === scriptureId && (idSet ? idSet.has(String(c.id)) : chNum === null || c.chapterNumber === chNum));
+      let deleted = 0;
+      for (const ch of targetChapters) {
+        this.data.verses = this.data.verses.filter(v => !(v.scriptureId === ch.scriptureId && v.chapterNumber === ch.chapterNumber));
+        this.data.reading_blocks = this.data.reading_blocks.filter(b => !(b.scriptureId === ch.scriptureId && (b.chapterNumber || 1) === ch.chapterNumber));
+        this.data.vidhi_steps = this.data.vidhi_steps.filter(st => !(st.scriptureId === ch.scriptureId && (st.chapterNumber || 1) === ch.chapterNumber));
+        deleted++;
+      }
+      if (deleted > 0) {
+        const rmIds = new Set(targetChapters.map(c => c.id));
+        this.data.chapters = this.data.chapters.filter(c => !rmIds.has(c.id));
+        if (targetChapters.some(isMainChapter)) this._resequenceScriptureSections(scriptureId);
+        this.save();
+      }
+      return { deleted, collection: col, scriptureId };
+    }
+
+    if (!['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(col)) {
+      throw new Error(`Unsupported bulk delete target "${col}".`);
+    }
+
+    const idSet = Array.isArray(ids) && ids.length ? new Set(ids.map(String)) : null;
+    const catQ = String(category || '').trim().toLowerCase();
+    const txtQ = String(filterQuery || '').trim().toLowerCase();
+    if (!idSet && !catQ && !txtQ && !deleteAll) {
+      throw new Error('Specify ids, category, filterQuery, or deleteAll:true for collection bulk delete.');
+    }
+
+    if (!skipBackup) this.createBackup(`bulk_del_${col}`);
+    const before = this.data[col].length;
+    this.data[col] = this.data[col].filter(r => {
+      if (idSet) return !idSet.has(r.id);
+      if (deleteAll && !catQ && !txtQ) return false;
+      const matchesCat = !catQ || String(r.category || r.veda || '').toLowerCase().includes(catQ);
+      const matchesTxt = !txtQ || JSON.stringify(r).toLowerCase().includes(txtQ);
+      return !(matchesCat && matchesTxt);
+    });
+    const deleted = before - this.data[col].length;
+    if (deleted > 0) this.save();
+    return { deleted, collection: col };
   }
 
   // ---- Direct Reading Blocks (DIRECT_READING Engine) ----
@@ -1036,6 +1998,10 @@ class StudioStore {
   }
 
   upsertReadingBlock(input) {
+    return this._withHistory(`Save block ${input.scriptureId || ''}`, () => this._upsertReadingBlockImpl(input));
+  }
+
+  _upsertReadingBlockImpl(input) {
     const scriptureId = input.scriptureId;
     const scripture = this.data.scriptures.find(s => s.id === scriptureId);
     if (!scripture) throw new Error(`Scripture "${scriptureId}" not found.`);
@@ -1056,14 +2022,14 @@ class StudioStore {
     const id = target?.id || (input.id ? slugId(input.id, 'rb') : this._uniqueId('reading_blocks', `${scriptureId}_ch${chapterNumber}_b${blockNumber}`));
 
     const blockType = String(input.blockType ?? target?.blockType ?? 'PROSE').trim().toUpperCase();
-    const contentTranslations = {
+    const contentTranslations = cleanStringMap({
       ...(target?.contentTranslations || {}),
       ...(input.contentTranslations && typeof input.contentTranslations === 'object' ? input.contentTranslations : {}),
-    };
-    const vedanticExplanation = {
+    });
+    const vedanticExplanation = cleanStringMap({
       ...(target?.vedanticExplanation || {}),
       ...(input.vedanticExplanation && typeof input.vedanticExplanation === 'object' ? input.vedanticExplanation : {}),
-    };
+    });
 
     const record = {
       ...(target || {}),
@@ -1091,12 +2057,18 @@ class StudioStore {
   }
 
   deleteReadingBlock(id) {
-    this.data.reading_blocks = this.data.reading_blocks.filter(b => b.id !== id);
-    this.save();
-    return { deleted: id };
+    return this._withHistory(`Delete block ${id}`, () => {
+      this.data.reading_blocks = this.data.reading_blocks.filter(b => b.id !== id);
+      this.save();
+      return { deleted: id };
+    });
   }
 
-  bulkPasteReadingBlocks({ scriptureId, chapterNumber, language = 'ne', rawText, blockType = 'PROSE', startBlockNumber }) {
+  bulkPasteReadingBlocks(opts = {}) {
+    return this._withHistory(`Bulk paste blocks (${opts.scriptureId || ''})`, () => this._bulkPasteReadingBlocksImpl(opts));
+  }
+
+  _bulkPasteReadingBlocksImpl({ scriptureId, chapterNumber, language = 'ne', rawText, blockType = 'PROSE', startBlockNumber }) {
     const scripture = this.data.scriptures.find(s => s.id === scriptureId);
     if (!scripture) throw new Error('Scripture not found.');
     const chNum = Number(chapterNumber) || 1;
@@ -1137,6 +2109,10 @@ class StudioStore {
   }
 
   upsertVidhiStep(input) {
+    return this._withHistory(`Save vidhi step ${input.scriptureId || ''}`, () => this._upsertVidhiStepImpl(input));
+  }
+
+  _upsertVidhiStepImpl(input) {
     const scriptureId = input.scriptureId;
     const scripture = this.data.scriptures.find(s => s.id === scriptureId);
     if (!scripture) throw new Error(`Scripture "${scriptureId}" not found.`);
@@ -1166,24 +2142,24 @@ class StudioStore {
       stepType: ['SAMAGRI', 'SANKALPA', 'PUJA_STEP', 'MANTRA', 'AARTI', 'VISARJANA'].includes(stepType)
         ? stepType
         : 'PUJA_STEP',
-      titleTranslations: {
+      titleTranslations: cleanStringMap({
         ...(target?.titleTranslations || {}),
         ...(input.titleTranslations && typeof input.titleTranslations === 'object' ? input.titleTranslations : {}),
-      },
-      instructionTranslations: {
+      }),
+      instructionTranslations: cleanStringMap({
         ...(target?.instructionTranslations || {}),
         ...(input.instructionTranslations && typeof input.instructionTranslations === 'object' ? input.instructionTranslations : {}),
-      },
+      }),
       mantraSanskrit: String(input.mantraSanskrit ?? target?.mantraSanskrit ?? '').trim(),
       mantraTransliteration: String(input.mantraTransliteration ?? target?.mantraTransliteration ?? '').trim(),
-      mantraMeaningTranslations: {
+      mantraMeaningTranslations: cleanStringMap({
         ...(target?.mantraMeaningTranslations || {}),
         ...(input.mantraMeaningTranslations && typeof input.mantraMeaningTranslations === 'object' ? input.mantraMeaningTranslations : {}),
-      },
-      vedanticSymbolism: {
+      }),
+      vedanticSymbolism: cleanStringMap({
         ...(target?.vedanticSymbolism || {}),
         ...(input.vedanticSymbolism && typeof input.vedanticSymbolism === 'object' ? input.vedanticSymbolism : {}),
-      },
+      }),
       audioAssetUrl: String(input.audioAssetUrl ?? target?.audioAssetUrl ?? '').trim(),
       sortOrder: Number.isSafeInteger(Number(input.sortOrder)) ? Number(input.sortOrder) : (target?.sortOrder ?? (chapterNumber * 1000 + stepNumber)),
     };
@@ -1196,13 +2172,19 @@ class StudioStore {
   }
 
   deleteVidhiStep(id) {
-    this.data.vidhi_steps = this.data.vidhi_steps.filter(st => st.id !== id);
-    this.save();
-    return { deleted: id };
+    return this._withHistory(`Delete vidhi step ${id}`, () => {
+      this.data.vidhi_steps = this.data.vidhi_steps.filter(st => st.id !== id);
+      this.save();
+      return { deleted: id };
+    });
   }
 
   // ---- Bulk Paste Shlokas ----
-  bulkPasteVerses({ scriptureId, chapterNumber, rawText, startVerseNumber }) {
+  bulkPasteVerses(opts = {}) {
+    return this._withHistory(`Bulk paste verses (${opts.scriptureId || ''})`, () => this._bulkPasteVersesImpl(opts));
+  }
+
+  _bulkPasteVersesImpl({ scriptureId, chapterNumber, rawText, startVerseNumber }) {
     const scripture = this.data.scriptures.find(s => s.id === scriptureId);
     if (!scripture) throw new Error('Scripture not found.');
     const chNum = Number(chapterNumber) || 1;
@@ -1251,21 +2233,79 @@ class StudioStore {
   }
 
   upsertGeneric(collection, input) {
-    if (!['dictionary', 'concepts', 'faqs', 'canon'].includes(collection)) {
+    return this._withHistory(`Save ${collection}`, () => this._upsertGenericImpl(collection, input));
+  }
+
+  _upsertGenericImpl(collection, input) {
+    if (!['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(collection)) {
       throw new Error('Use dedicated endpoints for scriptures/chapters/verses.');
     }
-    let id = input.id;
-    if (collection === 'canon' && !id && input.number != null) id = String(input.number);
+    const cleanInput = {};
+    for (const [k, v] of Object.entries(input || {})) {
+      if (v !== undefined) cleanInput[k] = v;
+    }
+    let id = cleanInput.id;
+    if (collection === 'canon' && !id && cleanInput.number != null) id = String(cleanInput.number);
     if (!id) {
-      const seed = input.sanskritWord || input.titleEnglish || input.questionEnglish || input.nameEnglish || collection;
+      const seed = cleanInput.sanskritWord || cleanInput.titleEn || cleanInput.titleEnglish || cleanInput.questionEnglish || cleanInput.nameEnglish || collection;
       id = this._uniqueId(collection, slugId(seed, collection));
     }
     const idx = this.data[collection].findIndex(r => r.id === id);
     const existing = idx >= 0 ? this.data[collection][idx] : {};
-    const record = { ...existing, ...input, id };
+
+    // Deep-merge multilingual translations maps when present so partial AI updates preserve other languages
+    let mergedTranslations = existing.translations ? { ...existing.translations } : undefined;
+    if (cleanInput.translations && typeof cleanInput.translations === 'object') {
+      mergedTranslations = mergedTranslations || {};
+      for (const lang of Object.keys(cleanInput.translations)) {
+        const incomingLang = cleanInput.translations[lang];
+        if (!incomingLang || typeof incomingLang !== 'object') continue;
+        const cleanedLang = {};
+        for (const [fk, fv] of Object.entries(incomingLang)) {
+          if (fv !== undefined && String(fv).trim() !== '') cleanedLang[fk] = fv;
+        }
+        if (Object.keys(cleanedLang).length) {
+          mergedTranslations[lang] = { ...(mergedTranslations[lang] || {}), ...cleanedLang };
+        }
+      }
+    }
+
+    const record = { ...existing, ...cleanInput, id };
+    if (mergedTranslations && Object.keys(mergedTranslations).length) {
+      record.translations = mergedTranslations;
+    }
+    if (collection === 'dictionary') {
+      record.category = normalizeDictionaryCategory(record.category);
+    }
     if (collection === 'canon') {
       record.number = Number(record.number) || (this.data.canon.length + 1);
       record.isMajorOrAvailable = Boolean(record.isMajorOrAvailable);
+    }
+    if (collection === 'calendar_events') {
+      const toOptInt = v => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
+      record.category = String(record.category || 'FESTIVAL').trim().toUpperCase();
+      record.region = String(record.region || 'BOTH').trim().toUpperCase();
+      record.dateType = String(record.dateType || 'LUNAR_TITHI').trim().toUpperCase();
+      record.adMonth = toOptInt(record.adMonth);
+      record.adDay = toOptInt(record.adDay);
+      record.bsMonth = toOptInt(record.bsMonth);
+      record.bsDay = toOptInt(record.bsDay);
+      record.lunarMonth = toOptInt(record.lunarMonth);
+      record.lunarTithi = toOptInt(record.lunarTithi);
+      record.lunarPaksha = record.lunarPaksha ? String(record.lunarPaksha).trim().toUpperCase() : null;
+      record.exactStartDate = record.exactStartDate ? String(record.exactStartDate).trim() : null;
+      record.exactEndDate = record.exactEndDate ? String(record.exactEndDate).trim() : null;
+      record.durationDays = Math.max(1, Number(record.durationDays) || 1);
+      record.earlyReminderDays = Math.max(0, Number(record.earlyReminderDays ?? 2));
+      record.sortOrder = Number(record.sortOrder) || (this.data.calendar_events.length + 1);
+      record.isMajor = Boolean(record.isMajor);
+      record.isActive = record.isActive !== false;
+      record.showOnHome = record.showOnHome !== false;
+      record.notifyPhone = record.notifyPhone !== false;
+      record.notifyInApp = record.notifyInApp !== false;
+      record.recommendedScriptureIds = Array.isArray(record.recommendedScriptureIds)
+        ? record.recommendedScriptureIds.map(s => String(s).trim()).filter(Boolean)
+        : String(record.recommendedScriptureIds || '').split(',').map(s => s.trim()).filter(Boolean);
     }
     if (idx >= 0) this.data[collection][idx] = record;
     else this.data[collection].push(record);
@@ -1274,12 +2314,14 @@ class StudioStore {
   }
 
   deleteGeneric(collection, id) {
-    if (!['dictionary', 'concepts', 'faqs', 'canon'].includes(collection)) {
-      throw new Error('Unknown collection.');
-    }
-    this.data[collection] = this.data[collection].filter(r => r.id !== id);
-    this.save();
-    return { deleted: id };
+    return this._withHistory(`Delete ${collection} ${id}`, () => {
+      if (!['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(collection)) {
+        throw new Error('Unknown collection.');
+      }
+      this.data[collection] = this.data[collection].filter(r => r.id !== id);
+      this.save();
+      return { deleted: id };
+    });
   }
 
   // ---- Global Search ----
@@ -1393,7 +2435,11 @@ class StudioStore {
     return '\uFEFF' + lines.join('\r\n');
   }
 
-  importVersesCsv({ scriptureId, csvText }) {
+  importVersesCsv(opts = {}) {
+    return this._withHistory(`Import CSV (${opts.scriptureId || ''})`, () => this._importVersesCsvImpl(opts));
+  }
+
+  _importVersesCsvImpl({ scriptureId, csvText }) {
     const rows = parseCsv(String(csvText || '').replace(/^\uFEFF/, ''));
     if (rows.length < 2) throw new Error('CSV must have a header row and at least 1 data row.');
     const headers = rows[0].map(h => h.trim());
@@ -1452,8 +2498,14 @@ class StudioStore {
   }
 
   // ---- Apply AI Changeset (Atomic + Backup) ----
-  applyChangeset(changeset, label = 'ai_apply') {
-    this.createBackup(label);
+  applyChangeset(changeset, label = 'ai_apply', options = {}) {
+    return this._withHistory(label === 'ai_assistant' ? 'AI Studio Apply' : label, () => this._applyChangesetImpl(changeset, label, options));
+  }
+
+  _applyChangesetImpl(changeset, label = 'ai_apply', options = {}) {
+    if (!options.skipBackup) {
+      this.createBackup(label);
+    }
     const applied = {
       categories: 0,
       scriptures: 0,
@@ -1465,6 +2517,8 @@ class StudioStore {
       concepts: 0,
       faqs: 0,
       canon: 0,
+      calendar_events: 0,
+      deleted: 0,
     };
 
     if (Array.isArray(changeset.categories)) {
@@ -1503,14 +2557,65 @@ class StudioStore {
         applied.vidhi_steps++;
       }
     }
-    for (const col of ['dictionary', 'concepts', 'faqs', 'canon']) {
+    for (const col of ['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events']) {
       if (Array.isArray(changeset[col])) {
         for (const item of changeset[col]) {
           this.upsertGeneric(col, item);
-          applied[col]++;
+          applied[col] = (applied[col] || 0) + 1;
         }
       }
     }
+
+    if (Array.isArray(changeset.deletions) && changeset.deletions.length) {
+      let didDelete = false;
+      for (const del of changeset.deletions) {
+        const col = String(del?.collection || '').trim();
+        const id = String(del?.id || '').trim();
+        if (!col || !id) continue;
+        if (col === 'categories') {
+          const used = this.data.scriptures.some(s => s.category === id);
+          if (!used) {
+            const before = this.data.categories.length;
+            this.data.categories = this.data.categories.filter(c => c.code !== id);
+            if (this.data.categories.length < before) { applied.deleted++; didDelete = true; }
+          }
+        } else if (col === 'scriptures') {
+          const before = this.data.scriptures.length;
+          this.data.verses = this.data.verses.filter(v => v.scriptureId !== id);
+          this.data.reading_blocks = this.data.reading_blocks.filter(b => b.scriptureId !== id);
+          this.data.vidhi_steps = this.data.vidhi_steps.filter(st => st.scriptureId !== id);
+          this.data.chapters = this.data.chapters.filter(c => c.scriptureId !== id);
+          this.data.scriptures = this.data.scriptures.filter(s => s.id !== id);
+          if (this.data.scriptures.length < before) { applied.deleted++; didDelete = true; }
+        } else if (col === 'chapters') {
+          const ch = this.data.chapters.find(c => c.id === id);
+          if (ch) {
+            this.data.verses = this.data.verses.filter(v => !(v.scriptureId === ch.scriptureId && v.chapterNumber === ch.chapterNumber));
+            this.data.reading_blocks = this.data.reading_blocks.filter(b => !(b.scriptureId === ch.scriptureId && (b.chapterNumber || 1) === ch.chapterNumber));
+            this.data.vidhi_steps = this.data.vidhi_steps.filter(st => !(st.scriptureId === ch.scriptureId && (st.chapterNumber || 1) === ch.chapterNumber));
+            this.data.chapters = this.data.chapters.filter(c => c.id !== id);
+            applied.deleted++;
+            didDelete = true;
+          }
+        } else if (Array.isArray(this.data[col])) {
+          const before = this.data[col].length;
+          this.data[col] = this.data[col].filter(r => r.id !== id);
+          if (this.data[col].length < before) { applied.deleted++; didDelete = true; }
+        }
+      }
+      if (didDelete) this.save();
+    }
+
+    // bulk-scope deletions across scripture content OR knowledge/calendar collections
+    if (Array.isArray(changeset.bulkDeletes) && changeset.bulkDeletes.length) {
+      for (const bd of changeset.bulkDeletes) {
+        try {
+          const r = this.bulkDeleteRecords({ ...bd, skipBackup: true });
+          applied.deleted += r.deleted;
+        } catch { /* skip invalid entries */ }
+      }
+    }
+
     return { applied, summary: this.getSummary() };
   }
 
@@ -1602,46 +2707,47 @@ class StudioStore {
   }
 
   saveCoverImage(scriptureId, dataUrl, originalName = '') {
-    const sc = this.data.scriptures.find(s => s.id === scriptureId);
-    if (!sc) throw new Error('Scripture not found.');
-    const match = String(dataUrl || '').match(/^data:image\/([a-z0-9.+-]+);base64,(.+)$/i);
-    if (!match) throw new Error('Invalid image file. Please select any valid image.');
-    const subtype = match[1].toLowerCase();
-    const extMap = {
-      jpeg: 'jpg',
-      jpg: 'jpg',
-      png: 'png',
-      webp: 'webp',
-      gif: 'gif',
-      avif: 'avif',
-      bmp: 'bmp',
-      'x-ms-bmp': 'bmp',
-      'svg+xml': 'svg',
-      tiff: 'tif',
-      'x-icon': 'ico',
-      'vnd.microsoft.icon': 'ico',
-      heic: 'heic',
-      heif: 'heif',
-    };
-    const fallbackExt = path.extname(String(originalName || '')).replace(/^\./, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const ext = extMap[subtype] || fallbackExt || subtype.replace(/[^a-z0-9]/g, '') || 'img';
-    const buf = Buffer.from(match[2], 'base64');
-    if (buf.length > 10 * 1024 * 1024) throw new Error('Image must be under 10 MB.');
-    // Remove any previous cover file with a different extension for this scripture
-    for (const existingFile of fs.readdirSync(CLOUD_COVERS_DIR)) {
-      if (existingFile.startsWith(`${scriptureId}.`) && existingFile !== `${scriptureId}.${ext}`) {
-        try { fs.unlinkSync(path.join(CLOUD_COVERS_DIR, existingFile)); } catch {}
+    return this._withHistory(`Update cover (${scriptureId})`, () => {
+      const idx = this.data.scriptures.findIndex(s => s.id === scriptureId);
+      const sc = idx >= 0 ? this.data.scriptures[idx] : null;
+      if (!sc) throw new Error('Scripture not found.');
+      const match = String(dataUrl || '').match(/^data:image\/([a-z0-9.+-]+);base64,(.+)$/i);
+      if (!match) throw new Error('Invalid image file. Please select any valid image.');
+      const subtype = match[1].toLowerCase();
+      const extMap = {
+        jpeg: 'jpg',
+        jpg: 'jpg',
+        png: 'png',
+        webp: 'webp',
+        gif: 'gif',
+        avif: 'avif',
+        bmp: 'bmp',
+        'x-ms-bmp': 'bmp',
+        'svg+xml': 'svg',
+        tiff: 'tif',
+        'x-icon': 'ico',
+        'vnd.microsoft.icon': 'ico',
+        heic: 'heic',
+        heif: 'heif',
+      };
+      const fallbackExt = path.extname(String(originalName || '')).replace(/^\./, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const ext = extMap[subtype] || fallbackExt || subtype.replace(/[^a-z0-9]/g, '') || 'img';
+      const buf = Buffer.from(match[2], 'base64');
+      if (buf.length > 10 * 1024 * 1024) throw new Error('Image must be under 10 MB.');
+      for (const existingFile of fs.readdirSync(CLOUD_COVERS_DIR)) {
+        if (existingFile.startsWith(`${scriptureId}.`) && existingFile !== `${scriptureId}.${ext}`) {
+          try { fs.unlinkSync(path.join(CLOUD_COVERS_DIR, existingFile)); } catch {}
+        }
       }
-    }
-    const filename = `${scriptureId}.${ext}`;
-    fs.writeFileSync(path.join(CLOUD_COVERS_DIR, filename), buf);
-    const shortHash = createHash('sha256').update(buf).digest('hex').slice(0, 8);
-    const url = `${GITHUB_RAW_BASE}/covers/${filename}?v=${shortHash}`;
-    sc.coverAssetPath = url;
-    sc.thumbnailUrl = url;
-    sc.imageUrl = url;
-    this.save();
-    return { filename, url, sizeBytes: buf.length, scripture: sc };
+      const filename = `${scriptureId}.${ext}`;
+      fs.writeFileSync(path.join(CLOUD_COVERS_DIR, filename), buf);
+      const shortHash = createHash('sha256').update(buf).digest('hex').slice(0, 8);
+      const url = `${GITHUB_RAW_BASE}/covers/${filename}?v=${shortHash}`;
+      const updated = { ...sc, coverAssetPath: url, thumbnailUrl: url, imageUrl: url };
+      this.data.scriptures[idx] = updated;
+      this.save();
+      return { filename, url, sizeBytes: buf.length, scripture: updated };
+    });
   }
 }
 
@@ -1672,7 +2778,12 @@ function parseCsv(text) {
 module.exports = {
   StudioStore,
   COLLECTIONS,
+  DICTIONARY_CATEGORIES,
+  normalizeDictionaryCategory,
   DEFAULT_CATEGORIES,
+  SECTION_TYPES,
+  isMainChapter,
+  compareChaptersOrder,
   REPO_ROOT,
   DATA_DIR,
   CLOUD_FIXTURE_GZ,

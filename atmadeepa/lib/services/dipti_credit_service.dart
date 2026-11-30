@@ -231,6 +231,12 @@ class DiptiCreditService with ChangeNotifier {
   bool isMilestoneClaimed(String id) => _claimedBadges.contains(id);
   int get unclaimedMilestoneCount =>
       _badgeDates.keys.where((id) => !_claimedBadges.contains(id)).length;
+  int get unclaimedMilestoneDipas => _badgeDates.keys
+      .where((id) => !_claimedBadges.contains(id))
+      .fold<int>(
+        0,
+        (sum, id) => sum + (PracticeMilestone.byId[id]?.reward ?? 0),
+      );
 
   int claimMilestone(String id) {
     final badge = PracticeMilestone.byId[id];
@@ -311,6 +317,9 @@ class DiptiCreditService with ChangeNotifier {
   bool _loadingWallet = false;
   void _onQuizChanged() {
     if (_loadingWallet) return;
+    if (quiz.todayComplete && sankalpa.recordDailyQuizCompleted()) {
+      _evaluateAutoSankalpaAwards();
+    }
     _awardPracticeMilestones();
     notifyListeners();
   }
@@ -440,49 +449,85 @@ class DiptiCreditService with ChangeNotifier {
     return true;
   }
 
-  /// Claims or auto-awards today's 3-challenge Sankalpa Triad once all 3 are completed,
-  /// placing today's challenges on cooldown until tomorrow.
+  /// Claims an individual completed challenge from today's Sankalpa triad.
+  int claimDailyChallenge(String challengeId) {
+    if (!quizRewardsEnabled) return 0;
+    final day = sankalpa.todayKey;
+    final challenge = sankalpa.todayChallenges
+        .where((c) => c.id == challengeId)
+        .firstOrNull;
+    if (challenge == null) return 0;
+    final key = '$day:${challenge.id}';
+    if (_completedChallenges.contains(key) || sankalpa.isOnCooldownToday) {
+      return 0;
+    }
+    final progress = sankalpa.progressFor(
+      challenge,
+      completedChallengeIds: _completedChallenges,
+    );
+    if (!progress.isCompleted) return 0;
+    _completedChallenges.add(key);
+    _balance += challenge.reward;
+    _record(
+      actionName: 'Sankalpa: ${challenge.title}',
+      amount: challenge.reward,
+      note: 'Daily Sankalpa completed · $day',
+    );
+    _evaluateAutoSankalpaAwards();
+    _awardPracticeMilestones();
+    notifyListeners();
+    return challenge.reward;
+  }
+
+  /// Claims or auto-awards today's 3-challenge Sankalpa Triad + completion bonus
+  /// once all 3 are completed, placing today's challenges on cooldown until tomorrow.
   int claimDailySankalpaTriad() {
     if (!quizRewardsEnabled) return 0;
     if (sankalpa.isOnCooldownToday) return 0;
     if (!sankalpa.allTodayCompleted(_completedChallenges)) return 0;
-    final reward = sankalpa.todayTriadReward;
-    final day = sankalpa.todayKey;
-    for (final c in sankalpa.todayChallenges) {
-      _completedChallenges.add('$day:${c.id}');
+    final awarded = _grantTriadCompletionAwards();
+    if (awarded > 0) {
+      _awardPracticeMilestones();
+      notifyListeners();
     }
-    sankalpa.markTodayCooldown();
-    _balance += reward;
-    _record(
-      actionName: 'Daily Sankalpa Triad',
-      amount: reward,
-      note: 'Completed all 3 daily Sankalpas · $day',
-    );
-    _awardPracticeMilestones();
-    notifyListeners();
-    return reward;
+    return awarded;
+  }
+
+  int _grantTriadCompletionAwards() {
+    final day = sankalpa.todayKey;
+    var awarded = 0;
+    for (final c in sankalpa.todayChallenges) {
+      if (_completedChallenges.add('$day:${c.id}')) {
+        _balance += c.reward;
+        _record(
+          actionName: 'Sankalpa: ${c.title}',
+          amount: c.reward,
+          note: 'Daily Sankalpa completed · $day',
+        );
+        awarded += c.reward;
+      }
+    }
+    if (sankalpa.markTodayCooldown()) {
+      const bonus = SankalpaState.triadCompletionBonus;
+      _balance += bonus;
+      _record(
+        actionName: 'Daily Sankalpa Triad',
+        amount: bonus,
+        note: 'Completed all 3 daily Sankalpas + bonus · $day',
+      );
+      awarded += bonus;
+    }
+    return awarded;
   }
 
   int _evaluateAutoSankalpaAwards() {
     if (!quizRewardsEnabled || _loadingWallet) return 0;
     var awarded = 0;
 
-    // 1. Check if all 3 of today's daily challenges are now complete
+    // Auto-award full triad + bonus when all 3 daily Sankalpas are completed
     if (!sankalpa.isOnCooldownToday &&
         sankalpa.allTodayCompleted(_completedChallenges)) {
-      final triadReward = sankalpa.todayTriadReward;
-      final day = sankalpa.todayKey;
-      for (final c in sankalpa.todayChallenges) {
-        _completedChallenges.add('$day:${c.id}');
-      }
-      sankalpa.markTodayCooldown();
-      _balance += triadReward;
-      _record(
-        actionName: 'Daily Sankalpa Triad',
-        amount: triadReward,
-        note: 'Completed all 3 daily Sankalpas · $day',
-      );
-      awarded += triadReward;
+      awarded += _grantTriadCompletionAwards();
     }
 
     // Full-scripture achievements are collected from their milestone sheet.
@@ -527,6 +572,7 @@ class DiptiCreditService with ChangeNotifier {
     sankalpa.recordAcharyaStudy();
     if (innerGuidance) {
       _innerGuidanceExchanges++;
+      sankalpa.recordInnerGuidanceCompleted();
     } else {
       _acharyaExchanges++;
       _deepestAcharyaDialogue = math.max(
@@ -540,17 +586,28 @@ class DiptiCreditService with ChangeNotifier {
   }
 
   void recordInnerGuidancePractice(String stateId) {
-    if (stateId.isEmpty || !_completedInnerGuidancePractices.add(stateId)) {
-      return;
-    }
+    if (stateId.isEmpty) return;
+    _completedInnerGuidancePractices.add(stateId);
+    sankalpa.recordInnerGuidanceCompleted();
+    _evaluateAutoSankalpaAwards();
     _awardPracticeMilestones();
     notifyListeners();
   }
 
   void recordSadhanaCompleted() {
     _sadhanaCompletions++;
+    sankalpa.recordSadhanaCompleted();
+    _evaluateAutoSankalpaAwards();
     _awardPracticeMilestones();
     notifyListeners();
+  }
+
+  void recordReflectionWritten(String verseId) {
+    if (sankalpa.recordReflectionWritten(verseId)) {
+      _evaluateAutoSankalpaAwards();
+      _awardPracticeMilestones();
+      notifyListeners();
+    }
   }
 
   void syncSadhanaCompletions(int totalFromLog) {

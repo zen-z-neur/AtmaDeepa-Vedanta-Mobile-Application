@@ -163,6 +163,21 @@ const _groups = <(_Copy, AtmaTone, List<_Feature>)>[
         Destination.sankalpa,
         gate: RestrictedFeature.sankalpa,
       ),
+      _Feature(
+        'calendar',
+        (
+          'Atmadeepa Calendar',
+          'आत्मदीप पंचांग',
+          'आत्मदीप पात्रो',
+        ),
+        (
+          'BS, AD, Nepal Sambat, tithi & scripture occasions',
+          'वि.सं., ई.सं., नेपाल संवत्, तिथि व शास्त्र अवसर',
+          'वि.सं., ई.सं., नेपाल संवत्, तिथि र शास्त्र पर्वहरू',
+        ),
+        Icons.calendar_month_outlined,
+        Destination.calendar,
+      ),
     ],
   ),
   (

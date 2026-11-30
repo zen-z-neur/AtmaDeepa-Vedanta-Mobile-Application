@@ -14,7 +14,9 @@ import '../services/dipti_credit_service.dart';
 import '../services/grantha_vaani_player.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/book_markup_view.dart';
 import '../widgets/dipa_widgets.dart';
+import '../widgets/scripture_approach_bar.dart';
 import '../widgets/voice_engine_settings.dart';
 
 /// Grantha Vaani (ग्रन्थ-वाणी) — Continuous scripture chant listening screen.
@@ -52,9 +54,12 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   static const int _initialReadyRadius = 4;
   static const int _maxReadyVerses = 44;
 
-  final ScrollController _scrollController = ScrollController();
+  final Map<int, ScrollController> _chapterScrollControllers = {};
+  PageController? _chapterPageController;
+  int _activeChapterPageIndex = 0;
+  bool _isAnimatingChapterPage = false;
   final Map<String, GlobalKey> _itemKeys = {};
-  final Map<int, double> _itemHeights = {};
+  final Map<String, double> _itemHeights = {};
   final Map<String, String> _numberedCache = {};
 
   // Dynamic on-scroll progressive loading (LRU-bounded ready set + shimmer)
@@ -68,6 +73,8 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   late final GranthaVaaniPlayer _player;
   late String _scriptureId;
   int _activeIndex = 0;
+  int _lastBookChapterNum = 1;
+  String _lastBookLangCode = 'en';
 
   bool _useDeviceTtsFallback = false;
   bool _lastTanpuraSetting = true;
@@ -95,6 +102,8 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     );
     _scriptureId = widget.scriptureId ?? app.lastScriptureId;
     _lastTanpuraSetting = app.tanpuraEnabled;
+    _lastBookChapterNum = _activeBookChapterNumber;
+    _lastBookLangCode = app.readingLanguage.code;
     _player = GranthaVaaniPlayer(
       app: app,
       enableBackgroundTanpura: app.speechService.enableBackgroundTanpura,
@@ -168,25 +177,139 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     if (!mounted) return;
     final verses = _verses;
     if (nextIndex < 0 || nextIndex >= verses.length) return;
+    final nextVerse = verses[nextIndex];
+    final chapters = _chapters;
+    final nextChapterPage = chapters.indexWhere(
+      (c) => c.number == nextVerse.chapter,
+    );
+    final chapterChanged =
+        nextChapterPage >= 0 && nextChapterPage != _activeChapterPageIndex;
+
     _markRangeReadyImmediately(
       nextIndex - _initialReadyRadius,
       nextIndex + _initialReadyRadius,
     );
     setState(() {
       _activeIndex = nextIndex;
+      if (nextChapterPage >= 0) {
+        _activeChapterPageIndex = nextChapterPage;
+      }
     });
-    _recordActivePosition(verses[nextIndex]);
+    _recordActivePosition(nextVerse);
     _hydrateActiveAndAdjacent();
-    _scrollToIndex(nextIndex);
+    if (chapterChanged) {
+      unawaited(
+        _animateToChapterPage(nextChapterPage).then((_) {
+          if (mounted) _scrollToIndex(nextIndex, animated: false);
+        }),
+      );
+    } else {
+      _scrollToIndex(nextIndex);
+    }
+  }
+
+  Future<void> _animateToChapterPage(int targetPage) async {
+    final controller = _chapterPageController;
+    if (controller == null || !controller.hasClients) return;
+    if (controller.page?.round() == targetPage) return;
+    _isAnimatingChapterPage = true;
+    try {
+      await controller.animateToPage(
+        targetPage,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeInOutCubic,
+      );
+    } catch (_) {
+      // Ignore if disposed mid-animation
+    } finally {
+      _isAnimatingChapterPage = false;
+    }
+  }
+
+  void _jumpToChapterPage(int targetPage) {
+    final chapters = _chapters;
+    if (targetPage < 0 || targetPage >= chapters.length) return;
+    _onChapterPageChanged(targetPage);
+    unawaited(_animateToChapterPage(targetPage));
+  }
+
+  void _onChapterPageChanged(int newPageIndex) {
+    if (!mounted || _isAnimatingChapterPage) return;
+    final chapters = _chapters;
+    if (newPageIndex < 0 || newPageIndex >= chapters.length) return;
+    if (newPageIndex == _activeChapterPageIndex) return;
+
+    HapticFeedback.selectionClick();
+    final targetChapter = chapters[newPageIndex];
+    final scripture = _scripture;
+    final isBookOnly = _isBookOnlyChapter(targetChapter, scripture);
+
+    if (isBookOnly || targetChapter.verses.isEmpty) {
+      if (_isListening) {
+        unawaited(_stopListening(fadeOut: true));
+      }
+      setState(() {
+        _activeChapterPageIndex = newPageIndex;
+      });
+      app.lastScriptureId = _scriptureId;
+      app.positions[_scriptureId] = '${targetChapter.number}';
+      app.positionTimestamps[_scriptureId] =
+          DateTime.now().millisecondsSinceEpoch;
+      return;
+    }
+
+    final firstVerse = targetChapter.verses.first;
+    final globalIdx = _verses.indexWhere((v) => v.id == firstVerse.id);
+    if (globalIdx < 0) {
+      setState(() {
+        _activeChapterPageIndex = newPageIndex;
+      });
+      return;
+    }
+
+    _markRangeReadyImmediately(
+      globalIdx - _initialReadyRadius,
+      globalIdx + _initialReadyRadius,
+    );
+    setState(() {
+      _activeChapterPageIndex = newPageIndex;
+      _activeIndex = globalIdx;
+    });
+    _recordActivePosition(firstVerse);
+    _hydrateActiveAndAdjacent();
+    if (_isListening) {
+      unawaited(_player.jumpToIndex(globalIdx));
+    } else {
+      _player.setActiveIndexIdle(globalIdx);
+    }
+  }
+
+  ScrollController _scrollControllerForChapter(int chapterNumber) =>
+      _chapterScrollControllers.putIfAbsent(
+        chapterNumber,
+        () => ScrollController(),
+      );
+
+  void _disposeChapterScrollControllers() {
+    for (final c in _chapterScrollControllers.values) {
+      c.dispose();
+    }
+    _chapterScrollControllers.clear();
   }
 
   @override
   void didUpdateWidget(covariant GranthaVaaniScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     final nextScripture = widget.scriptureId ?? app.lastScriptureId;
-    if (nextScripture != _scriptureId) {
+    final nextBookChapter = _activeBookChapterNumber;
+    final chapterChanged =
+        _isBookShlokaMode && nextBookChapter != _lastBookChapterNum;
+    if (nextScripture != _scriptureId || chapterChanged) {
       unawaited(_stopListening(fadeOut: false));
       _scriptureId = nextScripture;
+      _lastBookChapterNum = nextBookChapter;
+      _lastBookLangCode = app.readingLanguage.code;
+      _disposeChapterScrollControllers();
       _itemKeys.clear();
       _itemHeights.clear();
       _numberedCache.clear();
@@ -194,6 +317,10 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       _pendingHydrationIndices.clear();
       _hydrationDebounceTimer?.cancel();
       _syncInitialActiveIndex();
+      _chapterPageController?.dispose();
+      _chapterPageController = PageController(
+        initialPage: _activeChapterPageIndex,
+      );
       _markRangeReadyImmediately(
         _activeIndex - _initialReadyRadius,
         _activeIndex + _initialReadyRadius,
@@ -208,9 +335,24 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   }
 
   void _syncInitialActiveIndex() {
-    final verses = app.catalog.versesFor(_scriptureId);
+    final verses = _verses;
+    final chapters = _chapters;
     if (verses.isEmpty) {
       _activeIndex = 0;
+      final savedChNum = int.tryParse(app.positions[_scriptureId] ?? '');
+      final chIdx = savedChNum != null
+          ? chapters.indexWhere((c) => c.number == savedChNum)
+          : 0;
+      _activeChapterPageIndex = chIdx >= 0 ? chIdx : 0;
+      _chapterPageController ??= PageController(
+        initialPage: _activeChapterPageIndex,
+      );
+      return;
+    }
+    if (_isBookShlokaMode) {
+      _activeIndex = 0;
+      _activeChapterPageIndex = 0;
+      _chapterPageController ??= PageController(initialPage: 0);
       return;
     }
     final rememberedId = app.current.scriptureId == _scriptureId
@@ -218,6 +360,12 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
         : (app.positions[_scriptureId] ?? verses.first.id);
     final idx = verses.indexWhere((v) => v.id == rememberedId);
     _activeIndex = idx >= 0 ? idx : 0;
+    final activeChNum = verses[_activeIndex].chapter;
+    final chIdx = chapters.indexWhere((c) => c.number == activeChNum);
+    _activeChapterPageIndex = chIdx >= 0 ? chIdx : 0;
+    _chapterPageController ??= PageController(
+      initialPage: _activeChapterPageIndex,
+    );
   }
 
   void _onAppSettingsChanged() {
@@ -227,6 +375,20 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       unawaited(_player.syncTanpuraEnabled(app.tanpuraEnabled));
     } else {
       _lastTanpuraSetting = app.tanpuraEnabled;
+    }
+    if (_isBookShlokaMode &&
+        !_isListening &&
+        (_lastBookChapterNum != _activeBookChapterNumber ||
+            _lastBookLangCode != app.readingLanguage.code)) {
+      _lastBookChapterNum = _activeBookChapterNumber;
+      _lastBookLangCode = app.readingLanguage.code;
+      _readyVerseIds.clear();
+      _syncInitialActiveIndex();
+      _markRangeReadyImmediately(
+        _activeIndex - _initialReadyRadius,
+        _activeIndex + _initialReadyRadius,
+      );
+      _player.configureVerses(_verses, _activeIndex);
     }
   }
 
@@ -242,13 +404,69 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     if (!app.keepAwake) {
       unawaited(WakelockPlus.disable().catchError((_) {}));
     }
-    _scrollController.dispose();
+    _chapterPageController?.dispose();
+    _disposeChapterScrollControllers();
     super.dispose();
   }
 
-  List<Passage> get _verses => app.catalog.versesFor(_scriptureId);
+  bool get _isBookShlokaMode => _scripture.isDirectReading;
+
+  int get _activeBookChapterNumber {
+    if (app.activeDirectScriptureId == _scriptureId) {
+      return app.activeDirectChapterNumber;
+    }
+    final saved = int.tryParse(app.positions[_scriptureId] ?? '');
+    if (saved != null) return saved;
+    return app.catalog.chaptersFor(_scriptureId).firstOrNull?.number ?? 1;
+  }
+
+  List<Passage> get _verses {
+    if (_isBookShlokaMode) {
+      return app.catalog.chapterShlokasFor(
+        _scriptureId,
+        _activeBookChapterNumber,
+        languageCode: app.readingLanguage.code,
+      );
+    }
+    return app.catalog.versesFor(_scriptureId);
+  }
+
+  List<ChapterInfo> get _chapters {
+    final all = app.catalog.chaptersFor(_scriptureId);
+    if (_isBookShlokaMode && all.isNotEmpty) {
+      final activeNum = _activeBookChapterNumber;
+      final matched = all.where((c) => c.number == activeNum).toList();
+      if (matched.isNotEmpty) return matched;
+    }
+    return all;
+  }
 
   Scripture get _scripture => app.catalog.scripture(_scriptureId);
+
+  int get _totalMainChapters =>
+      app.catalog.chaptersFor(_scriptureId).where((c) => c.isChapter).length;
+
+  void _returnToBookChapter() {
+    if (_isListening) {
+      unawaited(_stopListening(fadeOut: false));
+    }
+    app.openBookChapter(
+      _scriptureId,
+      chapterNumber: _activeBookChapterNumber,
+    );
+  }
+
+  bool _isBookOnlyChapter(ChapterInfo chapter, Scripture scripture) {
+    if (_isBookShlokaMode && _verses.isNotEmpty) return false;
+    if (chapter.isBookChapterFor(scripture)) return true;
+    if (chapter.verses.isEmpty && !chapter.isRitualChapterFor(scripture)) {
+      return chapter.hasBodyText ||
+          app.catalog
+              .readingBlocksForChapter(scripture.id, chapter.number)
+              .isNotEmpty;
+    }
+    return false;
+  }
 
   Passage? get _activeVerse {
     final verses = _verses;
@@ -385,6 +603,7 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   }
 
   void _hydrateActiveAndAdjacent() {
+    if (_isBookShlokaMode) return;
     final verse = _activeVerse;
     if (verse == null) return;
     app.fetchVerseForLanguage(verse.id, app.readingLanguage.code);
@@ -392,11 +611,15 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   }
 
   void _recordActivePosition(Passage verse) {
-    app.currentId = verse.id;
     app.lastScriptureId = verse.scriptureId;
-    app.positions[verse.scriptureId] = verse.id;
     app.positionTimestamps[verse.scriptureId] =
         DateTime.now().millisecondsSinceEpoch;
+    if (_isBookShlokaMode || verse.id.startsWith('book_shloka:')) {
+      app.positions[verse.scriptureId] = '${verse.chapter}';
+      return;
+    }
+    app.currentId = verse.id;
+    app.positions[verse.scriptureId] = verse.id;
   }
 
   void _scrollToIndex(int index, {bool animated = true}) {
@@ -422,18 +645,25 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
         return;
       }
 
-      if (!_scrollController.hasClients) return;
-      final viewportHeight = _scrollController.position.viewportDimension;
+      final chapterController = _chapterScrollControllers[targetVerse.chapter];
+      if (chapterController == null || !chapterController.hasClients) return;
+      final chapterVerses = verses
+          .where((v) => v.chapter == targetVerse.chapter)
+          .toList(growable: false);
+      final localIdx = chapterVerses.indexWhere((v) => v.id == targetVerse.id);
+      if (localIdx < 0) return;
+
+      final viewportHeight = chapterController.position.viewportDimension;
       final topPadding = MediaQuery.sizeOf(context).height * 0.28;
       var itemTop = topPadding;
-      for (var i = 0; i < index; i++) {
-        itemTop += (_itemHeights[i] ?? 240.0) + 14.0;
+      for (var i = 0; i < localIdx; i++) {
+        itemTop += (_itemHeights[chapterVerses[i].id] ?? 240.0) + 14.0;
       }
-      final itemHeight = _itemHeights[index] ?? 240.0;
+      final itemHeight = _itemHeights[targetVerse.id] ?? 240.0;
       final targetOffset = itemTop + (itemHeight / 2) - (viewportHeight * 0.44);
-      final maxScroll = _scrollController.position.maxScrollExtent;
+      final maxScroll = chapterController.position.maxScrollExtent;
       final clamped = targetOffset.clamp(0.0, maxScroll);
-      _scrollController.jumpTo(clamped);
+      chapterController.jumpTo(clamped);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final postCtx = _itemKeys[targetVerse.id]?.currentContext;
@@ -565,6 +795,12 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     }
     HapticFeedback.lightImpact();
     final targetVerse = verses[clamped];
+    final chapters = _chapters;
+    final targetPage = chapters.indexWhere(
+      (c) => c.number == targetVerse.chapter,
+    );
+    final chapterChanged =
+        targetPage >= 0 && targetPage != _activeChapterPageIndex;
 
     _markRangeReadyImmediately(
       clamped - _initialReadyRadius,
@@ -572,10 +808,21 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     );
     setState(() {
       _activeIndex = clamped;
+      if (targetPage >= 0) {
+        _activeChapterPageIndex = targetPage;
+      }
     });
     _recordActivePosition(targetVerse);
     _hydrateActiveAndAdjacent();
-    _scrollToIndex(clamped);
+    if (chapterChanged) {
+      unawaited(
+        _animateToChapterPage(targetPage).then((_) {
+          if (mounted) _scrollToIndex(clamped, animated: false);
+        }),
+      );
+    } else {
+      _scrollToIndex(clamped);
+    }
 
     if (_isListening && interruptIfListening) {
       // Interrupt ONLY the voice — background Tanpura keeps looping seamlessly!
@@ -612,13 +859,26 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       builder: (context, _) {
         final verses = _verses;
         final scripture = _scripture;
-        final chapters = app.catalog.chaptersFor(scripture.id);
-        final activeVerse = _activeVerse;
+        final chapters = _chapters;
+        final mainChapterCount = _totalMainChapters;
+        final safePageIdx = chapters.isEmpty
+            ? 0
+            : _activeChapterPageIndex.clamp(0, chapters.length - 1);
+        final activeChapter = chapters.isEmpty ? null : chapters[safePageIdx];
+        final isActiveBookPage =
+            activeChapter != null &&
+            _isBookOnlyChapter(activeChapter, scripture);
+        final activeVerse = isActiveBookPage ? null : _activeVerse;
         final toolbarHeight =
             (MediaQuery.textScalerOf(context).scale(28) * 1.3 + 16).clamp(
               62.0,
               92.0,
             );
+
+        // Map verseId -> global index in _verses for O(1) lookup per chapter page
+        final globalIndexByVerseId = <String, int>{
+          for (var i = 0; i < verses.length; i++) verses[i].id: i,
+        };
 
         return Scaffold(
           extendBody: true,
@@ -630,11 +890,14 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                 context,
                 verses: verses,
                 activeVerse: activeVerse,
+                activeChapter: activeChapter,
+                isBookPage: isActiveBookPage,
                 chapterCount: chapters.length,
+                activeChapterPageIndex: safePageIdx,
               ),
             ),
           ),
-          body: verses.isEmpty
+          body: (verses.isEmpty && chapters.isEmpty)
               ? const Center(
                   child: EmptyState(
                     icon: Icons.headphones_rounded,
@@ -647,128 +910,48 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                     _buildScriptureHeaderBar(
                       context,
                       scripture: scripture,
+                      activeChapter: activeChapter,
                       activeVerse: activeVerse,
-                      totalVerses: verses.length,
+                      isBookPage: isActiveBookPage,
                       chapterCount: chapters.length,
+                      activeChapterPageIndex: safePageIdx,
                     ),
                     Expanded(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 780),
-                          child: NotificationListener<ScrollNotification>(
-                            onNotification: _handleScrollNotification,
-                            child: ValueListenableBuilder<int>(
-                              valueListenable: _hydrationVersion,
-                              builder: (context, _, _) {
-                                return ListView.builder(
-                                  key: const ValueKey('grantha_vaani_list'),
-                                  controller: _scrollController,
-                                  physics: AtmaScrollPhysics.elastic,
-                                  addAutomaticKeepAlives: false,
-                                  addRepaintBoundaries: true,
-                                  padding: EdgeInsets.fromLTRB(
-                                    16,
-                                    MediaQuery.sizeOf(context).height * 0.28,
-                                    16,
-                                    MediaQuery.sizeOf(context).height * 0.40,
-                                  ),
-                                  itemCount: verses.length,
-                                  itemBuilder: (context, index) {
-                                    final verse = verses[index];
-                                    final isSelected = index == _activeIndex;
-                                    final isReady =
-                                        isSelected ||
-                                        _readyVerseIds.contains(verse.id);
-
-                                    if (!isReady) {
-                                      _enqueueVerseHydration(index);
-                                      return Padding(
-                                        key: ValueKey(
-                                          'grantha_vaani_skeleton_${verse.id}',
-                                        ),
-                                        padding: const EdgeInsets.only(
-                                          bottom: 14,
-                                        ),
-                                        child: _GranthaVaaniSkeletonCard(
-                                          shimmer: _shimmerController,
-                                          showMeaning:
-                                              app.granthaVaaniShowMeaning,
-                                          isListening: _isListening,
-                                        ),
-                                      );
-                                    }
-
-                                    final isChantProcessing =
-                                        _isListening &&
-                                        isSelected &&
-                                        _player.isProcessingVoice &&
-                                        _player.activeVerseId == verse.id;
-                                    final isChantPlaying =
-                                        _isListening &&
-                                        isSelected &&
-                                        _player.isSpeakingVoice &&
-                                        _player.activeVerseId == verse.id;
-
-                                    return _MeasuredVerseItem(
-                                      key: _keyForVerse(verse.id),
-                                      onHeightMeasured: (height) {
-                                        _itemHeights[index] = height;
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 14,
-                                        ),
-                                        child: _GranthaVaaniVerseBox(
-                                          verse: verse,
-                                          chapterCount: chapters.length,
-                                          isActive: isSelected,
-                                          isListening: _isListening,
-                                          isProcessing: isChantProcessing,
-                                          isPlaying: isChantPlaying,
-                                          showMeaning:
-                                              app.granthaVaaniShowMeaning,
-                                          readingLanguage: app.readingLanguage,
-                                          uiLanguage: app.uiLanguage,
-                                          sanskritFont: app.sanskritFont,
-                                          fontScale: app.fontScale,
-                                          numberedText: _numbered(verse),
-                                          isMahavakya:
-                                              _classicalMahavakyaVerseIds
-                                                  .contains(verse.id),
-                                          isSaved: app.savedIds.contains(
-                                            verse.id,
-                                          ),
-                                          onTap: () => _selectVerseIndex(index),
-                                          onOpenInReader: () {
-                                            if (_isListening) {
-                                              unawaited(
-                                                _stopListening(fadeOut: false),
-                                              );
-                                            }
-                                            app.openPassage(verse.id);
-                                          },
-                                          onToggleSave: () {
-                                            if (app.isGuest) {
-                                              showFeatureUnavailableSheet(
-                                                context: context,
-                                                app: app,
-                                                feature:
-                                                    RestrictedFeature.saved,
-                                              );
-                                              return;
-                                            }
-                                            app.toggleSaved(verse.id);
-                                          },
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
-                          ),
-                        ),
+                      child: PageView.builder(
+                        key: ValueKey('grantha_vaani_pager_$_scriptureId'),
+                        controller: _chapterPageController,
+                        itemCount: chapters.isNotEmpty ? chapters.length : 1,
+                        onPageChanged: _onChapterPageChanged,
+                        itemBuilder: (context, pageIndex) {
+                          if (chapters.isEmpty) {
+                            return _buildVerseChapterPage(
+                              context,
+                              chapterNumber: 1,
+                              chapterVerses: verses,
+                              globalIndexByVerseId: globalIndexByVerseId,
+                              chapterCount: 1,
+                            );
+                          }
+                          final chapter = chapters[pageIndex];
+                          if (_isBookOnlyChapter(chapter, scripture)) {
+                            return _buildMinimalBookChapterPage(
+                              context,
+                              scripture: scripture,
+                              chapter: chapter,
+                            );
+                          }
+                          return _buildVerseChapterPage(
+                            context,
+                            chapter: chapter,
+                            chapterNumber: chapter.number,
+                            chapterVerses: _isBookShlokaMode
+                                ? verses
+                                : chapter.verses,
+                            globalIndexByVerseId: globalIndexByVerseId,
+                            chapterCount: chapters.length,
+                            mainChapterCount: mainChapterCount,
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -778,19 +961,317 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     );
   }
 
+  Widget _buildVerseChapterPage(
+    BuildContext context, {
+    ChapterInfo? chapter,
+    required int chapterNumber,
+    required List<Passage> chapterVerses,
+    required Map<String, int> globalIndexByVerseId,
+    required int chapterCount,
+    int? mainChapterCount,
+  }) {
+    if (chapterVerses.isEmpty) {
+      return const Center(
+        child: EmptyState(
+          icon: Icons.headphones_rounded,
+          title: 'No verses in this chapter',
+          message: 'Swipe left or right to browse other chapters.',
+        ),
+      );
+    }
+
+    final chapterScrollCtrl = _scrollControllerForChapter(chapterNumber);
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 780),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _handleScrollNotification,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _hydrationVersion,
+            builder: (context, _, _) {
+              return ListView.builder(
+                key: ValueKey(
+                  'grantha_vaani_list_${_scriptureId}_ch$chapterNumber',
+                ),
+                controller: chapterScrollCtrl,
+                physics: AtmaScrollPhysics.elastic,
+                addAutomaticKeepAlives: false,
+                addRepaintBoundaries: true,
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  MediaQuery.sizeOf(context).height * 0.24,
+                  16,
+                  MediaQuery.sizeOf(context).height * 0.40,
+                ),
+                itemCount: chapterVerses.length,
+                itemBuilder: (context, localIdx) {
+                  final verse = chapterVerses[localIdx];
+                  final globalIdx = globalIndexByVerseId[verse.id] ?? localIdx;
+                  final isSelected = globalIdx == _activeIndex;
+                  final isReady =
+                      isSelected || _readyVerseIds.contains(verse.id);
+
+                  if (!isReady) {
+                    _enqueueVerseHydration(globalIdx);
+                    return Padding(
+                      key: ValueKey('grantha_vaani_skeleton_${verse.id}'),
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _GranthaVaaniSkeletonCard(
+                        shimmer: _shimmerController,
+                        showMeaning: app.granthaVaaniShowMeaning,
+                        isListening: _isListening,
+                      ),
+                    );
+                  }
+
+                  final isChantProcessing =
+                      _isListening &&
+                      isSelected &&
+                      _player.isProcessingVoice &&
+                      _player.activeVerseId == verse.id;
+                  final isChantPlaying =
+                      _isListening &&
+                      isSelected &&
+                      _player.isSpeakingVoice &&
+                      _player.activeVerseId == verse.id;
+
+                  return _MeasuredVerseItem(
+                    key: _keyForVerse(verse.id),
+                    onHeightMeasured: (height) {
+                      _itemHeights[verse.id] = height;
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _GranthaVaaniVerseBox(
+                        verse: verse,
+                        chapter: chapter,
+                        chapterCount: chapterCount,
+                        mainChapterCount: mainChapterCount ?? chapterCount,
+                        isActive: isSelected,
+                        isListening: _isListening,
+                        isProcessing: isChantProcessing,
+                        isPlaying: isChantPlaying,
+                        showMeaning: app.granthaVaaniShowMeaning,
+                        readingLanguage: app.readingLanguage,
+                        uiLanguage: app.uiLanguage,
+                        sanskritFont: app.sanskritFont,
+                        fontScale: app.fontScale,
+                        numberedText: _numbered(verse),
+                        isMahavakya: _classicalMahavakyaVerseIds.contains(
+                          verse.id,
+                        ),
+                        isBookShloka: _isBookShlokaMode,
+                        isSaved: app.savedIds.contains(verse.id),
+                        onTap: () => _selectVerseIndex(globalIdx),
+                        onOpenInReader: () {
+                          if (_isListening) {
+                            unawaited(_stopListening(fadeOut: false));
+                          }
+                          if (_isBookShlokaMode) {
+                            _returnToBookChapter();
+                            return;
+                          }
+                          app.openPassage(verse.id);
+                        },
+                        onToggleSave: () {
+                          if (app.isGuest) {
+                            showFeatureUnavailableSheet(
+                              context: context,
+                              app: app,
+                              feature: RestrictedFeature.saved,
+                            );
+                            return;
+                          }
+                          app.toggleSaved(verse.id);
+                        },
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMinimalBookChapterPage(
+    BuildContext context, {
+    required Scripture scripture,
+    required ChapterInfo chapter,
+  }) {
+    final preferred = app.readingLanguage.code;
+    final langCode = scripture.availableLanguages.contains(preferred)
+        ? preferred
+        : (scripture.availableLanguages.contains(scripture.primaryLanguage)
+              ? scripture.primaryLanguage
+              : (scripture.availableLanguages.firstOrNull ?? preferred));
+    final readingLang = AppLanguage.values.firstWhere(
+      (l) => l.code == langCode,
+      orElse: () => app.readingLanguage,
+    );
+    final rawBody = chapter.bodyFor(langCode);
+    final blocks = app.catalog.readingBlocksForChapter(
+      scripture.id,
+      chapter.number,
+    );
+    final segments = parseBookMarkup(rawBody);
+    final scrollCtrl = _scrollControllerForChapter(chapter.number);
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: ListView(
+          key: ValueKey(
+            'grantha_vaani_book_${scripture.id}_ch${chapter.number}',
+          ),
+          controller: scrollCtrl,
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 136),
+          children: [
+            if (chapter.isChapter) ...[
+              Center(
+                child: Text(
+                  chapter.sectionLabel(readingLang).toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: AtmaColors.accent(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
+            AtmaText(
+              chapter.titleFor(readingLang),
+              translate: false,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            if (chapter.summaryFor(readingLang).isNotEmpty) ...[
+              const SizedBox(height: 8),
+              AtmaText(
+                chapter.summaryFor(readingLang),
+                translate: false,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.5,
+                  fontStyle: FontStyle.italic,
+                  color: AtmaColors.muted(context),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Divider(color: AtmaColors.glassEdge(context)),
+            const SizedBox(height: 18),
+            if (segments.isEmpty && blocks.isEmpty)
+              const EmptyState(
+                icon: Icons.auto_stories_outlined,
+                title: 'Chapter text coming soon',
+                message: 'The reading text for this chapter is not added yet.',
+              )
+            else ...[
+              for (final seg in segments) ...[
+                BookSegmentWidget(segment: seg, fontScale: app.fontScale),
+                SizedBox(
+                  height: seg.kind == BookSegmentKind.shloka ? 20 : 16,
+                ),
+              ],
+              for (final block in blocks) ...[
+                if (block.sanskritText.trim().isNotEmpty) ...[
+                  BookSegmentWidget(
+                    segment: BookContentSegment(
+                      BookSegmentKind.shloka,
+                      block.sanskritText,
+                    ),
+                    transliteration: block.transliteration,
+                    meaning: block.isEmbeddedShloka ? block.textFor(langCode) : '',
+                    fontScale: app.fontScale,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (!block.isEmbeddedShloka &&
+                    block.textFor(langCode).trim().isNotEmpty) ...[
+                  if (block.blockType == 'HEADING')
+                    BookSegmentWidget(
+                      segment: BookContentSegment(
+                        BookSegmentKind.heading,
+                        block.textFor(langCode),
+                      ),
+                      fontScale: app.fontScale,
+                    )
+                  else if (block.blockType == 'DIALOGUE')
+                    BookSegmentWidget(
+                      segment: BookContentSegment(
+                        BookSegmentKind.dialogue,
+                        block.textFor(langCode),
+                      ),
+                      fontScale: app.fontScale,
+                    )
+                  else if (block.blockType == 'MORAL' ||
+                      block.blockType == 'PHALASHRUTI')
+                    BookSegmentWidget(
+                      segment: BookContentSegment(
+                        BookSegmentKind.note,
+                        block.textFor(langCode),
+                      ),
+                      fontScale: app.fontScale,
+                    )
+                  else
+                    BookMarkupView(
+                      rawText: block.textFor(langCode),
+                      fontScale: app.fontScale,
+                    ),
+                  const SizedBox(height: 16),
+                ],
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildScriptureHeaderBar(
     BuildContext context, {
     required Scripture scripture,
+    required ChapterInfo? activeChapter,
     required Passage? activeVerse,
-    required int totalVerses,
+    required bool isBookPage,
     required int chapterCount,
+    required int activeChapterPageIndex,
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final positionLabel = activeVerse == null
-        ? ''
-        : (chapterCount > 1
-              ? '${context.tr('Ch.')} ${context.localizeNumbers(activeVerse.chapter)} · ${context.localizeNumbers(_activeIndex + 1)}/${context.localizeNumbers(totalVerses)}'
-              : '${context.localizeNumbers(_activeIndex + 1)} / ${context.localizeNumbers(totalVerses)}');
+    final mainChapterCount = _totalMainChapters;
+    String positionLabel = '';
+    if (isBookPage && activeChapter != null) {
+      positionLabel = !activeChapter.isChapter
+          ? '${activeChapter.titleFor(app.readingLanguage)} · ${context.tr('Reading')}'
+          : (mainChapterCount > 1
+                ? '${activeChapter.sectionLabel(app.uiLanguage)} · ${context.tr('Reading')}'
+                : context.tr('Reading'));
+    } else if (activeVerse != null) {
+      final chVerses = _isBookShlokaMode
+          ? _verses
+          : (activeChapter?.verses ?? const <Passage>[]);
+      final localPos = chVerses.indexWhere((v) => v.id == activeVerse.id);
+      if (activeChapter != null && !activeChapter.isChapter && localPos >= 0) {
+        positionLabel =
+            '${activeChapter.titleFor(app.readingLanguage)} · ${context.localizeNumbers(localPos + 1)}/${context.localizeNumbers(chVerses.length)}';
+      } else if (mainChapterCount > 1 && localPos >= 0) {
+        positionLabel =
+            '${context.tr('Ch.')} ${context.localizeNumbers(activeChapter?.effectiveChapterNumber ?? activeVerse.chapter)} · ${context.localizeNumbers(localPos + 1)}/${context.localizeNumbers(chVerses.length)}';
+      } else {
+        positionLabel =
+            '${context.localizeNumbers(activeVerse.number)} / ${context.localizeNumbers(chVerses.isNotEmpty ? chVerses.length : _verses.length)}';
+      }
+    }
 
     return Container(
       key: const ValueKey('grantha_vaani_scripture_bar'),
@@ -970,10 +1451,81 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     BuildContext context, {
     required List<Passage> verses,
     required Passage? activeVerse,
+    required ChapterInfo? activeChapter,
+    required bool isBookPage,
     required int chapterCount,
+    required int activeChapterPageIndex,
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final actionGradient = AtmaColors.actionGradient(context);
+
+    // For Book-type chapter body: no chanting controls — keep reading minimal!
+    if (isBookPage) {
+      final hasPrevChapter = activeChapterPageIndex > 0;
+      final hasNextChapter = activeChapterPageIndex < chapterCount - 1;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (chapterCount > 1) ...[
+                _QuickSettingPill(
+                  key: const ValueKey('grantha_vaani_book_prev_ch'),
+                  icon: Icons.chevron_left_rounded,
+                  label: context.tr('Prev Ch.'),
+                  active: false,
+                  onTap: hasPrevChapter
+                      ? () => _jumpToChapterPage(activeChapterPageIndex - 1)
+                      : () {},
+                ),
+                const SizedBox(width: 8),
+              ],
+              _QuickSettingPill(
+                key: const ValueKey('grantha_vaani_lang_pill'),
+                icon: Icons.translate_rounded,
+                label: app.readingLanguage.shortLabel,
+                active: false,
+                onTap: () => _showMeaningLanguageSheet(context),
+              ),
+              if (chapterCount > 1) ...[
+                const SizedBox(width: 8),
+                _QuickSettingPill(
+                  key: const ValueKey('grantha_vaani_book_next_ch'),
+                  icon: Icons.chevron_right_rounded,
+                  label: context.tr('Next Ch.'),
+                  active: false,
+                  onTap: hasNextChapter
+                      ? () => _jumpToChapterPage(activeChapterPageIndex + 1)
+                      : () {},
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          ScriptureApproachBar(
+            current: ScriptureReadingMode.granthaVaani,
+            onSelect: (mode) {
+              if (mode == ScriptureReadingMode.granthaVaani) return;
+              if (_isListening) {
+                unawaited(_stopListening(fadeOut: false));
+              }
+              if (activeChapter != null) {
+                app.openChapter(_scriptureId, activeChapter.number);
+                return;
+              }
+              final targetVerseId = verses.isNotEmpty ? verses.first.id : null;
+              app.openReaderModeFromGranthaVaani(
+                mode,
+                scriptureId: _scriptureId,
+                verseId: targetVerseId,
+              );
+            },
+          ),
+        ],
+      );
+    }
+
     final hasPrev = _activeIndex > 0;
     final hasNext = _activeIndex < verses.length - 1;
     final isProcessing =
@@ -1029,7 +1581,32 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
+        if (_isBookShlokaMode)
+          BookApproachBar(
+            isGranthaVaani: true,
+            onSelectBookReading: _returnToBookChapter,
+            onSelectGranthaVaani: () {},
+          )
+        else
+          ScriptureApproachBar(
+            current: ScriptureReadingMode.granthaVaani,
+            onSelect: (mode) {
+              if (mode == ScriptureReadingMode.granthaVaani) return;
+              if (_isListening) {
+                unawaited(_stopListening(fadeOut: false));
+              }
+              final targetVerseId =
+                  activeVerse?.id ??
+                  (verses.isNotEmpty ? verses.first.id : null);
+              app.openReaderModeFromGranthaVaani(
+                mode,
+                scriptureId: _scriptureId,
+                verseId: targetVerseId,
+              );
+            },
+          ),
+        const SizedBox(height: 6),
 
         // Main Frosted Glass Bottom Bar with Prev, Center Start Listening, Next
         ClipRRect(
@@ -1765,7 +2342,9 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                   child: ListView(
                     children: [
                       for (final s in app.catalog.scriptures.where(
-                        (s) => s.matchesSearch(query),
+                        (s) =>
+                            s.contentEngine == ContentEngine.shlokaStudy &&
+                            s.matchesSearch(query),
                       ))
                         ListTile(
                           leading: BookThumbnail(
@@ -1826,53 +2405,75 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
               ? app.uiLanguage
               : app.readingLanguage;
           return AlertDialog(
-            title: const AtmaText('Go to verse'),
+            title: AtmaText(_isBookShlokaMode ? 'Go to shloka' : 'Go to verse'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AtmaText(
-                    _scripture.titleFor(dialogLang),
-                    translate: false,
-                    style: TextStyle(color: AtmaColors.muted(context)),
-                  ),
-                  const SizedBox(height: 16),
-                  if (chapters.isNotEmpty)
-                    DropdownButtonFormField<int>(
-                      initialValue: chapter,
-                      isExpanded: true,
+                  if (_isBookShlokaMode) ...[
+                    AtmaText(
+                      _scripture.titleFor(dialogLang),
+                      translate: false,
+                      style: TextStyle(color: AtmaColors.muted(context)),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: numberController,
+                      keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: context.tr('Chapter'),
+                        labelText: context.tr('Shloka'),
+                        errorText: error,
                       ),
-                      items: chapters
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c.number,
-                              child: AtmaText(
-                                dialogLang == AppLanguage.english
-                                    ? '${c.number} · ${c.title.isEmpty ? 'Chapter ${c.number}' : c.title}'
-                                    : '${c.number} · ${c.titleFor(dialogLang)}',
-                                translate: false,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                    ),
+                  ] else ...[
+                    AtmaText(
+                      _scripture.titleFor(dialogLang),
+                      translate: false,
+                      style: TextStyle(color: AtmaColors.muted(context)),
+                    ),
+                    const SizedBox(height: 16),
+                    if (chapters.isNotEmpty)
+                      DropdownButtonFormField<int>(
+                        initialValue: chapter,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: chapters.any((c) => !c.isChapter)
+                              ? context.tr('Section')
+                              : context.tr('Chapter'),
+                        ),
+                        items: chapters
+                            .map(
+                              (c) => DropdownMenuItem(
+                                value: c.number,
+                                child: AtmaText(
+                                  c.isChapter
+                                      ? (dialogLang == AppLanguage.english
+                                            ? '${c.effectiveChapterNumber} · ${c.title.isEmpty ? 'Chapter ${c.effectiveChapterNumber}' : c.title}'
+                                            : '${c.effectiveChapterNumber} · ${c.titleFor(dialogLang)}')
+                                      : c.titleFor(dialogLang),
+                                  translate: false,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) => setDialogState(() {
-                        chapter = v!;
-                        error = null;
-                      }),
+                            )
+                            .toList(),
+                        onChanged: (v) => setDialogState(() {
+                          chapter = v!;
+                          error = null;
+                        }),
+                      ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: numberController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: context.tr('Verse number'),
+                        errorText: error,
+                      ),
                     ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: numberController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: context.tr('Verse number'),
-                      errorText: error,
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -1886,18 +2487,24 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                   final parsed = int.tryParse(numberController.text.trim());
                   final verses = _verses;
                   final idx = verses.indexWhere(
-                    (v) => v.chapter == chapter && v.number == parsed,
+                    (v) => _isBookShlokaMode
+                        ? v.number == parsed
+                        : (v.chapter == chapter && v.number == parsed),
                   );
                   if (idx < 0) {
                     setDialogState(
-                      () => error = 'Enter an available verse number.',
+                      () => error = _isBookShlokaMode
+                          ? 'Enter an available shloka number.'
+                          : 'Enter an available verse number.',
                     );
                     return;
                   }
                   Navigator.pop(dialogContext);
                   unawaited(_selectVerseIndex(idx));
                 },
-                child: const AtmaText('Go to verse'),
+                child: AtmaText(
+                  _isBookShlokaMode ? 'Go to shloka' : 'Go to verse',
+                ),
               ),
             ],
           );
@@ -2030,7 +2637,9 @@ class _MeasuredVerseItemState extends State<_MeasuredVerseItem> {
 class _GranthaVaaniVerseBox extends StatelessWidget {
   const _GranthaVaaniVerseBox({
     required this.verse,
+    this.chapter,
     required this.chapterCount,
+    this.mainChapterCount,
     required this.isActive,
     required this.isListening,
     required this.isProcessing,
@@ -2042,6 +2651,7 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
     required this.fontScale,
     required this.numberedText,
     required this.isMahavakya,
+    this.isBookShloka = false,
     required this.isSaved,
     required this.onTap,
     required this.onOpenInReader,
@@ -2049,7 +2659,9 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
   });
 
   final Passage verse;
+  final ChapterInfo? chapter;
   final int chapterCount;
+  final int? mainChapterCount;
   final bool isActive;
   final bool isListening;
   final bool isProcessing;
@@ -2061,6 +2673,7 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
   final double fontScale;
   final String numberedText;
   final bool isMahavakya;
+  final bool isBookShloka;
   final bool isSaved;
   final VoidCallback onTap;
   final VoidCallback onOpenInReader;
@@ -2075,9 +2688,14 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
     final opacity = isActive ? 1.0 : (isListening ? 0.30 : 0.45);
     final scale = isActive ? 1.0 : 0.96;
 
-    final locationLabel = chapterCount > 1
-        ? '${context.tr('Chapter')} ${context.localizeNumbers(verse.chapter)} · ${context.tr('Verse')} ${context.localizeNumbers(verse.number)}'
-        : '${context.tr('Verse')} ${context.localizeNumbers(verse.number)}';
+    final effectiveMainCount = mainChapterCount ?? chapterCount;
+    final isChapterSection = chapter?.isChapter ?? true;
+    final unitWord = context.tr(isBookShloka ? 'Shloka' : 'Verse');
+    final locationLabel = !isChapterSection
+        ? '${chapter!.titleFor(readingLanguage)} · $unitWord ${context.localizeNumbers(verse.number)}'
+        : (effectiveMainCount > 1
+              ? '${context.tr('Chapter')} ${context.localizeNumbers(chapter?.effectiveChapterNumber ?? verse.chapter)} · $unitWord ${context.localizeNumbers(verse.number)}'
+              : '$unitWord ${context.localizeNumbers(verse.number)}');
 
     return AnimatedOpacity(
       key: ValueKey('grantha_vaani_opacity_${verse.id}'),

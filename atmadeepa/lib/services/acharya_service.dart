@@ -918,6 +918,35 @@ CORE COUNSELING & CONVERSATION DIRECTIVES:
     'publishedCommentary': verse.commentaryFor(languageCode),
   });
 
+  static String chapterContext(
+    Scripture scripture,
+    ChapterInfo chapter,
+    String languageCode, {
+    String bodyExcerpt = '',
+  }) {
+    final lang = AppLanguage.values.firstWhere(
+      (l) => l.code == languageCode,
+      orElse: () => AppLanguage.english,
+    );
+    final cleanedExcerpt = bodyExcerpt
+        .replaceAll(RegExp(r'</?[^>]+>'), ' ')
+        .replaceAll(RegExp(r'\[/?SHLOKA\]', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final clipped = cleanedExcerpt.length > 1800
+        ? '${cleanedExcerpt.substring(0, 1800)}…'
+        : cleanedExcerpt;
+    return jsonEncode({
+      'scriptureId': scripture.id,
+      'scriptureTitle': scripture.titleFor(lang),
+      'chapterNumber': chapter.effectiveChapterNumber,
+      'chapterTitle': chapter.titleFor(lang),
+      'summary': chapter.summaryFor(lang),
+      'publishedVedanticReflection': chapter.vedanticReflectionFor(languageCode),
+      if (clipped.isNotEmpty) 'chapterExcerpt': clipped,
+    });
+  }
+
   /// Verifies the same end-to-end generation path used by AI responses.
   ///
   /// A metadata GET can succeed while generation is denied, misconfigured, or

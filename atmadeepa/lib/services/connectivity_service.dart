@@ -14,8 +14,11 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     Duration checkInterval = defaultCheckInterval,
     bool initialOnline = true,
     bool autoStart = false,
+    Future<bool> Function()? probe,
   }) : _isOnline = initialOnline,
-       _checkInterval = checkInterval {
+       _checkInterval = checkInterval,
+       // ignore: prefer_initializing_formals
+       _probe = probe {
     if (autoStart) {
       startMonitoring(interval: checkInterval);
     }
@@ -28,7 +31,9 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
   bool _isChecking = false;
   bool _isMonitoring = false;
   bool _observerAttached = false;
+  Future<bool>? _activeCheck;
   Duration _checkInterval;
+  final Future<bool> Function()? _probe;
   DateTime? _lastChecked;
   Timer? _timer;
 
@@ -53,9 +58,12 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
         _observerAttached = true;
       } catch (_) {}
     }
-    unawaited(checkConnection());
+    unawaited(checkConnection(notifyWhileChecking: false));
     if (!_isWeb) {
-      _timer = Timer.periodic(_checkInterval, (_) => checkConnection());
+      _timer = Timer.periodic(
+        _checkInterval,
+        (_) => checkConnection(notifyWhileChecking: false),
+      );
     }
   }
 
@@ -77,8 +85,11 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     if (!_isMonitoring || _isWeb) return;
     if (state == AppLifecycleState.resumed) {
       _timer?.cancel();
-      unawaited(checkConnection());
-      _timer = Timer.periodic(_checkInterval, (_) => checkConnection());
+      unawaited(checkConnection(notifyWhileChecking: false));
+      _timer = Timer.periodic(
+        _checkInterval,
+        (_) => checkConnection(notifyWhileChecking: false),
+      );
     } else if (state == AppLifecycleState.paused) {
       _timer?.cancel();
       _timer = null;
@@ -87,14 +98,30 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Verifies real internet connectivity by probing reliable public endpoints
   /// (multi-host DNS lookup + HTTP 204 fallback).
-  Future<bool> checkConnection() async {
-    if (_isChecking) return _isOnline;
-    _isChecking = true;
-    notifyListeners();
+  ///
+  /// Background periodic checks pass [notifyWhileChecking] = false so steady-state
+  /// polling never emits UI/sync churn unless reachability actually changes.
+  Future<bool> checkConnection({bool notifyWhileChecking = true}) {
+    if (_activeCheck != null) return _activeCheck!;
+    final pending = _runConnectionCheck(
+      notifyWhileChecking: notifyWhileChecking,
+    ).whenComplete(() => _activeCheck = null);
+    _activeCheck = pending;
+    return pending;
+  }
+
+  Future<bool> _runConnectionCheck({required bool notifyWhileChecking}) async {
+    final wasOnline = _isOnline;
+    if (notifyWhileChecking) {
+      _isChecking = true;
+      notifyListeners();
+    }
 
     bool online = false;
     try {
-      if (_isWeb) {
+      if (_probe != null) {
+        online = await _probe();
+      } else if (_isWeb) {
         online = true;
       } else {
         // 1. Multi-host DNS / socket reachability check (works seamlessly in
@@ -120,10 +147,10 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
 
     _isChecking = false;
     _lastChecked = DateTime.now();
-    if (_isOnline != online) {
-      _isOnline = online;
+    _isOnline = online;
+    if (notifyWhileChecking || wasOnline != online) {
+      notifyListeners();
     }
-    notifyListeners();
     return _isOnline;
   }
 

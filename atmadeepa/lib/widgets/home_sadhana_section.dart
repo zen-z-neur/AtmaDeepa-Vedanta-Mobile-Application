@@ -114,16 +114,8 @@ class HomeSadhanaSection extends StatelessWidget {
             : const Duration(milliseconds: 380),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.025),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        ),
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
         child: SizedBox(
           key: ValueKey('home-sadhana-portal-${practice.id}-$doneToday'),
           width: double.infinity,

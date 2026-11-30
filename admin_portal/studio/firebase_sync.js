@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { execFile } = require('node:child_process');
@@ -283,7 +284,15 @@ async function getCloudStatus(store, { db: overrideDb } = {}) {
     const db = getDb(overrideDb);
     const [latestSnap, ...countSnaps] = await Promise.all([
       db.doc('content_releases/latest').get(),
-      ...COLLECTIONS.map(col => db.collection(col).count().get()),
+      ...COLLECTIONS.map(async col => {
+        const [totSnap, delSnap] = await Promise.all([
+          db.collection(col).count().get(),
+          db.collection(col).where('isDeleted', '==', true).count().get(),
+        ]);
+        const total = totSnap.data().count;
+        const deleted = delSnap.data().count;
+        return { active: Math.max(0, total - deleted), total, deleted };
+      }),
     ]);
     result.connected = true;
     if (latestSnap.exists) {
@@ -330,8 +339,10 @@ async function getCloudStatus(store, { db: overrideDb } = {}) {
       }
     }
     result.cloudCounts = {};
+    result.cloudDeletedCounts = {};
     COLLECTIONS.forEach((col, i) => {
-      result.cloudCounts[col] = countSnaps[i].data().count;
+      result.cloudCounts[col] = countSnaps[i].active;
+      result.cloudDeletedCounts[col] = countSnaps[i].deleted;
     });
   } catch (err) {
     result.error = err.message;
@@ -455,6 +466,8 @@ async function pushDeltaToFirestore(
         concurrency,
         applyToBatch: (batch, item) => {
           const ref = db.collection(item.collection).doc(item.id);
+          // Write full canonical document (without merge:true) so cleared nested map keys
+          // such as chapterBody/titles/summaries/translations are removed in Firestore too.
           batch.set(
             ref,
             {
@@ -463,8 +476,7 @@ async function pushDeltaToFirestore(
               schemaVersion: 1,
               updatedAt: FieldValue.serverTimestamp(),
               lastModifiedBy: 'atmadeepa-scripture-studio',
-            },
-            { merge: true }
+            }
           );
         },
         onChunkDone: chunk => {
@@ -495,6 +507,49 @@ async function pushDeltaToFirestore(
           saveSyncState(store, state);
         },
       });
+    }
+
+    // Safety reconciliation: if Firebase active count in any collection still exceeds local Studio,
+    // scan just that collection's IDs and soft-delete any stale orphan not in local Studio.
+    for (const col of COLLECTIONS) {
+      const localRows = store.data[col] || [];
+      const [totSnap, delSnap] = await Promise.all([
+        db.collection(col).count().get(),
+        db.collection(col).where('isDeleted', '==', true).count().get(),
+      ]);
+      const activeCloud = Math.max(0, totSnap.data().count - delSnap.data().count);
+      if (activeCloud > localRows.length) {
+        const localIds = new Set(localRows.map(r => r.id));
+        const idSnap = await db.collection(col).select('isDeleted').get();
+        const stale = [];
+        for (const doc of idSnap.docs) {
+          if (doc.data()?.isDeleted === true) continue;
+          if (!localIds.has(doc.id)) {
+            stale.push({ collection: col, id: doc.id, key: `${col}/${doc.id}` });
+          }
+        }
+        if (stale.length > 0) {
+          deleted += await commitInParallelBatches(db, stale, {
+            batchSize,
+            concurrency,
+            applyToBatch: (batch, item) => {
+              batch.set(
+                db.collection(item.collection).doc(item.id),
+                {
+                  isDeleted: true,
+                  updatedAt: FieldValue.serverTimestamp(),
+                  lastModifiedBy: 'atmadeepa-scripture-studio',
+                },
+                { merge: true }
+              );
+            },
+            onChunkDone: chunk => {
+              for (const item of chunk) delete state.hashes[item.key];
+              saveSyncState(store, state);
+            },
+          });
+        }
+      }
     }
 
     state.lastPushAt = new Date().toISOString();
@@ -615,9 +670,18 @@ async function pushAssetsToGitHub({ store = null, message } = {}) {
   // downloads covers & manifest.json from raw.githubusercontent.com/.../main/cloud_data/
   let pushedToMain = false;
   if (currentBranch !== 'main') {
-    const wtDir = path.join(DATA_DIR, '.main_assets_wt');
+    const legacyWtDir = path.join(DATA_DIR, '.main_assets_wt');
+    const wtDir = path.join(os.tmpdir(), `atmadeepa_assets_wt_${process.pid}_${Date.now()}`);
+    const cleanupWt = async (dir = wtDir) => {
+      await execFileAsync('git', ['worktree', 'remove', '--force', dir], { cwd: REPO_ROOT }).catch(() => {});
+      await execFileAsync('git', ['worktree', 'prune'], { cwd: REPO_ROOT }).catch(() => {});
+      if (fs.existsSync(dir)) {
+        fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+      }
+    };
     try {
-      await execFileAsync('git', ['worktree', 'remove', '--force', wtDir], { cwd: REPO_ROOT }).catch(() => {});
+      await cleanupWt(legacyWtDir);
+      await cleanupWt(wtDir);
       await execFileAsync('git', ['fetch', 'origin', 'main'], { cwd: REPO_ROOT });
       await execFileAsync('git', ['worktree', 'add', '--detach', wtDir, 'origin/main'], { cwd: REPO_ROOT });
       fs.cpSync(CLOUD_DATA_DIR, path.join(wtDir, 'cloud_data'), { recursive: true, force: true });
@@ -629,7 +693,7 @@ async function pushAssetsToGitHub({ store = null, message } = {}) {
         pushedToMain = true;
       }
     } finally {
-      await execFileAsync('git', ['worktree', 'remove', '--force', wtDir], { cwd: REPO_ROOT }).catch(() => {});
+      await cleanupWt().catch(() => {});
     }
   }
 
@@ -645,21 +709,151 @@ async function pushAssetsToGitHub({ store = null, message } = {}) {
   };
 }
 
+function writeGzipJsonIfChanged(filePath, payloadObj) {
+  const jsonBytes = Buffer.from(JSON.stringify(payloadObj), 'utf8');
+  if (fs.existsSync(filePath)) {
+    try {
+      const existingRaw = zlib.gunzipSync(fs.readFileSync(filePath));
+      if (Buffer.compare(existingRaw, jsonBytes) === 0) {
+        const existingGz = fs.readFileSync(filePath);
+        return {
+          bytes: existingGz.length,
+          sha256: createHash('sha256').update(existingGz).digest('hex'),
+          changed: false,
+        };
+      }
+    } catch {}
+  }
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const gzBytes = zlib.gzipSync(jsonBytes, { level: 9 });
+  const tmp = `${filePath}.tmp`;
+  fs.writeFileSync(tmp, gzBytes);
+  fs.renameSync(tmp, filePath);
+  return {
+    bytes: gzBytes.length,
+    sha256: createHash('sha256').update(gzBytes).digest('hex'),
+    changed: true,
+  };
+}
+
+function exportSplitBundles(store, cleanedByCol) {
+  const contentDir = path.dirname(CLOUD_FIXTURE_GZ);
+  const scripturesDir = path.join(contentDir, 'scriptures');
+  fs.mkdirSync(scripturesDir, { recursive: true });
+
+  const scriptures = cleanedByCol.scriptures || [];
+  const activeIds = new Set(scriptures.map(s => s.id).filter(Boolean));
+  // Delete removed scripture split bundles cleanly
+  for (const fname of fs.readdirSync(scripturesDir)) {
+    if (!fname.endsWith('.json.gz')) continue;
+    const scId = fname.slice(0, -'.json.gz'.length);
+    if (!activeIds.has(scId)) {
+      try { fs.unlinkSync(path.join(scripturesDir, fname)); } catch {}
+    }
+  }
+
+  const groupByScripture = (rows) => {
+    const map = new Map();
+    for (const r of rows || []) {
+      const scId = r.scriptureId;
+      if (!scId) continue;
+      if (!map.has(scId)) map.set(scId, []);
+      map.get(scId).push(r);
+    }
+    return map;
+  };
+  const versesBySc = groupByScripture(cleanedByCol.verses);
+  const blocksBySc = groupByScripture(cleanedByCol.reading_blocks);
+  const stepsBySc = groupByScripture(cleanedByCol.vidhi_steps);
+
+  const scriptureFiles = {};
+  let splitTotalBytes = 0;
+  for (const s of scriptures) {
+    const scVerses = versesBySc.get(s.id) || [];
+    const scBlocks = blocksBySc.get(s.id) || [];
+    const scSteps = stepsBySc.get(s.id) || [];
+    const scPayload = {
+      scriptureId: s.id,
+      verses: scVerses,
+      reading_blocks: scBlocks,
+      vidhi_steps: scSteps,
+    };
+    const filePath = path.join(scripturesDir, `${s.id}.json.gz`);
+    const meta = writeGzipJsonIfChanged(filePath, scPayload);
+    splitTotalBytes += meta.bytes;
+    scriptureFiles[s.id] = {
+      cloudPath: `content/scriptures/${s.id}.json.gz`,
+      bytes: meta.bytes,
+      sha256: meta.sha256,
+      verseCount: scVerses.length,
+      blockCount: scBlocks.length,
+      stepCount: scSteps.length,
+    };
+  }
+
+  const indexPayload = {
+    schemaVersion: 2,
+    source: 'AtmaDeepa Scripture Studio',
+    categories: store.data.categories,
+    scriptures,
+    chapters: cleanedByCol.chapters || [],
+    dictionary: cleanedByCol.dictionary || [],
+    concepts: cleanedByCol.concepts || [],
+    faqs: cleanedByCol.faqs || [],
+    canon: cleanedByCol.canon || [],
+    calendar_events: cleanedByCol.calendar_events || [],
+    scriptureFiles,
+  };
+  const indexMeta = writeGzipJsonIfChanged(
+    path.join(contentDir, 'catalog_index.json.gz'),
+    indexPayload,
+  );
+
+  const compactVerses = (cleanedByCol.verses || []).map(v => ({
+    id: v.id,
+    scriptureId: v.scriptureId,
+    chapterNumber: v.chapterNumber,
+    verseNumber: v.verseNumber,
+    chapterTitle: v.chapterTitle || '',
+    reference: v.reference || '',
+    sanskritVerse: v.sanskritVerse || '',
+    transliteration: v.transliteration || '',
+    asItIsMeaning: v.asItIsMeaning || '',
+    isMahavakya: Boolean(v.isMahavakya || v.ismahavakyam),
+  }));
+  const searchMeta = writeGzipJsonIfChanged(
+    path.join(contentDir, 'search_index.json.gz'),
+    { verses: compactVerses },
+  );
+
+  return {
+    scriptureFilesCount: scriptures.length,
+    indexKB: Number((indexMeta.bytes / 1024).toFixed(1)),
+    searchKB: Number((searchMeta.bytes / 1024).toFixed(1)),
+    scripturesTotalMB: Number((splitTotalBytes / (1024 * 1024)).toFixed(2)),
+  };
+}
+
 function exportOfflineBundle(store) {
   const audit = store.audit();
   if (!audit.ok) {
     throw new Error(`Fix ${audit.errorCount} validation error(s) before building bundle: ${audit.errors[0]?.message}`);
   }
 
+  const cleanedByCol = {};
+  for (const col of COLLECTIONS) {
+    cleanedByCol[col] = (store.data[col] || []).map(r => cleanForExport(col, r));
+  }
+
+  const splitStats = exportSplitBundles(store, cleanedByCol);
+
   const payload = {
     fixtureOnly: false,
     source: 'AtmaDeepa Scripture Studio',
     exportedAt: new Date().toISOString(),
     categories: store.data.categories,
+    ...cleanedByCol,
   };
-  for (const col of COLLECTIONS) {
-    payload[col] = (store.data[col] || []).map(r => cleanForExport(col, r));
-  }
 
   const jsonBytes = Buffer.from(JSON.stringify(payload), 'utf8');
   const gzBytes = zlib.gzipSync(jsonBytes, { level: 9 });
@@ -677,6 +871,7 @@ function exportOfflineBundle(store) {
     gzipMB: Number((gzBytes.length / (1024 * 1024)).toFixed(2)),
     sha256,
     manifest,
+    splitStats,
     counts: audit.counts,
     warnings: audit.warningCount,
   };
@@ -698,6 +893,7 @@ async function publishFirestoreRelease(
     version,
     releaseNotes = '',
     releaseMode,
+    strictDelta = false,
     pushGitHub = false,
     skipBundle = false,
     db: overrideDb,
@@ -766,6 +962,13 @@ async function publishFirestoreRelease(
   // Use delta release whenever requested (default) AND a base full snapshot exists AND < 60% of records changed
   const canDelta = Boolean(pubState.fullSnapshotVersion) && delta.hasBaseline && deltaOps.length < Math.max(1, Math.floor(totalRecords * 0.6));
   const effectiveMode = releaseMode === 'full' ? 'full' : canDelta ? 'delta' : 'full';
+  if (strictDelta && effectiveMode !== 'delta') {
+    throw new Error(
+      !pubState.fullSnapshotVersion || !delta.hasBaseline
+        ? 'No full snapshot baseline exists yet. Open Advanced Options and publish one Force Full Snapshot first.'
+        : `Too many changed records (${deltaOps.length} of ${totalRecords}) for delta release. Use Force Full Snapshot in Advanced Options.`
+    );
+  }
   const baseVersion = effectiveMode === 'delta' ? pubState.lastPublishedVersion : null;
   const fullSnapshotVersion = effectiveMode === 'delta' ? pubState.fullSnapshotVersion : version;
 
@@ -839,6 +1042,7 @@ async function publishFirestoreRelease(
       }
     }
 
+    const bundlePublishedToGitHub = Boolean(pushGitHub && githubSync);
     const branch = githubSync?.pushed ? await resolveCurrentBranch() : 'main';
     const manifest = {
       version,
@@ -850,7 +1054,7 @@ async function publishFirestoreRelease(
       schemaVersion: releaseSchemaVersion,
       counts: stats.counts,
       hashes: stats.hashes,
-      ...(bundle?.sha256
+      ...(bundlePublishedToGitHub && bundle?.sha256
         ? {
             bundleUrl: `https://raw.githubusercontent.com/zen-z-neur/AtmaDeepa-Vedanta-Mobile-Application/${branch}/cloud_data/content/ui_fixture.json.gz`,
             bundleSha256: bundle.sha256,

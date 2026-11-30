@@ -1,6 +1,6 @@
 'use strict';
 
-const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash-lite';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 function validateInput(body) {

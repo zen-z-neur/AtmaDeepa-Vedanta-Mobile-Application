@@ -11,7 +11,7 @@ class DatabaseSeeder {
   final AppDatabase db;
 
   /// Ensures database is populated with initial scriptures and content from App Data.
-  /// Runs inside a transaction and returns true if new data was seeded.
+  /// Runs inside a transaction and deletes any removed content rows when updating.
   Future<bool> ensureSeeded() async {
     final count = await db.countScriptures();
 
@@ -28,25 +28,175 @@ class DatabaseSeeder {
     final Map<String, dynamic> data =
         jsonDecode(rawJson) as Map<String, dynamic>;
 
-    final rawScriptures = data['scriptures'] as List? ?? [];
-    final rawChapters = data['chapters'] as List? ?? [];
-    final rawVerses = data['verses'] as List? ?? [];
-    final rawReadingBlocks = data['reading_blocks'] as List? ?? [];
-    final rawVidhiSteps = data['vidhi_steps'] as List? ?? [];
-    final rawDictionary = data['dictionary'] as List? ?? [];
-    final rawConcepts = data['concepts'] as List? ?? [];
-    final rawFaqs = data['faqs'] as List? ?? [];
+    final rawScriptures = _asMapList(data['scriptures']);
+    final rawChapters = _asMapList(data['chapters']);
+    final rawVerses = _asMapList(data['verses']);
+    final rawReadingBlocks = _asMapList(data['reading_blocks']);
+    final rawVidhiSteps = _asMapList(data['vidhi_steps']);
+    final rawDictionary = _asMapList(data['dictionary']);
+    final rawConcepts = _asMapList(data['concepts']);
+    final rawFaqs = _asMapList(data['faqs']);
 
+    final mapped = _mapCollections(
+      rawScriptures: rawScriptures,
+      rawChapters: rawChapters,
+      rawVerses: rawVerses,
+      rawReadingBlocks: rawReadingBlocks,
+      rawVidhiSteps: rawVidhiSteps,
+      rawDictionary: rawDictionary,
+      rawConcepts: rawConcepts,
+      rawFaqs: rawFaqs,
+    );
+
+    if (count > 0) {
+      await db.syncCatalogDelta(
+        newScriptures: mapped.scriptures,
+        activeScriptureIds: mapped.scriptureIds,
+        newChapters: mapped.chapters,
+        activeChapterIds: mapped.chapterIds,
+        newVerses: mapped.verses,
+        activeVerseIds: mapped.verseIds,
+        newReadingBlocks: mapped.readingBlocks,
+        activeReadingBlockIds: mapped.readingBlockIds,
+        newVidhiSteps: mapped.vidhiSteps,
+        activeVidhiStepIds: mapped.vidhiStepIds,
+        newDictionary: mapped.dictionary,
+        activeDictionaryIds: mapped.dictionaryIds,
+        newConcepts: mapped.concepts,
+        activeConceptIds: mapped.conceptIds,
+        newFaqs: mapped.faqs,
+        activeFaqIds: mapped.faqIds,
+      );
+      return false;
+    }
+
+    await db.batchInsertContent(
+      newScriptures: mapped.scriptures,
+      newChapters: mapped.chapters,
+      newVerses: mapped.verses,
+      newReadingBlocks: mapped.readingBlocks,
+      newVidhiSteps: mapped.vidhiSteps,
+      newDictionary: mapped.dictionary,
+      newConcepts: mapped.concepts,
+      newFaqs: mapped.faqs,
+      contentVersion: '2.0.0',
+    );
+
+    return true;
+  }
+
+  /// Synchronizes an authoritative [LocalCatalog] (including deletions, edits,
+  /// and additions) into the local Drift SQLite offline database without
+  /// touching user bookmarks, notes, or reading positions.
+  Future<bool> syncCatalogToDatabase(
+    LocalCatalog catalog, {
+    String? contentVersion,
+    bool force = false,
+  }) async {
+    if (catalog.scriptures.isEmpty) return false;
+    final catalogScriptureIds = catalog.scriptures.map((s) => s.id).toSet();
+    final existingIds = await db.getAllScriptureIds();
+    final existingVersion = await db.getContentVersion();
+
+    final idsMatch =
+        existingIds.length == catalogScriptureIds.length &&
+        existingIds.containsAll(catalogScriptureIds);
+    final versionMatches =
+        contentVersion == null || existingVersion == contentVersion;
+    if (!force && existingIds.isNotEmpty && idsMatch && versionMatches) {
+      return false;
+    }
+
+    final mapped = _mapCollections(
+      rawScriptures: catalog.scriptures.map((s) => s.toJson()).toList(),
+      rawChapters: catalog.chapterMetadata,
+      rawVerses: catalog.passages.map((p) => p.toJson()).toList(),
+      rawReadingBlocks: catalog.readingBlocks.map((b) => b.toJson()).toList(),
+      rawVidhiSteps: catalog.vidhiSteps.map((st) => st.toJson()).toList(),
+      rawDictionary: catalog.dictionary,
+      rawConcepts: catalog.concepts,
+      rawFaqs: catalog.faqs,
+    );
+
+    await db.syncCatalogDelta(
+      newScriptures: mapped.scriptures,
+      activeScriptureIds: mapped.scriptureIds,
+      newChapters: mapped.chapters,
+      activeChapterIds: mapped.chapterIds,
+      newVerses: mapped.verses,
+      activeVerseIds: mapped.verseIds,
+      newReadingBlocks: mapped.readingBlocks,
+      activeReadingBlockIds: mapped.readingBlockIds,
+      newVidhiSteps: mapped.vidhiSteps,
+      activeVidhiStepIds: mapped.vidhiStepIds,
+      newDictionary: mapped.dictionary,
+      activeDictionaryIds: mapped.dictionaryIds,
+      newConcepts: mapped.concepts,
+      activeConceptIds: mapped.conceptIds,
+      newFaqs: mapped.faqs,
+      activeFaqIds: mapped.faqIds,
+      contentVersion: contentVersion,
+    );
+    return true;
+  }
+
+  /// Immediately removes deleted scriptures and their chapters/verses from the
+  /// offline SQLite database without touching user data.
+  Future<void> pruneRemovedScriptures(Set<String> scriptureIds) =>
+      db.deleteScripturesByIds(scriptureIds);
+
+  static List<Map<String, dynamic>> _asMapList(Object? raw) {
+    if (raw is! List) return const [];
+    return raw
+        .map(
+          (e) => e is Map<String, dynamic>
+              ? e
+              : Map<String, dynamic>.from(e as Map),
+        )
+        .toList(growable: false);
+  }
+
+  static ({
+    List<ScripturesCompanion> scriptures,
+    Set<String> scriptureIds,
+    List<ChaptersCompanion> chapters,
+    Set<String> chapterIds,
+    List<VersesCompanion> verses,
+    Set<String> verseIds,
+    List<ReadingBlocksCompanion> readingBlocks,
+    Set<String> readingBlockIds,
+    List<VidhiStepsCompanion> vidhiSteps,
+    Set<String> vidhiStepIds,
+    List<DictionaryEntriesCompanion> dictionary,
+    Set<String> dictionaryIds,
+    List<ConceptsCompanion> concepts,
+    Set<String> conceptIds,
+    List<FaqsCompanion> faqs,
+    Set<String> faqIds,
+  }) _mapCollections({
+    required List<Map<String, dynamic>> rawScriptures,
+    required List<Map<String, dynamic>> rawChapters,
+    required List<Map<String, dynamic>> rawVerses,
+    required List<Map<String, dynamic>> rawReadingBlocks,
+    required List<Map<String, dynamic>> rawVidhiSteps,
+    required List<Map<String, dynamic>> rawDictionary,
+    required List<Map<String, dynamic>> rawConcepts,
+    required List<Map<String, dynamic>> rawFaqs,
+  }) {
     final scriptures = <ScripturesCompanion>[];
+    final scriptureIds = <String>{};
     for (var i = 0; i < rawScriptures.length; i++) {
-      final s = Map<String, dynamic>.from(rawScriptures[i] as Map);
+      final s = rawScriptures[i];
+      final id = s['id'] as String?;
+      if (id == null || id.isEmpty) continue;
+      scriptureIds.add(id);
       final rawCategory = s['category'] as String? ?? 'PRAKARANA_GRANTHAS';
       final defaultRealm = ScriptureCategory.fromCode(
         rawCategory,
       ).defaultRealm.code;
       scriptures.add(
         ScripturesCompanion.insert(
-          id: s['id'] as String,
+          id: id,
           titleSanskrit: s['titleSanskrit'] as String? ?? '',
           titleEnglish: s['titleEnglish'] as String? ?? '',
           category: rawCategory,
@@ -75,29 +225,29 @@ class DatabaseSeeder {
           totalChapters: Value((s['totalChapters'] as num?)?.toInt() ?? 1),
           sortOrder: Value(i),
           coverAssetPath: Value(
-            s['coverAssetPath'] as String? ?? 'assets/covers/${s['id']}.jpg',
+            s['coverAssetPath'] as String? ?? 'assets/covers/$id.jpg',
           ),
           thumbnailUrl: Value(s['thumbnailUrl'] as String?),
         ),
       );
     }
 
-    if (count > 0) {
-      // Sync canonical scripture metadata (totalChapters, totalVerses, covers) into existing DB
-      await db.batch((b) {
-        b.insertAllOnConflictUpdate(db.scriptures, scriptures);
-      });
-      return false; // Already seeded other tables
-    }
-
     final chapters = <ChaptersCompanion>[];
-    for (final c in rawChapters) {
-      final map = Map<String, dynamic>.from(c as Map);
+    final chapterIds = <String>{};
+    for (final map in rawChapters) {
+      final scriptureId = map['scriptureId'] as String?;
+      if (scriptureId == null || scriptureId.isEmpty) continue;
+      final chapterNumber = (map['chapterNumber'] as num?)?.toInt() ?? 1;
+      final rawId = map['id'] as String?;
+      final id = (rawId != null && rawId.isNotEmpty)
+          ? rawId
+          : '${scriptureId}_ch_$chapterNumber';
+      chapterIds.add(id);
       chapters.add(
         ChaptersCompanion.insert(
-          id: map['id'] as String,
-          scriptureId: map['scriptureId'] as String,
-          chapterNumber: (map['chapterNumber'] as num?)?.toInt() ?? 1,
+          id: id,
+          scriptureId: scriptureId,
+          chapterNumber: chapterNumber,
           titleSanskrit: map['titleSanskrit'] as String? ?? '',
           titleEnglish: map['titleEnglish'] as String? ?? '',
           titlesJson: Value(jsonEncode(map['titles'] ?? {})),
@@ -107,17 +257,36 @@ class DatabaseSeeder {
           ),
           audioAssetUrl: Value(map['audioAssetUrl'] as String?),
           verseCount: Value((map['verseCount'] as num?)?.toInt() ?? 0),
+          isChapter: Value(
+            (map['is_chapter'] as bool?) ?? (map['isChapter'] as bool?) ?? true,
+          ),
+          sectionType: Value(map['sectionType'] as String? ?? 'CHAPTER'),
+          sortOrder: Value((map['sortOrder'] as num?)?.toInt() ?? 0),
+          hasVerses: Value(
+            (map['hasVerses'] as bool?) ?? (map['has_verses'] as bool?) ?? true,
+          ),
+          readingFormat: Value(
+            map['readingFormat'] as String? ?? map['reading_format'] as String?,
+          ),
+          chapterBodyJson: Value(
+            jsonEncode(map['chapterBody'] ?? map['chapter_body'] ?? {}),
+          ),
         ),
       );
     }
 
     final readingBlocks = <ReadingBlocksCompanion>[];
+    final readingBlockIds = <String>{};
     for (var i = 0; i < rawReadingBlocks.length; i++) {
-      final b = Map<String, dynamic>.from(rawReadingBlocks[i] as Map);
+      final b = rawReadingBlocks[i];
+      final id = b['id'] as String?;
+      final scriptureId = b['scriptureId'] as String?;
+      if (id == null || id.isEmpty || scriptureId == null) continue;
+      readingBlockIds.add(id);
       readingBlocks.add(
         ReadingBlocksCompanion.insert(
-          id: b['id'] as String,
-          scriptureId: b['scriptureId'] as String,
+          id: id,
+          scriptureId: scriptureId,
           chapterNumber: Value((b['chapterNumber'] as num?)?.toInt() ?? 1),
           blockNumber: (b['blockNumber'] as num?)?.toInt() ?? (i + 1),
           blockType: Value(b['blockType'] as String? ?? 'PROSE'),
@@ -137,12 +306,17 @@ class DatabaseSeeder {
     }
 
     final vidhiSteps = <VidhiStepsCompanion>[];
+    final vidhiStepIds = <String>{};
     for (var i = 0; i < rawVidhiSteps.length; i++) {
-      final st = Map<String, dynamic>.from(rawVidhiSteps[i] as Map);
+      final st = rawVidhiSteps[i];
+      final id = st['id'] as String?;
+      final scriptureId = st['scriptureId'] as String?;
+      if (id == null || id.isEmpty || scriptureId == null) continue;
+      vidhiStepIds.add(id);
       vidhiSteps.add(
         VidhiStepsCompanion.insert(
-          id: st['id'] as String,
-          scriptureId: st['scriptureId'] as String,
+          id: id,
+          scriptureId: scriptureId,
           chapterNumber: Value((st['chapterNumber'] as num?)?.toInt() ?? 1),
           stepNumber: (st['stepNumber'] as num?)?.toInt() ?? (i + 1),
           stepType: Value(st['stepType'] as String? ?? 'PUJA_STEP'),
@@ -164,12 +338,17 @@ class DatabaseSeeder {
     }
 
     final verses = <VersesCompanion>[];
+    final verseIds = <String>{};
     for (var i = 0; i < rawVerses.length; i++) {
-      final v = Map<String, dynamic>.from(rawVerses[i] as Map);
+      final v = rawVerses[i];
+      final id = v['id'] as String?;
+      final scriptureId = v['scriptureId'] as String?;
+      if (id == null || id.isEmpty || scriptureId == null) continue;
+      verseIds.add(id);
       verses.add(
         VersesCompanion.insert(
-          id: v['id'] as String,
-          scriptureId: v['scriptureId'] as String,
+          id: id,
+          scriptureId: scriptureId,
           chapterNumber: Value((v['chapterNumber'] as num?)?.toInt() ?? 1),
           verseNumber: (v['verseNumber'] as num?)?.toInt() ?? 1,
           chapterTitle: Value(v['chapterTitle'] as String? ?? ''),
@@ -195,11 +374,14 @@ class DatabaseSeeder {
     }
 
     final dictionary = <DictionaryEntriesCompanion>[];
-    for (final d in rawDictionary) {
-      final map = Map<String, dynamic>.from(d as Map);
+    final dictionaryIds = <String>{};
+    for (final map in rawDictionary) {
+      final id = map['id'] as String?;
+      if (id == null || id.isEmpty) continue;
+      dictionaryIds.add(id);
       dictionary.add(
         DictionaryEntriesCompanion.insert(
-          id: map['id'] as String,
+          id: id,
           sanskritWord: map['sanskritWord'] as String? ?? '',
           transliteration: map['transliteration'] as String? ?? '',
           grammaticalCategory: Value(
@@ -217,11 +399,14 @@ class DatabaseSeeder {
     }
 
     final concepts = <ConceptsCompanion>[];
-    for (final cp in rawConcepts) {
-      final map = Map<String, dynamic>.from(cp as Map);
+    final conceptIds = <String>{};
+    for (final map in rawConcepts) {
+      final id = map['id'] as String?;
+      if (id == null || id.isEmpty) continue;
+      conceptIds.add(id);
       concepts.add(
         ConceptsCompanion.insert(
-          id: map['id'] as String,
+          id: id,
           title: map['titleEnglish'] as String? ?? '',
           titleSanskrit: Value(map['titleSanskrit'] as String? ?? ''),
           transliteration: Value(map['transliteration'] as String? ?? ''),
@@ -236,11 +421,15 @@ class DatabaseSeeder {
     }
 
     final faqs = <FaqsCompanion>[];
+    final faqIds = <String>{};
     for (var i = 0; i < rawFaqs.length; i++) {
-      final f = Map<String, dynamic>.from(rawFaqs[i] as Map);
+      final f = rawFaqs[i];
+      final id = f['id'] as String?;
+      if (id == null || id.isEmpty) continue;
+      faqIds.add(id);
       faqs.add(
         FaqsCompanion.insert(
-          id: f['id'] as String,
+          id: id,
           question: f['questionEnglish'] as String? ?? '',
           answer: f['quickAnswerEnglish'] as String? ?? '',
           category: Value(f['category'] as String? ?? ''),
@@ -264,18 +453,23 @@ class DatabaseSeeder {
       );
     }
 
-    await db.batchInsertContent(
-      newScriptures: scriptures,
-      newChapters: chapters,
-      newVerses: verses,
-      newReadingBlocks: readingBlocks,
-      newVidhiSteps: vidhiSteps,
-      newDictionary: dictionary,
-      newConcepts: concepts,
-      newFaqs: faqs,
-      contentVersion: '2.0.0',
+    return (
+      scriptures: scriptures,
+      scriptureIds: scriptureIds,
+      chapters: chapters,
+      chapterIds: chapterIds,
+      verses: verses,
+      verseIds: verseIds,
+      readingBlocks: readingBlocks,
+      readingBlockIds: readingBlockIds,
+      vidhiSteps: vidhiSteps,
+      vidhiStepIds: vidhiStepIds,
+      dictionary: dictionary,
+      dictionaryIds: dictionaryIds,
+      concepts: concepts,
+      conceptIds: conceptIds,
+      faqs: faqs,
+      faqIds: faqIds,
     );
-
-    return true;
   }
 }

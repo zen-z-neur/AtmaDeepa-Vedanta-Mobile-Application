@@ -1625,6 +1625,83 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _isChapterMeta = const VerificationMeta(
+    'isChapter',
+  );
+  @override
+  late final GeneratedColumn<bool> isChapter = GeneratedColumn<bool>(
+    'is_chapter',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_chapter" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _sectionTypeMeta = const VerificationMeta(
+    'sectionType',
+  );
+  @override
+  late final GeneratedColumn<String> sectionType = GeneratedColumn<String>(
+    'section_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('CHAPTER'),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _hasVersesMeta = const VerificationMeta(
+    'hasVerses',
+  );
+  @override
+  late final GeneratedColumn<bool> hasVerses = GeneratedColumn<bool>(
+    'has_verses',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_verses" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _readingFormatMeta = const VerificationMeta(
+    'readingFormat',
+  );
+  @override
+  late final GeneratedColumn<String> readingFormat = GeneratedColumn<String>(
+    'reading_format',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chapterBodyJsonMeta = const VerificationMeta(
+    'chapterBodyJson',
+  );
+  @override
+  late final GeneratedColumn<String> chapterBodyJson = GeneratedColumn<String>(
+    'chapter_body_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -1649,6 +1726,12 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
     vedanticReflectionJson,
     audioAssetUrl,
     verseCount,
+    isChapter,
+    sectionType,
+    sortOrder,
+    hasVerses,
+    readingFormat,
+    chapterBodyJson,
     updatedAt,
   ];
   @override
@@ -1748,6 +1831,51 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
         verseCount.isAcceptableOrUnknown(data['verse_count']!, _verseCountMeta),
       );
     }
+    if (data.containsKey('is_chapter')) {
+      context.handle(
+        _isChapterMeta,
+        isChapter.isAcceptableOrUnknown(data['is_chapter']!, _isChapterMeta),
+      );
+    }
+    if (data.containsKey('section_type')) {
+      context.handle(
+        _sectionTypeMeta,
+        sectionType.isAcceptableOrUnknown(
+          data['section_type']!,
+          _sectionTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('has_verses')) {
+      context.handle(
+        _hasVersesMeta,
+        hasVerses.isAcceptableOrUnknown(data['has_verses']!, _hasVersesMeta),
+      );
+    }
+    if (data.containsKey('reading_format')) {
+      context.handle(
+        _readingFormatMeta,
+        readingFormat.isAcceptableOrUnknown(
+          data['reading_format']!,
+          _readingFormatMeta,
+        ),
+      );
+    }
+    if (data.containsKey('chapter_body_json')) {
+      context.handle(
+        _chapterBodyJsonMeta,
+        chapterBodyJson.isAcceptableOrUnknown(
+          data['chapter_body_json']!,
+          _chapterBodyJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -1803,6 +1931,30 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
         DriftSqlType.int,
         data['${effectivePrefix}verse_count'],
       )!,
+      isChapter: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_chapter'],
+      )!,
+      sectionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}section_type'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      hasVerses: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_verses'],
+      )!,
+      readingFormat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reading_format'],
+      ),
+      chapterBodyJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapter_body_json'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -1827,6 +1979,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
   final String vedanticReflectionJson;
   final String? audioAssetUrl;
   final int verseCount;
+  final bool isChapter;
+  final String sectionType;
+  final int sortOrder;
+  final bool hasVerses;
+  final String? readingFormat;
+  final String chapterBodyJson;
   final DateTime updatedAt;
   const Chapter({
     required this.id,
@@ -1839,6 +1997,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     required this.vedanticReflectionJson,
     this.audioAssetUrl,
     required this.verseCount,
+    required this.isChapter,
+    required this.sectionType,
+    required this.sortOrder,
+    required this.hasVerses,
+    this.readingFormat,
+    required this.chapterBodyJson,
     required this.updatedAt,
   });
   @override
@@ -1856,6 +2020,14 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       map['audio_asset_url'] = Variable<String>(audioAssetUrl);
     }
     map['verse_count'] = Variable<int>(verseCount);
+    map['is_chapter'] = Variable<bool>(isChapter);
+    map['section_type'] = Variable<String>(sectionType);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['has_verses'] = Variable<bool>(hasVerses);
+    if (!nullToAbsent || readingFormat != null) {
+      map['reading_format'] = Variable<String>(readingFormat);
+    }
+    map['chapter_body_json'] = Variable<String>(chapterBodyJson);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -1874,6 +2046,14 @@ class Chapter extends DataClass implements Insertable<Chapter> {
           ? const Value.absent()
           : Value(audioAssetUrl),
       verseCount: Value(verseCount),
+      isChapter: Value(isChapter),
+      sectionType: Value(sectionType),
+      sortOrder: Value(sortOrder),
+      hasVerses: Value(hasVerses),
+      readingFormat: readingFormat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(readingFormat),
+      chapterBodyJson: Value(chapterBodyJson),
       updatedAt: Value(updatedAt),
     );
   }
@@ -1896,6 +2076,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       ),
       audioAssetUrl: serializer.fromJson<String?>(json['audioAssetUrl']),
       verseCount: serializer.fromJson<int>(json['verseCount']),
+      isChapter: serializer.fromJson<bool>(json['isChapter']),
+      sectionType: serializer.fromJson<String>(json['sectionType']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      hasVerses: serializer.fromJson<bool>(json['hasVerses']),
+      readingFormat: serializer.fromJson<String?>(json['readingFormat']),
+      chapterBodyJson: serializer.fromJson<String>(json['chapterBodyJson']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -1915,6 +2101,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       ),
       'audioAssetUrl': serializer.toJson<String?>(audioAssetUrl),
       'verseCount': serializer.toJson<int>(verseCount),
+      'isChapter': serializer.toJson<bool>(isChapter),
+      'sectionType': serializer.toJson<String>(sectionType),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'hasVerses': serializer.toJson<bool>(hasVerses),
+      'readingFormat': serializer.toJson<String?>(readingFormat),
+      'chapterBodyJson': serializer.toJson<String>(chapterBodyJson),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -1930,6 +2122,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     String? vedanticReflectionJson,
     Value<String?> audioAssetUrl = const Value.absent(),
     int? verseCount,
+    bool? isChapter,
+    String? sectionType,
+    int? sortOrder,
+    bool? hasVerses,
+    Value<String?> readingFormat = const Value.absent(),
+    String? chapterBodyJson,
     DateTime? updatedAt,
   }) => Chapter(
     id: id ?? this.id,
@@ -1945,6 +2143,14 @@ class Chapter extends DataClass implements Insertable<Chapter> {
         ? audioAssetUrl.value
         : this.audioAssetUrl,
     verseCount: verseCount ?? this.verseCount,
+    isChapter: isChapter ?? this.isChapter,
+    sectionType: sectionType ?? this.sectionType,
+    sortOrder: sortOrder ?? this.sortOrder,
+    hasVerses: hasVerses ?? this.hasVerses,
+    readingFormat: readingFormat.present
+        ? readingFormat.value
+        : this.readingFormat,
+    chapterBodyJson: chapterBodyJson ?? this.chapterBodyJson,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   Chapter copyWithCompanion(ChaptersCompanion data) {
@@ -1975,6 +2181,18 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       verseCount: data.verseCount.present
           ? data.verseCount.value
           : this.verseCount,
+      isChapter: data.isChapter.present ? data.isChapter.value : this.isChapter,
+      sectionType: data.sectionType.present
+          ? data.sectionType.value
+          : this.sectionType,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      hasVerses: data.hasVerses.present ? data.hasVerses.value : this.hasVerses,
+      readingFormat: data.readingFormat.present
+          ? data.readingFormat.value
+          : this.readingFormat,
+      chapterBodyJson: data.chapterBodyJson.present
+          ? data.chapterBodyJson.value
+          : this.chapterBodyJson,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -1992,6 +2210,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
           ..write('vedanticReflectionJson: $vedanticReflectionJson, ')
           ..write('audioAssetUrl: $audioAssetUrl, ')
           ..write('verseCount: $verseCount, ')
+          ..write('isChapter: $isChapter, ')
+          ..write('sectionType: $sectionType, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('hasVerses: $hasVerses, ')
+          ..write('readingFormat: $readingFormat, ')
+          ..write('chapterBodyJson: $chapterBodyJson, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -2009,6 +2233,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     vedanticReflectionJson,
     audioAssetUrl,
     verseCount,
+    isChapter,
+    sectionType,
+    sortOrder,
+    hasVerses,
+    readingFormat,
+    chapterBodyJson,
     updatedAt,
   );
   @override
@@ -2025,6 +2255,12 @@ class Chapter extends DataClass implements Insertable<Chapter> {
           other.vedanticReflectionJson == this.vedanticReflectionJson &&
           other.audioAssetUrl == this.audioAssetUrl &&
           other.verseCount == this.verseCount &&
+          other.isChapter == this.isChapter &&
+          other.sectionType == this.sectionType &&
+          other.sortOrder == this.sortOrder &&
+          other.hasVerses == this.hasVerses &&
+          other.readingFormat == this.readingFormat &&
+          other.chapterBodyJson == this.chapterBodyJson &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -2039,6 +2275,12 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
   final Value<String> vedanticReflectionJson;
   final Value<String?> audioAssetUrl;
   final Value<int> verseCount;
+  final Value<bool> isChapter;
+  final Value<String> sectionType;
+  final Value<int> sortOrder;
+  final Value<bool> hasVerses;
+  final Value<String?> readingFormat;
+  final Value<String> chapterBodyJson;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ChaptersCompanion({
@@ -2052,6 +2294,12 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     this.vedanticReflectionJson = const Value.absent(),
     this.audioAssetUrl = const Value.absent(),
     this.verseCount = const Value.absent(),
+    this.isChapter = const Value.absent(),
+    this.sectionType = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.hasVerses = const Value.absent(),
+    this.readingFormat = const Value.absent(),
+    this.chapterBodyJson = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2066,6 +2314,12 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     this.vedanticReflectionJson = const Value.absent(),
     this.audioAssetUrl = const Value.absent(),
     this.verseCount = const Value.absent(),
+    this.isChapter = const Value.absent(),
+    this.sectionType = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.hasVerses = const Value.absent(),
+    this.readingFormat = const Value.absent(),
+    this.chapterBodyJson = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2084,6 +2338,12 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     Expression<String>? vedanticReflectionJson,
     Expression<String>? audioAssetUrl,
     Expression<int>? verseCount,
+    Expression<bool>? isChapter,
+    Expression<String>? sectionType,
+    Expression<int>? sortOrder,
+    Expression<bool>? hasVerses,
+    Expression<String>? readingFormat,
+    Expression<String>? chapterBodyJson,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -2099,6 +2359,12 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
         'vedantic_reflection_json': vedanticReflectionJson,
       if (audioAssetUrl != null) 'audio_asset_url': audioAssetUrl,
       if (verseCount != null) 'verse_count': verseCount,
+      if (isChapter != null) 'is_chapter': isChapter,
+      if (sectionType != null) 'section_type': sectionType,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (hasVerses != null) 'has_verses': hasVerses,
+      if (readingFormat != null) 'reading_format': readingFormat,
+      if (chapterBodyJson != null) 'chapter_body_json': chapterBodyJson,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2115,6 +2381,12 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     Value<String>? vedanticReflectionJson,
     Value<String?>? audioAssetUrl,
     Value<int>? verseCount,
+    Value<bool>? isChapter,
+    Value<String>? sectionType,
+    Value<int>? sortOrder,
+    Value<bool>? hasVerses,
+    Value<String?>? readingFormat,
+    Value<String>? chapterBodyJson,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -2130,6 +2402,12 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
           vedanticReflectionJson ?? this.vedanticReflectionJson,
       audioAssetUrl: audioAssetUrl ?? this.audioAssetUrl,
       verseCount: verseCount ?? this.verseCount,
+      isChapter: isChapter ?? this.isChapter,
+      sectionType: sectionType ?? this.sectionType,
+      sortOrder: sortOrder ?? this.sortOrder,
+      hasVerses: hasVerses ?? this.hasVerses,
+      readingFormat: readingFormat ?? this.readingFormat,
+      chapterBodyJson: chapterBodyJson ?? this.chapterBodyJson,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2170,6 +2448,24 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     if (verseCount.present) {
       map['verse_count'] = Variable<int>(verseCount.value);
     }
+    if (isChapter.present) {
+      map['is_chapter'] = Variable<bool>(isChapter.value);
+    }
+    if (sectionType.present) {
+      map['section_type'] = Variable<String>(sectionType.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (hasVerses.present) {
+      map['has_verses'] = Variable<bool>(hasVerses.value);
+    }
+    if (readingFormat.present) {
+      map['reading_format'] = Variable<String>(readingFormat.value);
+    }
+    if (chapterBodyJson.present) {
+      map['chapter_body_json'] = Variable<String>(chapterBodyJson.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -2192,6 +2488,12 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
           ..write('vedanticReflectionJson: $vedanticReflectionJson, ')
           ..write('audioAssetUrl: $audioAssetUrl, ')
           ..write('verseCount: $verseCount, ')
+          ..write('isChapter: $isChapter, ')
+          ..write('sectionType: $sectionType, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('hasVerses: $hasVerses, ')
+          ..write('readingFormat: $readingFormat, ')
+          ..write('chapterBodyJson: $chapterBodyJson, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -9086,6 +9388,3131 @@ class ContentSyncMetadataCompanion
   }
 }
 
+class $CalendarEventsTable extends CalendarEvents
+    with TableInfo<$CalendarEventsTable, CalendarEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CalendarEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleEnMeta = const VerificationMeta(
+    'titleEn',
+  );
+  @override
+  late final GeneratedColumn<String> titleEn = GeneratedColumn<String>(
+    'title_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleNeMeta = const VerificationMeta(
+    'titleNe',
+  );
+  @override
+  late final GeneratedColumn<String> titleNe = GeneratedColumn<String>(
+    'title_ne',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _titleHiMeta = const VerificationMeta(
+    'titleHi',
+  );
+  @override
+  late final GeneratedColumn<String> titleHi = GeneratedColumn<String>(
+    'title_hi',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _titleSanskritMeta = const VerificationMeta(
+    'titleSanskrit',
+  );
+  @override
+  late final GeneratedColumn<String> titleSanskrit = GeneratedColumn<String>(
+    'title_sanskrit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _subtitleEnMeta = const VerificationMeta(
+    'subtitleEn',
+  );
+  @override
+  late final GeneratedColumn<String> subtitleEn = GeneratedColumn<String>(
+    'subtitle_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _subtitleNeMeta = const VerificationMeta(
+    'subtitleNe',
+  );
+  @override
+  late final GeneratedColumn<String> subtitleNe = GeneratedColumn<String>(
+    'subtitle_ne',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _subtitleHiMeta = const VerificationMeta(
+    'subtitleHi',
+  );
+  @override
+  late final GeneratedColumn<String> subtitleHi = GeneratedColumn<String>(
+    'subtitle_hi',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _descriptionEnMeta = const VerificationMeta(
+    'descriptionEn',
+  );
+  @override
+  late final GeneratedColumn<String> descriptionEn = GeneratedColumn<String>(
+    'description_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _descriptionNeMeta = const VerificationMeta(
+    'descriptionNe',
+  );
+  @override
+  late final GeneratedColumn<String> descriptionNe = GeneratedColumn<String>(
+    'description_ne',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _descriptionHiMeta = const VerificationMeta(
+    'descriptionHi',
+  );
+  @override
+  late final GeneratedColumn<String> descriptionHi = GeneratedColumn<String>(
+    'description_hi',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('FESTIVAL'),
+  );
+  static const VerificationMeta _regionMeta = const VerificationMeta('region');
+  @override
+  late final GeneratedColumn<String> region = GeneratedColumn<String>(
+    'region',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('BOTH'),
+  );
+  static const VerificationMeta _dateTypeMeta = const VerificationMeta(
+    'dateType',
+  );
+  @override
+  late final GeneratedColumn<String> dateType = GeneratedColumn<String>(
+    'date_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('LUNAR_TITHI'),
+  );
+  static const VerificationMeta _adMonthMeta = const VerificationMeta(
+    'adMonth',
+  );
+  @override
+  late final GeneratedColumn<int> adMonth = GeneratedColumn<int>(
+    'ad_month',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _adDayMeta = const VerificationMeta('adDay');
+  @override
+  late final GeneratedColumn<int> adDay = GeneratedColumn<int>(
+    'ad_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bsMonthMeta = const VerificationMeta(
+    'bsMonth',
+  );
+  @override
+  late final GeneratedColumn<int> bsMonth = GeneratedColumn<int>(
+    'bs_month',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bsDayMeta = const VerificationMeta('bsDay');
+  @override
+  late final GeneratedColumn<int> bsDay = GeneratedColumn<int>(
+    'bs_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _exactStartDateMeta = const VerificationMeta(
+    'exactStartDate',
+  );
+  @override
+  late final GeneratedColumn<String> exactStartDate = GeneratedColumn<String>(
+    'exact_start_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _exactEndDateMeta = const VerificationMeta(
+    'exactEndDate',
+  );
+  @override
+  late final GeneratedColumn<String> exactEndDate = GeneratedColumn<String>(
+    'exact_end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lunarMonthMeta = const VerificationMeta(
+    'lunarMonth',
+  );
+  @override
+  late final GeneratedColumn<int> lunarMonth = GeneratedColumn<int>(
+    'lunar_month',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lunarPakshaMeta = const VerificationMeta(
+    'lunarPaksha',
+  );
+  @override
+  late final GeneratedColumn<String> lunarPaksha = GeneratedColumn<String>(
+    'lunar_paksha',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lunarTithiMeta = const VerificationMeta(
+    'lunarTithi',
+  );
+  @override
+  late final GeneratedColumn<int> lunarTithi = GeneratedColumn<int>(
+    'lunar_tithi',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationDaysMeta = const VerificationMeta(
+    'durationDays',
+  );
+  @override
+  late final GeneratedColumn<int> durationDays = GeneratedColumn<int>(
+    'duration_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _earlyReminderDaysMeta = const VerificationMeta(
+    'earlyReminderDays',
+  );
+  @override
+  late final GeneratedColumn<int> earlyReminderDays = GeneratedColumn<int>(
+    'early_reminder_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _earlyReminderEnMeta = const VerificationMeta(
+    'earlyReminderEn',
+  );
+  @override
+  late final GeneratedColumn<String> earlyReminderEn = GeneratedColumn<String>(
+    'early_reminder_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _earlyReminderNeMeta = const VerificationMeta(
+    'earlyReminderNe',
+  );
+  @override
+  late final GeneratedColumn<String> earlyReminderNe = GeneratedColumn<String>(
+    'early_reminder_ne',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _earlyReminderHiMeta = const VerificationMeta(
+    'earlyReminderHi',
+  );
+  @override
+  late final GeneratedColumn<String> earlyReminderHi = GeneratedColumn<String>(
+    'early_reminder_hi',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _recommendedScriptureIdsJsonMeta =
+      const VerificationMeta('recommendedScriptureIdsJson');
+  @override
+  late final GeneratedColumn<String> recommendedScriptureIdsJson =
+      GeneratedColumn<String>(
+        'recommended_scripture_ids_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _recommendedVerseIdsJsonMeta =
+      const VerificationMeta('recommendedVerseIdsJson');
+  @override
+  late final GeneratedColumn<String> recommendedVerseIdsJson =
+      GeneratedColumn<String>(
+        'recommended_verse_ids_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _culturalNoteEnMeta = const VerificationMeta(
+    'culturalNoteEn',
+  );
+  @override
+  late final GeneratedColumn<String> culturalNoteEn = GeneratedColumn<String>(
+    'cultural_note_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _culturalNoteNeMeta = const VerificationMeta(
+    'culturalNoteNe',
+  );
+  @override
+  late final GeneratedColumn<String> culturalNoteNe = GeneratedColumn<String>(
+    'cultural_note_ne',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _culturalNoteHiMeta = const VerificationMeta(
+    'culturalNoteHi',
+  );
+  @override
+  late final GeneratedColumn<String> culturalNoteHi = GeneratedColumn<String>(
+    'cultural_note_hi',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _showOnHomeMeta = const VerificationMeta(
+    'showOnHome',
+  );
+  @override
+  late final GeneratedColumn<bool> showOnHome = GeneratedColumn<bool>(
+    'show_on_home',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("show_on_home" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _homeHeadlineEnMeta = const VerificationMeta(
+    'homeHeadlineEn',
+  );
+  @override
+  late final GeneratedColumn<String> homeHeadlineEn = GeneratedColumn<String>(
+    'home_headline_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _homeHeadlineNeMeta = const VerificationMeta(
+    'homeHeadlineNe',
+  );
+  @override
+  late final GeneratedColumn<String> homeHeadlineNe = GeneratedColumn<String>(
+    'home_headline_ne',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _homeHeadlineHiMeta = const VerificationMeta(
+    'homeHeadlineHi',
+  );
+  @override
+  late final GeneratedColumn<String> homeHeadlineHi = GeneratedColumn<String>(
+    'home_headline_hi',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _homeCtaEnMeta = const VerificationMeta(
+    'homeCtaEn',
+  );
+  @override
+  late final GeneratedColumn<String> homeCtaEn = GeneratedColumn<String>(
+    'home_cta_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _homeCtaNeMeta = const VerificationMeta(
+    'homeCtaNe',
+  );
+  @override
+  late final GeneratedColumn<String> homeCtaNe = GeneratedColumn<String>(
+    'home_cta_ne',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _homeCtaHiMeta = const VerificationMeta(
+    'homeCtaHi',
+  );
+  @override
+  late final GeneratedColumn<String> homeCtaHi = GeneratedColumn<String>(
+    'home_cta_hi',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _notifyPhoneMeta = const VerificationMeta(
+    'notifyPhone',
+  );
+  @override
+  late final GeneratedColumn<bool> notifyPhone = GeneratedColumn<bool>(
+    'notify_phone',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("notify_phone" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _notifyInAppMeta = const VerificationMeta(
+    'notifyInApp',
+  );
+  @override
+  late final GeneratedColumn<bool> notifyInApp = GeneratedColumn<bool>(
+    'notify_in_app',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("notify_in_app" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _isMajorMeta = const VerificationMeta(
+    'isMajor',
+  );
+  @override
+  late final GeneratedColumn<bool> isMajor = GeneratedColumn<bool>(
+    'is_major',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_major" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    titleEn,
+    titleNe,
+    titleHi,
+    titleSanskrit,
+    subtitleEn,
+    subtitleNe,
+    subtitleHi,
+    descriptionEn,
+    descriptionNe,
+    descriptionHi,
+    category,
+    region,
+    dateType,
+    adMonth,
+    adDay,
+    bsMonth,
+    bsDay,
+    exactStartDate,
+    exactEndDate,
+    lunarMonth,
+    lunarPaksha,
+    lunarTithi,
+    durationDays,
+    earlyReminderDays,
+    earlyReminderEn,
+    earlyReminderNe,
+    earlyReminderHi,
+    recommendedScriptureIdsJson,
+    recommendedVerseIdsJson,
+    culturalNoteEn,
+    culturalNoteNe,
+    culturalNoteHi,
+    showOnHome,
+    homeHeadlineEn,
+    homeHeadlineNe,
+    homeHeadlineHi,
+    homeCtaEn,
+    homeCtaNe,
+    homeCtaHi,
+    notifyPhone,
+    notifyInApp,
+    isMajor,
+    isActive,
+    sortOrder,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'calendar_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CalendarEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title_en')) {
+      context.handle(
+        _titleEnMeta,
+        titleEn.isAcceptableOrUnknown(data['title_en']!, _titleEnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleEnMeta);
+    }
+    if (data.containsKey('title_ne')) {
+      context.handle(
+        _titleNeMeta,
+        titleNe.isAcceptableOrUnknown(data['title_ne']!, _titleNeMeta),
+      );
+    }
+    if (data.containsKey('title_hi')) {
+      context.handle(
+        _titleHiMeta,
+        titleHi.isAcceptableOrUnknown(data['title_hi']!, _titleHiMeta),
+      );
+    }
+    if (data.containsKey('title_sanskrit')) {
+      context.handle(
+        _titleSanskritMeta,
+        titleSanskrit.isAcceptableOrUnknown(
+          data['title_sanskrit']!,
+          _titleSanskritMeta,
+        ),
+      );
+    }
+    if (data.containsKey('subtitle_en')) {
+      context.handle(
+        _subtitleEnMeta,
+        subtitleEn.isAcceptableOrUnknown(data['subtitle_en']!, _subtitleEnMeta),
+      );
+    }
+    if (data.containsKey('subtitle_ne')) {
+      context.handle(
+        _subtitleNeMeta,
+        subtitleNe.isAcceptableOrUnknown(data['subtitle_ne']!, _subtitleNeMeta),
+      );
+    }
+    if (data.containsKey('subtitle_hi')) {
+      context.handle(
+        _subtitleHiMeta,
+        subtitleHi.isAcceptableOrUnknown(data['subtitle_hi']!, _subtitleHiMeta),
+      );
+    }
+    if (data.containsKey('description_en')) {
+      context.handle(
+        _descriptionEnMeta,
+        descriptionEn.isAcceptableOrUnknown(
+          data['description_en']!,
+          _descriptionEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('description_ne')) {
+      context.handle(
+        _descriptionNeMeta,
+        descriptionNe.isAcceptableOrUnknown(
+          data['description_ne']!,
+          _descriptionNeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('description_hi')) {
+      context.handle(
+        _descriptionHiMeta,
+        descriptionHi.isAcceptableOrUnknown(
+          data['description_hi']!,
+          _descriptionHiMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('region')) {
+      context.handle(
+        _regionMeta,
+        region.isAcceptableOrUnknown(data['region']!, _regionMeta),
+      );
+    }
+    if (data.containsKey('date_type')) {
+      context.handle(
+        _dateTypeMeta,
+        dateType.isAcceptableOrUnknown(data['date_type']!, _dateTypeMeta),
+      );
+    }
+    if (data.containsKey('ad_month')) {
+      context.handle(
+        _adMonthMeta,
+        adMonth.isAcceptableOrUnknown(data['ad_month']!, _adMonthMeta),
+      );
+    }
+    if (data.containsKey('ad_day')) {
+      context.handle(
+        _adDayMeta,
+        adDay.isAcceptableOrUnknown(data['ad_day']!, _adDayMeta),
+      );
+    }
+    if (data.containsKey('bs_month')) {
+      context.handle(
+        _bsMonthMeta,
+        bsMonth.isAcceptableOrUnknown(data['bs_month']!, _bsMonthMeta),
+      );
+    }
+    if (data.containsKey('bs_day')) {
+      context.handle(
+        _bsDayMeta,
+        bsDay.isAcceptableOrUnknown(data['bs_day']!, _bsDayMeta),
+      );
+    }
+    if (data.containsKey('exact_start_date')) {
+      context.handle(
+        _exactStartDateMeta,
+        exactStartDate.isAcceptableOrUnknown(
+          data['exact_start_date']!,
+          _exactStartDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('exact_end_date')) {
+      context.handle(
+        _exactEndDateMeta,
+        exactEndDate.isAcceptableOrUnknown(
+          data['exact_end_date']!,
+          _exactEndDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lunar_month')) {
+      context.handle(
+        _lunarMonthMeta,
+        lunarMonth.isAcceptableOrUnknown(data['lunar_month']!, _lunarMonthMeta),
+      );
+    }
+    if (data.containsKey('lunar_paksha')) {
+      context.handle(
+        _lunarPakshaMeta,
+        lunarPaksha.isAcceptableOrUnknown(
+          data['lunar_paksha']!,
+          _lunarPakshaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lunar_tithi')) {
+      context.handle(
+        _lunarTithiMeta,
+        lunarTithi.isAcceptableOrUnknown(data['lunar_tithi']!, _lunarTithiMeta),
+      );
+    }
+    if (data.containsKey('duration_days')) {
+      context.handle(
+        _durationDaysMeta,
+        durationDays.isAcceptableOrUnknown(
+          data['duration_days']!,
+          _durationDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('early_reminder_days')) {
+      context.handle(
+        _earlyReminderDaysMeta,
+        earlyReminderDays.isAcceptableOrUnknown(
+          data['early_reminder_days']!,
+          _earlyReminderDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('early_reminder_en')) {
+      context.handle(
+        _earlyReminderEnMeta,
+        earlyReminderEn.isAcceptableOrUnknown(
+          data['early_reminder_en']!,
+          _earlyReminderEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('early_reminder_ne')) {
+      context.handle(
+        _earlyReminderNeMeta,
+        earlyReminderNe.isAcceptableOrUnknown(
+          data['early_reminder_ne']!,
+          _earlyReminderNeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('early_reminder_hi')) {
+      context.handle(
+        _earlyReminderHiMeta,
+        earlyReminderHi.isAcceptableOrUnknown(
+          data['early_reminder_hi']!,
+          _earlyReminderHiMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recommended_scripture_ids_json')) {
+      context.handle(
+        _recommendedScriptureIdsJsonMeta,
+        recommendedScriptureIdsJson.isAcceptableOrUnknown(
+          data['recommended_scripture_ids_json']!,
+          _recommendedScriptureIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recommended_verse_ids_json')) {
+      context.handle(
+        _recommendedVerseIdsJsonMeta,
+        recommendedVerseIdsJson.isAcceptableOrUnknown(
+          data['recommended_verse_ids_json']!,
+          _recommendedVerseIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cultural_note_en')) {
+      context.handle(
+        _culturalNoteEnMeta,
+        culturalNoteEn.isAcceptableOrUnknown(
+          data['cultural_note_en']!,
+          _culturalNoteEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cultural_note_ne')) {
+      context.handle(
+        _culturalNoteNeMeta,
+        culturalNoteNe.isAcceptableOrUnknown(
+          data['cultural_note_ne']!,
+          _culturalNoteNeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cultural_note_hi')) {
+      context.handle(
+        _culturalNoteHiMeta,
+        culturalNoteHi.isAcceptableOrUnknown(
+          data['cultural_note_hi']!,
+          _culturalNoteHiMeta,
+        ),
+      );
+    }
+    if (data.containsKey('show_on_home')) {
+      context.handle(
+        _showOnHomeMeta,
+        showOnHome.isAcceptableOrUnknown(
+          data['show_on_home']!,
+          _showOnHomeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('home_headline_en')) {
+      context.handle(
+        _homeHeadlineEnMeta,
+        homeHeadlineEn.isAcceptableOrUnknown(
+          data['home_headline_en']!,
+          _homeHeadlineEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('home_headline_ne')) {
+      context.handle(
+        _homeHeadlineNeMeta,
+        homeHeadlineNe.isAcceptableOrUnknown(
+          data['home_headline_ne']!,
+          _homeHeadlineNeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('home_headline_hi')) {
+      context.handle(
+        _homeHeadlineHiMeta,
+        homeHeadlineHi.isAcceptableOrUnknown(
+          data['home_headline_hi']!,
+          _homeHeadlineHiMeta,
+        ),
+      );
+    }
+    if (data.containsKey('home_cta_en')) {
+      context.handle(
+        _homeCtaEnMeta,
+        homeCtaEn.isAcceptableOrUnknown(data['home_cta_en']!, _homeCtaEnMeta),
+      );
+    }
+    if (data.containsKey('home_cta_ne')) {
+      context.handle(
+        _homeCtaNeMeta,
+        homeCtaNe.isAcceptableOrUnknown(data['home_cta_ne']!, _homeCtaNeMeta),
+      );
+    }
+    if (data.containsKey('home_cta_hi')) {
+      context.handle(
+        _homeCtaHiMeta,
+        homeCtaHi.isAcceptableOrUnknown(data['home_cta_hi']!, _homeCtaHiMeta),
+      );
+    }
+    if (data.containsKey('notify_phone')) {
+      context.handle(
+        _notifyPhoneMeta,
+        notifyPhone.isAcceptableOrUnknown(
+          data['notify_phone']!,
+          _notifyPhoneMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notify_in_app')) {
+      context.handle(
+        _notifyInAppMeta,
+        notifyInApp.isAcceptableOrUnknown(
+          data['notify_in_app']!,
+          _notifyInAppMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_major')) {
+      context.handle(
+        _isMajorMeta,
+        isMajor.isAcceptableOrUnknown(data['is_major']!, _isMajorMeta),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CalendarEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CalendarEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      titleEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_en'],
+      )!,
+      titleNe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_ne'],
+      )!,
+      titleHi: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_hi'],
+      )!,
+      titleSanskrit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_sanskrit'],
+      )!,
+      subtitleEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subtitle_en'],
+      )!,
+      subtitleNe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subtitle_ne'],
+      )!,
+      subtitleHi: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subtitle_hi'],
+      )!,
+      descriptionEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description_en'],
+      )!,
+      descriptionNe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description_ne'],
+      )!,
+      descriptionHi: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description_hi'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      region: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}region'],
+      )!,
+      dateType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_type'],
+      )!,
+      adMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ad_month'],
+      ),
+      adDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ad_day'],
+      ),
+      bsMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bs_month'],
+      ),
+      bsDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bs_day'],
+      ),
+      exactStartDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exact_start_date'],
+      ),
+      exactEndDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exact_end_date'],
+      ),
+      lunarMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lunar_month'],
+      ),
+      lunarPaksha: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lunar_paksha'],
+      ),
+      lunarTithi: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lunar_tithi'],
+      ),
+      durationDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_days'],
+      )!,
+      earlyReminderDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}early_reminder_days'],
+      )!,
+      earlyReminderEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}early_reminder_en'],
+      )!,
+      earlyReminderNe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}early_reminder_ne'],
+      )!,
+      earlyReminderHi: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}early_reminder_hi'],
+      )!,
+      recommendedScriptureIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recommended_scripture_ids_json'],
+      )!,
+      recommendedVerseIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recommended_verse_ids_json'],
+      )!,
+      culturalNoteEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cultural_note_en'],
+      )!,
+      culturalNoteNe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cultural_note_ne'],
+      )!,
+      culturalNoteHi: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cultural_note_hi'],
+      )!,
+      showOnHome: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}show_on_home'],
+      )!,
+      homeHeadlineEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}home_headline_en'],
+      )!,
+      homeHeadlineNe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}home_headline_ne'],
+      )!,
+      homeHeadlineHi: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}home_headline_hi'],
+      )!,
+      homeCtaEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}home_cta_en'],
+      )!,
+      homeCtaNe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}home_cta_ne'],
+      )!,
+      homeCtaHi: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}home_cta_hi'],
+      )!,
+      notifyPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}notify_phone'],
+      )!,
+      notifyInApp: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}notify_in_app'],
+      )!,
+      isMajor: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_major'],
+      )!,
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CalendarEventsTable createAlias(String alias) {
+    return $CalendarEventsTable(attachedDatabase, alias);
+  }
+}
+
+class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
+  final String id;
+  final String titleEn;
+  final String titleNe;
+  final String titleHi;
+  final String titleSanskrit;
+  final String subtitleEn;
+  final String subtitleNe;
+  final String subtitleHi;
+  final String descriptionEn;
+  final String descriptionNe;
+  final String descriptionHi;
+
+  /// FESTIVAL, VRATA, JAYANTI, EKADASHI, PURNIMA, SANKRANTI, SEASONAL, CULTURAL
+  final String category;
+
+  /// BOTH (India & Nepal), NEPAL, INDIA, UNIVERSAL
+  final String region;
+
+  /// LUNAR_TITHI, FIXED_BS, FIXED_AD, EXACT_AD
+  final String dateType;
+  final int? adMonth;
+  final int? adDay;
+  final int? bsMonth;
+  final int? bsDay;
+  final String? exactStartDate;
+  final String? exactEndDate;
+
+  /// 0 = every lunar month, 1..12 = Chaitra..Phalguna (Amanta index)
+  final int? lunarMonth;
+
+  /// SHUKLA, KRISHNA, ANY
+  final String? lunarPaksha;
+
+  /// 1..15 (15 = Purnima in SHUKLA, Amavasya in KRISHNA)
+  final int? lunarTithi;
+  final int durationDays;
+
+  /// How many days before the occasion to surface early reminders & suggestions
+  final int earlyReminderDays;
+  final String earlyReminderEn;
+  final String earlyReminderNe;
+  final String earlyReminderHi;
+
+  /// JSON array of scripture IDs recommended for this occasion
+  final String recommendedScriptureIdsJson;
+
+  /// Optional JSON array of verse IDs for direct contemplation
+  final String recommendedVerseIdsJson;
+  final String culturalNoteEn;
+  final String culturalNoteNe;
+  final String culturalNoteHi;
+
+  /// Homepage banner callout & notification controls (managed from Studio)
+  final bool showOnHome;
+  final String homeHeadlineEn;
+  final String homeHeadlineNe;
+  final String homeHeadlineHi;
+  final String homeCtaEn;
+  final String homeCtaNe;
+  final String homeCtaHi;
+  final bool notifyPhone;
+  final bool notifyInApp;
+  final bool isMajor;
+  final bool isActive;
+  final int sortOrder;
+  final DateTime updatedAt;
+  const CalendarEvent({
+    required this.id,
+    required this.titleEn,
+    required this.titleNe,
+    required this.titleHi,
+    required this.titleSanskrit,
+    required this.subtitleEn,
+    required this.subtitleNe,
+    required this.subtitleHi,
+    required this.descriptionEn,
+    required this.descriptionNe,
+    required this.descriptionHi,
+    required this.category,
+    required this.region,
+    required this.dateType,
+    this.adMonth,
+    this.adDay,
+    this.bsMonth,
+    this.bsDay,
+    this.exactStartDate,
+    this.exactEndDate,
+    this.lunarMonth,
+    this.lunarPaksha,
+    this.lunarTithi,
+    required this.durationDays,
+    required this.earlyReminderDays,
+    required this.earlyReminderEn,
+    required this.earlyReminderNe,
+    required this.earlyReminderHi,
+    required this.recommendedScriptureIdsJson,
+    required this.recommendedVerseIdsJson,
+    required this.culturalNoteEn,
+    required this.culturalNoteNe,
+    required this.culturalNoteHi,
+    required this.showOnHome,
+    required this.homeHeadlineEn,
+    required this.homeHeadlineNe,
+    required this.homeHeadlineHi,
+    required this.homeCtaEn,
+    required this.homeCtaNe,
+    required this.homeCtaHi,
+    required this.notifyPhone,
+    required this.notifyInApp,
+    required this.isMajor,
+    required this.isActive,
+    required this.sortOrder,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title_en'] = Variable<String>(titleEn);
+    map['title_ne'] = Variable<String>(titleNe);
+    map['title_hi'] = Variable<String>(titleHi);
+    map['title_sanskrit'] = Variable<String>(titleSanskrit);
+    map['subtitle_en'] = Variable<String>(subtitleEn);
+    map['subtitle_ne'] = Variable<String>(subtitleNe);
+    map['subtitle_hi'] = Variable<String>(subtitleHi);
+    map['description_en'] = Variable<String>(descriptionEn);
+    map['description_ne'] = Variable<String>(descriptionNe);
+    map['description_hi'] = Variable<String>(descriptionHi);
+    map['category'] = Variable<String>(category);
+    map['region'] = Variable<String>(region);
+    map['date_type'] = Variable<String>(dateType);
+    if (!nullToAbsent || adMonth != null) {
+      map['ad_month'] = Variable<int>(adMonth);
+    }
+    if (!nullToAbsent || adDay != null) {
+      map['ad_day'] = Variable<int>(adDay);
+    }
+    if (!nullToAbsent || bsMonth != null) {
+      map['bs_month'] = Variable<int>(bsMonth);
+    }
+    if (!nullToAbsent || bsDay != null) {
+      map['bs_day'] = Variable<int>(bsDay);
+    }
+    if (!nullToAbsent || exactStartDate != null) {
+      map['exact_start_date'] = Variable<String>(exactStartDate);
+    }
+    if (!nullToAbsent || exactEndDate != null) {
+      map['exact_end_date'] = Variable<String>(exactEndDate);
+    }
+    if (!nullToAbsent || lunarMonth != null) {
+      map['lunar_month'] = Variable<int>(lunarMonth);
+    }
+    if (!nullToAbsent || lunarPaksha != null) {
+      map['lunar_paksha'] = Variable<String>(lunarPaksha);
+    }
+    if (!nullToAbsent || lunarTithi != null) {
+      map['lunar_tithi'] = Variable<int>(lunarTithi);
+    }
+    map['duration_days'] = Variable<int>(durationDays);
+    map['early_reminder_days'] = Variable<int>(earlyReminderDays);
+    map['early_reminder_en'] = Variable<String>(earlyReminderEn);
+    map['early_reminder_ne'] = Variable<String>(earlyReminderNe);
+    map['early_reminder_hi'] = Variable<String>(earlyReminderHi);
+    map['recommended_scripture_ids_json'] = Variable<String>(
+      recommendedScriptureIdsJson,
+    );
+    map['recommended_verse_ids_json'] = Variable<String>(
+      recommendedVerseIdsJson,
+    );
+    map['cultural_note_en'] = Variable<String>(culturalNoteEn);
+    map['cultural_note_ne'] = Variable<String>(culturalNoteNe);
+    map['cultural_note_hi'] = Variable<String>(culturalNoteHi);
+    map['show_on_home'] = Variable<bool>(showOnHome);
+    map['home_headline_en'] = Variable<String>(homeHeadlineEn);
+    map['home_headline_ne'] = Variable<String>(homeHeadlineNe);
+    map['home_headline_hi'] = Variable<String>(homeHeadlineHi);
+    map['home_cta_en'] = Variable<String>(homeCtaEn);
+    map['home_cta_ne'] = Variable<String>(homeCtaNe);
+    map['home_cta_hi'] = Variable<String>(homeCtaHi);
+    map['notify_phone'] = Variable<bool>(notifyPhone);
+    map['notify_in_app'] = Variable<bool>(notifyInApp);
+    map['is_major'] = Variable<bool>(isMajor);
+    map['is_active'] = Variable<bool>(isActive);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  CalendarEventsCompanion toCompanion(bool nullToAbsent) {
+    return CalendarEventsCompanion(
+      id: Value(id),
+      titleEn: Value(titleEn),
+      titleNe: Value(titleNe),
+      titleHi: Value(titleHi),
+      titleSanskrit: Value(titleSanskrit),
+      subtitleEn: Value(subtitleEn),
+      subtitleNe: Value(subtitleNe),
+      subtitleHi: Value(subtitleHi),
+      descriptionEn: Value(descriptionEn),
+      descriptionNe: Value(descriptionNe),
+      descriptionHi: Value(descriptionHi),
+      category: Value(category),
+      region: Value(region),
+      dateType: Value(dateType),
+      adMonth: adMonth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adMonth),
+      adDay: adDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adDay),
+      bsMonth: bsMonth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bsMonth),
+      bsDay: bsDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bsDay),
+      exactStartDate: exactStartDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exactStartDate),
+      exactEndDate: exactEndDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exactEndDate),
+      lunarMonth: lunarMonth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lunarMonth),
+      lunarPaksha: lunarPaksha == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lunarPaksha),
+      lunarTithi: lunarTithi == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lunarTithi),
+      durationDays: Value(durationDays),
+      earlyReminderDays: Value(earlyReminderDays),
+      earlyReminderEn: Value(earlyReminderEn),
+      earlyReminderNe: Value(earlyReminderNe),
+      earlyReminderHi: Value(earlyReminderHi),
+      recommendedScriptureIdsJson: Value(recommendedScriptureIdsJson),
+      recommendedVerseIdsJson: Value(recommendedVerseIdsJson),
+      culturalNoteEn: Value(culturalNoteEn),
+      culturalNoteNe: Value(culturalNoteNe),
+      culturalNoteHi: Value(culturalNoteHi),
+      showOnHome: Value(showOnHome),
+      homeHeadlineEn: Value(homeHeadlineEn),
+      homeHeadlineNe: Value(homeHeadlineNe),
+      homeHeadlineHi: Value(homeHeadlineHi),
+      homeCtaEn: Value(homeCtaEn),
+      homeCtaNe: Value(homeCtaNe),
+      homeCtaHi: Value(homeCtaHi),
+      notifyPhone: Value(notifyPhone),
+      notifyInApp: Value(notifyInApp),
+      isMajor: Value(isMajor),
+      isActive: Value(isActive),
+      sortOrder: Value(sortOrder),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory CalendarEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CalendarEvent(
+      id: serializer.fromJson<String>(json['id']),
+      titleEn: serializer.fromJson<String>(json['titleEn']),
+      titleNe: serializer.fromJson<String>(json['titleNe']),
+      titleHi: serializer.fromJson<String>(json['titleHi']),
+      titleSanskrit: serializer.fromJson<String>(json['titleSanskrit']),
+      subtitleEn: serializer.fromJson<String>(json['subtitleEn']),
+      subtitleNe: serializer.fromJson<String>(json['subtitleNe']),
+      subtitleHi: serializer.fromJson<String>(json['subtitleHi']),
+      descriptionEn: serializer.fromJson<String>(json['descriptionEn']),
+      descriptionNe: serializer.fromJson<String>(json['descriptionNe']),
+      descriptionHi: serializer.fromJson<String>(json['descriptionHi']),
+      category: serializer.fromJson<String>(json['category']),
+      region: serializer.fromJson<String>(json['region']),
+      dateType: serializer.fromJson<String>(json['dateType']),
+      adMonth: serializer.fromJson<int?>(json['adMonth']),
+      adDay: serializer.fromJson<int?>(json['adDay']),
+      bsMonth: serializer.fromJson<int?>(json['bsMonth']),
+      bsDay: serializer.fromJson<int?>(json['bsDay']),
+      exactStartDate: serializer.fromJson<String?>(json['exactStartDate']),
+      exactEndDate: serializer.fromJson<String?>(json['exactEndDate']),
+      lunarMonth: serializer.fromJson<int?>(json['lunarMonth']),
+      lunarPaksha: serializer.fromJson<String?>(json['lunarPaksha']),
+      lunarTithi: serializer.fromJson<int?>(json['lunarTithi']),
+      durationDays: serializer.fromJson<int>(json['durationDays']),
+      earlyReminderDays: serializer.fromJson<int>(json['earlyReminderDays']),
+      earlyReminderEn: serializer.fromJson<String>(json['earlyReminderEn']),
+      earlyReminderNe: serializer.fromJson<String>(json['earlyReminderNe']),
+      earlyReminderHi: serializer.fromJson<String>(json['earlyReminderHi']),
+      recommendedScriptureIdsJson: serializer.fromJson<String>(
+        json['recommendedScriptureIdsJson'],
+      ),
+      recommendedVerseIdsJson: serializer.fromJson<String>(
+        json['recommendedVerseIdsJson'],
+      ),
+      culturalNoteEn: serializer.fromJson<String>(json['culturalNoteEn']),
+      culturalNoteNe: serializer.fromJson<String>(json['culturalNoteNe']),
+      culturalNoteHi: serializer.fromJson<String>(json['culturalNoteHi']),
+      showOnHome: serializer.fromJson<bool>(json['showOnHome']),
+      homeHeadlineEn: serializer.fromJson<String>(json['homeHeadlineEn']),
+      homeHeadlineNe: serializer.fromJson<String>(json['homeHeadlineNe']),
+      homeHeadlineHi: serializer.fromJson<String>(json['homeHeadlineHi']),
+      homeCtaEn: serializer.fromJson<String>(json['homeCtaEn']),
+      homeCtaNe: serializer.fromJson<String>(json['homeCtaNe']),
+      homeCtaHi: serializer.fromJson<String>(json['homeCtaHi']),
+      notifyPhone: serializer.fromJson<bool>(json['notifyPhone']),
+      notifyInApp: serializer.fromJson<bool>(json['notifyInApp']),
+      isMajor: serializer.fromJson<bool>(json['isMajor']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'titleEn': serializer.toJson<String>(titleEn),
+      'titleNe': serializer.toJson<String>(titleNe),
+      'titleHi': serializer.toJson<String>(titleHi),
+      'titleSanskrit': serializer.toJson<String>(titleSanskrit),
+      'subtitleEn': serializer.toJson<String>(subtitleEn),
+      'subtitleNe': serializer.toJson<String>(subtitleNe),
+      'subtitleHi': serializer.toJson<String>(subtitleHi),
+      'descriptionEn': serializer.toJson<String>(descriptionEn),
+      'descriptionNe': serializer.toJson<String>(descriptionNe),
+      'descriptionHi': serializer.toJson<String>(descriptionHi),
+      'category': serializer.toJson<String>(category),
+      'region': serializer.toJson<String>(region),
+      'dateType': serializer.toJson<String>(dateType),
+      'adMonth': serializer.toJson<int?>(adMonth),
+      'adDay': serializer.toJson<int?>(adDay),
+      'bsMonth': serializer.toJson<int?>(bsMonth),
+      'bsDay': serializer.toJson<int?>(bsDay),
+      'exactStartDate': serializer.toJson<String?>(exactStartDate),
+      'exactEndDate': serializer.toJson<String?>(exactEndDate),
+      'lunarMonth': serializer.toJson<int?>(lunarMonth),
+      'lunarPaksha': serializer.toJson<String?>(lunarPaksha),
+      'lunarTithi': serializer.toJson<int?>(lunarTithi),
+      'durationDays': serializer.toJson<int>(durationDays),
+      'earlyReminderDays': serializer.toJson<int>(earlyReminderDays),
+      'earlyReminderEn': serializer.toJson<String>(earlyReminderEn),
+      'earlyReminderNe': serializer.toJson<String>(earlyReminderNe),
+      'earlyReminderHi': serializer.toJson<String>(earlyReminderHi),
+      'recommendedScriptureIdsJson': serializer.toJson<String>(
+        recommendedScriptureIdsJson,
+      ),
+      'recommendedVerseIdsJson': serializer.toJson<String>(
+        recommendedVerseIdsJson,
+      ),
+      'culturalNoteEn': serializer.toJson<String>(culturalNoteEn),
+      'culturalNoteNe': serializer.toJson<String>(culturalNoteNe),
+      'culturalNoteHi': serializer.toJson<String>(culturalNoteHi),
+      'showOnHome': serializer.toJson<bool>(showOnHome),
+      'homeHeadlineEn': serializer.toJson<String>(homeHeadlineEn),
+      'homeHeadlineNe': serializer.toJson<String>(homeHeadlineNe),
+      'homeHeadlineHi': serializer.toJson<String>(homeHeadlineHi),
+      'homeCtaEn': serializer.toJson<String>(homeCtaEn),
+      'homeCtaNe': serializer.toJson<String>(homeCtaNe),
+      'homeCtaHi': serializer.toJson<String>(homeCtaHi),
+      'notifyPhone': serializer.toJson<bool>(notifyPhone),
+      'notifyInApp': serializer.toJson<bool>(notifyInApp),
+      'isMajor': serializer.toJson<bool>(isMajor),
+      'isActive': serializer.toJson<bool>(isActive),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  CalendarEvent copyWith({
+    String? id,
+    String? titleEn,
+    String? titleNe,
+    String? titleHi,
+    String? titleSanskrit,
+    String? subtitleEn,
+    String? subtitleNe,
+    String? subtitleHi,
+    String? descriptionEn,
+    String? descriptionNe,
+    String? descriptionHi,
+    String? category,
+    String? region,
+    String? dateType,
+    Value<int?> adMonth = const Value.absent(),
+    Value<int?> adDay = const Value.absent(),
+    Value<int?> bsMonth = const Value.absent(),
+    Value<int?> bsDay = const Value.absent(),
+    Value<String?> exactStartDate = const Value.absent(),
+    Value<String?> exactEndDate = const Value.absent(),
+    Value<int?> lunarMonth = const Value.absent(),
+    Value<String?> lunarPaksha = const Value.absent(),
+    Value<int?> lunarTithi = const Value.absent(),
+    int? durationDays,
+    int? earlyReminderDays,
+    String? earlyReminderEn,
+    String? earlyReminderNe,
+    String? earlyReminderHi,
+    String? recommendedScriptureIdsJson,
+    String? recommendedVerseIdsJson,
+    String? culturalNoteEn,
+    String? culturalNoteNe,
+    String? culturalNoteHi,
+    bool? showOnHome,
+    String? homeHeadlineEn,
+    String? homeHeadlineNe,
+    String? homeHeadlineHi,
+    String? homeCtaEn,
+    String? homeCtaNe,
+    String? homeCtaHi,
+    bool? notifyPhone,
+    bool? notifyInApp,
+    bool? isMajor,
+    bool? isActive,
+    int? sortOrder,
+    DateTime? updatedAt,
+  }) => CalendarEvent(
+    id: id ?? this.id,
+    titleEn: titleEn ?? this.titleEn,
+    titleNe: titleNe ?? this.titleNe,
+    titleHi: titleHi ?? this.titleHi,
+    titleSanskrit: titleSanskrit ?? this.titleSanskrit,
+    subtitleEn: subtitleEn ?? this.subtitleEn,
+    subtitleNe: subtitleNe ?? this.subtitleNe,
+    subtitleHi: subtitleHi ?? this.subtitleHi,
+    descriptionEn: descriptionEn ?? this.descriptionEn,
+    descriptionNe: descriptionNe ?? this.descriptionNe,
+    descriptionHi: descriptionHi ?? this.descriptionHi,
+    category: category ?? this.category,
+    region: region ?? this.region,
+    dateType: dateType ?? this.dateType,
+    adMonth: adMonth.present ? adMonth.value : this.adMonth,
+    adDay: adDay.present ? adDay.value : this.adDay,
+    bsMonth: bsMonth.present ? bsMonth.value : this.bsMonth,
+    bsDay: bsDay.present ? bsDay.value : this.bsDay,
+    exactStartDate: exactStartDate.present
+        ? exactStartDate.value
+        : this.exactStartDate,
+    exactEndDate: exactEndDate.present ? exactEndDate.value : this.exactEndDate,
+    lunarMonth: lunarMonth.present ? lunarMonth.value : this.lunarMonth,
+    lunarPaksha: lunarPaksha.present ? lunarPaksha.value : this.lunarPaksha,
+    lunarTithi: lunarTithi.present ? lunarTithi.value : this.lunarTithi,
+    durationDays: durationDays ?? this.durationDays,
+    earlyReminderDays: earlyReminderDays ?? this.earlyReminderDays,
+    earlyReminderEn: earlyReminderEn ?? this.earlyReminderEn,
+    earlyReminderNe: earlyReminderNe ?? this.earlyReminderNe,
+    earlyReminderHi: earlyReminderHi ?? this.earlyReminderHi,
+    recommendedScriptureIdsJson:
+        recommendedScriptureIdsJson ?? this.recommendedScriptureIdsJson,
+    recommendedVerseIdsJson:
+        recommendedVerseIdsJson ?? this.recommendedVerseIdsJson,
+    culturalNoteEn: culturalNoteEn ?? this.culturalNoteEn,
+    culturalNoteNe: culturalNoteNe ?? this.culturalNoteNe,
+    culturalNoteHi: culturalNoteHi ?? this.culturalNoteHi,
+    showOnHome: showOnHome ?? this.showOnHome,
+    homeHeadlineEn: homeHeadlineEn ?? this.homeHeadlineEn,
+    homeHeadlineNe: homeHeadlineNe ?? this.homeHeadlineNe,
+    homeHeadlineHi: homeHeadlineHi ?? this.homeHeadlineHi,
+    homeCtaEn: homeCtaEn ?? this.homeCtaEn,
+    homeCtaNe: homeCtaNe ?? this.homeCtaNe,
+    homeCtaHi: homeCtaHi ?? this.homeCtaHi,
+    notifyPhone: notifyPhone ?? this.notifyPhone,
+    notifyInApp: notifyInApp ?? this.notifyInApp,
+    isMajor: isMajor ?? this.isMajor,
+    isActive: isActive ?? this.isActive,
+    sortOrder: sortOrder ?? this.sortOrder,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  CalendarEvent copyWithCompanion(CalendarEventsCompanion data) {
+    return CalendarEvent(
+      id: data.id.present ? data.id.value : this.id,
+      titleEn: data.titleEn.present ? data.titleEn.value : this.titleEn,
+      titleNe: data.titleNe.present ? data.titleNe.value : this.titleNe,
+      titleHi: data.titleHi.present ? data.titleHi.value : this.titleHi,
+      titleSanskrit: data.titleSanskrit.present
+          ? data.titleSanskrit.value
+          : this.titleSanskrit,
+      subtitleEn: data.subtitleEn.present
+          ? data.subtitleEn.value
+          : this.subtitleEn,
+      subtitleNe: data.subtitleNe.present
+          ? data.subtitleNe.value
+          : this.subtitleNe,
+      subtitleHi: data.subtitleHi.present
+          ? data.subtitleHi.value
+          : this.subtitleHi,
+      descriptionEn: data.descriptionEn.present
+          ? data.descriptionEn.value
+          : this.descriptionEn,
+      descriptionNe: data.descriptionNe.present
+          ? data.descriptionNe.value
+          : this.descriptionNe,
+      descriptionHi: data.descriptionHi.present
+          ? data.descriptionHi.value
+          : this.descriptionHi,
+      category: data.category.present ? data.category.value : this.category,
+      region: data.region.present ? data.region.value : this.region,
+      dateType: data.dateType.present ? data.dateType.value : this.dateType,
+      adMonth: data.adMonth.present ? data.adMonth.value : this.adMonth,
+      adDay: data.adDay.present ? data.adDay.value : this.adDay,
+      bsMonth: data.bsMonth.present ? data.bsMonth.value : this.bsMonth,
+      bsDay: data.bsDay.present ? data.bsDay.value : this.bsDay,
+      exactStartDate: data.exactStartDate.present
+          ? data.exactStartDate.value
+          : this.exactStartDate,
+      exactEndDate: data.exactEndDate.present
+          ? data.exactEndDate.value
+          : this.exactEndDate,
+      lunarMonth: data.lunarMonth.present
+          ? data.lunarMonth.value
+          : this.lunarMonth,
+      lunarPaksha: data.lunarPaksha.present
+          ? data.lunarPaksha.value
+          : this.lunarPaksha,
+      lunarTithi: data.lunarTithi.present
+          ? data.lunarTithi.value
+          : this.lunarTithi,
+      durationDays: data.durationDays.present
+          ? data.durationDays.value
+          : this.durationDays,
+      earlyReminderDays: data.earlyReminderDays.present
+          ? data.earlyReminderDays.value
+          : this.earlyReminderDays,
+      earlyReminderEn: data.earlyReminderEn.present
+          ? data.earlyReminderEn.value
+          : this.earlyReminderEn,
+      earlyReminderNe: data.earlyReminderNe.present
+          ? data.earlyReminderNe.value
+          : this.earlyReminderNe,
+      earlyReminderHi: data.earlyReminderHi.present
+          ? data.earlyReminderHi.value
+          : this.earlyReminderHi,
+      recommendedScriptureIdsJson: data.recommendedScriptureIdsJson.present
+          ? data.recommendedScriptureIdsJson.value
+          : this.recommendedScriptureIdsJson,
+      recommendedVerseIdsJson: data.recommendedVerseIdsJson.present
+          ? data.recommendedVerseIdsJson.value
+          : this.recommendedVerseIdsJson,
+      culturalNoteEn: data.culturalNoteEn.present
+          ? data.culturalNoteEn.value
+          : this.culturalNoteEn,
+      culturalNoteNe: data.culturalNoteNe.present
+          ? data.culturalNoteNe.value
+          : this.culturalNoteNe,
+      culturalNoteHi: data.culturalNoteHi.present
+          ? data.culturalNoteHi.value
+          : this.culturalNoteHi,
+      showOnHome: data.showOnHome.present
+          ? data.showOnHome.value
+          : this.showOnHome,
+      homeHeadlineEn: data.homeHeadlineEn.present
+          ? data.homeHeadlineEn.value
+          : this.homeHeadlineEn,
+      homeHeadlineNe: data.homeHeadlineNe.present
+          ? data.homeHeadlineNe.value
+          : this.homeHeadlineNe,
+      homeHeadlineHi: data.homeHeadlineHi.present
+          ? data.homeHeadlineHi.value
+          : this.homeHeadlineHi,
+      homeCtaEn: data.homeCtaEn.present ? data.homeCtaEn.value : this.homeCtaEn,
+      homeCtaNe: data.homeCtaNe.present ? data.homeCtaNe.value : this.homeCtaNe,
+      homeCtaHi: data.homeCtaHi.present ? data.homeCtaHi.value : this.homeCtaHi,
+      notifyPhone: data.notifyPhone.present
+          ? data.notifyPhone.value
+          : this.notifyPhone,
+      notifyInApp: data.notifyInApp.present
+          ? data.notifyInApp.value
+          : this.notifyInApp,
+      isMajor: data.isMajor.present ? data.isMajor.value : this.isMajor,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarEvent(')
+          ..write('id: $id, ')
+          ..write('titleEn: $titleEn, ')
+          ..write('titleNe: $titleNe, ')
+          ..write('titleHi: $titleHi, ')
+          ..write('titleSanskrit: $titleSanskrit, ')
+          ..write('subtitleEn: $subtitleEn, ')
+          ..write('subtitleNe: $subtitleNe, ')
+          ..write('subtitleHi: $subtitleHi, ')
+          ..write('descriptionEn: $descriptionEn, ')
+          ..write('descriptionNe: $descriptionNe, ')
+          ..write('descriptionHi: $descriptionHi, ')
+          ..write('category: $category, ')
+          ..write('region: $region, ')
+          ..write('dateType: $dateType, ')
+          ..write('adMonth: $adMonth, ')
+          ..write('adDay: $adDay, ')
+          ..write('bsMonth: $bsMonth, ')
+          ..write('bsDay: $bsDay, ')
+          ..write('exactStartDate: $exactStartDate, ')
+          ..write('exactEndDate: $exactEndDate, ')
+          ..write('lunarMonth: $lunarMonth, ')
+          ..write('lunarPaksha: $lunarPaksha, ')
+          ..write('lunarTithi: $lunarTithi, ')
+          ..write('durationDays: $durationDays, ')
+          ..write('earlyReminderDays: $earlyReminderDays, ')
+          ..write('earlyReminderEn: $earlyReminderEn, ')
+          ..write('earlyReminderNe: $earlyReminderNe, ')
+          ..write('earlyReminderHi: $earlyReminderHi, ')
+          ..write('recommendedScriptureIdsJson: $recommendedScriptureIdsJson, ')
+          ..write('recommendedVerseIdsJson: $recommendedVerseIdsJson, ')
+          ..write('culturalNoteEn: $culturalNoteEn, ')
+          ..write('culturalNoteNe: $culturalNoteNe, ')
+          ..write('culturalNoteHi: $culturalNoteHi, ')
+          ..write('showOnHome: $showOnHome, ')
+          ..write('homeHeadlineEn: $homeHeadlineEn, ')
+          ..write('homeHeadlineNe: $homeHeadlineNe, ')
+          ..write('homeHeadlineHi: $homeHeadlineHi, ')
+          ..write('homeCtaEn: $homeCtaEn, ')
+          ..write('homeCtaNe: $homeCtaNe, ')
+          ..write('homeCtaHi: $homeCtaHi, ')
+          ..write('notifyPhone: $notifyPhone, ')
+          ..write('notifyInApp: $notifyInApp, ')
+          ..write('isMajor: $isMajor, ')
+          ..write('isActive: $isActive, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    titleEn,
+    titleNe,
+    titleHi,
+    titleSanskrit,
+    subtitleEn,
+    subtitleNe,
+    subtitleHi,
+    descriptionEn,
+    descriptionNe,
+    descriptionHi,
+    category,
+    region,
+    dateType,
+    adMonth,
+    adDay,
+    bsMonth,
+    bsDay,
+    exactStartDate,
+    exactEndDate,
+    lunarMonth,
+    lunarPaksha,
+    lunarTithi,
+    durationDays,
+    earlyReminderDays,
+    earlyReminderEn,
+    earlyReminderNe,
+    earlyReminderHi,
+    recommendedScriptureIdsJson,
+    recommendedVerseIdsJson,
+    culturalNoteEn,
+    culturalNoteNe,
+    culturalNoteHi,
+    showOnHome,
+    homeHeadlineEn,
+    homeHeadlineNe,
+    homeHeadlineHi,
+    homeCtaEn,
+    homeCtaNe,
+    homeCtaHi,
+    notifyPhone,
+    notifyInApp,
+    isMajor,
+    isActive,
+    sortOrder,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CalendarEvent &&
+          other.id == this.id &&
+          other.titleEn == this.titleEn &&
+          other.titleNe == this.titleNe &&
+          other.titleHi == this.titleHi &&
+          other.titleSanskrit == this.titleSanskrit &&
+          other.subtitleEn == this.subtitleEn &&
+          other.subtitleNe == this.subtitleNe &&
+          other.subtitleHi == this.subtitleHi &&
+          other.descriptionEn == this.descriptionEn &&
+          other.descriptionNe == this.descriptionNe &&
+          other.descriptionHi == this.descriptionHi &&
+          other.category == this.category &&
+          other.region == this.region &&
+          other.dateType == this.dateType &&
+          other.adMonth == this.adMonth &&
+          other.adDay == this.adDay &&
+          other.bsMonth == this.bsMonth &&
+          other.bsDay == this.bsDay &&
+          other.exactStartDate == this.exactStartDate &&
+          other.exactEndDate == this.exactEndDate &&
+          other.lunarMonth == this.lunarMonth &&
+          other.lunarPaksha == this.lunarPaksha &&
+          other.lunarTithi == this.lunarTithi &&
+          other.durationDays == this.durationDays &&
+          other.earlyReminderDays == this.earlyReminderDays &&
+          other.earlyReminderEn == this.earlyReminderEn &&
+          other.earlyReminderNe == this.earlyReminderNe &&
+          other.earlyReminderHi == this.earlyReminderHi &&
+          other.recommendedScriptureIdsJson ==
+              this.recommendedScriptureIdsJson &&
+          other.recommendedVerseIdsJson == this.recommendedVerseIdsJson &&
+          other.culturalNoteEn == this.culturalNoteEn &&
+          other.culturalNoteNe == this.culturalNoteNe &&
+          other.culturalNoteHi == this.culturalNoteHi &&
+          other.showOnHome == this.showOnHome &&
+          other.homeHeadlineEn == this.homeHeadlineEn &&
+          other.homeHeadlineNe == this.homeHeadlineNe &&
+          other.homeHeadlineHi == this.homeHeadlineHi &&
+          other.homeCtaEn == this.homeCtaEn &&
+          other.homeCtaNe == this.homeCtaNe &&
+          other.homeCtaHi == this.homeCtaHi &&
+          other.notifyPhone == this.notifyPhone &&
+          other.notifyInApp == this.notifyInApp &&
+          other.isMajor == this.isMajor &&
+          other.isActive == this.isActive &&
+          other.sortOrder == this.sortOrder &&
+          other.updatedAt == this.updatedAt);
+}
+
+class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
+  final Value<String> id;
+  final Value<String> titleEn;
+  final Value<String> titleNe;
+  final Value<String> titleHi;
+  final Value<String> titleSanskrit;
+  final Value<String> subtitleEn;
+  final Value<String> subtitleNe;
+  final Value<String> subtitleHi;
+  final Value<String> descriptionEn;
+  final Value<String> descriptionNe;
+  final Value<String> descriptionHi;
+  final Value<String> category;
+  final Value<String> region;
+  final Value<String> dateType;
+  final Value<int?> adMonth;
+  final Value<int?> adDay;
+  final Value<int?> bsMonth;
+  final Value<int?> bsDay;
+  final Value<String?> exactStartDate;
+  final Value<String?> exactEndDate;
+  final Value<int?> lunarMonth;
+  final Value<String?> lunarPaksha;
+  final Value<int?> lunarTithi;
+  final Value<int> durationDays;
+  final Value<int> earlyReminderDays;
+  final Value<String> earlyReminderEn;
+  final Value<String> earlyReminderNe;
+  final Value<String> earlyReminderHi;
+  final Value<String> recommendedScriptureIdsJson;
+  final Value<String> recommendedVerseIdsJson;
+  final Value<String> culturalNoteEn;
+  final Value<String> culturalNoteNe;
+  final Value<String> culturalNoteHi;
+  final Value<bool> showOnHome;
+  final Value<String> homeHeadlineEn;
+  final Value<String> homeHeadlineNe;
+  final Value<String> homeHeadlineHi;
+  final Value<String> homeCtaEn;
+  final Value<String> homeCtaNe;
+  final Value<String> homeCtaHi;
+  final Value<bool> notifyPhone;
+  final Value<bool> notifyInApp;
+  final Value<bool> isMajor;
+  final Value<bool> isActive;
+  final Value<int> sortOrder;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const CalendarEventsCompanion({
+    this.id = const Value.absent(),
+    this.titleEn = const Value.absent(),
+    this.titleNe = const Value.absent(),
+    this.titleHi = const Value.absent(),
+    this.titleSanskrit = const Value.absent(),
+    this.subtitleEn = const Value.absent(),
+    this.subtitleNe = const Value.absent(),
+    this.subtitleHi = const Value.absent(),
+    this.descriptionEn = const Value.absent(),
+    this.descriptionNe = const Value.absent(),
+    this.descriptionHi = const Value.absent(),
+    this.category = const Value.absent(),
+    this.region = const Value.absent(),
+    this.dateType = const Value.absent(),
+    this.adMonth = const Value.absent(),
+    this.adDay = const Value.absent(),
+    this.bsMonth = const Value.absent(),
+    this.bsDay = const Value.absent(),
+    this.exactStartDate = const Value.absent(),
+    this.exactEndDate = const Value.absent(),
+    this.lunarMonth = const Value.absent(),
+    this.lunarPaksha = const Value.absent(),
+    this.lunarTithi = const Value.absent(),
+    this.durationDays = const Value.absent(),
+    this.earlyReminderDays = const Value.absent(),
+    this.earlyReminderEn = const Value.absent(),
+    this.earlyReminderNe = const Value.absent(),
+    this.earlyReminderHi = const Value.absent(),
+    this.recommendedScriptureIdsJson = const Value.absent(),
+    this.recommendedVerseIdsJson = const Value.absent(),
+    this.culturalNoteEn = const Value.absent(),
+    this.culturalNoteNe = const Value.absent(),
+    this.culturalNoteHi = const Value.absent(),
+    this.showOnHome = const Value.absent(),
+    this.homeHeadlineEn = const Value.absent(),
+    this.homeHeadlineNe = const Value.absent(),
+    this.homeHeadlineHi = const Value.absent(),
+    this.homeCtaEn = const Value.absent(),
+    this.homeCtaNe = const Value.absent(),
+    this.homeCtaHi = const Value.absent(),
+    this.notifyPhone = const Value.absent(),
+    this.notifyInApp = const Value.absent(),
+    this.isMajor = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CalendarEventsCompanion.insert({
+    required String id,
+    required String titleEn,
+    this.titleNe = const Value.absent(),
+    this.titleHi = const Value.absent(),
+    this.titleSanskrit = const Value.absent(),
+    this.subtitleEn = const Value.absent(),
+    this.subtitleNe = const Value.absent(),
+    this.subtitleHi = const Value.absent(),
+    this.descriptionEn = const Value.absent(),
+    this.descriptionNe = const Value.absent(),
+    this.descriptionHi = const Value.absent(),
+    this.category = const Value.absent(),
+    this.region = const Value.absent(),
+    this.dateType = const Value.absent(),
+    this.adMonth = const Value.absent(),
+    this.adDay = const Value.absent(),
+    this.bsMonth = const Value.absent(),
+    this.bsDay = const Value.absent(),
+    this.exactStartDate = const Value.absent(),
+    this.exactEndDate = const Value.absent(),
+    this.lunarMonth = const Value.absent(),
+    this.lunarPaksha = const Value.absent(),
+    this.lunarTithi = const Value.absent(),
+    this.durationDays = const Value.absent(),
+    this.earlyReminderDays = const Value.absent(),
+    this.earlyReminderEn = const Value.absent(),
+    this.earlyReminderNe = const Value.absent(),
+    this.earlyReminderHi = const Value.absent(),
+    this.recommendedScriptureIdsJson = const Value.absent(),
+    this.recommendedVerseIdsJson = const Value.absent(),
+    this.culturalNoteEn = const Value.absent(),
+    this.culturalNoteNe = const Value.absent(),
+    this.culturalNoteHi = const Value.absent(),
+    this.showOnHome = const Value.absent(),
+    this.homeHeadlineEn = const Value.absent(),
+    this.homeHeadlineNe = const Value.absent(),
+    this.homeHeadlineHi = const Value.absent(),
+    this.homeCtaEn = const Value.absent(),
+    this.homeCtaNe = const Value.absent(),
+    this.homeCtaHi = const Value.absent(),
+    this.notifyPhone = const Value.absent(),
+    this.notifyInApp = const Value.absent(),
+    this.isMajor = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       titleEn = Value(titleEn);
+  static Insertable<CalendarEvent> custom({
+    Expression<String>? id,
+    Expression<String>? titleEn,
+    Expression<String>? titleNe,
+    Expression<String>? titleHi,
+    Expression<String>? titleSanskrit,
+    Expression<String>? subtitleEn,
+    Expression<String>? subtitleNe,
+    Expression<String>? subtitleHi,
+    Expression<String>? descriptionEn,
+    Expression<String>? descriptionNe,
+    Expression<String>? descriptionHi,
+    Expression<String>? category,
+    Expression<String>? region,
+    Expression<String>? dateType,
+    Expression<int>? adMonth,
+    Expression<int>? adDay,
+    Expression<int>? bsMonth,
+    Expression<int>? bsDay,
+    Expression<String>? exactStartDate,
+    Expression<String>? exactEndDate,
+    Expression<int>? lunarMonth,
+    Expression<String>? lunarPaksha,
+    Expression<int>? lunarTithi,
+    Expression<int>? durationDays,
+    Expression<int>? earlyReminderDays,
+    Expression<String>? earlyReminderEn,
+    Expression<String>? earlyReminderNe,
+    Expression<String>? earlyReminderHi,
+    Expression<String>? recommendedScriptureIdsJson,
+    Expression<String>? recommendedVerseIdsJson,
+    Expression<String>? culturalNoteEn,
+    Expression<String>? culturalNoteNe,
+    Expression<String>? culturalNoteHi,
+    Expression<bool>? showOnHome,
+    Expression<String>? homeHeadlineEn,
+    Expression<String>? homeHeadlineNe,
+    Expression<String>? homeHeadlineHi,
+    Expression<String>? homeCtaEn,
+    Expression<String>? homeCtaNe,
+    Expression<String>? homeCtaHi,
+    Expression<bool>? notifyPhone,
+    Expression<bool>? notifyInApp,
+    Expression<bool>? isMajor,
+    Expression<bool>? isActive,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (titleEn != null) 'title_en': titleEn,
+      if (titleNe != null) 'title_ne': titleNe,
+      if (titleHi != null) 'title_hi': titleHi,
+      if (titleSanskrit != null) 'title_sanskrit': titleSanskrit,
+      if (subtitleEn != null) 'subtitle_en': subtitleEn,
+      if (subtitleNe != null) 'subtitle_ne': subtitleNe,
+      if (subtitleHi != null) 'subtitle_hi': subtitleHi,
+      if (descriptionEn != null) 'description_en': descriptionEn,
+      if (descriptionNe != null) 'description_ne': descriptionNe,
+      if (descriptionHi != null) 'description_hi': descriptionHi,
+      if (category != null) 'category': category,
+      if (region != null) 'region': region,
+      if (dateType != null) 'date_type': dateType,
+      if (adMonth != null) 'ad_month': adMonth,
+      if (adDay != null) 'ad_day': adDay,
+      if (bsMonth != null) 'bs_month': bsMonth,
+      if (bsDay != null) 'bs_day': bsDay,
+      if (exactStartDate != null) 'exact_start_date': exactStartDate,
+      if (exactEndDate != null) 'exact_end_date': exactEndDate,
+      if (lunarMonth != null) 'lunar_month': lunarMonth,
+      if (lunarPaksha != null) 'lunar_paksha': lunarPaksha,
+      if (lunarTithi != null) 'lunar_tithi': lunarTithi,
+      if (durationDays != null) 'duration_days': durationDays,
+      if (earlyReminderDays != null) 'early_reminder_days': earlyReminderDays,
+      if (earlyReminderEn != null) 'early_reminder_en': earlyReminderEn,
+      if (earlyReminderNe != null) 'early_reminder_ne': earlyReminderNe,
+      if (earlyReminderHi != null) 'early_reminder_hi': earlyReminderHi,
+      if (recommendedScriptureIdsJson != null)
+        'recommended_scripture_ids_json': recommendedScriptureIdsJson,
+      if (recommendedVerseIdsJson != null)
+        'recommended_verse_ids_json': recommendedVerseIdsJson,
+      if (culturalNoteEn != null) 'cultural_note_en': culturalNoteEn,
+      if (culturalNoteNe != null) 'cultural_note_ne': culturalNoteNe,
+      if (culturalNoteHi != null) 'cultural_note_hi': culturalNoteHi,
+      if (showOnHome != null) 'show_on_home': showOnHome,
+      if (homeHeadlineEn != null) 'home_headline_en': homeHeadlineEn,
+      if (homeHeadlineNe != null) 'home_headline_ne': homeHeadlineNe,
+      if (homeHeadlineHi != null) 'home_headline_hi': homeHeadlineHi,
+      if (homeCtaEn != null) 'home_cta_en': homeCtaEn,
+      if (homeCtaNe != null) 'home_cta_ne': homeCtaNe,
+      if (homeCtaHi != null) 'home_cta_hi': homeCtaHi,
+      if (notifyPhone != null) 'notify_phone': notifyPhone,
+      if (notifyInApp != null) 'notify_in_app': notifyInApp,
+      if (isMajor != null) 'is_major': isMajor,
+      if (isActive != null) 'is_active': isActive,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CalendarEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? titleEn,
+    Value<String>? titleNe,
+    Value<String>? titleHi,
+    Value<String>? titleSanskrit,
+    Value<String>? subtitleEn,
+    Value<String>? subtitleNe,
+    Value<String>? subtitleHi,
+    Value<String>? descriptionEn,
+    Value<String>? descriptionNe,
+    Value<String>? descriptionHi,
+    Value<String>? category,
+    Value<String>? region,
+    Value<String>? dateType,
+    Value<int?>? adMonth,
+    Value<int?>? adDay,
+    Value<int?>? bsMonth,
+    Value<int?>? bsDay,
+    Value<String?>? exactStartDate,
+    Value<String?>? exactEndDate,
+    Value<int?>? lunarMonth,
+    Value<String?>? lunarPaksha,
+    Value<int?>? lunarTithi,
+    Value<int>? durationDays,
+    Value<int>? earlyReminderDays,
+    Value<String>? earlyReminderEn,
+    Value<String>? earlyReminderNe,
+    Value<String>? earlyReminderHi,
+    Value<String>? recommendedScriptureIdsJson,
+    Value<String>? recommendedVerseIdsJson,
+    Value<String>? culturalNoteEn,
+    Value<String>? culturalNoteNe,
+    Value<String>? culturalNoteHi,
+    Value<bool>? showOnHome,
+    Value<String>? homeHeadlineEn,
+    Value<String>? homeHeadlineNe,
+    Value<String>? homeHeadlineHi,
+    Value<String>? homeCtaEn,
+    Value<String>? homeCtaNe,
+    Value<String>? homeCtaHi,
+    Value<bool>? notifyPhone,
+    Value<bool>? notifyInApp,
+    Value<bool>? isMajor,
+    Value<bool>? isActive,
+    Value<int>? sortOrder,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return CalendarEventsCompanion(
+      id: id ?? this.id,
+      titleEn: titleEn ?? this.titleEn,
+      titleNe: titleNe ?? this.titleNe,
+      titleHi: titleHi ?? this.titleHi,
+      titleSanskrit: titleSanskrit ?? this.titleSanskrit,
+      subtitleEn: subtitleEn ?? this.subtitleEn,
+      subtitleNe: subtitleNe ?? this.subtitleNe,
+      subtitleHi: subtitleHi ?? this.subtitleHi,
+      descriptionEn: descriptionEn ?? this.descriptionEn,
+      descriptionNe: descriptionNe ?? this.descriptionNe,
+      descriptionHi: descriptionHi ?? this.descriptionHi,
+      category: category ?? this.category,
+      region: region ?? this.region,
+      dateType: dateType ?? this.dateType,
+      adMonth: adMonth ?? this.adMonth,
+      adDay: adDay ?? this.adDay,
+      bsMonth: bsMonth ?? this.bsMonth,
+      bsDay: bsDay ?? this.bsDay,
+      exactStartDate: exactStartDate ?? this.exactStartDate,
+      exactEndDate: exactEndDate ?? this.exactEndDate,
+      lunarMonth: lunarMonth ?? this.lunarMonth,
+      lunarPaksha: lunarPaksha ?? this.lunarPaksha,
+      lunarTithi: lunarTithi ?? this.lunarTithi,
+      durationDays: durationDays ?? this.durationDays,
+      earlyReminderDays: earlyReminderDays ?? this.earlyReminderDays,
+      earlyReminderEn: earlyReminderEn ?? this.earlyReminderEn,
+      earlyReminderNe: earlyReminderNe ?? this.earlyReminderNe,
+      earlyReminderHi: earlyReminderHi ?? this.earlyReminderHi,
+      recommendedScriptureIdsJson:
+          recommendedScriptureIdsJson ?? this.recommendedScriptureIdsJson,
+      recommendedVerseIdsJson:
+          recommendedVerseIdsJson ?? this.recommendedVerseIdsJson,
+      culturalNoteEn: culturalNoteEn ?? this.culturalNoteEn,
+      culturalNoteNe: culturalNoteNe ?? this.culturalNoteNe,
+      culturalNoteHi: culturalNoteHi ?? this.culturalNoteHi,
+      showOnHome: showOnHome ?? this.showOnHome,
+      homeHeadlineEn: homeHeadlineEn ?? this.homeHeadlineEn,
+      homeHeadlineNe: homeHeadlineNe ?? this.homeHeadlineNe,
+      homeHeadlineHi: homeHeadlineHi ?? this.homeHeadlineHi,
+      homeCtaEn: homeCtaEn ?? this.homeCtaEn,
+      homeCtaNe: homeCtaNe ?? this.homeCtaNe,
+      homeCtaHi: homeCtaHi ?? this.homeCtaHi,
+      notifyPhone: notifyPhone ?? this.notifyPhone,
+      notifyInApp: notifyInApp ?? this.notifyInApp,
+      isMajor: isMajor ?? this.isMajor,
+      isActive: isActive ?? this.isActive,
+      sortOrder: sortOrder ?? this.sortOrder,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (titleEn.present) {
+      map['title_en'] = Variable<String>(titleEn.value);
+    }
+    if (titleNe.present) {
+      map['title_ne'] = Variable<String>(titleNe.value);
+    }
+    if (titleHi.present) {
+      map['title_hi'] = Variable<String>(titleHi.value);
+    }
+    if (titleSanskrit.present) {
+      map['title_sanskrit'] = Variable<String>(titleSanskrit.value);
+    }
+    if (subtitleEn.present) {
+      map['subtitle_en'] = Variable<String>(subtitleEn.value);
+    }
+    if (subtitleNe.present) {
+      map['subtitle_ne'] = Variable<String>(subtitleNe.value);
+    }
+    if (subtitleHi.present) {
+      map['subtitle_hi'] = Variable<String>(subtitleHi.value);
+    }
+    if (descriptionEn.present) {
+      map['description_en'] = Variable<String>(descriptionEn.value);
+    }
+    if (descriptionNe.present) {
+      map['description_ne'] = Variable<String>(descriptionNe.value);
+    }
+    if (descriptionHi.present) {
+      map['description_hi'] = Variable<String>(descriptionHi.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (region.present) {
+      map['region'] = Variable<String>(region.value);
+    }
+    if (dateType.present) {
+      map['date_type'] = Variable<String>(dateType.value);
+    }
+    if (adMonth.present) {
+      map['ad_month'] = Variable<int>(adMonth.value);
+    }
+    if (adDay.present) {
+      map['ad_day'] = Variable<int>(adDay.value);
+    }
+    if (bsMonth.present) {
+      map['bs_month'] = Variable<int>(bsMonth.value);
+    }
+    if (bsDay.present) {
+      map['bs_day'] = Variable<int>(bsDay.value);
+    }
+    if (exactStartDate.present) {
+      map['exact_start_date'] = Variable<String>(exactStartDate.value);
+    }
+    if (exactEndDate.present) {
+      map['exact_end_date'] = Variable<String>(exactEndDate.value);
+    }
+    if (lunarMonth.present) {
+      map['lunar_month'] = Variable<int>(lunarMonth.value);
+    }
+    if (lunarPaksha.present) {
+      map['lunar_paksha'] = Variable<String>(lunarPaksha.value);
+    }
+    if (lunarTithi.present) {
+      map['lunar_tithi'] = Variable<int>(lunarTithi.value);
+    }
+    if (durationDays.present) {
+      map['duration_days'] = Variable<int>(durationDays.value);
+    }
+    if (earlyReminderDays.present) {
+      map['early_reminder_days'] = Variable<int>(earlyReminderDays.value);
+    }
+    if (earlyReminderEn.present) {
+      map['early_reminder_en'] = Variable<String>(earlyReminderEn.value);
+    }
+    if (earlyReminderNe.present) {
+      map['early_reminder_ne'] = Variable<String>(earlyReminderNe.value);
+    }
+    if (earlyReminderHi.present) {
+      map['early_reminder_hi'] = Variable<String>(earlyReminderHi.value);
+    }
+    if (recommendedScriptureIdsJson.present) {
+      map['recommended_scripture_ids_json'] = Variable<String>(
+        recommendedScriptureIdsJson.value,
+      );
+    }
+    if (recommendedVerseIdsJson.present) {
+      map['recommended_verse_ids_json'] = Variable<String>(
+        recommendedVerseIdsJson.value,
+      );
+    }
+    if (culturalNoteEn.present) {
+      map['cultural_note_en'] = Variable<String>(culturalNoteEn.value);
+    }
+    if (culturalNoteNe.present) {
+      map['cultural_note_ne'] = Variable<String>(culturalNoteNe.value);
+    }
+    if (culturalNoteHi.present) {
+      map['cultural_note_hi'] = Variable<String>(culturalNoteHi.value);
+    }
+    if (showOnHome.present) {
+      map['show_on_home'] = Variable<bool>(showOnHome.value);
+    }
+    if (homeHeadlineEn.present) {
+      map['home_headline_en'] = Variable<String>(homeHeadlineEn.value);
+    }
+    if (homeHeadlineNe.present) {
+      map['home_headline_ne'] = Variable<String>(homeHeadlineNe.value);
+    }
+    if (homeHeadlineHi.present) {
+      map['home_headline_hi'] = Variable<String>(homeHeadlineHi.value);
+    }
+    if (homeCtaEn.present) {
+      map['home_cta_en'] = Variable<String>(homeCtaEn.value);
+    }
+    if (homeCtaNe.present) {
+      map['home_cta_ne'] = Variable<String>(homeCtaNe.value);
+    }
+    if (homeCtaHi.present) {
+      map['home_cta_hi'] = Variable<String>(homeCtaHi.value);
+    }
+    if (notifyPhone.present) {
+      map['notify_phone'] = Variable<bool>(notifyPhone.value);
+    }
+    if (notifyInApp.present) {
+      map['notify_in_app'] = Variable<bool>(notifyInApp.value);
+    }
+    if (isMajor.present) {
+      map['is_major'] = Variable<bool>(isMajor.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('titleEn: $titleEn, ')
+          ..write('titleNe: $titleNe, ')
+          ..write('titleHi: $titleHi, ')
+          ..write('titleSanskrit: $titleSanskrit, ')
+          ..write('subtitleEn: $subtitleEn, ')
+          ..write('subtitleNe: $subtitleNe, ')
+          ..write('subtitleHi: $subtitleHi, ')
+          ..write('descriptionEn: $descriptionEn, ')
+          ..write('descriptionNe: $descriptionNe, ')
+          ..write('descriptionHi: $descriptionHi, ')
+          ..write('category: $category, ')
+          ..write('region: $region, ')
+          ..write('dateType: $dateType, ')
+          ..write('adMonth: $adMonth, ')
+          ..write('adDay: $adDay, ')
+          ..write('bsMonth: $bsMonth, ')
+          ..write('bsDay: $bsDay, ')
+          ..write('exactStartDate: $exactStartDate, ')
+          ..write('exactEndDate: $exactEndDate, ')
+          ..write('lunarMonth: $lunarMonth, ')
+          ..write('lunarPaksha: $lunarPaksha, ')
+          ..write('lunarTithi: $lunarTithi, ')
+          ..write('durationDays: $durationDays, ')
+          ..write('earlyReminderDays: $earlyReminderDays, ')
+          ..write('earlyReminderEn: $earlyReminderEn, ')
+          ..write('earlyReminderNe: $earlyReminderNe, ')
+          ..write('earlyReminderHi: $earlyReminderHi, ')
+          ..write('recommendedScriptureIdsJson: $recommendedScriptureIdsJson, ')
+          ..write('recommendedVerseIdsJson: $recommendedVerseIdsJson, ')
+          ..write('culturalNoteEn: $culturalNoteEn, ')
+          ..write('culturalNoteNe: $culturalNoteNe, ')
+          ..write('culturalNoteHi: $culturalNoteHi, ')
+          ..write('showOnHome: $showOnHome, ')
+          ..write('homeHeadlineEn: $homeHeadlineEn, ')
+          ..write('homeHeadlineNe: $homeHeadlineNe, ')
+          ..write('homeHeadlineHi: $homeHeadlineHi, ')
+          ..write('homeCtaEn: $homeCtaEn, ')
+          ..write('homeCtaNe: $homeCtaNe, ')
+          ..write('homeCtaHi: $homeCtaHi, ')
+          ..write('notifyPhone: $notifyPhone, ')
+          ..write('notifyInApp: $notifyInApp, ')
+          ..write('isMajor: $isMajor, ')
+          ..write('isActive: $isActive, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UserCalendarEventsTable extends UserCalendarEvents
+    with TableInfo<$UserCalendarEventsTable, UserCalendarEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserCalendarEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _eventTypeMeta = const VerificationMeta(
+    'eventType',
+  );
+  @override
+  late final GeneratedColumn<String> eventType = GeneratedColumn<String>(
+    'event_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PARAYANA'),
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDateMeta = const VerificationMeta(
+    'endDate',
+  );
+  @override
+  late final GeneratedColumn<String> endDate = GeneratedColumn<String>(
+    'end_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _linkedScriptureIdMeta = const VerificationMeta(
+    'linkedScriptureId',
+  );
+  @override
+  late final GeneratedColumn<String> linkedScriptureId =
+      GeneratedColumn<String>(
+        'linked_scripture_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _reminderEnabledMeta = const VerificationMeta(
+    'reminderEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderEnabled = GeneratedColumn<bool>(
+    'reminder_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _earlyReminderDaysMeta = const VerificationMeta(
+    'earlyReminderDays',
+  );
+  @override
+  late final GeneratedColumn<int> earlyReminderDays = GeneratedColumn<int>(
+    'early_reminder_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    notes,
+    eventType,
+    startDate,
+    endDate,
+    linkedScriptureId,
+    reminderEnabled,
+    earlyReminderDays,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_calendar_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserCalendarEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('event_type')) {
+      context.handle(
+        _eventTypeMeta,
+        eventType.isAcceptableOrUnknown(data['event_type']!, _eventTypeMeta),
+      );
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('end_date')) {
+      context.handle(
+        _endDateMeta,
+        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endDateMeta);
+    }
+    if (data.containsKey('linked_scripture_id')) {
+      context.handle(
+        _linkedScriptureIdMeta,
+        linkedScriptureId.isAcceptableOrUnknown(
+          data['linked_scripture_id']!,
+          _linkedScriptureIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_enabled')) {
+      context.handle(
+        _reminderEnabledMeta,
+        reminderEnabled.isAcceptableOrUnknown(
+          data['reminder_enabled']!,
+          _reminderEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('early_reminder_days')) {
+      context.handle(
+        _earlyReminderDaysMeta,
+        earlyReminderDays.isAcceptableOrUnknown(
+          data['early_reminder_days']!,
+          _earlyReminderDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserCalendarEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserCalendarEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      eventType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_type'],
+      )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      )!,
+      endDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_date'],
+      )!,
+      linkedScriptureId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_scripture_id'],
+      ),
+      reminderEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_enabled'],
+      )!,
+      earlyReminderDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}early_reminder_days'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserCalendarEventsTable createAlias(String alias) {
+    return $UserCalendarEventsTable(attachedDatabase, alias);
+  }
+}
+
+class UserCalendarEvent extends DataClass
+    implements Insertable<UserCalendarEvent> {
+  final String id;
+  final String title;
+  final String notes;
+
+  /// PARAYANA, VRATA, PUJA, SANKALPA, PERSONAL
+  final String eventType;
+
+  /// ISO YYYY-MM-DD start and end dates (equal for single-day event)
+  final String startDate;
+  final String endDate;
+
+  /// Optional linked scripture ID from catalog
+  final String? linkedScriptureId;
+  final bool reminderEnabled;
+  final int earlyReminderDays;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const UserCalendarEvent({
+    required this.id,
+    required this.title,
+    required this.notes,
+    required this.eventType,
+    required this.startDate,
+    required this.endDate,
+    this.linkedScriptureId,
+    required this.reminderEnabled,
+    required this.earlyReminderDays,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    map['notes'] = Variable<String>(notes);
+    map['event_type'] = Variable<String>(eventType);
+    map['start_date'] = Variable<String>(startDate);
+    map['end_date'] = Variable<String>(endDate);
+    if (!nullToAbsent || linkedScriptureId != null) {
+      map['linked_scripture_id'] = Variable<String>(linkedScriptureId);
+    }
+    map['reminder_enabled'] = Variable<bool>(reminderEnabled);
+    map['early_reminder_days'] = Variable<int>(earlyReminderDays);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  UserCalendarEventsCompanion toCompanion(bool nullToAbsent) {
+    return UserCalendarEventsCompanion(
+      id: Value(id),
+      title: Value(title),
+      notes: Value(notes),
+      eventType: Value(eventType),
+      startDate: Value(startDate),
+      endDate: Value(endDate),
+      linkedScriptureId: linkedScriptureId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedScriptureId),
+      reminderEnabled: Value(reminderEnabled),
+      earlyReminderDays: Value(earlyReminderDays),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory UserCalendarEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserCalendarEvent(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      notes: serializer.fromJson<String>(json['notes']),
+      eventType: serializer.fromJson<String>(json['eventType']),
+      startDate: serializer.fromJson<String>(json['startDate']),
+      endDate: serializer.fromJson<String>(json['endDate']),
+      linkedScriptureId: serializer.fromJson<String?>(
+        json['linkedScriptureId'],
+      ),
+      reminderEnabled: serializer.fromJson<bool>(json['reminderEnabled']),
+      earlyReminderDays: serializer.fromJson<int>(json['earlyReminderDays']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'notes': serializer.toJson<String>(notes),
+      'eventType': serializer.toJson<String>(eventType),
+      'startDate': serializer.toJson<String>(startDate),
+      'endDate': serializer.toJson<String>(endDate),
+      'linkedScriptureId': serializer.toJson<String?>(linkedScriptureId),
+      'reminderEnabled': serializer.toJson<bool>(reminderEnabled),
+      'earlyReminderDays': serializer.toJson<int>(earlyReminderDays),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  UserCalendarEvent copyWith({
+    String? id,
+    String? title,
+    String? notes,
+    String? eventType,
+    String? startDate,
+    String? endDate,
+    Value<String?> linkedScriptureId = const Value.absent(),
+    bool? reminderEnabled,
+    int? earlyReminderDays,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => UserCalendarEvent(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    notes: notes ?? this.notes,
+    eventType: eventType ?? this.eventType,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate ?? this.endDate,
+    linkedScriptureId: linkedScriptureId.present
+        ? linkedScriptureId.value
+        : this.linkedScriptureId,
+    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+    earlyReminderDays: earlyReminderDays ?? this.earlyReminderDays,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  UserCalendarEvent copyWithCompanion(UserCalendarEventsCompanion data) {
+    return UserCalendarEvent(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      eventType: data.eventType.present ? data.eventType.value : this.eventType,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      linkedScriptureId: data.linkedScriptureId.present
+          ? data.linkedScriptureId.value
+          : this.linkedScriptureId,
+      reminderEnabled: data.reminderEnabled.present
+          ? data.reminderEnabled.value
+          : this.reminderEnabled,
+      earlyReminderDays: data.earlyReminderDays.present
+          ? data.earlyReminderDays.value
+          : this.earlyReminderDays,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserCalendarEvent(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('notes: $notes, ')
+          ..write('eventType: $eventType, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('linkedScriptureId: $linkedScriptureId, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('earlyReminderDays: $earlyReminderDays, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    notes,
+    eventType,
+    startDate,
+    endDate,
+    linkedScriptureId,
+    reminderEnabled,
+    earlyReminderDays,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserCalendarEvent &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.notes == this.notes &&
+          other.eventType == this.eventType &&
+          other.startDate == this.startDate &&
+          other.endDate == this.endDate &&
+          other.linkedScriptureId == this.linkedScriptureId &&
+          other.reminderEnabled == this.reminderEnabled &&
+          other.earlyReminderDays == this.earlyReminderDays &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class UserCalendarEventsCompanion extends UpdateCompanion<UserCalendarEvent> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String> notes;
+  final Value<String> eventType;
+  final Value<String> startDate;
+  final Value<String> endDate;
+  final Value<String?> linkedScriptureId;
+  final Value<bool> reminderEnabled;
+  final Value<int> earlyReminderDays;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const UserCalendarEventsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.eventType = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.endDate = const Value.absent(),
+    this.linkedScriptureId = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.earlyReminderDays = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserCalendarEventsCompanion.insert({
+    required String id,
+    required String title,
+    this.notes = const Value.absent(),
+    this.eventType = const Value.absent(),
+    required String startDate,
+    required String endDate,
+    this.linkedScriptureId = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.earlyReminderDays = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       startDate = Value(startDate),
+       endDate = Value(endDate);
+  static Insertable<UserCalendarEvent> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? notes,
+    Expression<String>? eventType,
+    Expression<String>? startDate,
+    Expression<String>? endDate,
+    Expression<String>? linkedScriptureId,
+    Expression<bool>? reminderEnabled,
+    Expression<int>? earlyReminderDays,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (notes != null) 'notes': notes,
+      if (eventType != null) 'event_type': eventType,
+      if (startDate != null) 'start_date': startDate,
+      if (endDate != null) 'end_date': endDate,
+      if (linkedScriptureId != null) 'linked_scripture_id': linkedScriptureId,
+      if (reminderEnabled != null) 'reminder_enabled': reminderEnabled,
+      if (earlyReminderDays != null) 'early_reminder_days': earlyReminderDays,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserCalendarEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<String>? notes,
+    Value<String>? eventType,
+    Value<String>? startDate,
+    Value<String>? endDate,
+    Value<String?>? linkedScriptureId,
+    Value<bool>? reminderEnabled,
+    Value<int>? earlyReminderDays,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return UserCalendarEventsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      notes: notes ?? this.notes,
+      eventType: eventType ?? this.eventType,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      linkedScriptureId: linkedScriptureId ?? this.linkedScriptureId,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+      earlyReminderDays: earlyReminderDays ?? this.earlyReminderDays,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (eventType.present) {
+      map['event_type'] = Variable<String>(eventType.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (endDate.present) {
+      map['end_date'] = Variable<String>(endDate.value);
+    }
+    if (linkedScriptureId.present) {
+      map['linked_scripture_id'] = Variable<String>(linkedScriptureId.value);
+    }
+    if (reminderEnabled.present) {
+      map['reminder_enabled'] = Variable<bool>(reminderEnabled.value);
+    }
+    if (earlyReminderDays.present) {
+      map['early_reminder_days'] = Variable<int>(earlyReminderDays.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserCalendarEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('notes: $notes, ')
+          ..write('eventType: $eventType, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('linkedScriptureId: $linkedScriptureId, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('earlyReminderDays: $earlyReminderDays, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9110,6 +12537,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $UserLibraryPositionsTable(this);
   late final $ContentSyncMetadataTable contentSyncMetadata =
       $ContentSyncMetadataTable(this);
+  late final $CalendarEventsTable calendarEvents = $CalendarEventsTable(this);
+  late final $UserCalendarEventsTable userCalendarEvents =
+      $UserCalendarEventsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9129,6 +12559,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     userLibraryBookmarks,
     userLibraryPositions,
     contentSyncMetadata,
+    calendarEvents,
+    userCalendarEvents,
   ];
 }
 
@@ -10490,6 +13922,12 @@ typedef $$ChaptersTableCreateCompanionBuilder = ChaptersCompanion Function({
   Value<String> vedanticReflectionJson,
   Value<String?> audioAssetUrl,
   Value<int> verseCount,
+  Value<bool> isChapter,
+  Value<String> sectionType,
+  Value<int> sortOrder,
+  Value<bool> hasVerses,
+  Value<String?> readingFormat,
+  Value<String> chapterBodyJson,
   Value<DateTime> updatedAt,
   Value<int> rowid,
 });
@@ -10504,6 +13942,12 @@ typedef $$ChaptersTableUpdateCompanionBuilder = ChaptersCompanion Function({
   Value<String> vedanticReflectionJson,
   Value<String?> audioAssetUrl,
   Value<int> verseCount,
+  Value<bool> isChapter,
+  Value<String> sectionType,
+  Value<int> sortOrder,
+  Value<bool> hasVerses,
+  Value<String?> readingFormat,
+  Value<String> chapterBodyJson,
   Value<DateTime> updatedAt,
   Value<int> rowid,
 });
@@ -10581,6 +14025,36 @@ class $$ChaptersTableFilterComposer
 
   ColumnFilters<int> get verseCount => $composableBuilder(
     column: $table.verseCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isChapter => $composableBuilder(
+    column: $table.isChapter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sectionType => $composableBuilder(
+    column: $table.sectionType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasVerses => $composableBuilder(
+    column: $table.hasVerses,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get readingFormat => $composableBuilder(
+    column: $table.readingFormat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chapterBodyJson => $composableBuilder(
+    column: $table.chapterBodyJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10667,6 +14141,36 @@ class $$ChaptersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isChapter => $composableBuilder(
+    column: $table.isChapter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sectionType => $composableBuilder(
+    column: $table.sectionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasVerses => $composableBuilder(
+    column: $table.hasVerses,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get readingFormat => $composableBuilder(
+    column: $table.readingFormat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chapterBodyJson => $composableBuilder(
+    column: $table.chapterBodyJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -10746,6 +14250,30 @@ class $$ChaptersTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get isChapter =>
+      $composableBuilder(column: $table.isChapter, builder: (column) => column);
+
+  GeneratedColumn<String> get sectionType => $composableBuilder(
+    column: $table.sectionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasVerses =>
+      $composableBuilder(column: $table.hasVerses, builder: (column) => column);
+
+  GeneratedColumn<String> get readingFormat => $composableBuilder(
+    column: $table.readingFormat,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chapterBodyJson => $composableBuilder(
+    column: $table.chapterBodyJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
@@ -10811,6 +14339,12 @@ class $$ChaptersTableTableManager
                 Value<String> vedanticReflectionJson = const Value.absent(),
                 Value<String?> audioAssetUrl = const Value.absent(),
                 Value<int> verseCount = const Value.absent(),
+                Value<bool> isChapter = const Value.absent(),
+                Value<String> sectionType = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> hasVerses = const Value.absent(),
+                Value<String?> readingFormat = const Value.absent(),
+                Value<String> chapterBodyJson = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChaptersCompanion(
@@ -10824,6 +14358,12 @@ class $$ChaptersTableTableManager
                 vedanticReflectionJson: vedanticReflectionJson,
                 audioAssetUrl: audioAssetUrl,
                 verseCount: verseCount,
+                isChapter: isChapter,
+                sectionType: sectionType,
+                sortOrder: sortOrder,
+                hasVerses: hasVerses,
+                readingFormat: readingFormat,
+                chapterBodyJson: chapterBodyJson,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -10839,6 +14379,12 @@ class $$ChaptersTableTableManager
                 Value<String> vedanticReflectionJson = const Value.absent(),
                 Value<String?> audioAssetUrl = const Value.absent(),
                 Value<int> verseCount = const Value.absent(),
+                Value<bool> isChapter = const Value.absent(),
+                Value<String> sectionType = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> hasVerses = const Value.absent(),
+                Value<String?> readingFormat = const Value.absent(),
+                Value<String> chapterBodyJson = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChaptersCompanion.insert(
@@ -10852,6 +14398,12 @@ class $$ChaptersTableTableManager
                 vedanticReflectionJson: vedanticReflectionJson,
                 audioAssetUrl: audioAssetUrl,
                 verseCount: verseCount,
+                isChapter: isChapter,
+                sectionType: sectionType,
+                sortOrder: sortOrder,
+                hasVerses: hasVerses,
+                readingFormat: readingFormat,
+                chapterBodyJson: chapterBodyJson,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -15696,6 +19248,1398 @@ typedef $$ContentSyncMetadataTableProcessedTableManager =
       ContentSyncMetadataData,
       PrefetchHooks Function()
     >;
+typedef $$CalendarEventsTableCreateCompanionBuilder =
+    CalendarEventsCompanion Function({
+      required String id,
+      required String titleEn,
+      Value<String> titleNe,
+      Value<String> titleHi,
+      Value<String> titleSanskrit,
+      Value<String> subtitleEn,
+      Value<String> subtitleNe,
+      Value<String> subtitleHi,
+      Value<String> descriptionEn,
+      Value<String> descriptionNe,
+      Value<String> descriptionHi,
+      Value<String> category,
+      Value<String> region,
+      Value<String> dateType,
+      Value<int?> adMonth,
+      Value<int?> adDay,
+      Value<int?> bsMonth,
+      Value<int?> bsDay,
+      Value<String?> exactStartDate,
+      Value<String?> exactEndDate,
+      Value<int?> lunarMonth,
+      Value<String?> lunarPaksha,
+      Value<int?> lunarTithi,
+      Value<int> durationDays,
+      Value<int> earlyReminderDays,
+      Value<String> earlyReminderEn,
+      Value<String> earlyReminderNe,
+      Value<String> earlyReminderHi,
+      Value<String> recommendedScriptureIdsJson,
+      Value<String> recommendedVerseIdsJson,
+      Value<String> culturalNoteEn,
+      Value<String> culturalNoteNe,
+      Value<String> culturalNoteHi,
+      Value<bool> showOnHome,
+      Value<String> homeHeadlineEn,
+      Value<String> homeHeadlineNe,
+      Value<String> homeHeadlineHi,
+      Value<String> homeCtaEn,
+      Value<String> homeCtaNe,
+      Value<String> homeCtaHi,
+      Value<bool> notifyPhone,
+      Value<bool> notifyInApp,
+      Value<bool> isMajor,
+      Value<bool> isActive,
+      Value<int> sortOrder,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$CalendarEventsTableUpdateCompanionBuilder =
+    CalendarEventsCompanion Function({
+      Value<String> id,
+      Value<String> titleEn,
+      Value<String> titleNe,
+      Value<String> titleHi,
+      Value<String> titleSanskrit,
+      Value<String> subtitleEn,
+      Value<String> subtitleNe,
+      Value<String> subtitleHi,
+      Value<String> descriptionEn,
+      Value<String> descriptionNe,
+      Value<String> descriptionHi,
+      Value<String> category,
+      Value<String> region,
+      Value<String> dateType,
+      Value<int?> adMonth,
+      Value<int?> adDay,
+      Value<int?> bsMonth,
+      Value<int?> bsDay,
+      Value<String?> exactStartDate,
+      Value<String?> exactEndDate,
+      Value<int?> lunarMonth,
+      Value<String?> lunarPaksha,
+      Value<int?> lunarTithi,
+      Value<int> durationDays,
+      Value<int> earlyReminderDays,
+      Value<String> earlyReminderEn,
+      Value<String> earlyReminderNe,
+      Value<String> earlyReminderHi,
+      Value<String> recommendedScriptureIdsJson,
+      Value<String> recommendedVerseIdsJson,
+      Value<String> culturalNoteEn,
+      Value<String> culturalNoteNe,
+      Value<String> culturalNoteHi,
+      Value<bool> showOnHome,
+      Value<String> homeHeadlineEn,
+      Value<String> homeHeadlineNe,
+      Value<String> homeHeadlineHi,
+      Value<String> homeCtaEn,
+      Value<String> homeCtaNe,
+      Value<String> homeCtaHi,
+      Value<bool> notifyPhone,
+      Value<bool> notifyInApp,
+      Value<bool> isMajor,
+      Value<bool> isActive,
+      Value<int> sortOrder,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$CalendarEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+  $$CalendarEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titleEn => $composableBuilder(
+    column: $table.titleEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titleNe => $composableBuilder(
+    column: $table.titleNe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titleHi => $composableBuilder(
+    column: $table.titleHi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titleSanskrit => $composableBuilder(
+    column: $table.titleSanskrit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subtitleEn => $composableBuilder(
+    column: $table.subtitleEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subtitleNe => $composableBuilder(
+    column: $table.subtitleNe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subtitleHi => $composableBuilder(
+    column: $table.subtitleHi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get descriptionEn => $composableBuilder(
+    column: $table.descriptionEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get descriptionNe => $composableBuilder(
+    column: $table.descriptionNe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get descriptionHi => $composableBuilder(
+    column: $table.descriptionHi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get region => $composableBuilder(
+    column: $table.region,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateType => $composableBuilder(
+    column: $table.dateType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get adMonth => $composableBuilder(
+    column: $table.adMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get adDay => $composableBuilder(
+    column: $table.adDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bsMonth => $composableBuilder(
+    column: $table.bsMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bsDay => $composableBuilder(
+    column: $table.bsDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exactStartDate => $composableBuilder(
+    column: $table.exactStartDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exactEndDate => $composableBuilder(
+    column: $table.exactEndDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lunarMonth => $composableBuilder(
+    column: $table.lunarMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lunarPaksha => $composableBuilder(
+    column: $table.lunarPaksha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lunarTithi => $composableBuilder(
+    column: $table.lunarTithi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationDays => $composableBuilder(
+    column: $table.durationDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get earlyReminderDays => $composableBuilder(
+    column: $table.earlyReminderDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get earlyReminderEn => $composableBuilder(
+    column: $table.earlyReminderEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get earlyReminderNe => $composableBuilder(
+    column: $table.earlyReminderNe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get earlyReminderHi => $composableBuilder(
+    column: $table.earlyReminderHi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recommendedScriptureIdsJson => $composableBuilder(
+    column: $table.recommendedScriptureIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recommendedVerseIdsJson => $composableBuilder(
+    column: $table.recommendedVerseIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get culturalNoteEn => $composableBuilder(
+    column: $table.culturalNoteEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get culturalNoteNe => $composableBuilder(
+    column: $table.culturalNoteNe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get culturalNoteHi => $composableBuilder(
+    column: $table.culturalNoteHi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get showOnHome => $composableBuilder(
+    column: $table.showOnHome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get homeHeadlineEn => $composableBuilder(
+    column: $table.homeHeadlineEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get homeHeadlineNe => $composableBuilder(
+    column: $table.homeHeadlineNe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get homeHeadlineHi => $composableBuilder(
+    column: $table.homeHeadlineHi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get homeCtaEn => $composableBuilder(
+    column: $table.homeCtaEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get homeCtaNe => $composableBuilder(
+    column: $table.homeCtaNe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get homeCtaHi => $composableBuilder(
+    column: $table.homeCtaHi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get notifyPhone => $composableBuilder(
+    column: $table.notifyPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get notifyInApp => $composableBuilder(
+    column: $table.notifyInApp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isMajor => $composableBuilder(
+    column: $table.isMajor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CalendarEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+  $$CalendarEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titleEn => $composableBuilder(
+    column: $table.titleEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titleNe => $composableBuilder(
+    column: $table.titleNe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titleHi => $composableBuilder(
+    column: $table.titleHi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titleSanskrit => $composableBuilder(
+    column: $table.titleSanskrit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subtitleEn => $composableBuilder(
+    column: $table.subtitleEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subtitleNe => $composableBuilder(
+    column: $table.subtitleNe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subtitleHi => $composableBuilder(
+    column: $table.subtitleHi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get descriptionEn => $composableBuilder(
+    column: $table.descriptionEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get descriptionNe => $composableBuilder(
+    column: $table.descriptionNe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get descriptionHi => $composableBuilder(
+    column: $table.descriptionHi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get region => $composableBuilder(
+    column: $table.region,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateType => $composableBuilder(
+    column: $table.dateType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get adMonth => $composableBuilder(
+    column: $table.adMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get adDay => $composableBuilder(
+    column: $table.adDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bsMonth => $composableBuilder(
+    column: $table.bsMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bsDay => $composableBuilder(
+    column: $table.bsDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exactStartDate => $composableBuilder(
+    column: $table.exactStartDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exactEndDate => $composableBuilder(
+    column: $table.exactEndDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lunarMonth => $composableBuilder(
+    column: $table.lunarMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lunarPaksha => $composableBuilder(
+    column: $table.lunarPaksha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lunarTithi => $composableBuilder(
+    column: $table.lunarTithi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationDays => $composableBuilder(
+    column: $table.durationDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get earlyReminderDays => $composableBuilder(
+    column: $table.earlyReminderDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get earlyReminderEn => $composableBuilder(
+    column: $table.earlyReminderEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get earlyReminderNe => $composableBuilder(
+    column: $table.earlyReminderNe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get earlyReminderHi => $composableBuilder(
+    column: $table.earlyReminderHi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recommendedScriptureIdsJson => $composableBuilder(
+    column: $table.recommendedScriptureIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recommendedVerseIdsJson => $composableBuilder(
+    column: $table.recommendedVerseIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get culturalNoteEn => $composableBuilder(
+    column: $table.culturalNoteEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get culturalNoteNe => $composableBuilder(
+    column: $table.culturalNoteNe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get culturalNoteHi => $composableBuilder(
+    column: $table.culturalNoteHi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get showOnHome => $composableBuilder(
+    column: $table.showOnHome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get homeHeadlineEn => $composableBuilder(
+    column: $table.homeHeadlineEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get homeHeadlineNe => $composableBuilder(
+    column: $table.homeHeadlineNe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get homeHeadlineHi => $composableBuilder(
+    column: $table.homeHeadlineHi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get homeCtaEn => $composableBuilder(
+    column: $table.homeCtaEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get homeCtaNe => $composableBuilder(
+    column: $table.homeCtaNe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get homeCtaHi => $composableBuilder(
+    column: $table.homeCtaHi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get notifyPhone => $composableBuilder(
+    column: $table.notifyPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get notifyInApp => $composableBuilder(
+    column: $table.notifyInApp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isMajor => $composableBuilder(
+    column: $table.isMajor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CalendarEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+  $$CalendarEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get titleEn =>
+      $composableBuilder(column: $table.titleEn, builder: (column) => column);
+
+  GeneratedColumn<String> get titleNe =>
+      $composableBuilder(column: $table.titleNe, builder: (column) => column);
+
+  GeneratedColumn<String> get titleHi =>
+      $composableBuilder(column: $table.titleHi, builder: (column) => column);
+
+  GeneratedColumn<String> get titleSanskrit => $composableBuilder(
+    column: $table.titleSanskrit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subtitleEn => $composableBuilder(
+    column: $table.subtitleEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subtitleNe => $composableBuilder(
+    column: $table.subtitleNe,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subtitleHi => $composableBuilder(
+    column: $table.subtitleHi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get descriptionEn => $composableBuilder(
+    column: $table.descriptionEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get descriptionNe => $composableBuilder(
+    column: $table.descriptionNe,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get descriptionHi => $composableBuilder(
+    column: $table.descriptionHi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get region =>
+      $composableBuilder(column: $table.region, builder: (column) => column);
+
+  GeneratedColumn<String> get dateType =>
+      $composableBuilder(column: $table.dateType, builder: (column) => column);
+
+  GeneratedColumn<int> get adMonth =>
+      $composableBuilder(column: $table.adMonth, builder: (column) => column);
+
+  GeneratedColumn<int> get adDay =>
+      $composableBuilder(column: $table.adDay, builder: (column) => column);
+
+  GeneratedColumn<int> get bsMonth =>
+      $composableBuilder(column: $table.bsMonth, builder: (column) => column);
+
+  GeneratedColumn<int> get bsDay =>
+      $composableBuilder(column: $table.bsDay, builder: (column) => column);
+
+  GeneratedColumn<String> get exactStartDate => $composableBuilder(
+    column: $table.exactStartDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exactEndDate => $composableBuilder(
+    column: $table.exactEndDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lunarMonth => $composableBuilder(
+    column: $table.lunarMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lunarPaksha => $composableBuilder(
+    column: $table.lunarPaksha,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lunarTithi => $composableBuilder(
+    column: $table.lunarTithi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationDays => $composableBuilder(
+    column: $table.durationDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get earlyReminderDays => $composableBuilder(
+    column: $table.earlyReminderDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get earlyReminderEn => $composableBuilder(
+    column: $table.earlyReminderEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get earlyReminderNe => $composableBuilder(
+    column: $table.earlyReminderNe,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get earlyReminderHi => $composableBuilder(
+    column: $table.earlyReminderHi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recommendedScriptureIdsJson => $composableBuilder(
+    column: $table.recommendedScriptureIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recommendedVerseIdsJson => $composableBuilder(
+    column: $table.recommendedVerseIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get culturalNoteEn => $composableBuilder(
+    column: $table.culturalNoteEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get culturalNoteNe => $composableBuilder(
+    column: $table.culturalNoteNe,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get culturalNoteHi => $composableBuilder(
+    column: $table.culturalNoteHi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get showOnHome => $composableBuilder(
+    column: $table.showOnHome,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get homeHeadlineEn => $composableBuilder(
+    column: $table.homeHeadlineEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get homeHeadlineNe => $composableBuilder(
+    column: $table.homeHeadlineNe,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get homeHeadlineHi => $composableBuilder(
+    column: $table.homeHeadlineHi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get homeCtaEn =>
+      $composableBuilder(column: $table.homeCtaEn, builder: (column) => column);
+
+  GeneratedColumn<String> get homeCtaNe =>
+      $composableBuilder(column: $table.homeCtaNe, builder: (column) => column);
+
+  GeneratedColumn<String> get homeCtaHi =>
+      $composableBuilder(column: $table.homeCtaHi, builder: (column) => column);
+
+  GeneratedColumn<bool> get notifyPhone => $composableBuilder(
+    column: $table.notifyPhone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get notifyInApp => $composableBuilder(
+    column: $table.notifyInApp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isMajor =>
+      $composableBuilder(column: $table.isMajor, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$CalendarEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CalendarEventsTable,
+          CalendarEvent,
+          $$CalendarEventsTableFilterComposer,
+          $$CalendarEventsTableOrderingComposer,
+          $$CalendarEventsTableAnnotationComposer,
+          $$CalendarEventsTableCreateCompanionBuilder,
+          $$CalendarEventsTableUpdateCompanionBuilder,
+          (
+            CalendarEvent,
+            BaseReferences<_$AppDatabase, $CalendarEventsTable, CalendarEvent>,
+          ),
+          CalendarEvent,
+          PrefetchHooks Function()
+        > {
+  $$CalendarEventsTableTableManager(
+    _$AppDatabase db,
+    $CalendarEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CalendarEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CalendarEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CalendarEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> titleEn = const Value.absent(),
+                Value<String> titleNe = const Value.absent(),
+                Value<String> titleHi = const Value.absent(),
+                Value<String> titleSanskrit = const Value.absent(),
+                Value<String> subtitleEn = const Value.absent(),
+                Value<String> subtitleNe = const Value.absent(),
+                Value<String> subtitleHi = const Value.absent(),
+                Value<String> descriptionEn = const Value.absent(),
+                Value<String> descriptionNe = const Value.absent(),
+                Value<String> descriptionHi = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> region = const Value.absent(),
+                Value<String> dateType = const Value.absent(),
+                Value<int?> adMonth = const Value.absent(),
+                Value<int?> adDay = const Value.absent(),
+                Value<int?> bsMonth = const Value.absent(),
+                Value<int?> bsDay = const Value.absent(),
+                Value<String?> exactStartDate = const Value.absent(),
+                Value<String?> exactEndDate = const Value.absent(),
+                Value<int?> lunarMonth = const Value.absent(),
+                Value<String?> lunarPaksha = const Value.absent(),
+                Value<int?> lunarTithi = const Value.absent(),
+                Value<int> durationDays = const Value.absent(),
+                Value<int> earlyReminderDays = const Value.absent(),
+                Value<String> earlyReminderEn = const Value.absent(),
+                Value<String> earlyReminderNe = const Value.absent(),
+                Value<String> earlyReminderHi = const Value.absent(),
+                Value<String> recommendedScriptureIdsJson =
+                    const Value.absent(),
+                Value<String> recommendedVerseIdsJson = const Value.absent(),
+                Value<String> culturalNoteEn = const Value.absent(),
+                Value<String> culturalNoteNe = const Value.absent(),
+                Value<String> culturalNoteHi = const Value.absent(),
+                Value<bool> showOnHome = const Value.absent(),
+                Value<String> homeHeadlineEn = const Value.absent(),
+                Value<String> homeHeadlineNe = const Value.absent(),
+                Value<String> homeHeadlineHi = const Value.absent(),
+                Value<String> homeCtaEn = const Value.absent(),
+                Value<String> homeCtaNe = const Value.absent(),
+                Value<String> homeCtaHi = const Value.absent(),
+                Value<bool> notifyPhone = const Value.absent(),
+                Value<bool> notifyInApp = const Value.absent(),
+                Value<bool> isMajor = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarEventsCompanion(
+                id: id,
+                titleEn: titleEn,
+                titleNe: titleNe,
+                titleHi: titleHi,
+                titleSanskrit: titleSanskrit,
+                subtitleEn: subtitleEn,
+                subtitleNe: subtitleNe,
+                subtitleHi: subtitleHi,
+                descriptionEn: descriptionEn,
+                descriptionNe: descriptionNe,
+                descriptionHi: descriptionHi,
+                category: category,
+                region: region,
+                dateType: dateType,
+                adMonth: adMonth,
+                adDay: adDay,
+                bsMonth: bsMonth,
+                bsDay: bsDay,
+                exactStartDate: exactStartDate,
+                exactEndDate: exactEndDate,
+                lunarMonth: lunarMonth,
+                lunarPaksha: lunarPaksha,
+                lunarTithi: lunarTithi,
+                durationDays: durationDays,
+                earlyReminderDays: earlyReminderDays,
+                earlyReminderEn: earlyReminderEn,
+                earlyReminderNe: earlyReminderNe,
+                earlyReminderHi: earlyReminderHi,
+                recommendedScriptureIdsJson: recommendedScriptureIdsJson,
+                recommendedVerseIdsJson: recommendedVerseIdsJson,
+                culturalNoteEn: culturalNoteEn,
+                culturalNoteNe: culturalNoteNe,
+                culturalNoteHi: culturalNoteHi,
+                showOnHome: showOnHome,
+                homeHeadlineEn: homeHeadlineEn,
+                homeHeadlineNe: homeHeadlineNe,
+                homeHeadlineHi: homeHeadlineHi,
+                homeCtaEn: homeCtaEn,
+                homeCtaNe: homeCtaNe,
+                homeCtaHi: homeCtaHi,
+                notifyPhone: notifyPhone,
+                notifyInApp: notifyInApp,
+                isMajor: isMajor,
+                isActive: isActive,
+                sortOrder: sortOrder,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String titleEn,
+                Value<String> titleNe = const Value.absent(),
+                Value<String> titleHi = const Value.absent(),
+                Value<String> titleSanskrit = const Value.absent(),
+                Value<String> subtitleEn = const Value.absent(),
+                Value<String> subtitleNe = const Value.absent(),
+                Value<String> subtitleHi = const Value.absent(),
+                Value<String> descriptionEn = const Value.absent(),
+                Value<String> descriptionNe = const Value.absent(),
+                Value<String> descriptionHi = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> region = const Value.absent(),
+                Value<String> dateType = const Value.absent(),
+                Value<int?> adMonth = const Value.absent(),
+                Value<int?> adDay = const Value.absent(),
+                Value<int?> bsMonth = const Value.absent(),
+                Value<int?> bsDay = const Value.absent(),
+                Value<String?> exactStartDate = const Value.absent(),
+                Value<String?> exactEndDate = const Value.absent(),
+                Value<int?> lunarMonth = const Value.absent(),
+                Value<String?> lunarPaksha = const Value.absent(),
+                Value<int?> lunarTithi = const Value.absent(),
+                Value<int> durationDays = const Value.absent(),
+                Value<int> earlyReminderDays = const Value.absent(),
+                Value<String> earlyReminderEn = const Value.absent(),
+                Value<String> earlyReminderNe = const Value.absent(),
+                Value<String> earlyReminderHi = const Value.absent(),
+                Value<String> recommendedScriptureIdsJson =
+                    const Value.absent(),
+                Value<String> recommendedVerseIdsJson = const Value.absent(),
+                Value<String> culturalNoteEn = const Value.absent(),
+                Value<String> culturalNoteNe = const Value.absent(),
+                Value<String> culturalNoteHi = const Value.absent(),
+                Value<bool> showOnHome = const Value.absent(),
+                Value<String> homeHeadlineEn = const Value.absent(),
+                Value<String> homeHeadlineNe = const Value.absent(),
+                Value<String> homeHeadlineHi = const Value.absent(),
+                Value<String> homeCtaEn = const Value.absent(),
+                Value<String> homeCtaNe = const Value.absent(),
+                Value<String> homeCtaHi = const Value.absent(),
+                Value<bool> notifyPhone = const Value.absent(),
+                Value<bool> notifyInApp = const Value.absent(),
+                Value<bool> isMajor = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarEventsCompanion.insert(
+                id: id,
+                titleEn: titleEn,
+                titleNe: titleNe,
+                titleHi: titleHi,
+                titleSanskrit: titleSanskrit,
+                subtitleEn: subtitleEn,
+                subtitleNe: subtitleNe,
+                subtitleHi: subtitleHi,
+                descriptionEn: descriptionEn,
+                descriptionNe: descriptionNe,
+                descriptionHi: descriptionHi,
+                category: category,
+                region: region,
+                dateType: dateType,
+                adMonth: adMonth,
+                adDay: adDay,
+                bsMonth: bsMonth,
+                bsDay: bsDay,
+                exactStartDate: exactStartDate,
+                exactEndDate: exactEndDate,
+                lunarMonth: lunarMonth,
+                lunarPaksha: lunarPaksha,
+                lunarTithi: lunarTithi,
+                durationDays: durationDays,
+                earlyReminderDays: earlyReminderDays,
+                earlyReminderEn: earlyReminderEn,
+                earlyReminderNe: earlyReminderNe,
+                earlyReminderHi: earlyReminderHi,
+                recommendedScriptureIdsJson: recommendedScriptureIdsJson,
+                recommendedVerseIdsJson: recommendedVerseIdsJson,
+                culturalNoteEn: culturalNoteEn,
+                culturalNoteNe: culturalNoteNe,
+                culturalNoteHi: culturalNoteHi,
+                showOnHome: showOnHome,
+                homeHeadlineEn: homeHeadlineEn,
+                homeHeadlineNe: homeHeadlineNe,
+                homeHeadlineHi: homeHeadlineHi,
+                homeCtaEn: homeCtaEn,
+                homeCtaNe: homeCtaNe,
+                homeCtaHi: homeCtaHi,
+                notifyPhone: notifyPhone,
+                notifyInApp: notifyInApp,
+                isMajor: isMajor,
+                isActive: isActive,
+                sortOrder: sortOrder,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CalendarEventsTable, CalendarEvent>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CalendarEventsTable,
+                    CalendarEvent
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CalendarEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CalendarEventsTable,
+      CalendarEvent,
+      $$CalendarEventsTableFilterComposer,
+      $$CalendarEventsTableOrderingComposer,
+      $$CalendarEventsTableAnnotationComposer,
+      $$CalendarEventsTableCreateCompanionBuilder,
+      $$CalendarEventsTableUpdateCompanionBuilder,
+      (
+        CalendarEvent,
+        BaseReferences<_$AppDatabase, $CalendarEventsTable, CalendarEvent>,
+      ),
+      CalendarEvent,
+      PrefetchHooks Function()
+    >;
+typedef $$UserCalendarEventsTableCreateCompanionBuilder =
+    UserCalendarEventsCompanion Function({
+      required String id,
+      required String title,
+      Value<String> notes,
+      Value<String> eventType,
+      required String startDate,
+      required String endDate,
+      Value<String?> linkedScriptureId,
+      Value<bool> reminderEnabled,
+      Value<int> earlyReminderDays,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$UserCalendarEventsTableUpdateCompanionBuilder =
+    UserCalendarEventsCompanion Function({
+      Value<String> id,
+      Value<String> title,
+      Value<String> notes,
+      Value<String> eventType,
+      Value<String> startDate,
+      Value<String> endDate,
+      Value<String?> linkedScriptureId,
+      Value<bool> reminderEnabled,
+      Value<int> earlyReminderDays,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$UserCalendarEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $UserCalendarEventsTable> {
+  $$UserCalendarEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedScriptureId => $composableBuilder(
+    column: $table.linkedScriptureId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get earlyReminderDays => $composableBuilder(
+    column: $table.earlyReminderDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserCalendarEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserCalendarEventsTable> {
+  $$UserCalendarEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedScriptureId => $composableBuilder(
+    column: $table.linkedScriptureId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get earlyReminderDays => $composableBuilder(
+    column: $table.earlyReminderDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserCalendarEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserCalendarEventsTable> {
+  $$UserCalendarEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get eventType =>
+      $composableBuilder(column: $table.eventType, builder: (column) => column);
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<String> get endDate =>
+      $composableBuilder(column: $table.endDate, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedScriptureId => $composableBuilder(
+    column: $table.linkedScriptureId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get earlyReminderDays => $composableBuilder(
+    column: $table.earlyReminderDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$UserCalendarEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserCalendarEventsTable,
+          UserCalendarEvent,
+          $$UserCalendarEventsTableFilterComposer,
+          $$UserCalendarEventsTableOrderingComposer,
+          $$UserCalendarEventsTableAnnotationComposer,
+          $$UserCalendarEventsTableCreateCompanionBuilder,
+          $$UserCalendarEventsTableUpdateCompanionBuilder,
+          (
+            UserCalendarEvent,
+            BaseReferences<
+              _$AppDatabase,
+              $UserCalendarEventsTable,
+              UserCalendarEvent
+            >,
+          ),
+          UserCalendarEvent,
+          PrefetchHooks Function()
+        > {
+  $$UserCalendarEventsTableTableManager(
+    _$AppDatabase db,
+    $UserCalendarEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserCalendarEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserCalendarEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserCalendarEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> eventType = const Value.absent(),
+                Value<String> startDate = const Value.absent(),
+                Value<String> endDate = const Value.absent(),
+                Value<String?> linkedScriptureId = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<int> earlyReminderDays = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserCalendarEventsCompanion(
+                id: id,
+                title: title,
+                notes: notes,
+                eventType: eventType,
+                startDate: startDate,
+                endDate: endDate,
+                linkedScriptureId: linkedScriptureId,
+                reminderEnabled: reminderEnabled,
+                earlyReminderDays: earlyReminderDays,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String title,
+                Value<String> notes = const Value.absent(),
+                Value<String> eventType = const Value.absent(),
+                required String startDate,
+                required String endDate,
+                Value<String?> linkedScriptureId = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<int> earlyReminderDays = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserCalendarEventsCompanion.insert(
+                id: id,
+                title: title,
+                notes: notes,
+                eventType: eventType,
+                startDate: startDate,
+                endDate: endDate,
+                linkedScriptureId: linkedScriptureId,
+                reminderEnabled: reminderEnabled,
+                earlyReminderDays: earlyReminderDays,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserCalendarEventsTable, UserCalendarEvent>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $UserCalendarEventsTable,
+                    UserCalendarEvent
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserCalendarEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserCalendarEventsTable,
+      UserCalendarEvent,
+      $$UserCalendarEventsTableFilterComposer,
+      $$UserCalendarEventsTableOrderingComposer,
+      $$UserCalendarEventsTableAnnotationComposer,
+      $$UserCalendarEventsTableCreateCompanionBuilder,
+      $$UserCalendarEventsTableUpdateCompanionBuilder,
+      (
+        UserCalendarEvent,
+        BaseReferences<
+          _$AppDatabase,
+          $UserCalendarEventsTable,
+          UserCalendarEvent
+        >,
+      ),
+      UserCalendarEvent,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15727,4 +20671,8 @@ class $AppDatabaseManager {
       $$UserLibraryPositionsTableTableManager(_db, _db.userLibraryPositions);
   $$ContentSyncMetadataTableTableManager get contentSyncMetadata =>
       $$ContentSyncMetadataTableTableManager(_db, _db.contentSyncMetadata);
+  $$CalendarEventsTableTableManager get calendarEvents =>
+      $$CalendarEventsTableTableManager(_db, _db.calendarEvents);
+  $$UserCalendarEventsTableTableManager get userCalendarEvents =>
+      $$UserCalendarEventsTableTableManager(_db, _db.userCalendarEvents);
 }

@@ -8,6 +8,8 @@ import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../content_catalog.dart';
+import '../services/atma_calendar_repository.dart';
+import '../services/atma_calendar_service.dart';
 import '../services/daily_shloka_service.dart';
 import '../services/dipti_credit_service.dart';
 import '../services/sadhana_practices_data.dart';
@@ -202,6 +204,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 6),
                 AccessRestrictionBanner(app: app),
               ],
+              // 1b. Sacred Scripture Occasion / Season Spotlight (DB-driven)
+              _HomeScriptureOccasionBanner(app: app),
               const SizedBox(height: 14),
 
               // 2. Today's Sadhana (Shloka of the Day Hero)
@@ -406,51 +410,120 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
               : AppDateScript.nepali,
           language: widget.app.uiLanguage,
         );
+        final snap = AtmaCalendarService.snapshotFor(DateTime.now());
+        final repo = AtmaCalendarRepository.instance;
+        final hasCalendarHighlight =
+            repo.eventsOn(snap).isNotEmpty ||
+            repo.activeEarlyReminders(fromDate: snap.ad).isNotEmpty;
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final textColor = isDark
             ? const Color(0xFFC4B8AC)
             : const Color(0xFF6B635A);
         final dotColor = isDark ? Colors.white24 : Colors.black26;
+        final isEnglish = widget.app.uiLanguage == AppLanguage.english;
+        final nsCompact = isEnglish
+            ? snap.ns.formattedEn
+            : snap.ns.formattedDeva;
+        final lunarCompact = isEnglish
+            ? snap.lunar.fullLabelEn
+            : snap.lunar.fullLabelDeva;
+        final calendarLabel = switch (widget.app.uiLanguage) {
+          AppLanguage.english => 'Calendar',
+          AppLanguage.hindi => 'पंचांग',
+          AppLanguage.nepali => 'पात्रो',
+        };
 
         return Padding(
           padding: const EdgeInsets.only(left: 0, top: 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Line 1: Date in current language (Weekday, BS Date · AD Date)
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                runSpacing: 2,
-                children: [
-                  Text(
-                    '${formatted.weekdayStr}, ${formatted.bsDateStr}',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: textColor,
+              // Date Stack (tappable -> opens AtmaDeepa Calendar)
+              GestureDetector(
+                onTap: () => widget.app.go(Destination.calendar),
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Line 1: Weekday, BS Date · AD Date
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      runSpacing: 2,
+                      children: [
+                        Text(
+                          '${formatted.weekdayStr}, ${formatted.bsDateStr}',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: textColor,
+                          ),
+                        ),
+                        Text(
+                          '·',
+                          style: TextStyle(
+                            color: dotColor,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          formatted.adDateStr,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: textColor.withValues(alpha: 0.9),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Text(
-                    '·',
-                    style: TextStyle(
-                      color: dotColor,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: 3),
+                    // Line 2: Nepal Sambat
+                    Text(
+                      nsCompact,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: textColor.withValues(alpha: 0.88),
+                      ),
                     ),
-                  ),
-                  Text(
-                    formatted.adDateStr,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: textColor.withValues(alpha: 0.9),
+                    const SizedBox(height: 3),
+                    // Line 3: Accurate Moon Phase + Lunar Calendar Day Detail
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        _MoonPhaseGlyph(
+                          elongationDeg: snap.lunar.elongationDeg,
+                          size: 13,
+                          litColor: isDark
+                              ? const Color(0xFFE8C882)
+                              : const Color(0xFFB57F1E),
+                          shadowColor: isDark
+                              ? const Color(0xFF2C231D)
+                              : const Color(0xFFE7DDD0),
+                          ringColor: textColor.withValues(alpha: 0.45),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            lunarCompact,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: textColor.withValues(alpha: 0.88),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 5),
-              // Line 2: Time displayed separately in a new line
+              const SizedBox(height: 6),
+              // Line 4: Time and Calendar pill together in one clean line
               Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -471,12 +544,429 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                       color: textColor,
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  InkWell(
+                    key: const ValueKey('home-open-calendar'),
+                    onTap: () => widget.app.go(Destination.calendar),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AtmaColors.accent(context).withValues(
+                          alpha: isDark ? 0.14 : 0.08,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AtmaColors.accent(context).withValues(
+                            alpha: isDark ? 0.30 : 0.22,
+                          ),
+                          width: 0.9,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.calendar_month_outlined,
+                            size: 13,
+                            color: AtmaColors.headingContrast(context),
+                          ),
+                          const SizedBox(width: 4.5),
+                          Text(
+                            calendarLabel,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.15,
+                              color: AtmaColors.headingContrast(context),
+                            ),
+                          ),
+                          if (hasCalendarHighlight) ...[
+                            const SizedBox(width: 5),
+                            Container(
+                              width: 5.5,
+                              height: 5.5,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(0xFFD49B35),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Minimal astronomical moon phase disc rendered from Moon-Sun elongation
+/// (0° = New Moon, 90° = First Quarter, 180° = Full Moon, 270° = Last Quarter).
+class _MoonPhaseGlyph extends StatelessWidget {
+  const _MoonPhaseGlyph({
+    required this.elongationDeg,
+    this.size = 13,
+    required this.litColor,
+    required this.shadowColor,
+    required this.ringColor,
+  });
+
+  final double elongationDeg;
+  final double size;
+  final Color litColor;
+  final Color shadowColor;
+  final Color ringColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _MoonPhasePainter(
+          elongationDeg: elongationDeg,
+          litColor: litColor,
+          shadowColor: shadowColor,
+          ringColor: ringColor,
+        ),
+      ),
+    );
+  }
+}
+
+class _MoonPhasePainter extends CustomPainter {
+  const _MoonPhasePainter({
+    required this.elongationDeg,
+    required this.litColor,
+    required this.shadowColor,
+    required this.ringColor,
+  });
+
+  final double elongationDeg;
+  final Color litColor;
+  final Color shadowColor;
+  final Color ringColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.shortestSide / 2;
+    final center = Offset(size.width / 2, size.height / 2);
+    final circleRect = Rect.fromCircle(center: center, radius: r);
+    final deg = ((elongationDeg % 360.0) + 360.0) % 360.0;
+    final waxing = deg < 180.0;
+    final cosPhase = math.cos(deg * math.pi / 180.0); // 1 at New, -1 at Full
+
+    canvas.save();
+    canvas.clipPath(Path()..addOval(circleRect));
+
+    // Base shadow disc
+    canvas.drawCircle(center, r, Paint()..color = shadowColor);
+
+    if (deg >= 3.0 && deg <= 357.0) {
+      final litPaint = Paint()..color = litColor;
+      final shadowPaint = Paint()..color = shadowColor;
+
+      // Lit half (right side when waxing, left side when waning)
+      final halfPath = Path()
+        ..addArc(
+          circleRect,
+          waxing ? -math.pi / 2 : math.pi / 2,
+          math.pi,
+        )
+        ..close();
+      canvas.drawPath(halfPath, litPaint);
+
+      // Terminator ellipse (gibbous adds lit ellipse; crescent carves shadow ellipse)
+      final rx = r * cosPhase.abs();
+      final terminatorRect = Rect.fromCenter(
+        center: center,
+        width: rx * 2,
+        height: r * 2,
+      );
+      final isGibbous = deg > 90.0 && deg < 270.0;
+      canvas.drawOval(terminatorRect, isGibbous ? litPaint : shadowPaint);
+    }
+
+    canvas.restore();
+
+    // Subtle crisp outline
+    canvas.drawCircle(
+      center,
+      r - 0.4,
+      Paint()
+        ..color = ringColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MoonPhasePainter oldDelegate) =>
+      (oldDelegate.elongationDeg - elongationDeg).abs() > 0.5 ||
+      oldDelegate.litColor != litColor ||
+      oldDelegate.shadowColor != shadowColor;
+}
+
+/// 1b. Minimal, DB-driven Homepage Spotlight for culturally & scripturally
+/// significant reading days/seasons (e.g. Navaratri -> Devi Mahatmya,
+/// Swasthani month -> Shree Swasthani Brata Katha, Gita Jayanti -> Gita)
+/// and the seeker's own active personal calendar events.
+class _HomeScriptureOccasionBanner extends StatefulWidget {
+  const _HomeScriptureOccasionBanner({required this.app});
+  final AppController app;
+
+  @override
+  State<_HomeScriptureOccasionBanner> createState() =>
+      _HomeScriptureOccasionBannerState();
+}
+
+class _HomeScriptureOccasionBannerState
+    extends State<_HomeScriptureOccasionBanner> {
+  final Set<String> _dismissedIds = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = context.appLanguage;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final today = AtmaCalendarService.dateOnly(DateTime.now());
+    final todaySnap = AtmaCalendarService.snapshotFor(today);
+    final repo = AtmaCalendarRepository.instance;
+
+    final spotlights = repo
+        .homepageSpotlights(date: today)
+        .where((o) => !_dismissedIds.contains(o.event.id))
+        .toList();
+    final userActive = repo
+        .userEventsOn(today)
+        .where((e) => !_dismissedIds.contains('user_${e.id}'))
+        .toList();
+
+    if (spotlights.isEmpty && userActive.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final isUserCard = spotlights.isEmpty;
+    final occ = spotlights.isNotEmpty ? spotlights.first : null;
+    final userEv = isUserCard ? userActive.first : null;
+
+    final String dismissKey = isUserCard ? 'user_${userEv!.id}' : occ!.event.id;
+
+    String badgeText;
+    String titleText;
+    String bodyText;
+    List<String> scriptureIds;
+
+    if (occ != null) {
+      final ev = occ.event;
+      final dayIdx = ev.activeDayIndexOn(todaySnap);
+      if (occ.isOngoing && ev.durationDays > 1 && dayIdx != null) {
+        badgeText = switch (lang) {
+          AppLanguage.english => 'ONGOING · DAY $dayIdx OF ${ev.durationDays}',
+          AppLanguage.nepali =>
+            'जारी · दिन ${NepaliDateService.toDevanagariDigits('$dayIdx')} / ${NepaliDateService.toDevanagariDigits('${ev.durationDays}')}',
+          AppLanguage.hindi =>
+            'जारी · दिवस ${NepaliDateService.toDevanagariDigits('$dayIdx')} / ${NepaliDateService.toDevanagariDigits('${ev.durationDays}')}',
+        };
+      } else if (occ.isOngoing) {
+        badgeText = switch (lang) {
+          AppLanguage.english => 'SACRED OCCASION · TODAY',
+          AppLanguage.nepali => 'पावन पर्व · आज',
+          AppLanguage.hindi => 'पावन अवसर · आज',
+        };
+      } else {
+        badgeText = switch (lang) {
+          AppLanguage.english =>
+            occ.daysUntil == 1
+                ? 'TOMORROW · PREPARE'
+                : 'IN ${occ.daysUntil} DAYS · PREPARE',
+          AppLanguage.nepali =>
+            occ.daysUntil == 1
+                ? 'भोलि · तयारी गर्नुहोस्'
+                : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिनमा · तयारी',
+          AppLanguage.hindi =>
+            occ.daysUntil == 1
+                ? 'कल · तैयारी करें'
+                : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिन में · तैयारी',
+        };
+      }
+      titleText = ev.titleFor(lang);
+      bodyText = occ.isOngoing
+          ? ev.homeHeadlineFor(lang)
+          : ev.earlyReminderFor(lang);
+      scriptureIds = ev.recommendedScriptureIds;
+    } else {
+      final u = userEv!;
+      final dayIdx = u.activeDayIndexOn(today);
+      badgeText = u.isRange && dayIdx != null
+          ? '${u.typeLabel(lang).toUpperCase()} · DAY $dayIdx/${u.totalDays}'
+          : u.typeLabel(lang).toUpperCase();
+      titleText = u.title;
+      bodyText = u.notes;
+      scriptureIds = u.linkedScriptureId != null ? [u.linkedScriptureId!] : [];
+    }
+
+    final matchedScriptures = <Scripture>[];
+    for (final id in scriptureIds) {
+      for (final s in widget.app.catalog.scriptures) {
+        if (s.id == id) {
+          matchedScriptures.add(s);
+          break;
+        }
+      }
+    }
+
+    const gold = Color(0xFFD49B35);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        key: const ValueKey('home-scripture-occasion-banner'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: gold.withValues(alpha: isDark ? 0.11 : 0.08),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: gold.withValues(alpha: isDark ? 0.34 : 0.28),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.auto_awesome_rounded, size: 13.5, color: gold),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    badgeText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.45,
+                      color: Color(0xFFB57F1E),
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () => widget.app.go(Destination.calendar),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Icon(
+                      Icons.calendar_month_outlined,
+                      size: 15,
+                      color: AtmaColors.muted(context),
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () => setState(() => _dismissedIds.add(dismissKey)),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 15,
+                      color: AtmaColors.muted(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              titleText,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            if (bodyText.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(
+                bodyText,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.38,
+                  color: AtmaColors.muted(context),
+                ),
+              ),
+            ],
+            if (matchedScriptures.isNotEmpty) ...[
+              const SizedBox(height: 9),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final sc in matchedScriptures.take(2))
+                    InkWell(
+                      onTap: () => widget.app.openScripture(sc.id),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AtmaColors.accent(context).withValues(
+                            alpha: isDark ? 0.22 : 0.12,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AtmaColors.accent(context).withValues(
+                              alpha: 0.32,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.menu_book_rounded,
+                              size: 13,
+                              color: AtmaColors.headingContrast(context),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              sc.localizedTitle(lang),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AtmaColors.headingContrast(context),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 12,
+                              color: AtmaColors.headingContrast(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -850,170 +1340,219 @@ class _ResumeCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  child: Row(
-                    children: [
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
+                  child: Builder(
+                    builder: (context) {
+                      final lastScripture =
+                          app.catalog.scriptures
+                              .where((s) => s.id == app.lastScriptureId)
+                              .firstOrNull ??
+                          app.currentScripture;
+                      final isBookOrRitual =
+                          lastScripture.isDirectReading ||
+                          lastScripture.isRitualVidhi;
+                      final lastChapter =
+                          int.tryParse(
+                            app.positions[lastScripture.id] ?? '',
+                          ) ??
+                          app.activeDirectChapterNumber;
+                      final directCh = isBookOrRitual
+                          ? app.catalog.chapterFor(
+                              lastScripture.id,
+                              lastChapter,
+                            )
+                          : null;
+                      final verseCh = !isBookOrRitual
+                          ? app.catalog.chapterFor(
+                              lastScripture.id,
+                              app.current.chapter,
+                            )
+                          : null;
+                      final verseMainCount = !isBookOrRitual
+                          ? app.catalog.mainChapterCountFor(lastScripture.id)
+                          : 0;
+                      return Row(
                         children: [
-                          BookThumbnail(
-                            assetPath: app.currentScripture.coverAssetPath,
-                            width: 58,
-                            height: 84,
-                            elevation: 4.5,
-                            fallbackSymbol: app.currentScripture.symbol,
-                            fallbackTitle: app.currentScripture.latinMonogram,
-                          ),
-                          const SizedBox(height: 5),
-                          Builder(
-                            builder: (context) {
-                              final ts = app
-                                  .positionTimestamps[app.currentScripture.id];
-                              final timeStr = ts != null
-                                  ? _formatTimeAgo(
-                                      context,
-                                      DateTime.fromMillisecondsSinceEpoch(ts),
-                                    )
-                                  : context.tr('Just now');
-                              return Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.history_rounded,
-                                    size: 11,
-                                    color: AtmaColors.muted(context)
-                                        .withValues(alpha: 0.8),
-                                  ),
-                                  const SizedBox(width: 3),
-                                  AtmaText(
-                                    timeStr,
-                                    translate: false,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: AtmaColors.muted(context)
-                                          .withValues(alpha: 0.85),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.history_rounded,
-                                  size: 14,
-                                  color: AtmaColors.headingContrast(context),
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: AtmaText(
-                                    'Continue reading',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelMedium
-                                        ?.copyWith(
-                                          color: AtmaColors.headingContrast(
-                                            context,
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              BookThumbnail(
+                                assetPath: lastScripture.coverAssetPath,
+                                width: 58,
+                                height: 84,
+                                elevation: 4.5,
+                                fallbackSymbol: lastScripture.symbol,
+                                fallbackTitle: lastScripture.latinMonogram,
+                              ),
+                              const SizedBox(height: 5),
+                              Builder(
+                                builder: (context) {
+                                  final ts =
+                                      app.positionTimestamps[lastScripture.id];
+                                  final timeStr = ts != null
+                                      ? _formatTimeAgo(
+                                          context,
+                                          DateTime.fromMillisecondsSinceEpoch(
+                                            ts,
                                           ),
-                                          fontWeight: FontWeight.w700,
+                                        )
+                                      : context.tr('Just now');
+                                  return Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.history_rounded,
+                                        size: 11,
+                                        color: AtmaColors.muted(
+                                          context,
+                                        ).withValues(alpha: 0.8),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      AtmaText(
+                                        timeStr,
+                                        translate: false,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: AtmaColors.muted(
+                                            context,
+                                          ).withValues(alpha: 0.85),
+                                          fontWeight: FontWeight.w500,
                                         ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.history_rounded,
+                                      size: 14,
+                                      color: AtmaColors.headingContrast(
+                                        context,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Expanded(
+                                      child: AtmaText(
+                                        'Continue reading',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium
+                                            ?.copyWith(
+                                              color: AtmaColors.headingContrast(
+                                                context,
+                                              ),
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                AtmaText(
+                                  lastScripture.titleFor(app.uiLanguage),
+                                  translate: false,
+                                  style: AtmaType.scripture(
+                                    size: 18,
+                                    weight: FontWeight.w600,
+                                    height: 1.35,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                AtmaText(
+                                  isBookOrRitual
+                                      ? (directCh != null && !directCh.isChapter
+                                            ? directCh.titleFor(app.uiLanguage)
+                                            : '${context.tr('Chapter')} ${context.localizeNumbers(directCh?.effectiveChapterNumber ?? lastChapter)}')
+                                      : (verseCh != null && !verseCh.isChapter
+                                            ? '${verseCh.titleFor(app.uiLanguage)} · ${context.tr('Verse')} ${context.localizeNumbers(app.current.number)}'
+                                            : (app.uiLanguage ==
+                                                      AppLanguage.english
+                                                  ? '${lastScripture.title} · ${verseMainCount > 1 ? '${verseCh?.effectiveChapterNumber ?? app.current.chapter}.${app.current.number}' : 'Verse ${app.current.number}'}'
+                                                  : '${context.tr('Verse')} ${context.localizeNumbers(verseMainCount > 1 ? '${verseCh?.effectiveChapterNumber ?? app.current.chapter}.${app.current.number}' : '${app.current.number}')}')),
+                                  translate: false,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AtmaColors.muted(context),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
-                            AtmaText(
-                              app.uiLanguage == AppLanguage.english
-                                  ? app.currentScripture.title
-                                  : app.currentScripture.sanskrit,
-                              translate: false,
-                              style: AtmaType.scripture(
-                                size: 18,
-                                weight: FontWeight.w600,
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            AtmaText(
-                              app.uiLanguage == AppLanguage.english
-                                  ? '${app.currentScripture.title} · ${app.current.location}'
-                                  : '${context.tr('Verse')} ${context.localizeNumbers(app.current.location)}',
-                              translate: false,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AtmaColors.muted(context),
+                          ),
+                          if (!isBookOrRitual) ...[
+                            const SizedBox(width: 10),
+                            Tooltip(
+                              message: context.tr('Listen to Grantha Vaani'),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  key: const ValueKey(
+                                    'home_resume_grantha_vaani',
+                                  ),
+                                  borderRadius: BorderRadius.circular(20),
+                                  onTap: () => app.openGranthaVaani(
+                                    scriptureId: lastScripture.id,
+                                    verseId: app.current.id,
+                                  ),
+                                  child: Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isDark
+                                          ? AtmaColors.elevatedDark
+                                          : AtmaColors.elevatedLight,
+                                      border: Border.all(
+                                        color: AtmaColors.accent(
+                                          context,
+                                        ).withValues(alpha: 0.3),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.headphones_rounded,
+                                      color: scheme.primary,
+                                      size: 19,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Tooltip(
-                        message: context.tr('Listen to Grantha Vaani'),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            key: const ValueKey('home_resume_grantha_vaani'),
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () => app.openGranthaVaani(
-                              scriptureId: app.currentScripture.id,
-                              verseId: app.current.id,
-                            ),
-                            child: Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isDark
-                                    ? AtmaColors.elevatedDark
-                                    : AtmaColors.elevatedLight,
-                                border: Border.all(
-                                  color: AtmaColors.accent(context)
-                                      .withValues(alpha: 0.3),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.headphones_rounded,
-                                color: scheme.primary,
-                                size: 19,
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isDark
+                                  ? AtmaColors.elevatedDark
+                                  : AtmaColors.elevatedLight,
+                              border: Border.all(
+                                color: AtmaColors.accent(
+                                  context,
+                                ).withValues(alpha: 0.3),
+                                width: 1,
                               ),
                             ),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              color: scheme.primary,
+                              size: 19,
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: isDark
-                              ? AtmaColors.elevatedDark
-                              : AtmaColors.elevatedLight,
-                          border: Border.all(
-                            color: AtmaColors.accent(context)
-                                .withValues(alpha: 0.3),
-                            width: 1,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.arrow_forward_rounded,
-                          color: scheme.primary,
-                          size: 19,
-                        ),
-                      ),
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),

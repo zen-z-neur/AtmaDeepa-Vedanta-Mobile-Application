@@ -11,6 +11,7 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../services/dipa_payment_service.dart';
 import '../services/dipti_credit_service.dart';
+import '../services/practice_milestone.dart';
 import '../ui_components.dart';
 import '../widgets/dipa_gpay_checkout_sheet.dart';
 import '../widgets/dipa_widgets.dart';
@@ -19,6 +20,7 @@ import '../widgets/daily_quiz_card.dart';
 import '../widgets/reward_entry.dart';
 import '../services/rewarded_ad_service.dart';
 import 'sankalpa_screen.dart';
+import 'streak_screen.dart';
 import 'login_screen.dart';
 
 /// Dipa Offerings Hub
@@ -155,6 +157,9 @@ class _DipaHubScreenState extends State<DipaHubScreen>
 
   void _openSankalpa() => Navigator.of(context)
       .push(AtmaPageRoute<void>(builder: (_) => SankalpaScreen(app: app)));
+
+  void _openStreaksAndMilestones() => Navigator.of(context)
+      .push(AtmaPageRoute<void>(builder: (_) => StreakScreen(app: app)));
 
   Future<void> _watchAd() async {
     _requireAuthThen(() async {
@@ -469,13 +474,23 @@ class _DipaHubScreenState extends State<DipaHubScreen>
         DailyQuizCard(app: app),
         const SizedBox(height: 12),
 
-        // 3. Sankalpa Challenges (Clean preview card without raw child vows outside)
+        // 3. Today's Sankalpa (Clean preview card opening Today's Sankalpa)
         _SankalpaHubSectionCard(
           app: app,
           isDark: isDark,
           titleColor: titleColor,
           subtitleColor: subtitleColor,
           onOpenDedicatedPage: _openSankalpa,
+        ),
+        const SizedBox(height: 12),
+
+        // 4. Streaks & Milestones (Opens Streaks/Milestones page to claim Dipas)
+        _StreaksMilestonesHubCard(
+          app: app,
+          isDark: isDark,
+          titleColor: titleColor,
+          subtitleColor: subtitleColor,
+          onTap: _openStreaksAndMilestones,
         ),
         const SizedBox(height: 16),
 
@@ -993,14 +1008,14 @@ class _TopBalanceHeader extends StatelessWidget {
         final accent = AtmaColors.accent(context);
 
         return Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 4),
+          padding: const EdgeInsets.only(top: 2, bottom: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 116,
-                height: 116,
+                width: 88,
+                height: 88,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
@@ -1013,7 +1028,7 @@ class _TopBalanceHeader extends StatelessWidget {
                   ),
                 ),
                 child: const Center(
-                  child: DipaIcon(size: 102, glow: true, animate: true),
+                  child: DipaIcon(size: 76, glow: true, animate: true),
                 ),
               ),
               Transform.translate(
@@ -1027,10 +1042,10 @@ class _TopBalanceHeader extends StatelessWidget {
                       translate: false,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 40,
+                        fontSize: 34,
                         fontWeight: FontWeight.w900,
                         color: titleColor,
-                        letterSpacing: -1.0,
+                        letterSpacing: -0.8,
                         height: 1.0,
                       ),
                     ),
@@ -1039,7 +1054,7 @@ class _TopBalanceHeader extends StatelessWidget {
                       'Dipas',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: subtitleColor,
                         letterSpacing: 0.3,
@@ -1570,6 +1585,163 @@ class _SankalpaHubSectionCard extends StatelessWidget {
                   Icon(Icons.check_rounded, color: claimedGreen, size: 18)
                 else
                   DipaRewardAmount(amount: triadReward),
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right_rounded, color: stateColor, size: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Minimal Streaks & Milestones entry card on Dipa Hub Rewards tab.
+/// Tapping opens [StreakScreen] to view streaks and claim milestone Dipas.
+class _StreaksMilestonesHubCard extends StatelessWidget {
+  const _StreaksMilestonesHubCard({
+    required this.app,
+    required this.isDark,
+    required this.titleColor,
+    required this.subtitleColor,
+    required this.onTap,
+  });
+
+  final AppController app;
+  final bool isDark;
+  final Color titleColor;
+  final Color subtitleColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dipti = app.dipti;
+    final unclaimedCount = dipti.unclaimedMilestoneCount;
+    final unclaimedDipas = dipti.unclaimedMilestoneDipas;
+    final earnedCount = dipti.badgeDates.length;
+    final totalCount = PracticeMilestone.all.length;
+    final streakCount = dipti.streak.count;
+    final accent = AtmaColors.accent(context);
+    final readyAmber = isDark
+        ? const Color(0xFFFFB74D)
+        : const Color(0xFFD97706);
+    final hasClaimable = unclaimedCount > 0;
+    final stateColor = hasClaimable ? readyAmber : accent;
+
+    final cardGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: hasClaimable
+          ? (isDark
+                ? const [Color(0xFF362113), Color(0xFF24160D)]
+                : const [Color(0xFFFFF3E4), Color(0xFFFDE6CB)])
+          : (isDark
+                ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
+                : [
+                    AtmaColors.surfaceLight,
+                    AtmaColors.accentTintLight.withValues(alpha: 0.60),
+                  ]),
+    );
+
+    return Container(
+      key: const ValueKey('streaks-milestones-entry'),
+      decoration: BoxDecoration(
+        gradient: cardGradient,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('open-streaks-milestones'),
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: stateColor.withValues(alpha: isDark ? 0.22 : 0.13),
+                  ),
+                  child: Icon(
+                    hasClaimable
+                        ? Icons.redeem_rounded
+                        : Icons.local_fire_department_rounded,
+                    color: stateColor,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AtmaText(
+                        'Streaks & milestones',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: titleColor,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: stateColor.withValues(
+                                alpha: isDark ? 0.20 : 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: AtmaText(
+                              hasClaimable
+                                  ? '${context.localizeNumbers('$unclaimedCount')} ${context.tr('Ready to claim')}'
+                                  : '${context.localizeNumbers('$streakCount')} ${context.tr('day streak')}',
+                              translate: false,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: stateColor,
+                              ),
+                            ),
+                          ),
+                          AtmaText(
+                            context.localizeNumbers('$earnedCount/$totalCount'),
+                            translate: false,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: subtitleColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                if (hasClaimable && unclaimedDipas > 0)
+                  DipaRewardAmount(amount: unclaimedDipas, color: stateColor),
                 const SizedBox(width: 2),
                 Icon(Icons.chevron_right_rounded, color: stateColor, size: 20),
               ],

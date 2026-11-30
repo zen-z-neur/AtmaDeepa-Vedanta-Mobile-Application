@@ -252,44 +252,36 @@ class SadhanaAnimatedRule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disableMotion = MediaQuery.disableAnimationsOf(context);
-    Widget rule(double t) => SizedBox(
+    return SizedBox(
       width: width,
       height: showBindu ? 8 : 2,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Container(
-            width: width * t.clamp(0.0, 1.0),
+            width: width,
             height: 1,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
                   color.withValues(alpha: 0.0),
-                  color.withValues(alpha: 0.72 * t),
+                  color.withValues(alpha: 0.72),
                   color.withValues(alpha: 0.0),
                 ],
               ),
             ),
           ),
-          if (showBindu && t > 0.15)
+          if (showBindu)
             Container(
-              width: 4.0 * ((t - 0.15) / 0.85).clamp(0.0, 1.0),
-              height: 4.0 * ((t - 0.15) / 0.85).clamp(0.0, 1.0),
+              width: 4.0,
+              height: 4.0,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: color.withValues(alpha: 0.9 * t),
+                color: color.withValues(alpha: 0.9),
               ),
             ),
         ],
       ),
-    );
-    if (disableMotion) return rule(1.0);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: duration,
-      curve: Curves.easeOutExpo,
-      builder: (context, t, _) => rule(t),
     );
   }
 }
@@ -389,8 +381,8 @@ class _SanctuaryLandscape extends CustomPainter {
       intensity != oldDelegate.intensity;
 }
 
-/// Web-inspired minimal staggered reveal for typography and interactive elements.
-/// Uses pure GPU-friendly opacity and fractional translation; settles cleanly.
+/// Renders children immediately in their final layout position without
+/// delayed or sliding entrance animations.
 class SadhanaStagger extends StatelessWidget {
   const SadhanaStagger({
     super.key,
@@ -406,24 +398,7 @@ class SadhanaStagger extends StatelessWidget {
   final Duration duration;
 
   @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
-    final totalMs = duration.inMilliseconds + (index * 75);
-    final startFraction = ((index * 75) / totalMs).clamp(0.0, 0.65);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: totalMs),
-      curve: Interval(startFraction, 1.0, curve: Curves.easeOutQuart),
-      child: child,
-      builder: (context, t, child) => Opacity(
-        opacity: t.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(0, offsetY * (1 - t)),
-          child: child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
 /// Dynamic in-page sacred geometry that morphs smoothly across the 4 Vicāra

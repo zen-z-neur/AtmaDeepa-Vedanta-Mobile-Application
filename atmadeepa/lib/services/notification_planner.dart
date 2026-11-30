@@ -4,6 +4,8 @@ import 'dart:math';
 import '../app_localizations.dart';
 import '../content_catalog.dart';
 import '../quiz/daily_quiz_service.dart';
+import 'atma_calendar_repository.dart';
+import 'atma_calendar_service.dart';
 import 'daily_shloka_service.dart';
 import 'nepali_date_service.dart';
 import 'sadhana_practices_data.dart';
@@ -604,9 +606,36 @@ abstract final class NotificationPlanner {
       .map((n) => n.id)
       .toSet();
 
-  /// Fixed Gregorian observances; lunar festivals need a verified regional
-  /// calendar and are deliberately not estimated from Gregorian dates.
+  /// Resolves cultural & scriptural occasions (including early reminders) and
+  /// user personal calendar events from [AtmaCalendarRepository], falling back
+  /// to fixed Gregorian observances.
   static String? calendarOccasion(DateTime date) {
+    final snap = AtmaCalendarService.snapshotFor(date);
+    final repo = AtmaCalendarRepository.instance;
+    final todayEvents = repo.eventsOn(snap).where((e) => e.notifyPhone).toList();
+    if (todayEvents.isNotEmpty) {
+      return todayEvents.first.titleEn;
+    }
+    final early = repo
+        .activeEarlyReminders(fromDate: date)
+        .where((o) => o.event.notifyPhone)
+        .toList();
+    if (early.isNotEmpty) {
+      return early.first.event.titleEn;
+    }
+    final userUpcoming = repo
+        .upcomingUserEvents(fromDate: date, horizonDays: 7)
+        .where(
+          (u) =>
+              u.event.reminderEnabled &&
+              (u.isOngoing ||
+                  (u.event.earlyReminderDays > 0 &&
+                      u.daysUntil <= u.event.earlyReminderDays)),
+        )
+        .toList();
+    if (userUpcoming.isNotEmpty) {
+      return userUpcoming.first.event.title;
+    }
     if (date.month == 1 && date.day == 1) {
       return 'A new year, a clear intention';
     }
@@ -635,8 +664,9 @@ abstract final class NotificationPlanner {
   static List<RecentNotificationItem> buildRecentInbox(
     NotificationSettings settings,
     NotificationContextSnapshot ctx,
-  ) =>
-      planUpcoming(settings, ctx, horizonDays: 1, includePast: true)
+  ) {
+    final items = <RecentNotificationItem>[
+      ...planUpcoming(settings, ctx, horizonDays: 1, includePast: true)
           .where((n) => !n.scheduledAt.isAfter(ctx.now))
           .map(
             (n) => RecentNotificationItem(
@@ -646,9 +676,112 @@ abstract final class NotificationPlanner {
               timestamp: n.scheduledAt,
               payload: n.payload,
             ),
-          )
-          .toList()
-        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+          ),
+    ];
+
+    // Surface active & early-reminder cultural/scriptural occasions + user
+    // personal calendar events immediately in the in-app notification inbox.
+    if (settings.calendarRemindersEnabled) {
+      final today = AtmaCalendarService.dateOnly(ctx.now);
+      final todaySnap = AtmaCalendarService.snapshotFor(today);
+      final repo = AtmaCalendarRepository.instance;
+      final seenCalIds = <String>{};
+
+      for (final ev in repo.eventsOn(todaySnap)) {
+        if (!ev.notifyInApp) continue;
+        final id = 'cal_today_${ev.id}_${todaySnap.isoDate}';
+        if (!seenCalIds.add(id)) continue;
+        final scId = ev.recommendedScriptureIds.isNotEmpty
+            ? ev.recommendedScriptureIds.first
+            : null;
+        items.add(
+          RecentNotificationItem(
+            id: id,
+            title: ev.titleFor(ctx.uiLanguage),
+            body: ev.homeHeadlineFor(ctx.uiLanguage).isNotEmpty
+                ? ev.homeHeadlineFor(ctx.uiLanguage)
+                : ev.descriptionFor(ctx.uiLanguage),
+            timestamp: DateTime(today.year, today.month, today.day, 6, 0),
+            payload: NotificationPayload(
+              kind: NotificationKind.calendarReflection,
+              destination: scId != null ? 'scripture' : 'calendar',
+              id: scId,
+              scriptureId: scId,
+            ),
+          ),
+        );
+      }
+
+      for (final occ in repo.activeEarlyReminders(fromDate: today)) {
+        final ev = occ.event;
+        if (!ev.notifyInApp) continue;
+        final id = 'cal_early_${ev.id}_${todaySnap.isoDate}';
+        if (!seenCalIds.add(id)) continue;
+        final scId = ev.recommendedScriptureIds.isNotEmpty
+            ? ev.recommendedScriptureIds.first
+            : null;
+        final prefix = switch (ctx.uiLanguage) {
+          AppLanguage.english =>
+            occ.daysUntil == 1 ? 'Tomorrow' : 'In ${occ.daysUntil} days',
+          AppLanguage.hindi =>
+            occ.daysUntil == 1
+                ? 'कल'
+                : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिन में',
+          AppLanguage.nepali =>
+            occ.daysUntil == 1
+                ? 'भोलि'
+                : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिनमा',
+        };
+        items.add(
+          RecentNotificationItem(
+            id: id,
+            title: '$prefix · ${ev.titleFor(ctx.uiLanguage)}',
+            body: ev.earlyReminderFor(ctx.uiLanguage),
+            timestamp: DateTime(today.year, today.month, today.day, 6, 5),
+            payload: NotificationPayload(
+              kind: NotificationKind.calendarReflection,
+              destination: scId != null ? 'scripture' : 'calendar',
+              id: scId,
+              scriptureId: scId,
+            ),
+          ),
+        );
+      }
+
+      for (final u in repo.upcomingUserEvents(fromDate: today, horizonDays: 7)) {
+        if (!u.event.reminderEnabled) continue;
+        final withinWindow =
+            u.isOngoing ||
+            (u.event.earlyReminderDays > 0 &&
+                u.daysUntil <= u.event.earlyReminderDays);
+        if (!withinWindow) continue;
+        final id = 'user_cal_${u.event.id}_${todaySnap.isoDate}';
+        if (!seenCalIds.add(id)) continue;
+        final scId = u.event.linkedScriptureId;
+        items.add(
+          RecentNotificationItem(
+            id: id,
+            title: u.isOngoing
+                ? u.event.title
+                : '${u.daysUntil == 1 ? 'Tomorrow' : 'In ${u.daysUntil}d'} · ${u.event.title}',
+            body: u.event.notes.isNotEmpty
+                ? u.event.notes
+                : u.event.typeLabel(ctx.uiLanguage),
+            timestamp: DateTime(today.year, today.month, today.day, 6, 10),
+            payload: NotificationPayload(
+              kind: NotificationKind.calendarReflection,
+              destination: scId != null ? 'scripture' : 'calendar',
+              id: scId,
+              scriptureId: scId,
+            ),
+          ),
+        );
+      }
+    }
+
+    items.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return items;
+  }
 
   static int _daySeed(DateTime date, int salt) {
     final days = DateTime.utc(
@@ -780,14 +913,126 @@ abstract final class NotificationPlanner {
     required DateTime targetDate,
     required NotificationContextSnapshot ctx,
   }) {
+    final snap = AtmaCalendarService.snapshotFor(targetDate);
+    final repo = AtmaCalendarRepository.instance;
+    final todayEvents = repo.eventsOn(snap).where((e) => e.notifyPhone).toList();
+    final earlyEvents = todayEvents.isEmpty
+        ? repo
+              .activeEarlyReminders(fromDate: targetDate)
+              .where((o) => o.event.notifyPhone)
+              .toList()
+        : const <CalendarOccurrence>[];
+    final userEvents = (todayEvents.isEmpty && earlyEvents.isEmpty)
+        ? repo
+              .upcomingUserEvents(fromDate: targetDate, horizonDays: 7)
+              .where(
+                (u) =>
+                    u.event.reminderEnabled &&
+                    (u.isOngoing ||
+                        (u.event.earlyReminderDays > 0 &&
+                            u.daysUntil <= u.event.earlyReminderDays)),
+              )
+              .toList()
+        : const <({AtmaUserCalendarEvent event, int daysUntil, bool isOngoing})>[];
+
+    if (todayEvents.isNotEmpty) {
+      final ev = todayEvents.first;
+      final scId = ev.recommendedScriptureIds.isNotEmpty
+          ? ev.recommendedScriptureIds.first
+          : null;
+      return PlannedNotification(
+        id: id,
+        scheduledAt: scheduledAt,
+        kind: NotificationKind.calendarReflection,
+        channelId: channelCalendarId,
+        channelName: 'Calendar reflections',
+        channelDescription: 'Special days and scripture recommendations.',
+        title: ev.titleFor(ctx.uiLanguage),
+        body: ev.descriptionFor(ctx.uiLanguage).isNotEmpty
+            ? ev.descriptionFor(ctx.uiLanguage)
+            : ev.subtitleFor(ctx.uiLanguage),
+        payload: NotificationPayload(
+          kind: NotificationKind.calendarReflection,
+          destination: scId != null ? 'scripture' : 'calendar',
+          id: scId,
+          scriptureId: scId,
+        ),
+      );
+    }
+
+    if (earlyEvents.isNotEmpty) {
+      final occ = earlyEvents.first;
+      final ev = occ.event;
+      final scId = ev.recommendedScriptureIds.isNotEmpty
+          ? ev.recommendedScriptureIds.first
+          : null;
+      final prefix = switch (ctx.uiLanguage) {
+        AppLanguage.english =>
+          occ.daysUntil == 1 ? 'Tomorrow' : 'In ${occ.daysUntil} days',
+        AppLanguage.hindi =>
+          occ.daysUntil == 1
+              ? 'कल'
+              : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिन में',
+        AppLanguage.nepali =>
+          occ.daysUntil == 1
+              ? 'भोलि'
+              : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिनमा',
+      };
+      return PlannedNotification(
+        id: id,
+        scheduledAt: scheduledAt,
+        kind: NotificationKind.calendarReflection,
+        channelId: channelCalendarId,
+        channelName: 'Calendar reflections',
+        channelDescription: 'Early reminders for sacred scripture occasions.',
+        title: '$prefix · ${ev.titleFor(ctx.uiLanguage)}',
+        body: ev.earlyReminderFor(ctx.uiLanguage),
+        payload: NotificationPayload(
+          kind: NotificationKind.calendarReflection,
+          destination: scId != null ? 'scripture' : 'calendar',
+          id: scId,
+          scriptureId: scId,
+        ),
+      );
+    }
+
+    if (userEvents.isNotEmpty) {
+      final u = userEvents.first;
+      final scId = u.event.linkedScriptureId;
+      final title = u.isOngoing
+          ? u.event.title
+          : '${u.daysUntil == 1 ? 'Tomorrow' : 'In ${u.daysUntil}d'} · ${u.event.title}';
+      return PlannedNotification(
+        id: id,
+        scheduledAt: scheduledAt,
+        kind: NotificationKind.calendarReflection,
+        channelId: channelCalendarId,
+        channelName: 'Calendar reflections',
+        channelDescription: 'Personal scripture & vrata reminders.',
+        title: title,
+        body: u.event.notes.isNotEmpty
+            ? u.event.notes
+            : u.event.typeLabel(ctx.uiLanguage),
+        payload: NotificationPayload(
+          kind: NotificationKind.calendarReflection,
+          destination: scId != null ? 'scripture' : 'calendar',
+          id: scId,
+          scriptureId: scId,
+        ),
+      );
+    }
+
     final verse = DailyShlokaService.getTodaysPassage(
       ctx.catalog,
       date: targetDate,
     );
     final body = switch (ctx.uiLanguage) {
-      AppLanguage.english => 'Make space for stillness. Read one verse, take three quiet breaths, and carry one kind intention into your day.',
-      AppLanguage.hindi => 'शान्ति के लिए समय निकालें। एक श्लोक पढ़ें, तीन धीमी साँसें लें और आज के दिन एक शुभ संकल्प अपनाएँ।',
-      AppLanguage.nepali => 'शान्तिका लागि समय निकाल्नुहोस्। एउटा श्लोक पढ्नुहोस्, तीन पटक बिस्तारै सास लिनुहोस् र आजको दिन एउटा शुभ सङ्कल्प अपनाउनुहोस्।',
+      AppLanguage.english =>
+        'Make space for stillness. Read one verse, take three quiet breaths, and carry one kind intention into your day.',
+      AppLanguage.hindi =>
+        'शान्ति के लिए समय निकालें। एक श्लोक पढ़ें, तीन धीमी साँसें लें और आज के दिन एक शुभ संकल्प अपनाएँ।',
+      AppLanguage.nepali =>
+        'शान्तिका लागि समय निकाल्नुहोस्। एउटा श्लोक पढ्नुहोस्, तीन पटक बिस्तारै सास लिनुहोस् र आजको दिन एउटा शुभ सङ्कल्प अपनाउनुहोस्।',
     };
     return PlannedNotification(
       id: id,

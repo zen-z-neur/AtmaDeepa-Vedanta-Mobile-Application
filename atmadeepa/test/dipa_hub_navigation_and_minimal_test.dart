@@ -216,10 +216,16 @@ void main() {
         find.text('Redeem a referral code for 50 welcome Dipas'),
         findsNothing,
       );
+      expect(find.text('Sankalpa'), findsOneWidget);
+      expect(find.text('Streaks & milestones'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Have an invite code?'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Watch an ad'), findsOneWidget);
       expect(find.text('Invite Friends'), findsOneWidget);
       expect(find.text('Have an invite code?'), findsOneWidget);
-      expect(find.text('Sankalpa'), findsOneWidget);
 
       // Verify Rewards cards use borderless gradient decorations
       final checkInBox = tester.widget<Container>(
@@ -235,6 +241,13 @@ void main() {
       final sankalpaDec = sankalpaBox.decoration as BoxDecoration;
       expect(sankalpaDec.border, isNull);
       expect(sankalpaDec.gradient, isNotNull);
+
+      final streaksBox = tester.widget<Container>(
+        find.byKey(const ValueKey('streaks-milestones-entry')),
+      );
+      final streaksDec = streaksBox.decoration as BoxDecoration;
+      expect(streaksDec.border, isNull);
+      expect(streaksDec.gradient, isNotNull);
 
       // Switch to Shop & Offer and verify 2x2 borderless gradient price-tag cards & Gold card
       await tester.tap(find.text('Shop & Offer'));

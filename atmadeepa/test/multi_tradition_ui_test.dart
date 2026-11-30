@@ -524,6 +524,20 @@ void main() {
     await tester.drag(find.byType(TabBarView), const Offset(320, 0));
     await tester.pumpAndSettle();
     expect(find.text('Prasthāna Trayī'), findsAtLeastNWidgets(1));
+
+    // Scroll state remains pinned after shifting tabs
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('realm_tab_vedanta'))).dy,
+      closeTo(headerBottom + 10, 4.0),
+    );
+
+    // Tapping a category chip does not jump the outer scroll back to top
+    await tester.tap(find.text('Prakaraṇa Granthas').first);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('realm_tab_vedanta'))).dy,
+      closeTo(headerBottom + 10, 4.0),
+    );
   });
 
   testWidgets('DirectReaderScreen renders Nepali/English Katha & collapsed Vedantic Perspective', (

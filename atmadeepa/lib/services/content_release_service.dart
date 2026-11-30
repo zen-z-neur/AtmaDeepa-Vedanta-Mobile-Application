@@ -24,7 +24,11 @@ const contentCollections = [
   'canon',
 ];
 
-const optionalV2ContentCollections = ['reading_blocks', 'vidhi_steps'];
+const optionalV2ContentCollections = [
+  'reading_blocks',
+  'vidhi_steps',
+  'calendar_events',
+];
 
 String canonicalJson(dynamic value) {
   if (value is List) return '[${value.map(canonicalJson).join(',')}]';
@@ -87,6 +91,7 @@ LocalCatalog verifiedCatalog(Json manifest, Json corpus) {
     }
   }
   for (final opt in optionalV2ContentCollections) {
+    if (opt == 'calendar_events') continue;
     for (final row in (corpus[opt] as List? ?? const [])) {
       if (!scriptures.contains(row['scriptureId'])) {
         throw FormatException('Orphan record in $opt.');
@@ -140,10 +145,14 @@ Json _applyDeltaHopsToCorpus(
   List<List<Json>> deltaHops,
   List<String> collections,
 ) {
-  final baseRaw = cachedSource != null
-      ? ((jsonDecode(cachedSource) as Json)['corpus'] as Json)
-      : fallbackCorpus!;
-  final corpus = _cloneCorpusMap(baseRaw, collections);
+  Json? baseRaw;
+  if (cachedSource != null) {
+    final decoded = jsonDecode(cachedSource) as Json;
+    baseRaw = (decoded['corpus'] as Json?) ?? decoded;
+  } else {
+    baseRaw = fallbackCorpus;
+  }
+  final corpus = _cloneCorpusMap(baseRaw!, collections);
   final byColId = <String, Map<String, Json>>{};
   for (final col in collections) {
     final map = <String, Json>{};
@@ -291,6 +300,13 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
   final Future<LocalCatalog> Function() _bundledCatalog;
   File? _target;
   bool _disposed = false, _started = false, _checkAgain = false;
+  String? _queuedWatchVersion;
+  String? _ignoredRemoteVersion;
+  String? _lastSyncedAssetsVersion;
+  String? _failedVersion;
+  String? _inFlightRemoteVersion;
+  bool _failedRetryBlocked = false;
+  bool _silentCheck = false;
   Future<void>? _running;
   StreamSubscription<String?>? _watch;
   ScriptureSyncStatus status = ScriptureSyncStatus.idle;
@@ -299,6 +315,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
   DateTime? lastCheckedAt, lastSyncedAt;
   int downloadedRecords = 0, totalRecords = 0;
   String? failureMessage;
+  bool get isRetryBlocked => _failedRetryBlocked;
   bool get isBusy =>
       status == ScriptureSyncStatus.checking ||
       status == ScriptureSyncStatus.downloading;
@@ -310,6 +327,67 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     if (!_disposed) notifyListeners();
   }
 
+  File _backupFileFor(File target) => File('${target.path}.bak');
+
+  Future<({LocalCatalog catalog, String version, DateTime? syncedAt})?>
+  _tryReadVerifiedCacheFile(
+    File file,
+    LocalCatalog bundled, {
+    bool purgeIfObsolete = false,
+  }) async {
+    if (!await file.exists()) return null;
+    try {
+      if (await file.length() > 50 * 1024 * 1024) {
+        throw const FormatException('Oversized cache.');
+      }
+      final source = await file.readAsString();
+      final cached = await Isolate.run(() => _decodeCachedRelease(source));
+      if (cached.catalog.passages.isNotEmpty ||
+          cached.catalog.scriptures.isNotEmpty ||
+          bundled.passages.isEmpty) {
+        return cached;
+      }
+      if (purgeIfObsolete) {
+        debugPrint(
+          'Cached release is empty while bundled has ${bundled.passages.length}; purging obsolete cache.',
+        );
+        unawaited(file.delete().catchError((_) => file));
+      }
+      return null;
+    } catch (error) {
+      debugPrint('Content cache rejected (${file.path}): $error');
+      return null;
+    }
+  }
+
+  Future<void> _copyFileAtomically(File src, File dst) async {
+    final tmp = File('${dst.path}.tmp');
+    await src.copy(tmp.path);
+    await tmp.rename(dst.path);
+  }
+
+  Future<void> _restoreFromBackupIfNeeded(File target) async {
+    final backup = _backupFileFor(target);
+    if (!await backup.exists()) return;
+    try {
+      if (!await target.exists() || await target.length() == 0) {
+        await _copyFileAtomically(backup, target);
+        return;
+      }
+      final source = await target.readAsString();
+      await Isolate.run(() => _decodeCachedRelease(source));
+    } catch (_) {
+      try {
+        final backupSource = await backup.readAsString();
+        await Isolate.run(() => _decodeCachedRelease(backupSource));
+        await _copyFileAtomically(backup, target);
+        debugPrint('Restored primary scripture cache from previous backup.');
+      } catch (e) {
+        debugPrint('Backup cache restore skipped: $e');
+      }
+    }
+  }
+
   Future<LocalCatalog> load() async {
     if (kIsWeb) {
       status = ScriptureSyncStatus.unavailable;
@@ -318,27 +396,37 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final bundled = await _bundledCatalog();
       final file = _target = await _cacheFile();
-      if (await file.exists()) {
+      final primary = await _tryReadVerifiedCacheFile(
+        file,
+        bundled,
+        purgeIfObsolete: true,
+      );
+      if (primary != null) {
+        installedVersion = downloadedVersion = primary.version;
+        lastSyncedAt = primary.syncedAt;
+        status = ScriptureSyncStatus.upToDate;
+        return primary.catalog;
+      }
+
+      // Fall back to the previous verified backup if the primary cache was
+      // missing, damaged, or failed verification.
+      final backupFile = _backupFileFor(file);
+      final backup = await _tryReadVerifiedCacheFile(
+        backupFile,
+        bundled,
+        purgeIfObsolete: true,
+      );
+      if (backup != null) {
         try {
-          if (await file.length() > 50 * 1024 * 1024) {
-            throw const FormatException('Oversized cache.');
-          }
-          final source = await file.readAsString();
-          final cached = await Isolate.run(() => _decodeCachedRelease(source));
-          if (cached.catalog.passages.length >= bundled.passages.length) {
-            installedVersion = downloadedVersion = cached.version;
-            lastSyncedAt = cached.syncedAt;
-            return cached.catalog;
-          } else {
-            debugPrint(
-              'Cached release has fewer passages (${cached.catalog.passages.length}) '
-              'than bundled (${bundled.passages.length}); purging obsolete cache.',
-            );
-            unawaited(file.delete().catchError((_) => file));
-          }
-        } catch (error) {
-          debugPrint('Content cache rejected; using bundle: $error');
-        }
+          await _copyFileAtomically(backupFile, file);
+        } catch (_) {}
+        installedVersion = downloadedVersion = backup.version;
+        lastSyncedAt = backup.syncedAt;
+        status = ScriptureSyncStatus.upToDate;
+        debugPrint(
+          'Restored scripture cache from verified backup (${backup.version}).',
+        );
+        return backup.catalog;
       }
       return bundled;
     } catch (error) {
@@ -355,25 +443,34 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       _source = FirestoreContentReleaseSource(FirebaseFirestore.instance);
     }
     _listen();
-    unawaited(checkForUpdates());
+    unawaited(checkForUpdates(silent: downloadedVersion != null));
   }
 
   void _listen() {
     if (_watch != null || _source == null || _disposed) return;
     _watch = _source!.watchVersions().listen(
       (version) {
-        if (version != downloadedVersion ||
+        if (version != null && version == _ignoredRemoteVersion) return;
+        if (_failedRetryBlocked &&
+            status == ScriptureSyncStatus.error &&
+            version == _failedVersion) {
+          return;
+        }
+        final needsSync =
+            version != downloadedVersion ||
             status == ScriptureSyncStatus.offline ||
-            status == ScriptureSyncStatus.error) {
-          if (_running != null) {
-            _checkAgain = true;
-          } else {
-            unawaited(checkForUpdates());
-          }
+            (status == ScriptureSyncStatus.error && !_failedRetryBlocked);
+        if (!needsSync) return;
+        if (_running != null) {
+          _queuedWatchVersion = version;
+        } else {
+          unawaited(checkForUpdates(silent: downloadedVersion != null));
         }
       },
       onError: (Object error) {
-        if (!isBusy) _fail(error);
+        if (!isBusy) {
+          _fail(error, silent: downloadedVersion != null);
+        }
       },
     );
   }
@@ -382,38 +479,82 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _listen();
-      unawaited(checkForUpdates());
+      if (downloadedVersion == null ||
+          status == ScriptureSyncStatus.offline ||
+          (status == ScriptureSyncStatus.error && !_failedRetryBlocked) ||
+          status == ScriptureSyncStatus.idle ||
+          _watch == null) {
+        unawaited(checkForUpdates(silent: downloadedVersion != null));
+      }
     } else if (state == AppLifecycleState.paused) {
       unawaited(_watch?.cancel());
       _watch = null;
     }
   }
 
-  Future<void> checkForUpdates() {
+  Future<void> checkForUpdates({bool silent = false}) {
     if (_disposed) return Future.value();
-    return _running ??= _checkLoop().whenComplete(() => _running = null);
+    if (!silent) {
+      _failedRetryBlocked = false;
+      _failedVersion = null;
+      _silentCheck = false;
+      if (_running != null && status != ScriptureSyncStatus.downloading) {
+        failureMessage = null;
+        status = ScriptureSyncStatus.checking;
+        _emit();
+      }
+    } else if (_running == null) {
+      _silentCheck = true;
+    }
+    return _running ??= _checkLoop().whenComplete(() {
+      _running = null;
+      _silentCheck = false;
+    });
   }
 
   Future<void> _checkLoop() async {
     do {
       _checkAgain = false;
+      _queuedWatchVersion = null;
+      _inFlightRemoteVersion = null;
+      final wasSilent = _silentCheck && downloadedVersion != null;
       try {
         if (kIsWeb || _source == null || _target == null) {
           status = ScriptureSyncStatus.unavailable;
           _emit();
           return;
         }
-        failureMessage = null;
-        status = ScriptureSyncStatus.checking;
-        _emit();
+        if (!wasSilent) {
+          failureMessage = null;
+          status = ScriptureSyncStatus.checking;
+          _emit();
+        }
         await _refresh(_target!);
       } catch (error) {
-        _fail(error);
+        _fail(
+          error,
+          version: _inFlightRemoteVersion,
+          silent: wasSilent,
+        );
       }
-    } while (_checkAgain && !_disposed);
+      _silentCheck = downloadedVersion != null;
+    } while (!_disposed &&
+        (_checkAgain ||
+            (_queuedWatchVersion != null &&
+                _queuedWatchVersion != downloadedVersion &&
+                _queuedWatchVersion != _ignoredRemoteVersion &&
+                !(_failedRetryBlocked &&
+                    _queuedWatchVersion == _failedVersion))));
   }
 
-  void _fail(Object error) {
+  void _fail(Object error, {String? version, bool silent = false}) {
+    downloadedRecords = 0;
+    totalRecords = 0;
+    if (_target != null &&
+        (!_target!.existsSync() || _target!.lengthSync() == 0) &&
+        _backupFileFor(_target!).existsSync()) {
+      unawaited(_restoreFromBackupIfNeeded(_target!));
+    }
     final offline =
         error is SocketException ||
         error is TimeoutException ||
@@ -423,12 +564,30 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
               'deadline-exceeded',
               'network-request-failed',
             ].contains(error.code));
+    final quotaOrPermission =
+        error is FirebaseException &&
+        ['resource-exhausted', 'permission-denied'].contains(error.code);
+    if (error is FormatException || quotaOrPermission) {
+      _failedVersion = version;
+      _failedRetryBlocked = true;
+    }
+    if (silent && downloadedVersion != null && (offline || quotaOrPermission)) {
+      failureMessage = null;
+      status = pendingCatalog == null
+          ? ScriptureSyncStatus.upToDate
+          : ScriptureSyncStatus.ready;
+      debugPrint('Background content check deferred: $error');
+      _emit();
+      return;
+    }
     status = offline ? ScriptureSyncStatus.offline : ScriptureSyncStatus.error;
     failureMessage = offline
         ? 'Cannot connect. Your saved scriptures are still available offline.'
+        : quotaOrPermission
+        ? 'Scripture sync paused temporarily due to server quota. Your saved edition is safe.'
         : error is FormatException
-        ? 'The scripture update could not be verified. Your current edition is safe.'
-        : 'Scripture sync could not finish. Your current edition is safe. Try again.';
+        ? 'The scripture update could not be verified. Your previous edition is safe.'
+        : 'Scripture sync could not finish. Your previous edition is safe. Try again.';
     debugPrint('Content update deferred: $error');
     _emit();
   }
@@ -456,12 +615,17 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       throw const FormatException('Unsupported published manifest.');
     }
     if (manifest['version'] == downloadedVersion) {
-      unawaited(
-        CloudAssetManager.instance.syncAssetsFromManifest(
-          cacheBuster: downloadedVersion,
-          onAssetsChanged: _emit,
-        ),
-      );
+      _failedVersion = null;
+      _failedRetryBlocked = false;
+      if (_lastSyncedAssetsVersion != downloadedVersion) {
+        _lastSyncedAssetsVersion = downloadedVersion;
+        unawaited(
+          CloudAssetManager.instance.syncAssetsFromManifest(
+            cacheBuster: downloadedVersion,
+            onAssetsChanged: _emit,
+          ),
+        );
+      }
       status = pendingCatalog == null
           ? ScriptureSyncStatus.upToDate
           : ScriptureSyncStatus.ready;
@@ -472,6 +636,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version)) {
       throw const FormatException('Invalid release version.');
     }
+    _inFlightRemoteVersion = version;
     downloadedRecords = 0;
     final counts = manifest['counts'] as Map;
     final collectionsToDownload = <String>[
@@ -488,25 +653,28 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     }
     final bundled = await _bundledCatalog();
     final remoteVerseCount = counts['verses'] as int? ?? 0;
+    final remoteScriptureCount = counts['scriptures'] as int? ?? 0;
     if (bundled.passages.isNotEmpty &&
-        remoteVerseCount < bundled.passages.length) {
+        (remoteVerseCount == 0 || remoteScriptureCount == 0)) {
       debugPrint(
-        'Ignoring remote manifest ($remoteVerseCount verses) because bundled has ${bundled.passages.length}.',
+        'Ignoring empty remote manifest ($remoteScriptureCount scriptures, '
+        '$remoteVerseCount verses) because bundled has ${bundled.passages.length}.',
       );
+      _ignoredRemoteVersion = version;
       status = ScriptureSyncStatus.upToDate;
       _emit();
       return;
     }
+    _ignoredRemoteVersion = null;
     totalRecords = counts.values.cast<int>().fold(0, (a, b) => a + b);
-    status = ScriptureSyncStatus.downloading;
-    _emit();
 
     Json? corpus;
     LocalCatalog? nextCatalog;
 
     // 0. Zero-network Path: If cached Release does not exist yet, check if
     // PreparingSanctuaryScreen / CloudAssetManager already cached `ui_fixture.json.gz`
-    // in App Data with matching collection hashes.
+    // in App Data with matching collection hashes. If it matches, promote silently
+    // without showing a 4,863-doc download!
     if (!await target.exists() &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
       final promoted = await _tryPromoteAppDataBundle(
@@ -520,18 +688,40 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
-    // 1. Fast Path: Incremental delta patch chain from cached release version
-    if (corpus == null && downloadedVersion != null && await target.exists()) {
-      final deltaResult = await _tryDeltaPatchFromCache(
-        target: target,
-        targetManifest: manifest,
-        currentVersion: downloadedVersion!,
-        collections: collectionsToDownload,
-      );
-      if (_disposed) return;
-      if (deltaResult != null) {
-        corpus = deltaResult.corpus;
-        nextCatalog = deltaResult.catalog;
+    if (corpus == null) {
+      status = ScriptureSyncStatus.downloading;
+      _emit();
+    }
+
+    // 1. Fast Path: Incremental delta patch chain from cached release version (or App Data bundle)
+    if (corpus == null && manifest['releaseMode'] == 'delta') {
+      final candidateBases = <String>[
+        if (downloadedVersion != null)
+          downloadedVersion!
+        else ...[
+          if (manifest['baseVersion'] is String)
+            manifest['baseVersion'] as String,
+          if (manifest['fullSnapshotVersion'] is String)
+            manifest['fullSnapshotVersion'] as String,
+        ],
+      ];
+      final seenBases = <String>{};
+      for (final baseVer in candidateBases) {
+        if (baseVer.isEmpty || baseVer == version || !seenBases.add(baseVer)) {
+          continue;
+        }
+        final deltaResult = await _tryDeltaPatchFromCache(
+          target: target,
+          targetManifest: manifest,
+          currentVersion: baseVer,
+          collections: collectionsToDownload,
+        );
+        if (_disposed) return;
+        if (deltaResult != null) {
+          corpus = deltaResult.corpus;
+          nextCatalog = deltaResult.catalog;
+          break;
+        }
       }
     }
 
@@ -598,10 +788,6 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     nextCatalog ??= verifiedCatalog(manifest, corpus);
-    // Sync any newly added, updated, or deleted cover/media assets in parallel.
-    await CloudAssetManager.instance.syncAssetsFromManifest(
-      cacheBuster: version,
-    );
     // Persist only JSON-safe public manifest fields, never Firestore Timestamps.
     final publicManifest = {
       for (final k in [
@@ -627,10 +813,37 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     }
     final staging = File('${target.path}.tmp');
     await staging.writeAsString(encoded, flush: true);
-    await staging.rename(target.path);
+    if (await target.exists()) {
+      try {
+        await _copyFileAtomically(target, _backupFileFor(target));
+      } catch (e) {
+        debugPrint('Backup snapshot rotation notice: $e');
+      }
+    }
+    try {
+      await staging.rename(target.path);
+    } catch (e) {
+      try {
+        if (await staging.exists()) await staging.delete();
+      } catch (_) {}
+      await _restoreFromBackupIfNeeded(target);
+      rethrow;
+    }
     if (_disposed) return;
     downloadedVersion = version;
     lastSyncedAt = syncedAt;
+    _lastSyncedAssetsVersion = version;
+    _failedVersion = null;
+    _failedRetryBlocked = false;
+    _inFlightRemoteVersion = null;
+    // Sync any newly added, updated, or deleted cover/media assets after the
+    // release snapshot is safely persisted.
+    unawaited(
+      CloudAssetManager.instance.syncAssetsFromManifest(
+        cacheBuster: version,
+        onAssetsChanged: _emit,
+      ),
+    );
     // A rollback to the already active edition needs no reader replacement.
     pendingCatalog = version == installedVersion ? null : nextCatalog;
     status = pendingCatalog == null
@@ -679,7 +892,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       final hops = await _resolveDeltaHopVersions(
         targetManifest: targetManifest,
         knownBaseVersion: currentVersion,
-        maxHops: 10,
+        maxHops: 25,
       );
       if (hops == null || hops.isEmpty) return null;
 
@@ -689,16 +902,31 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
         final ops = await _downloadAllPages(hopVer, 'delta');
         if (_disposed) return null;
         totalOps += ops.length;
-        if (totalOps > 1500) {
-          return null; // Prefer compressed bundle above 1,500 changed records
+        if (totalOps > 4000) {
+          return null; // Prefer compressed bundle above 4,000 changed records
         }
         deltaOpsList.add(ops);
       }
 
-      final cachedSource = await target.readAsString();
+      String? cachedSource;
+      if (await target.exists()) {
+        cachedSource = await target.readAsString();
+      } else {
+        final appBundle = CloudAssetManager.instance.getCachedFile(
+          CloudAssetManager.scriptureCorpusAssetKey,
+        );
+        if (appBundle != null && appBundle.existsSync()) {
+          final bytes = await appBundle.readAsBytes();
+          cachedSource = appBundle.path.endsWith('.gz')
+              ? utf8.decode(gzip.decode(bytes))
+              : utf8.decode(bytes);
+        }
+      }
+      if (cachedSource == null) return null;
+      final sourceStr = cachedSource;
       final patchedCorpus = await Isolate.run(
         () => _applyDeltaHopsToCorpus(
-          cachedSource,
+          sourceStr,
           null,
           deltaOpsList,
           collections,

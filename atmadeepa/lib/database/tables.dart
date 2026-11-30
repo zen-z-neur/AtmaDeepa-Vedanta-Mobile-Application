@@ -56,6 +56,13 @@ class Chapters extends Table {
       text().withDefault(const Constant('{}'))();
   TextColumn get audioAssetUrl => text().nullable()();
   IntColumn get verseCount => integer().withDefault(const Constant(0))();
+  BoolColumn get isChapter => boolean().withDefault(const Constant(true))();
+  TextColumn get sectionType =>
+      text().withDefault(const Constant('CHAPTER'))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get hasVerses => boolean().withDefault(const Constant(true))();
+  TextColumn get readingFormat => text().nullable()();
+  TextColumn get chapterBodyJson => text().withDefault(const Constant('{}'))();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
@@ -271,4 +278,110 @@ class UserLibraryPositions extends Table {
 
   @override
   Set<Column> get primaryKey => {scriptureId};
+}
+
+/// 15. AtmaDeepa Cultural & Scriptural Calendar Events
+/// Stores India & Nepal festivals, vratas, jayantis, and lunar observances
+/// paired with recommended scriptures and early reminder windows.
+/// Managed by the owner from AtmaDeepa Scripture Studio and synced via cloud.
+class CalendarEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get titleEn => text()();
+  TextColumn get titleNe => text().withDefault(const Constant(''))();
+  TextColumn get titleHi => text().withDefault(const Constant(''))();
+  TextColumn get titleSanskrit => text().withDefault(const Constant(''))();
+  TextColumn get subtitleEn => text().withDefault(const Constant(''))();
+  TextColumn get subtitleNe => text().withDefault(const Constant(''))();
+  TextColumn get subtitleHi => text().withDefault(const Constant(''))();
+  TextColumn get descriptionEn => text().withDefault(const Constant(''))();
+  TextColumn get descriptionNe => text().withDefault(const Constant(''))();
+  TextColumn get descriptionHi => text().withDefault(const Constant(''))();
+
+  /// FESTIVAL, VRATA, JAYANTI, EKADASHI, PURNIMA, SANKRANTI, SEASONAL, CULTURAL
+  TextColumn get category => text().withDefault(const Constant('FESTIVAL'))();
+
+  /// BOTH (India & Nepal), NEPAL, INDIA, UNIVERSAL
+  TextColumn get region => text().withDefault(const Constant('BOTH'))();
+
+  /// LUNAR_TITHI, FIXED_BS, FIXED_AD, EXACT_AD
+  TextColumn get dateType =>
+      text().withDefault(const Constant('LUNAR_TITHI'))();
+  IntColumn get adMonth => integer().nullable()();
+  IntColumn get adDay => integer().nullable()();
+  IntColumn get bsMonth => integer().nullable()();
+  IntColumn get bsDay => integer().nullable()();
+  TextColumn get exactStartDate => text().nullable()(); // YYYY-MM-DD
+  TextColumn get exactEndDate => text().nullable()(); // YYYY-MM-DD
+
+  /// 0 = every lunar month, 1..12 = Chaitra..Phalguna (Amanta index)
+  IntColumn get lunarMonth => integer().nullable()();
+
+  /// SHUKLA, KRISHNA, ANY
+  TextColumn get lunarPaksha => text().nullable()();
+
+  /// 1..15 (15 = Purnima in SHUKLA, Amavasya in KRISHNA)
+  IntColumn get lunarTithi => integer().nullable()();
+  IntColumn get durationDays => integer().withDefault(const Constant(1))();
+
+  /// How many days before the occasion to surface early reminders & suggestions
+  IntColumn get earlyReminderDays => integer().withDefault(const Constant(2))();
+  TextColumn get earlyReminderEn => text().withDefault(const Constant(''))();
+  TextColumn get earlyReminderNe => text().withDefault(const Constant(''))();
+  TextColumn get earlyReminderHi => text().withDefault(const Constant(''))();
+
+  /// JSON array of scripture IDs recommended for this occasion
+  TextColumn get recommendedScriptureIdsJson =>
+      text().withDefault(const Constant('[]'))();
+
+  /// Optional JSON array of verse IDs for direct contemplation
+  TextColumn get recommendedVerseIdsJson =>
+      text().withDefault(const Constant('[]'))();
+  TextColumn get culturalNoteEn => text().withDefault(const Constant(''))();
+  TextColumn get culturalNoteNe => text().withDefault(const Constant(''))();
+  TextColumn get culturalNoteHi => text().withDefault(const Constant(''))();
+
+  /// Homepage banner callout & notification controls (managed from Studio)
+  BoolColumn get showOnHome => boolean().withDefault(const Constant(true))();
+  TextColumn get homeHeadlineEn => text().withDefault(const Constant(''))();
+  TextColumn get homeHeadlineNe => text().withDefault(const Constant(''))();
+  TextColumn get homeHeadlineHi => text().withDefault(const Constant(''))();
+  TextColumn get homeCtaEn => text().withDefault(const Constant(''))();
+  TextColumn get homeCtaNe => text().withDefault(const Constant(''))();
+  TextColumn get homeCtaHi => text().withDefault(const Constant(''))();
+  BoolColumn get notifyPhone => boolean().withDefault(const Constant(true))();
+  BoolColumn get notifyInApp => boolean().withDefault(const Constant(true))();
+
+  BoolColumn get isMajor => boolean().withDefault(const Constant(false))();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// 16. User Personal Calendar Events (1-day or Multi-Day Range)
+/// Stored locally in SQLite; never overwritten by Studio catalog syncs.
+class UserCalendarEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  /// PARAYANA, VRATA, PUJA, SANKALPA, PERSONAL
+  TextColumn get eventType => text().withDefault(const Constant('PARAYANA'))();
+
+  /// ISO YYYY-MM-DD start and end dates (equal for single-day event)
+  TextColumn get startDate => text()();
+  TextColumn get endDate => text()();
+
+  /// Optional linked scripture ID from catalog
+  TextColumn get linkedScriptureId => text().nullable()();
+  BoolColumn get reminderEnabled =>
+      boolean().withDefault(const Constant(true))();
+  IntColumn get earlyReminderDays => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }

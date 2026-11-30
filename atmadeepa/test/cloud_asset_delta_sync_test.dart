@@ -204,4 +204,72 @@ void main() {
       expect(hits, 1);
     },
   );
+
+  test(
+    'failed mid-sync preserves existing cached assets and skips stale deletions',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('atmadeepa_fail_');
+      addTearDown(() async {
+        CloudAssetManager.instance.resetForTesting();
+        if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+      });
+
+      final coverA = utf8.encode('cover-a-v1');
+      final coverB = utf8.encode('cover-b-v1');
+      String shaOf(List<int> b) => sha256.convert(b).toString();
+      var failPhase = false;
+
+      final client = MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/manifest.json')) {
+          final assets = !failPhase
+              ? [
+                  {
+                    'key': 'assets/covers/a.jpg',
+                    'bytes': coverA.length,
+                    'sha256': shaOf(coverA),
+                  },
+                  {
+                    'key': 'assets/covers/b.jpg',
+                    'bytes': coverB.length,
+                    'sha256': shaOf(coverB),
+                  },
+                ]
+              : [
+                  {
+                    'key': 'assets/covers/c_missing.jpg',
+                    'bytes': 10,
+                    'sha256': 'deadbeef',
+                  },
+                ];
+          return http.Response(jsonEncode({'requiredAssets': assets}), 200);
+        }
+        if (path.endsWith('/covers/a.jpg')) {
+          return http.Response.bytes(coverA, 200);
+        }
+        if (path.endsWith('/covers/b.jpg')) {
+          return http.Response.bytes(coverB, 200);
+        }
+        return http.Response('Server Error', 500);
+      });
+
+      final mgr = CloudAssetManager.instance;
+      mgr.resetForTesting(
+        httpClient: client,
+        cacheDirPath: tempDir.path,
+        ignoreWorkspace: true,
+      );
+      await mgr.initialize();
+
+      final initial = await mgr.syncAssetsFromManifest();
+      expect(initial.added, 2);
+
+      // Phase 2 fails to download c_missing.jpg -> must NOT delete a.jpg or b.jpg!
+      failPhase = true;
+      final failed = await mgr.syncAssetsFromManifest();
+      expect(failed.deleted, 0);
+      expect(mgr.getCachedFile('assets/covers/a.jpg')!.readAsBytesSync(), coverA);
+      expect(mgr.getCachedFile('assets/covers/b.jpg')!.readAsBytesSync(), coverB);
+    },
+  );
 }

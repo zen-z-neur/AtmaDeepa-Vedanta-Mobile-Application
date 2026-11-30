@@ -78,6 +78,12 @@ class CloudAssetManager {
 
   static const String scriptureCorpusAssetKey =
       'assets/content/ui_fixture.json.gz';
+  static const String splitCatalogIndexAssetKey =
+      'assets/content/catalog_index.json.gz';
+  static const String splitSearchIndexAssetKey =
+      'assets/content/search_index.json.gz';
+  static String splitScriptureAssetKey(String scriptureId) =>
+      'assets/content/scriptures/$scriptureId.json.gz';
   static const String quizReferencesAssetKey =
       'assets/content/quiz_references.json.gz';
   static const String tanpuraAssetKey = 'assets/audio/tanpura_chant_bg.mp3';
@@ -195,6 +201,8 @@ class CloudAssetManager {
   static final Set<String> knownAssetKeys = {
     ...allAssets,
     ...onDemandAudioAssets,
+    splitCatalogIndexAssetKey,
+    splitSearchIndexAssetKey,
   };
 
   int get totalRequiredBytes => kTotalRequiredCloudBytes;
@@ -218,7 +226,8 @@ class CloudAssetManager {
   /// workspace (safe to open Reader / Home offline).
   bool get hasScriptureCorpusCached {
     if (kIsWeb) return true;
-    return hasCachedFile(scriptureCorpusAssetKey) ||
+    return hasCachedFile(splitCatalogIndexAssetKey) ||
+        hasCachedFile(scriptureCorpusAssetKey) ||
         hasCachedFile('assets/content/ui_fixture.json');
   }
 
@@ -235,7 +244,8 @@ class CloudAssetManager {
       return true;
     }
     final key = instance.normalizeKey(pathOrUrl);
-    return knownAssetKeys.contains(key);
+    return knownAssetKeys.contains(key) ||
+        (key.startsWith('assets/content/scriptures/') && key.endsWith('.json.gz'));
   }
 
   @visibleForTesting
@@ -265,6 +275,10 @@ class CloudAssetManager {
     if (client != null) _client = client;
     if (prefs != null) _prefs = prefs;
     if (customCacheDirPath != null) {
+      if (_cacheDirPath != customCacheDirPath) {
+        _fileMemo.clear();
+        _isCached = false;
+      }
       _cacheDirPath = customCacheDirPath;
     } else if (!kIsWeb && _cacheDirPath == null) {
       try {
@@ -402,7 +416,13 @@ class CloudAssetManager {
     final key = normalizeKey(pathOrUrl);
     final memo = _fileMemo[key];
     if (memo != null) {
-      if (memo.existsSync() && memo.lengthSync() > 0) return memo;
+      final allowedByScope =
+          !ignoreWorkspaceFiles ||
+          _cacheDirPath == null ||
+          p.isWithin(_cacheDirPath!, memo.path);
+      if (allowedByScope && memo.existsSync() && memo.lengthSync() > 0) {
+        return memo;
+      }
       _fileMemo.remove(key);
     }
 
@@ -570,6 +590,8 @@ class CloudAssetManager {
     void Function(int deltaBytes)? onBytesReceived,
   }) async {
     final temp = File('${dest.path}.tmp');
+    final backup = File('${dest.path}.bak');
+    var movedOriginalToBackup = false;
     IOSink? sink;
     try {
       final request = http.Request('GET', uri);
@@ -600,8 +622,17 @@ class CloudAssetManager {
         return null;
       }
 
-      if (dest.existsSync()) dest.deleteSync();
+      if (dest.existsSync()) {
+        if (backup.existsSync()) backup.deleteSync();
+        await dest.rename(backup.path);
+        movedOriginalToBackup = true;
+      }
       await temp.rename(dest.path);
+      if (movedOriginalToBackup && backup.existsSync()) {
+        try {
+          backup.deleteSync();
+        } catch (_) {}
+      }
       return dest;
     } catch (e) {
       try {
@@ -610,6 +641,11 @@ class CloudAssetManager {
       try {
         if (temp.existsSync()) temp.deleteSync();
       } catch (_) {}
+      if (movedOriginalToBackup && !dest.existsSync() && backup.existsSync()) {
+        try {
+          backup.renameSync(dest.path);
+        } catch (_) {}
+      }
       rethrow;
     }
   }
@@ -867,6 +903,7 @@ class CloudAssetManager {
       final toAdd = <MapEntry<String, String>>[];
       final toUpdate = <MapEntry<String, String>>[];
       var unchanged = 0;
+      var indexDirty = false;
 
       for (final entry in remoteMap.entries) {
         final key = entry.key;
@@ -887,14 +924,15 @@ class CloudAssetManager {
           if (localSha != remoteSha) {
             toUpdate.add(entry);
           } else {
-            localIndex[key] = remoteSha;
+            if (localIndex[key] != remoteSha) {
+              localIndex[key] = remoteSha;
+              indexDirty = true;
+            }
             unchanged++;
           }
         }
       }
 
-      // Remove assets that were previously synced and removed from manifest
-      var deleted = 0;
       final staleKeys = localIndex.keys
           .where((k) => !remoteMap.containsKey(k))
           .where(
@@ -904,21 +942,21 @@ class CloudAssetManager {
                 k.startsWith('assets/inner_states/'),
           )
           .toList();
-      for (final staleKey in staleKeys) {
-        final file = File(p.join(cacheDir, staleKey));
-        if (file.existsSync()) {
+
+      if (toAdd.isEmpty && toUpdate.isEmpty && staleKeys.isEmpty) {
+        if (indexDirty) {
           try {
-            FileImage(file).evict();
-            file.deleteSync();
-            _fileMemo.remove(staleKey);
-            deleted++;
+            final tmp = File('${indexFile.path}.tmp');
+            await tmp.writeAsString(jsonEncode(localIndex));
+            await tmp.rename(indexFile.path);
           } catch (_) {}
         }
-        localIndex.remove(staleKey);
+        return AssetSyncResult(unchanged: unchanged);
       }
 
       var added = 0;
       var updated = 0;
+      var failedDownloads = 0;
       final queue = <({String key, String sha, bool isUpdate})>[
         for (final e in toAdd) (key: e.key, sha: e.value, isUpdate: false),
         for (final e in toUpdate) (key: e.key, sha: e.value, isUpdate: true),
@@ -943,23 +981,49 @@ class CloudAssetManager {
             );
             if (file != null && file.existsSync()) {
               localIndex[item.key] = item.sha;
+              indexDirty = true;
               if (item.isUpdate) {
                 updated++;
               } else {
                 added++;
               }
+            } else {
+              failedDownloads++;
             }
           }),
         );
       }
 
-      // Persist updated index atomically
-      try {
-        final tmp = File('${indexFile.path}.tmp');
-        await tmp.writeAsString(jsonEncode(localIndex));
-        if (indexFile.existsSync()) indexFile.deleteSync();
-        await tmp.rename(indexFile.path);
-      } catch (_) {}
+      // Only remove stale assets after all queued additions/updates succeeded so
+      // a mid-sync failure never leaves the device without previous covers.
+      var deleted = 0;
+      if (failedDownloads == 0) {
+        for (final staleKey in staleKeys) {
+          final file = File(p.join(cacheDir, staleKey));
+          if (file.existsSync()) {
+            try {
+              FileImage(file).evict();
+              file.deleteSync();
+              _fileMemo.remove(staleKey);
+              deleted++;
+            } catch (_) {}
+          }
+          localIndex.remove(staleKey);
+          indexDirty = true;
+        }
+      }
+
+      // Persist updated index atomically with backup only if it changed
+      if (indexDirty || added > 0 || updated > 0 || deleted > 0) {
+        try {
+          final tmp = File('${indexFile.path}.tmp');
+          await tmp.writeAsString(jsonEncode(localIndex), flush: true);
+          if (indexFile.existsSync()) {
+            await indexFile.copy('${indexFile.path}.bak');
+          }
+          await tmp.rename(indexFile.path);
+        } catch (_) {}
+      }
 
       final result = AssetSyncResult(
         added: added,

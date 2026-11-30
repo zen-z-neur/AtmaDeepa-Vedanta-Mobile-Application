@@ -4,11 +4,17 @@ import 'dart:io';
 
 import 'package:atmadeepa/app_controller.dart';
 import 'package:atmadeepa/content_catalog.dart';
+import 'package:atmadeepa/services/cloud_asset_manager.dart';
+import 'package:atmadeepa/services/connectivity_service.dart';
 import 'package:atmadeepa/services/content_release_service.dart';
+import 'package:atmadeepa/services/notification_service.dart';
 import 'package:atmadeepa/widgets/scripture_sync_card.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 Json corpus({int verses = 1, String original = 'ॐ'}) => {
   for (final name in contentCollections) name: <Json>[],
@@ -308,7 +314,199 @@ void main() {
       app.dispose();
       service = ContentReleaseService();
     });
+
+    test(
+      'watch stream emitting active version during download or when up-to-date does not restart sync',
+      () async {
+        await service.load();
+        service.start();
+        // Wait for initial start() check to complete
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        service.markApplied();
+        final checksAfterInitial = source.checks;
+        expect(checksAfterInitial, 1);
+
+        // Emit same version while up-to-date -> zero extra checks
+        source.events.add('1.0.0');
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(source.checks, checksAfterInitial);
+
+        // Resume while already up-to-date -> zero extra checks
+        service.didChangeAppLifecycleState(AppLifecycleState.paused);
+        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(source.checks, checksAfterInitial);
+
+        // Now publish 1.0.1 and emit 1.0.1 while 1.0.1 is already downloading
+        source.data = corpus(original: 'शिव');
+        source.current = manifest('1.0.1', source.data);
+        source.gate = Completer<void>();
+        final checking = service.checkForUpdates();
+        source.events.add('1.0.1');
+        source.events.add('1.0.1');
+        source.gate!.complete();
+        await checking;
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        // Must NOT loop and re-check 1.0.1 after it already downloaded!
+        expect(source.checks, checksAfterInitial + 1);
+        expect(service.downloadedVersion, '1.0.1');
+        expect(service.status, ScriptureSyncStatus.ready);
+      },
+    );
+
+    test(
+      'corrupt primary cache falls back to previous .bak backup without losing synced edition',
+      () async {
+        await service.load();
+        await service.checkForUpdates();
+        expect(service.downloadedVersion, '1.0.0');
+        service.markApplied();
+
+        // Publish 1.0.1 so 1.0.0 rotates to .bak
+        source.data = corpus(original: 'तत्त्वमसि');
+        source.current = manifest('1.0.1', source.data);
+        await service.checkForUpdates();
+        expect(service.downloadedVersion, '1.0.1');
+        final backup = File('${cache.path}.bak');
+        expect(await backup.exists(), isTrue);
+
+        // Corrupt primary cache file (simulating mid-write crash/corruption)
+        await cache.writeAsString('{corrupt-json');
+
+        final restarted = ContentReleaseService(
+          cacheFile: () async => cache,
+          bundledCatalog: () async =>
+              LocalCatalog.fromJson(corpus(original: 'ब्रह्म')),
+        );
+        final restored = await restarted.load();
+        expect(restarted.installedVersion, '1.0.0');
+        expect(restored.passages.single.original, 'ॐ');
+        // Primary cache is also healed from the verified backup
+        expect(await cache.readAsString(), await backup.readAsString());
+        restarted.dispose();
+      },
+    );
+
+    test(
+      'already-synced launch checks silently without showing checking state and stops on quota/format error',
+      () async {
+        // Seed verified 1.0.0 cache first
+        await service.load();
+        await service.checkForUpdates();
+        expect(service.downloadedVersion, '1.0.0');
+        service.markApplied();
+
+        // Simulate next launch with cached 1.0.0 already on disk
+        final nextSource = Source(corpus());
+        final nextLaunch = ContentReleaseService(
+          source: nextSource,
+          cacheFile: () async => cache,
+          bundledCatalog: () async =>
+              LocalCatalog.fromJson(corpus(original: 'ब्रह्म')),
+        );
+        await nextLaunch.load();
+        expect(nextLaunch.status, ScriptureSyncStatus.upToDate);
+
+        final emittedStatuses = <ScriptureSyncStatus>[];
+        nextLaunch.addListener(() => emittedStatuses.add(nextLaunch.status));
+        nextLaunch.start();
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        expect(emittedStatuses, isNot(contains(ScriptureSyncStatus.checking)));
+        expect(nextLaunch.status, ScriptureSyncStatus.upToDate);
+        expect(nextSource.checks, 1);
+
+        // Quota error on silent startup check preserves upToDate without error banner
+        nextSource.error = FirebaseException(
+          plugin: 'cloud_firestore',
+          code: 'resource-exhausted',
+        );
+        await nextLaunch.checkForUpdates(silent: true);
+        expect(nextLaunch.status, ScriptureSyncStatus.upToDate);
+
+        // Explicit check that fails with FormatException blocks repeated background retries for same version
+        nextSource.error = null;
+        nextSource.current = manifest('1.0.1', nextSource.data);
+        nextSource.data = corpus(original: 'tampered');
+        await nextLaunch.checkForUpdates();
+        expect(nextLaunch.status, ScriptureSyncStatus.error);
+        expect(nextLaunch.isRetryBlocked, isTrue);
+        final checksAfterFail = nextSource.checks;
+
+        nextSource.events.add('1.0.1');
+        nextLaunch.didChangeAppLifecycleState(AppLifecycleState.paused);
+        nextLaunch.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        expect(nextSource.checks, checksAfterFail);
+
+        // Newer version 1.0.2 unblocks and updates once
+        nextSource.data = corpus(original: 'शान्ति');
+        nextSource.current = manifest('1.0.2', nextSource.data);
+        nextSource.events.add('1.0.2');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(nextLaunch.downloadedVersion, '1.0.2');
+        expect(nextLaunch.status, ScriptureSyncStatus.ready);
+        expect(nextSource.checks, checksAfterFail + 1);
+
+        nextLaunch.dispose();
+        await nextSource.events.close();
+      },
+    );
   });
+
+  test(
+    'steady-state connectivity polling does not re-trigger scripture sync when already online',
+    () async {
+      await setup();
+      CloudAssetManager.instance.resetForTesting(
+        httpClient: MockClient(
+          (_) async => http.Response('{"requiredAssets":[]}', 200),
+        ),
+        cacheDirPath: directory.path,
+        ignoreWorkspace: true,
+      );
+      final catalog = await service.load();
+      final connectivity = ConnectivityService(
+        initialOnline: true,
+        autoStart: false,
+        probe: () async => true,
+      );
+      final app = AppController(
+        catalog,
+        connectivity: connectivity,
+        contentSync: service,
+        notifications: _NoopNotifications(),
+      );
+      app.triggerStartupSync();
+      TestWidgetsFlutterBinding.instance.handleBeginFrame(Duration.zero);
+      TestWidgetsFlutterBinding.instance.handleDrawFrame();
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      final checksAfterStartup = source.checks;
+      expect(checksAfterStartup, 1);
+
+      // Background and foreground steady-state checks while online must not restart sync
+      await connectivity.checkConnection(notifyWhileChecking: false);
+      await connectivity.checkConnection(notifyWhileChecking: true);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(source.checks, checksAfterStartup);
+
+      // Transition offline -> online when status is offline DOES resume sync
+      source.error = const SocketException('lost');
+      await service.checkForUpdates();
+      expect(service.status, ScriptureSyncStatus.offline);
+      final checksBeforeReconnect = source.checks;
+      source.error = null;
+      connectivity.setOffline();
+      connectivity.setOnline();
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(source.checks, checksBeforeReconnect + 1);
+      expect(service.status, ScriptureSyncStatus.ready);
+
+      app.dispose();
+      await source.events.close();
+      CloudAssetManager.instance.resetForTesting();
+      await directory.delete(recursive: true);
+    },
+  );
 
   testWidgets(
     'sync card shows download state, ready action, current edition and narrow layout',
@@ -353,8 +551,53 @@ void main() {
       app.dispose();
       await tester.runAsync(() async {
         await source.events.close();
+        CloudAssetManager.instance.resetForTesting();
         await directory.delete(recursive: true);
       });
     },
   );
+}
+
+class _NoopNotifications implements AppNotificationGateway {
+  @override
+  bool get isSupported => false;
+
+  @override
+  Future<bool?> areNotificationsEnabled() async => false;
+
+  @override
+  Future<void> cancelAllScheduled() async {}
+
+  @override
+  Future<void> initialize({
+    required void Function(NotificationPayload payload) onTap,
+  }) async {}
+
+  @override
+  Future<NotificationDeliveryStatus> inspectDelivery() async =>
+      const NotificationDeliveryStatus();
+
+  @override
+  Future<void> openBackgroundSettings() async {}
+
+  @override
+  Future<void> openSystemNotificationSettings() async {}
+
+  @override
+  Future<bool> requestPermissions() async => false;
+
+  @override
+  Future<void> scheduleTest(PlannedNotification notification) async {}
+
+  @override
+  Future<void> showNow(PlannedNotification notification) async {}
+
+  @override
+  Future<void> syncSchedule(
+    List<PlannedNotification> notifications, {
+    Set<int> retainDueIds = const {},
+  }) async {}
+
+  @override
+  NotificationPayload? takeInitialLaunchPayload() => null;
 }

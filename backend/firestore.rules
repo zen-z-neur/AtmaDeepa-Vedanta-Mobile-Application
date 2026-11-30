@@ -6,10 +6,10 @@ rules_version = '2';
 //
 // Collection: content_releases/{version}/{collection}/{id}
 //   Public read-only immutable scripture/reference snapshots when status == 'published'.
-//   Allowed subcollections: scriptures, chapters, verses, reading_blocks, vidhi_steps, dictionary, concepts, faqs, canon, delta.
+//   Allowed subcollections: scriptures, chapters, verses, reading_blocks, vidhi_steps, calendar_events, dictionary, concepts, faqs, canon, delta.
 //
-// Collections: scriptures/{id}, chapters/{id}, verses/{id}, reading_blocks/{id}, vidhi_steps/{id}
-//   Public read-only live scripture catalog collections synced by the mobile client (write: false; Admin SDK only).
+// Collections: scriptures/{id}, chapters/{id}, verses/{id}, reading_blocks/{id}, vidhi_steps/{id}, calendar_events/{id}
+//   Public read-only live scripture/reference catalog collections synced by the mobile client (write: false; Admin SDK only).
 //
 // Collection: users/{uid} (owner-only private profile & legacy fields)
 //   Subcollections:
@@ -68,7 +68,7 @@ service cloud.firestore {
       allow get: if resource.data.status == 'published';
       allow list, write: if false;
       match /{collection}/{id} {
-        allow get, list: if collection in ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'dictionary', 'concepts', 'faqs', 'canon', 'delta']
+        allow get, list: if collection in ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'calendar_events', 'dictionary', 'concepts', 'faqs', 'canon', 'delta']
           && get(/databases/$(database)/documents/content_releases/$(version)).data.status == 'published';
         allow write: if false;
       }
@@ -97,6 +97,11 @@ service cloud.firestore {
     }
 
     match /vidhi_steps/{id} {
+      allow get, list: if true;
+      allow write: if false;
+    }
+
+    match /calendar_events/{id} {
       allow get, list: if true;
       allow write: if false;
     }

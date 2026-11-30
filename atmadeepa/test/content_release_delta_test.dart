@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:atmadeepa/content_catalog.dart';
+import 'package:atmadeepa/services/cloud_asset_manager.dart';
 import 'package:atmadeepa/services/content_release_service.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -298,6 +299,106 @@ void main() {
 
       service.dispose();
       await dir.delete(recursive: true);
+    },
+  );
+
+  test(
+    'fresh install with App Data bundle at fullSnapshotVersion patches multi-hop deltas with 0 full-collection reads',
+    () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'atmadeepa-appdata-delta-test-',
+      );
+      final assetDir = await Directory.systemTemp.createTemp(
+        'atmadeepa-appdata-assets-',
+      );
+      final cache = File('${dir.path}/content.json');
+      final source = IncrementalFakeSource();
+
+      final c100 = _corpus(verses: 10, prefix: 'ॐ');
+      final appBundleFile = File(
+        '${assetDir.path}/${CloudAssetManager.scriptureCorpusAssetKey}',
+      );
+      appBundleFile.parent.createSync(recursive: true);
+      appBundleFile.writeAsBytesSync(gzip.encode(utf8.encode(jsonEncode(c100))));
+
+      CloudAssetManager.instance.resetForTesting(
+        cacheDirPath: assetDir.path,
+        ignoreWorkspace: true,
+      );
+
+      final c101 = _corpus(verses: 10, prefix: 'ॐ');
+      (c101['verses'] as List)[0] = <String, dynamic>{
+        'id': 'isha_001',
+        'scriptureId': 'isha',
+        'chapterNumber': 1,
+        'verseNumber': 1,
+        'sanskritVerse': 'ॐ १ नव',
+      };
+      final m101 = _manifest(
+        '1.0.1',
+        c101,
+        releaseMode: 'delta',
+        baseVersion: '1.0.0',
+        fullSnapshotVersion: '1.0.0',
+      );
+
+      final c102 = _corpus(verses: 11, prefix: 'ॐ');
+      (c102['verses'] as List)[0] = (c101['verses'] as List)[0];
+      final m102 = _manifest(
+        '1.0.2',
+        c102,
+        releaseMode: 'delta',
+        baseVersion: '1.0.1',
+        fullSnapshotVersion: '1.0.0',
+      );
+
+      source.manifests['1.0.1'] = m101;
+      source.manifests['1.0.2'] = m102;
+      source.deltas['1.0.1'] = [
+        {
+          'id': 'verses__isha_001',
+          'collection': 'verses',
+          'docId': 'isha_001',
+          'op': 'upsert',
+          'data': (c101['verses'] as List)[0],
+        },
+      ];
+      source.deltas['1.0.2'] = [
+        {
+          'id': 'verses__isha_011',
+          'collection': 'verses',
+          'docId': 'isha_011',
+          'op': 'upsert',
+          'data': (c102['verses'] as List)[10],
+        },
+      ];
+      source.latestManifest = m102;
+
+      final service = ContentReleaseService(
+        source: source,
+        cacheFile: () async => cache,
+        bundledCatalog: () async => LocalCatalog.fromJson(_corpus(verses: 1)),
+      );
+
+      try {
+        await service.load();
+        await service.checkForUpdates();
+
+        expect(service.status, ScriptureSyncStatus.ready);
+        expect(source.fullCollectionPageCalls, 0);
+        expect(source.deltaPageCalls, 3);
+        expect(service.downloadedVersion, '1.0.2');
+        expect(service.pendingCatalog!.passages.length, 11);
+        expect(
+          service.pendingCatalog!.findPassage('isha_001')!.original,
+          'ॐ १ नव',
+        );
+      } finally {
+        service.dispose();
+        CloudAssetManager.instance.resetForTesting();
+        await dir.delete(recursive: true);
+        await assetDir.delete(recursive: true);
+      }
     },
   );
 }
