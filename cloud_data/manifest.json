@@ -1,7 +1,7 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-11-30T12:43:25.480Z",
-  "totalRequiredBytes": 79036561,
+  "generatedAt": "2026-11-30T14:07:22.023Z",
+  "totalRequiredBytes": 79144221,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
@@ -459,6 +459,12 @@
       "cloudPath": "covers/prashna.png",
       "bytes": 201489,
       "sha256": "c1e4fade8b6947f62eb8b3159b891454806aa7bc56de6ce03d5a1d8fec9e0a3b"
+    },
+    {
+      "key": "assets/covers/shree_swasthani_vrata_katha.webp",
+      "cloudPath": "covers/shree_swasthani_vrata_katha.webp",
+      "bytes": 107660,
+      "sha256": "7a2b7288fcda17a73da85c1247d53905235d4aa94843431cb70df9c280d9d41d"
     },
     {
       "key": "assets/covers/shvetashvatara.jpg",
