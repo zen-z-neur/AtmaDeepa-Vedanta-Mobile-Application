@@ -206,7 +206,7 @@ void main() {
     );
 
     testWidgets(
-      'ProfileScreen does not show offline cloud_off icon when online with sync error',
+      'ProfileScreen keeps signed-in account view clean without error or offline icons when online with background sync error',
       (tester) async {
         final testIdentity = TestIdentity();
         final auth = AuthService(identity: testIdentity);
@@ -246,8 +246,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byIcon(Icons.cloud_off_rounded), findsNothing);
-        expect(find.byIcon(Icons.sync_problem_rounded), findsOneWidget);
-        expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.sync_problem_rounded), findsNothing);
+        expect(find.byIcon(Icons.refresh_rounded), findsNothing);
+        expect(find.byIcon(Icons.cloud_done_rounded), findsOneWidget);
       },
     );
 

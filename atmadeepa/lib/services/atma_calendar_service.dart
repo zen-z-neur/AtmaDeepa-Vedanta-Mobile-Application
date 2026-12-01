@@ -8,6 +8,46 @@ import 'nepali_date_service.dart';
 /// Supported primary grid systems in AtmaDeepa Calendar.
 enum CalendarSystemView { bs, ad, ns }
 
+/// Cultural region preference for calendar occasions, Home highlights & reminders.
+enum CulturalRegion {
+  india('INDIA', 'India', 'भारत', 'भारत'),
+  nepal('NEPAL', 'Nepal', 'नेपाल', 'नेपाल'),
+  universal('UNIVERSAL', 'Universal', 'विश्वव्यापी', 'सार्वभौमिक');
+
+  const CulturalRegion(this.code, this.labelEn, this.labelNe, this.labelHi);
+
+  final String code;
+  final String labelEn;
+  final String labelNe;
+  final String labelHi;
+
+  String labelFor(AppLanguage lang) => switch (lang) {
+    AppLanguage.english => labelEn,
+    AppLanguage.nepali => labelNe,
+    AppLanguage.hindi => labelHi,
+  };
+
+  /// Whether an event tagged with [eventRegion] (`NEPAL`, `INDIA`, `BOTH`, `UNIVERSAL`)
+  /// should be shown to a seeker in this cultural region.
+  bool matchesEventRegion(String eventRegion) {
+    final normalized = eventRegion.trim().toUpperCase();
+    if (normalized == 'UNIVERSAL') return true;
+    return switch (this) {
+      CulturalRegion.nepal => normalized == 'NEPAL' || normalized == 'BOTH',
+      CulturalRegion.india => normalized == 'INDIA' || normalized == 'BOTH',
+      CulturalRegion.universal => false,
+    };
+  }
+
+  static CulturalRegion fromCode(String? raw) {
+    final upper = (raw ?? '').trim().toUpperCase();
+    return CulturalRegion.values.firstWhere(
+      (r) => r.code == upper,
+      orElse: () => CulturalRegion.nepal,
+    );
+  }
+}
+
 /// Lunar fortnight (Paksha).
 enum LunarPaksha {
   shukla('SHUKLA', 'Shukla', 'शुक्ल', 'Thwa', 'थ्व'),

@@ -422,6 +422,7 @@ class NotificationContextSnapshot {
     required this.incompleteSankalpaTitles,
     required this.sadhanaDoneTodayIds,
     required this.deviceSalt,
+    this.culturalRegion = CulturalRegion.nepal,
   });
 
   final DateTime now;
@@ -440,6 +441,7 @@ class NotificationContextSnapshot {
   final List<String> incompleteSankalpaTitles;
   final Set<String> sadhanaDoneTodayIds;
   final int deviceSalt;
+  final CulturalRegion culturalRegion;
 
   bool get isRestricted => !isAuthenticated || isOffline;
 }
@@ -553,7 +555,8 @@ abstract final class NotificationPlanner {
           2,
         );
       }
-      if (settings.calendarRemindersEnabled && calendarOccasion(date) != null) {
+      if (settings.calendarRemindersEnabled &&
+          calendarOccasion(date, region: ctx.culturalRegion) != null) {
         add(NotificationKind.calendarReflection, 9, 30, 4);
       }
       if (settings.smartNudgesEnabled) {
@@ -606,18 +609,21 @@ abstract final class NotificationPlanner {
       .map((n) => n.id)
       .toSet();
 
-  /// Resolves cultural & scriptural occasions (including early reminders) and
-  /// user personal calendar events from [AtmaCalendarRepository], falling back
-  /// to fixed Gregorian observances.
-  static String? calendarOccasion(DateTime date) {
+  /// Resolves cultural & scriptural occasions (Day 0 + 7d/3d/1d early reminder
+  /// milestones) and user personal calendar events from [AtmaCalendarRepository],
+  /// respecting the user's [CulturalRegion].
+  static String? calendarOccasion(DateTime date, {CulturalRegion? region}) {
     final snap = AtmaCalendarService.snapshotFor(date);
     final repo = AtmaCalendarRepository.instance;
-    final todayEvents = repo.eventsOn(snap).where((e) => e.notifyPhone).toList();
+    final todayEvents = repo
+        .eventsOn(snap, region: region)
+        .where((e) => e.notifyPhone)
+        .toList();
     if (todayEvents.isNotEmpty) {
       return todayEvents.first.titleEn;
     }
     final early = repo
-        .activeEarlyReminders(fromDate: date)
+        .notificationEarlyReminders(fromDate: date, region: region)
         .where((o) => o.event.notifyPhone)
         .toList();
     if (early.isNotEmpty) {
@@ -679,7 +685,7 @@ abstract final class NotificationPlanner {
           ),
     ];
 
-    // Surface active & early-reminder cultural/scriptural occasions + user
+    // Surface active & milestone early-reminder cultural/scriptural occasions + user
     // personal calendar events immediately in the in-app notification inbox.
     if (settings.calendarRemindersEnabled) {
       final today = AtmaCalendarService.dateOnly(ctx.now);
@@ -687,7 +693,7 @@ abstract final class NotificationPlanner {
       final repo = AtmaCalendarRepository.instance;
       final seenCalIds = <String>{};
 
-      for (final ev in repo.eventsOn(todaySnap)) {
+      for (final ev in repo.eventsOn(todaySnap, region: ctx.culturalRegion)) {
         if (!ev.notifyInApp) continue;
         final id = 'cal_today_${ev.id}_${todaySnap.isoDate}';
         if (!seenCalIds.add(id)) continue;
@@ -697,7 +703,10 @@ abstract final class NotificationPlanner {
         items.add(
           RecentNotificationItem(
             id: id,
-            title: ev.titleFor(ctx.uiLanguage),
+            title: ev.todayAnnouncementFor(
+              ctx.uiLanguage,
+              region: ctx.culturalRegion,
+            ),
             body: ev.homeHeadlineFor(ctx.uiLanguage).isNotEmpty
                 ? ev.homeHeadlineFor(ctx.uiLanguage)
                 : ev.descriptionFor(ctx.uiLanguage),
@@ -712,7 +721,10 @@ abstract final class NotificationPlanner {
         );
       }
 
-      for (final occ in repo.activeEarlyReminders(fromDate: today)) {
+      for (final occ in repo.notificationEarlyReminders(
+        fromDate: today,
+        region: ctx.culturalRegion,
+      )) {
         final ev = occ.event;
         if (!ev.notifyInApp) continue;
         final id = 'cal_early_${ev.id}_${todaySnap.isoDate}';
@@ -720,22 +732,15 @@ abstract final class NotificationPlanner {
         final scId = ev.recommendedScriptureIds.isNotEmpty
             ? ev.recommendedScriptureIds.first
             : null;
-        final prefix = switch (ctx.uiLanguage) {
-          AppLanguage.english =>
-            occ.daysUntil == 1 ? 'Tomorrow' : 'In ${occ.daysUntil} days',
-          AppLanguage.hindi =>
-            occ.daysUntil == 1
-                ? 'कल'
-                : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिन में',
-          AppLanguage.nepali =>
-            occ.daysUntil == 1
-                ? 'भोलि'
-                : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिनमा',
-        };
+        final remBadge = AtmaCalendarEvent.compactDaysLabel(
+          occ.daysUntil,
+          ctx.uiLanguage,
+        );
         items.add(
           RecentNotificationItem(
             id: id,
-            title: '$prefix · ${ev.titleFor(ctx.uiLanguage)}',
+            title:
+                '$remBadge · ${ev.approachingHeadlineFor(ctx.uiLanguage, region: ctx.culturalRegion)}',
             body: ev.earlyReminderFor(ctx.uiLanguage),
             timestamp: DateTime(today.year, today.month, today.day, 6, 5),
             payload: NotificationPayload(
@@ -915,10 +920,14 @@ abstract final class NotificationPlanner {
   }) {
     final snap = AtmaCalendarService.snapshotFor(targetDate);
     final repo = AtmaCalendarRepository.instance;
-    final todayEvents = repo.eventsOn(snap).where((e) => e.notifyPhone).toList();
+    final region = ctx.culturalRegion;
+    final todayEvents = repo
+        .eventsOn(snap, region: region)
+        .where((e) => e.notifyPhone)
+        .toList();
     final earlyEvents = todayEvents.isEmpty
         ? repo
-              .activeEarlyReminders(fromDate: targetDate)
+              .notificationEarlyReminders(fromDate: targetDate, region: region)
               .where((o) => o.event.notifyPhone)
               .toList()
         : const <CalendarOccurrence>[];
@@ -947,7 +956,7 @@ abstract final class NotificationPlanner {
         channelId: channelCalendarId,
         channelName: 'Calendar reflections',
         channelDescription: 'Special days and scripture recommendations.',
-        title: ev.titleFor(ctx.uiLanguage),
+        title: ev.todayAnnouncementFor(ctx.uiLanguage, region: region),
         body: ev.descriptionFor(ctx.uiLanguage).isNotEmpty
             ? ev.descriptionFor(ctx.uiLanguage)
             : ev.subtitleFor(ctx.uiLanguage),
@@ -966,18 +975,10 @@ abstract final class NotificationPlanner {
       final scId = ev.recommendedScriptureIds.isNotEmpty
           ? ev.recommendedScriptureIds.first
           : null;
-      final prefix = switch (ctx.uiLanguage) {
-        AppLanguage.english =>
-          occ.daysUntil == 1 ? 'Tomorrow' : 'In ${occ.daysUntil} days',
-        AppLanguage.hindi =>
-          occ.daysUntil == 1
-              ? 'कल'
-              : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिन में',
-        AppLanguage.nepali =>
-          occ.daysUntil == 1
-              ? 'भोलि'
-              : '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिनमा',
-      };
+      final remLabel = AtmaCalendarEvent.compactDaysLabel(
+        occ.daysUntil,
+        ctx.uiLanguage,
+      );
       return PlannedNotification(
         id: id,
         scheduledAt: scheduledAt,
@@ -985,7 +986,8 @@ abstract final class NotificationPlanner {
         channelId: channelCalendarId,
         channelName: 'Calendar reflections',
         channelDescription: 'Early reminders for sacred scripture occasions.',
-        title: '$prefix · ${ev.titleFor(ctx.uiLanguage)}',
+        title:
+            '$remLabel · ${ev.approachingHeadlineFor(ctx.uiLanguage, region: region)}',
         body: ev.earlyReminderFor(ctx.uiLanguage),
         payload: NotificationPayload(
           kind: NotificationKind.calendarReflection,
@@ -1041,7 +1043,10 @@ abstract final class NotificationPlanner {
       channelId: channelCalendarId,
       channelName: 'Calendar reflections',
       channelDescription: 'Special days and fresh monthly intentions.',
-      title: UiCopy.translate(calendarOccasion(targetDate)!, ctx.uiLanguage),
+      title: UiCopy.translate(
+        calendarOccasion(targetDate, region: region)!,
+        ctx.uiLanguage,
+      ),
       body: body,
       payload: NotificationPayload(
         kind: NotificationKind.calendarReflection,

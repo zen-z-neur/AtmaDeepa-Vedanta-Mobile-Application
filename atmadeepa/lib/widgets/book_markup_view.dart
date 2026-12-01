@@ -106,6 +106,8 @@ class BookSegmentWidget extends StatelessWidget {
     this.transliteration = '',
     this.meaning = '',
     this.onPlay,
+    this.isPlaying = false,
+    this.isProcessing = false,
   });
 
   final BookContentSegment segment;
@@ -114,6 +116,8 @@ class BookSegmentWidget extends StatelessWidget {
   final String transliteration;
   final String meaning;
   final VoidCallback? onPlay;
+  final bool isPlaying;
+  final bool isProcessing;
 
   @override
   Widget build(BuildContext context) {
@@ -223,12 +227,92 @@ class BookSegmentWidget extends StatelessWidget {
                 ),
               ),
               if (onPlay != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Center(
-                  child: IconButton.filledTonal(
-                    tooltip: context.tr('Play chant'),
-                    onPressed: onPlay,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: onPlay,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
+                          decoration: ShapeDecoration(
+                            gradient: isPlaying
+                                ? LinearGradient(
+                                    colors: dark
+                                        ? const [
+                                            Color(0xFFE65100),
+                                            Color(0xFFC2410C),
+                                          ]
+                                        : const [
+                                            Color(0xFFF97316),
+                                            Color(0xFFEA580C),
+                                          ],
+                                  )
+                                : AtmaColors.actionFill(context),
+                            shape: const StadiumBorder(),
+                            shadows: [
+                              BoxShadow(
+                                color:
+                                    (isPlaying
+                                            ? const Color(0xFFF97316)
+                                            : AtmaColors.accent(context))
+                                        .withValues(
+                                          alpha: dark ? 0.45 : 0.32,
+                                        ),
+                                blurRadius: isPlaying ? 16 : 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isProcessing)
+                                const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AtmaColors.onAction,
+                                  ),
+                                )
+                              else if (isPlaying)
+                                const Icon(
+                                  Icons.graphic_eq_rounded,
+                                  size: 20,
+                                  color: AtmaColors.onAction,
+                                )
+                              else
+                                const Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 20,
+                                  color: AtmaColors.onAction,
+                                ),
+                              const SizedBox(width: 8),
+                              Text(
+                                isProcessing
+                                    ? context.tr('Processing...')
+                                    : isPlaying
+                                    ? context.tr('Chanting... · Stop')
+                                    : context.tr('Play chant'),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AtmaColors.onAction,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],

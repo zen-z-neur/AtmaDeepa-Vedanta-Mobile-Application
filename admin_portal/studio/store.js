@@ -529,6 +529,12 @@ class StudioStore {
     }
     if (!out.calendar_events.length) {
       out.calendar_events = structuredClone(DEFAULT_CALENDAR_EVENTS);
+    } else {
+      for (const ev of out.calendar_events) {
+        if (!ev.calendarSystem) {
+          ev.calendarSystem = String(ev.dateType || 'LUNAR_TITHI').toUpperCase() === 'LUNAR_TITHI' ? 'LUNAR' : 'SOLAR';
+        }
+      }
     }
     // Ensure all categories referenced by scriptures exist in categories list
     const knownCodes = new Set(out.categories.map(c => c.code));
@@ -2288,7 +2294,16 @@ class StudioStore {
       const toOptInt = v => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
       record.category = String(record.category || 'FESTIVAL').trim().toUpperCase();
       record.region = String(record.region || 'BOTH').trim().toUpperCase();
-      record.dateType = String(record.dateType || 'LUNAR_TITHI').trim().toUpperCase();
+      const rawDateType = String(record.dateType || '').trim().toUpperCase();
+      const rawCalSys = String(record.calendarSystem || '').trim().toUpperCase();
+      if (['LUNAR_TITHI', 'FIXED_BS', 'FIXED_AD', 'EXACT_AD'].includes(rawDateType)) {
+        record.dateType = rawDateType;
+      } else if (rawCalSys === 'SOLAR') {
+        record.dateType = record.bsMonth ? 'FIXED_BS' : record.adMonth ? 'FIXED_AD' : 'EXACT_AD';
+      } else {
+        record.dateType = 'LUNAR_TITHI';
+      }
+      record.calendarSystem = record.dateType === 'LUNAR_TITHI' ? 'LUNAR' : 'SOLAR';
       record.adMonth = toOptInt(record.adMonth);
       record.adDay = toOptInt(record.adDay);
       record.bsMonth = toOptInt(record.bsMonth);
@@ -2298,8 +2313,46 @@ class StudioStore {
       record.lunarPaksha = record.lunarPaksha ? String(record.lunarPaksha).trim().toUpperCase() : null;
       record.exactStartDate = record.exactStartDate ? String(record.exactStartDate).trim() : null;
       record.exactEndDate = record.exactEndDate ? String(record.exactEndDate).trim() : null;
+      // Keep date fields strictly aligned with the governing calendar system
+      if (record.dateType === 'LUNAR_TITHI') {
+        record.adMonth = null;
+        record.adDay = null;
+        record.bsMonth = null;
+        record.bsDay = null;
+        record.exactStartDate = null;
+        record.exactEndDate = null;
+        record.lunarMonth = record.lunarMonth ?? 0;
+        record.lunarPaksha = record.lunarPaksha || 'SHUKLA';
+        record.lunarTithi = Math.min(15, Math.max(1, record.lunarTithi || 15));
+      } else if (record.dateType === 'FIXED_BS') {
+        record.adMonth = null;
+        record.adDay = null;
+        record.exactStartDate = null;
+        record.exactEndDate = null;
+        record.lunarMonth = null;
+        record.lunarPaksha = null;
+        record.lunarTithi = null;
+        record.bsMonth = Math.min(12, Math.max(1, record.bsMonth || 1));
+        record.bsDay = Math.min(32, Math.max(1, record.bsDay || 1));
+      } else if (record.dateType === 'FIXED_AD') {
+        record.bsMonth = null;
+        record.bsDay = null;
+        record.exactStartDate = null;
+        record.exactEndDate = null;
+        record.lunarMonth = null;
+        record.lunarPaksha = null;
+        record.lunarTithi = null;
+        record.adMonth = Math.min(12, Math.max(1, record.adMonth || 1));
+        record.adDay = Math.min(31, Math.max(1, record.adDay || 1));
+      } else if (record.dateType === 'EXACT_AD') {
+        record.lunarMonth = null;
+        record.lunarPaksha = null;
+        record.lunarTithi = null;
+      }
       record.durationDays = Math.max(1, Number(record.durationDays) || 1);
-      record.earlyReminderDays = Math.max(0, Number(record.earlyReminderDays ?? 2));
+      const isMonthlyTithi = record.dateType === 'LUNAR_TITHI' && (record.lunarMonth === 0 || record.lunarMonth === null);
+      const defaultEarly = isMonthlyTithi ? 1 : 7;
+      record.earlyReminderDays = Math.max(0, Number(record.earlyReminderDays ?? defaultEarly));
       record.sortOrder = Number(record.sortOrder) || (this.data.calendar_events.length + 1);
       record.isMajor = Boolean(record.isMajor);
       record.isActive = record.isActive !== false;

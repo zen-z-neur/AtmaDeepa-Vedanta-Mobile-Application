@@ -8,6 +8,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../app_localizations.dart';
 import '../content_catalog.dart';
+import 'atma_calendar_service.dart';
 import 'content_release_service.dart';
 import 'notification_planner.dart';
 import 'notification_service.dart';
@@ -215,6 +216,7 @@ abstract final class NotificationBackgroundService {
         'sankalpa': ctx.incompleteSankalpaTitles,
         'sadhana': ctx.sadhanaDoneTodayIds.toList(),
         'salt': ctx.deviceSalt,
+        'culturalRegion': ctx.culturalRegion.code,
       };
 
   /// Day-specific completion data must expire at local midnight. A worker
@@ -257,6 +259,9 @@ abstract final class NotificationBackgroundService {
           ? Set<String>.from(data['sadhana'] as List? ?? [])
           : {},
       deviceSalt: data['salt'] as int? ?? 0,
+      culturalRegion: CulturalRegion.fromCode(
+        data['culturalRegion'] as String?,
+      ),
     );
   }
 

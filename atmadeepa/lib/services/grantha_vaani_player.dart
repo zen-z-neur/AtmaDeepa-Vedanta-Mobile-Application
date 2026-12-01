@@ -48,6 +48,9 @@ class GranthaVaaniPlayer extends ChangeNotifier {
   bool _isListening = false;
   bool get isListening => _isListening;
 
+  bool _isPaused = false;
+  bool get isPaused => _isPaused;
+
   bool _isProcessingVoice = false;
   bool get isProcessingVoice => _isProcessingVoice;
 
@@ -62,8 +65,23 @@ class GranthaVaaniPlayer extends ChangeNotifier {
   int _sessionEpoch = 0;
 
   List<Passage> _verses = const [];
+  String? _scriptureId;
   int _activeIndex = 0;
   int get activeIndex => _activeIndex;
+
+  Passage? get activePassage =>
+      (_verses.isNotEmpty && _activeIndex >= 0 && _activeIndex < _verses.length)
+      ? _verses[_activeIndex]
+      : null;
+
+  String? get scriptureId => _scriptureId ?? activePassage?.scriptureId;
+
+  bool get hasActiveSession =>
+      (_isListening || _isPaused) && activePassage != null;
+
+  bool get canJumpPrevious => _verses.isNotEmpty && _activeIndex > 0;
+  bool get canJumpNext =>
+      _verses.isNotEmpty && (_activeIndex + 1) < _verses.length;
 
   int? _targetShlokaCount;
   int? get targetShlokaCount => _targetShlokaCount;
@@ -91,8 +109,17 @@ class GranthaVaaniPlayer extends ChangeNotifier {
   /// Dipas to play it, so the session pauses and prompts the user.
   void Function(Passage verse)? onInsufficientDipa;
 
-  void configureVerses(List<Passage> verses, int initialIndex) {
+  void configureVerses(
+    List<Passage> verses,
+    int initialIndex, {
+    String? scriptureId,
+  }) {
     _verses = verses;
+    if (scriptureId != null) {
+      _scriptureId = scriptureId;
+    } else if (verses.isNotEmpty) {
+      _scriptureId = verses.first.scriptureId;
+    }
     _activeIndex = verses.isEmpty
         ? 0
         : initialIndex.clamp(0, verses.length - 1);
@@ -115,6 +142,7 @@ class GranthaVaaniPlayer extends ChangeNotifier {
     required List<Passage> verses,
     required int startIndex,
     bool forceDeviceTts = false,
+    String? scriptureId,
   }) async {
     if (verses.isEmpty || _disposed) return;
 
@@ -122,11 +150,50 @@ class GranthaVaaniPlayer extends ChangeNotifier {
     await app.stopChant();
 
     _verses = verses;
+    _scriptureId = scriptureId ?? verses.first.scriptureId;
     _activeIndex = startIndex.clamp(0, verses.length - 1);
+    _activeVerseId = _verses[_activeIndex].id;
     _forceDeviceTts = forceDeviceTts;
     _stopAfterCurrentVerse = false;
     _chantedCount = 0;
+    _isPaused = false;
     _isListening = true;
+    app.markGranthaVaaniChantPinned();
+    _sessionEpoch++;
+    final epoch = _sessionEpoch;
+    notifyListeners();
+
+    if (app.tanpuraEnabled) {
+      await _ensureTanpuraLooping();
+    }
+
+    if (!_isListening || _disposed || epoch != _sessionEpoch) return;
+    unawaited(_runLoop(epoch));
+  }
+
+  /// Pauses continuous Grantha Vaani listening while keeping the active verse
+  /// and session metadata intact so [resumeSession] can continue cleanly.
+  Future<void> pauseSession() async {
+    if (!_isListening || _isPaused || _disposed) return;
+    _sessionEpoch++;
+    _isListening = false;
+    _isPaused = true;
+    _isProcessingVoice = false;
+    _isSpeakingVoice = false;
+    await _stopVoiceOnly();
+    await _stopTanpuraImmediately();
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Resumes a paused or stopped Grantha Vaani listening session from [_activeIndex].
+  Future<void> resumeSession() async {
+    if (_isListening || _verses.isEmpty || _disposed) return;
+    _isPaused = false;
+    _isListening = true;
+    _stopAfterCurrentVerse = false;
+    _activeIndex = _activeIndex.clamp(0, _verses.length - 1);
+    _activeVerseId = _verses[_activeIndex].id;
+    app.markGranthaVaaniChantPinned();
     _sessionEpoch++;
     final epoch = _sessionEpoch;
     notifyListeners();
@@ -141,10 +208,19 @@ class GranthaVaaniPlayer extends ChangeNotifier {
 
   /// Interrupts ONLY the currently generating/playing voice (leaving the
   /// background Tanpura completely untouched) and continues from [targetIndex].
-  Future<void> jumpToIndex(int targetIndex) async {
+  Future<void> jumpToIndex(
+    int targetIndex, {
+    bool resumeIfPaused = false,
+  }) async {
     if (_verses.isEmpty || _disposed) return;
     final clamped = targetIndex.clamp(0, _verses.length - 1);
     _activeIndex = clamped;
+    _activeVerseId = _verses[clamped].id;
+
+    if (!_isListening && resumeIfPaused) {
+      await resumeSession();
+      return;
+    }
 
     if (!_isListening) {
       notifyListeners();
@@ -174,6 +250,7 @@ class GranthaVaaniPlayer extends ChangeNotifier {
   Future<void> stopSession({bool fadeOutTanpura = true}) async {
     _sessionEpoch++;
     _isListening = false;
+    _isPaused = false;
     _stopAfterCurrentVerse = false;
     _isProcessingVoice = false;
     _isSpeakingVoice = false;

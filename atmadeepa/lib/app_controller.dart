@@ -20,10 +20,12 @@ import 'services/content_release_service.dart';
 import 'services/database_content_service.dart';
 import 'services/dipti_credit_service.dart';
 import 'services/atma_calendar_repository.dart';
+import 'services/atma_calendar_service.dart';
 import 'services/nepali_date_service.dart';
 import 'services/notification_planner.dart';
 import 'services/notification_service.dart';
 import 'services/notification_background_service.dart';
+import 'services/grantha_vaani_player.dart';
 import 'services/sadhana_experience_repository.dart';
 import 'services/sanskrit_speech_service.dart';
 import 'services/speech_recognition_service.dart';
@@ -32,6 +34,7 @@ import 'sangha/sangha_repository.dart';
 import 'sangha/sangha_service.dart';
 import 'sangha/circle_practice.dart';
 
+export 'services/atma_calendar_service.dart' show CulturalRegion;
 export 'services/nepali_date_service.dart'
     show AppDateScript, NepaliDateService, FormattedDateTime;
 export 'services/notification_planner.dart'
@@ -459,6 +462,7 @@ class AppController extends ChangeNotifier {
       (s) => s.id == p['dateScript'],
       orElse: () => AppDateScript.nepali,
     );
+    culturalRegion = CulturalRegion.fromCode(p['culturalRegion'] as String?);
     apiKeyDraft =
         p['geminiApiKey'] as String? ?? p['apiKeyDraft'] as String? ?? '';
     managedApiKey =
@@ -494,6 +498,10 @@ class AppController extends ChangeNotifier {
       dipti.syncSadhanaCompletions(totalSadhanaCompletions);
     }
     this.speechService = speechService ?? SanskritSpeechService();
+    granthaVaaniPlayer = GranthaVaaniPlayer(
+      app: this,
+      enableBackgroundTanpura: this.speechService.enableBackgroundTanpura,
+    );
     speechRecognition = SpeechRecognitionService();
     sangha = SanghaService(
       this.auth,
@@ -529,6 +537,7 @@ class AppController extends ChangeNotifier {
   final AcharyaService acharya;
   final AiKeyStore aiKeyStore;
   late final SanskritSpeechService speechService;
+  late final GranthaVaaniPlayer granthaVaaniPlayer;
   late final SpeechRecognitionService speechRecognition;
   late final DiptiCreditService dipti;
   AiAccessMode aiAccessMode = AiAccessMode.diptiCredits;
@@ -696,6 +705,9 @@ class AppController extends ChangeNotifier {
       _switchPrivateOwner(owner);
       if (owner != 'guest') {
         unawaited(recordDailyAppOpen());
+        if (connectivity.isOnline) {
+          unawaited(triggerCloudSync(force: true));
+        }
       }
       changed();
     }
@@ -1022,6 +1034,7 @@ class AppController extends ChangeNotifier {
   AppLanguage uiLanguage = AppLanguage.english;
   AppLanguage readingLanguage = AppLanguage.english;
   AppDateScript dateScript = AppDateScript.nepali;
+  CulturalRegion culturalRegion = CulturalRegion.nepal;
   String apiKeyDraft = '';
 
   void setDateScript(AppDateScript script) {
@@ -1031,10 +1044,269 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  bool get isChanting => speechService.isPlaying;
-  bool get isChantProcessing => speechService.isProcessing;
-  String? get activeChantingVerseId => speechService.activeVerseId;
+  void setCulturalRegion(CulturalRegion region) {
+    if (culturalRegion != region) {
+      culturalRegion = region;
+      changed();
+      unawaited(refreshNotificationSchedule());
+    }
+  }
+
+  bool get isGranthaVaaniSessionActive =>
+      granthaVaaniPlayer.hasActiveSession ||
+      (_chantHeadPinned &&
+          _lastChantWasGranthaVaani &&
+          granthaVaaniPlayer.activePassage != null);
+  bool get isChanting =>
+      speechService.isPlaying ||
+      (granthaVaaniPlayer.isListening &&
+          !granthaVaaniPlayer.isProcessingVoice);
+  bool get isChantProcessing =>
+      speechService.isProcessing ||
+      (granthaVaaniPlayer.isListening &&
+          granthaVaaniPlayer.isProcessingVoice);
+  bool get isChantPaused =>
+      speechService.isPaused || granthaVaaniPlayer.isPaused;
+  bool get hasActiveChantSession =>
+      speechService.hasActiveSession ||
+      isGranthaVaaniSessionActive ||
+      (_chantHeadPinned &&
+          (_activeChantingPassage != null || _chantOriginRoute != null));
+  String? get activeChantingVerseId =>
+      speechService.activeVerseId ??
+      granthaVaaniPlayer.activeVerseId ??
+      (isGranthaVaaniSessionActive
+          ? granthaVaaniPlayer.activePassage?.id
+          : null) ??
+      (_chantHeadPinned ? _activeChantingPassage?.id : null);
   String? get activeEngineUsed => speechService.activeEngineUsed;
+
+  bool _chantHeadPinned = false;
+  bool _lastChantWasGranthaVaani = false;
+  Passage? _activeChantingPassage;
+  AppRoute? _chantOriginRoute;
+  int? _chantOriginChapter;
+
+  void markGranthaVaaniChantPinned() {
+    _chantHeadPinned = true;
+    _lastChantWasGranthaVaani = true;
+    _activeChantingPassage = granthaVaaniPlayer.activePassage;
+    _chantOriginRoute = AppRoute(
+      Destination.granthaVaani,
+      id: granthaVaaniPlayer.scriptureId,
+    );
+    _chantOriginChapter = null;
+    notifyListeners();
+  }
+
+  Passage? get activeChantingPassage {
+    if (isGranthaVaaniSessionActive) {
+      return granthaVaaniPlayer.activePassage;
+    }
+    final activeId = activeChantingVerseId;
+    if (activeId == null) return _chantHeadPinned ? _activeChantingPassage : null;
+    if (_activeChantingPassage?.id == activeId) return _activeChantingPassage;
+    return catalog.findPassage(activeId) ??
+        (_chantHeadPinned ? _activeChantingPassage : null);
+  }
+
+  AppRoute? get chantOriginRoute => _chantOriginRoute;
+
+  void _captureChantOrigin({Passage? passage}) {
+    _chantOriginRoute = route;
+    _chantOriginChapter =
+        (route.destination == Destination.bookReader ||
+            route.destination == Destination.directReader)
+        ? (passage?.chapter ?? activeDirectChapterNumber)
+        : null;
+  }
+
+  /// Whether the user is currently viewing the exact screen/verse where the
+  /// active chant was initiated (so the floating chant head should stay hidden).
+  bool get isViewingChantOrigin {
+    final dest = route.destination;
+    if (dest == Destination.sadhanaGuided) return true;
+    if (isGranthaVaaniSessionActive) {
+      return dest == Destination.granthaVaani;
+    }
+    final activeId = activeChantingVerseId;
+    if (activeId == null) return true;
+    if (dest == Destination.granthaVaani) {
+      return true;
+    }
+    if ((dest == Destination.reader || dest == Destination.verseDetail) &&
+        currentId == activeId) {
+      return true;
+    }
+    final origin = _chantOriginRoute;
+    if (origin == null) return false;
+    if (dest != origin.destination) return false;
+    if (dest == Destination.reader || dest == Destination.verseDetail) {
+      return currentId == activeId;
+    }
+    if (dest == Destination.bookReader || dest == Destination.directReader) {
+      final originScripture = origin.id ?? activeChantingPassage?.scriptureId;
+      final currentScripture = route.id ?? activeDirectScriptureId;
+      final targetChapter =
+          activeChantingPassage?.chapter ?? _chantOriginChapter;
+      return originScripture == currentScripture &&
+          (targetChapter == null || activeDirectChapterNumber == targetChapter);
+    }
+    return route.id == origin.id && route.category == origin.category;
+  }
+
+  /// Returns the adjacent verse (`delta = -1` for previous, `+1` for next)
+  /// within the active chanting verse's scripture or book chapter.
+  Passage? adjacentChantingPassage(int delta) {
+    final current = activeChantingPassage;
+    if (current == null) return null;
+    final scriptureVerses = catalog.versesFor(current.scriptureId);
+    if (scriptureVerses.isNotEmpty) {
+      final index = scriptureVerses.indexWhere((p) => p.id == current.id);
+      if (index >= 0) {
+        final target = index + delta;
+        if (target >= 0 && target < scriptureVerses.length) {
+          return scriptureVerses[target];
+        }
+        return null;
+      }
+    }
+    final chapterShlokas = catalog.chapterShlokasFor(
+      current.scriptureId,
+      current.chapter,
+      languageCode: readingLanguage.code,
+    );
+    if (chapterShlokas.isNotEmpty) {
+      final index = chapterShlokas.indexWhere((p) => p.id == current.id);
+      if (index >= 0) {
+        final target = index + delta;
+        if (target >= 0 && target < chapterShlokas.length) {
+          return chapterShlokas[target];
+        }
+      }
+    }
+    return null;
+  }
+
+  bool get canPlayPreviousChant => isGranthaVaaniSessionActive
+      ? granthaVaaniPlayer.canJumpPrevious
+      : adjacentChantingPassage(-1) != null;
+
+  bool get canPlayNextChant => isGranthaVaaniSessionActive
+      ? granthaVaaniPlayer.canJumpNext
+      : adjacentChantingPassage(1) != null;
+
+  Future<void> pauseChant() async {
+    if (isGranthaVaaniSessionActive) {
+      await granthaVaaniPlayer.pauseSession();
+      return;
+    }
+    await speechService.pause();
+  }
+
+  Future<void> resumeChant() async {
+    if (isGranthaVaaniSessionActive) {
+      await granthaVaaniPlayer.resumeSession();
+      return;
+    }
+    await speechService.resume();
+  }
+
+  Future<void> toggleChantPause() async {
+    if (isGranthaVaaniSessionActive) {
+      if (granthaVaaniPlayer.isListening) {
+        await granthaVaaniPlayer.pauseSession();
+      } else {
+        await granthaVaaniPlayer.resumeSession();
+      }
+      return;
+    }
+    if (isChantPaused) {
+      await resumeChant();
+    } else if (isChanting) {
+      await pauseChant();
+    } else if (_activeChantingPassage != null) {
+      await playVerseChant(_activeChantingPassage!, preserveOrigin: true);
+    }
+  }
+
+  Future<String?> playAdjacentChant(int delta) async {
+    if (isGranthaVaaniSessionActive) {
+      final targetIndex = granthaVaaniPlayer.activeIndex + delta;
+      await granthaVaaniPlayer.jumpToIndex(targetIndex, resumeIfPaused: true);
+      return null;
+    }
+    final target = adjacentChantingPassage(delta);
+    if (target == null) return null;
+    return playVerseChant(target, preserveOrigin: true);
+  }
+
+  /// Stops whichever chanting session is active and explicitly dismisses the
+  /// floating chant head (invoked when dragging down to the bottom cross).
+  Future<void> stopActiveChantSession() async {
+    _chantHeadPinned = false;
+    _lastChantWasGranthaVaani = false;
+    _activeChantingPassage = null;
+    _chantOriginRoute = null;
+    _chantOriginChapter = null;
+    if (granthaVaaniPlayer.hasActiveSession) {
+      await granthaVaaniPlayer.stopSession(fadeOutTanpura: true);
+    }
+    await speechService.stop();
+    notifyListeners();
+  }
+
+  /// Navigates back to the exact page from which the active chant started.
+  void openChantOrigin() {
+    if (isGranthaVaaniSessionActive) {
+      openGranthaVaani(
+        scriptureId: granthaVaaniPlayer.scriptureId,
+        verseId:
+            granthaVaaniPlayer.activeVerseId ??
+            granthaVaaniPlayer.activePassage?.id,
+      );
+      return;
+    }
+
+    final activeId = activeChantingVerseId;
+    final passage = activeChantingPassage;
+    final origin = _chantOriginRoute;
+
+    if (origin != null) {
+      switch (origin.destination) {
+        case Destination.reader:
+        case Destination.verseDetail:
+          if (activeId != null && catalog.findPassage(activeId) != null) {
+            openPassage(activeId);
+            return;
+          }
+          break;
+        case Destination.bookReader:
+          final scriptureId = origin.id ?? passage?.scriptureId;
+          final chapter = passage?.chapter ?? _chantOriginChapter ?? 1;
+          if (scriptureId != null && scriptureId.isNotEmpty) {
+            openBookChapter(scriptureId, chapterNumber: chapter);
+            return;
+          }
+          break;
+        case Destination.directReader:
+          final scriptureId = origin.id ?? passage?.scriptureId;
+          final chapter = passage?.chapter ?? _chantOriginChapter ?? 1;
+          if (scriptureId != null && scriptureId.isNotEmpty) {
+            openDirectScripture(scriptureId, chapterNumber: chapter);
+            return;
+          }
+          break;
+        default:
+          go(origin.destination, id: origin.id, category: origin.category);
+          return;
+      }
+    }
+
+    if (activeId != null && catalog.findPassage(activeId) != null) {
+      openPassage(activeId);
+    }
+  }
 
   int get diptiBalance =>
       (auth.isAuthenticated || _developerDipaOverride) ? dipti.balance : 0;
@@ -1099,7 +1371,17 @@ class AppController extends ChangeNotifier {
   Future<String?> playVerseWithDeviceTts(
     Passage verse, {
     bool keepTanpuraAlive = false,
+    bool preserveOrigin = false,
   }) async {
+    if (granthaVaaniPlayer.hasActiveSession) {
+      await granthaVaaniPlayer.stopSession(fadeOutTanpura: false);
+    }
+    _lastChantWasGranthaVaani = false;
+    _activeChantingPassage = verse;
+    _chantHeadPinned = true;
+    if (!preserveOrigin) {
+      _captureChantOrigin(passage: verse);
+    }
     final ok = await speechService.speakVerse(
       verseId: verse.id,
       sanskritText: verse.original,
@@ -1145,9 +1427,14 @@ class AppController extends ChangeNotifier {
     Passage verse, {
     bool forceDeviceTts = false,
     bool keepTanpuraAlive = false,
+    bool preserveOrigin = false,
   }) async {
     if (forceDeviceTts) {
-      return playVerseWithDeviceTts(verse, keepTanpuraAlive: keepTanpuraAlive);
+      return playVerseWithDeviceTts(
+        verse,
+        keepTanpuraAlive: keepTanpuraAlive,
+        preserveOrigin: preserveOrigin,
+      );
     }
 
     final isGeminiVoice = isAiVoiceSelected;
@@ -1168,6 +1455,16 @@ class AppController extends ChangeNotifier {
       if (!dipti.hasEnough(DiptiAction.shlokaRecitation)) {
         return 'AI Chanting requires ${DiptiAction.shlokaRecitation.cost} Dipas.';
       }
+    }
+
+    if (granthaVaaniPlayer.hasActiveSession) {
+      await granthaVaaniPlayer.stopSession(fadeOutTanpura: false);
+    }
+    _lastChantWasGranthaVaani = false;
+    _activeChantingPassage = verse;
+    _chantHeadPinned = true;
+    if (!preserveOrigin) {
+      _captureChantOrigin(passage: verse);
     }
 
     final ok = await speechService.speakVerse(
@@ -1235,6 +1532,14 @@ class AppController extends ChangeNotifier {
   /// Speaks a Sanskrit word using Google's Devanagari (Sanskrit) device TTS
   /// directly (never invoking AI TTS).
   Future<void> speakText(String text, {String? id}) async {
+    if (granthaVaaniPlayer.hasActiveSession) {
+      await granthaVaaniPlayer.stopSession(fadeOutTanpura: false);
+    }
+    _lastChantWasGranthaVaani = false;
+    _activeChantingPassage = null;
+    _chantHeadPinned = true;
+    _captureChantOrigin();
+    notifyListeners();
     await speechService.speakSanskritWord(
       sanskritWord: text,
       id: id ?? 'text_${DateTime.now().millisecondsSinceEpoch}',
@@ -1247,6 +1552,13 @@ class AppController extends ChangeNotifier {
       await stopChant();
       return;
     }
+    if (granthaVaaniPlayer.hasActiveSession) {
+      await granthaVaaniPlayer.stopSession(fadeOutTanpura: false);
+    }
+    _lastChantWasGranthaVaani = false;
+    _activeChantingPassage = null;
+    _chantHeadPinned = true;
+    _captureChantOrigin();
     await speechService.speakProse(
       text: text,
       languageCode: uiLanguage.code,
@@ -1256,6 +1568,9 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stops active single-verse speech playback while keeping the floating
+  /// chant head pinned to the last chanted verse until dismissed via the
+  /// bottom close target.
   Future<void> stopChant() async {
     await speechService.stop();
   }
@@ -1983,6 +2298,7 @@ class AppController extends ChangeNotifier {
       incompleteSankalpaTitles: todayIncomplete,
       sadhanaDoneTodayIds: sadhanaDoneToday,
       deviceSalt: _notificationSalt,
+      culturalRegion: culturalRegion,
     );
   }
 
@@ -2374,6 +2690,9 @@ class AppController extends ChangeNotifier {
     if (stage == StartupStage.ready) {
       triggerStartupSync();
     }
+    if (auth.isAuthenticated && connectivity.isOnline) {
+      unawaited(triggerCloudSync(force: true));
+    }
     changed();
   }
 
@@ -2421,6 +2740,9 @@ class AppController extends ChangeNotifier {
     }
     if (stage == StartupStage.ready) {
       triggerStartupSync();
+    }
+    if (auth.isAuthenticated && connectivity.isOnline) {
+      unawaited(triggerCloudSync(force: true));
     }
     changed();
   }
@@ -2590,25 +2912,12 @@ class AppController extends ChangeNotifier {
             cloud[entry.key] = entry.value;
           }
         }
-        // Apply only recognized preferences and validate numeric limits. Cloud
-        // data cannot set API keys, navigation, account or entitlement fields.
-        themeMode =
-            ThemeMode.values
-                .where((t) => t.name == cloud['theme'])
-                .firstOrNull ??
-            themeMode;
+        // Apply recognized profile, study, and app preferences from the cloud
+        // account (secrets like BYOK API keys and dev host overrides stay local).
         final size = cloud['fontScale'];
         if (size is num && size.isFinite && size >= .5 && size <= 3) {
           fontScale = size.toDouble();
         }
-        if (cloud['keepAwake'] is bool && cloud['keepAwake'] != keepAwake) {
-          setKeepAwake(cloud['keepAwake'] as bool);
-        }
-        uiLanguage =
-            AppLanguage.values
-                .where((l) => l.code == cloud['uiLanguage'])
-                .firstOrNull ??
-            uiLanguage;
         readingLanguage =
             AppLanguage.values
                 .where((l) => l.code == cloud['readingLanguage'])
@@ -2631,12 +2940,24 @@ class AppController extends ChangeNotifier {
               );
             case 'vagdhenuVoice':
               vagdhenuVoice = VagdhenuVoice.normalizeId(entry.value as String);
-            case 'vagdhenuBaseUrl':
-              final url = (entry.value as String).trim();
-              if (url.isNotEmpty) vagdhenuBaseUrl = url;
             case 'pace':
               pace = entry.value as String;
           }
+        }
+        if (cloud['tanpuraEnabled'] is bool) {
+          tanpuraEnabled = cloud['tanpuraEnabled'] as bool;
+        }
+        if (cloud['granthaVaaniShowMeaning'] is bool) {
+          granthaVaaniShowMeaning = cloud['granthaVaaniShowMeaning'] as bool;
+        }
+        final gvPause = cloud['granthaVaaniPauseSeconds'];
+        if (gvPause is num && gvPause.isFinite) {
+          granthaVaaniPauseSeconds = gvPause.toInt().clamp(1, 10);
+        }
+        if (cloud['heritageFilters'] is Map) {
+          heritageFilters = HeritageFilterPrefs.fromJson(
+            Map<String, dynamic>.from(cloud['heritageFilters'] as Map),
+          );
         }
         if (cloud['layerOrder'] is List) {
           final order = (cloud['layerOrder'] as List)
@@ -2658,38 +2979,164 @@ class AppController extends ChangeNotifier {
             ),
           };
         }
+        String? cloudDisplayName;
+        if (cloud['preferences'] is Map) {
+          final prefsMap = Map<String, dynamic>.from(
+            cloud['preferences'] as Map,
+          );
+          final cloudTheme = prefsMap['theme'];
+          if (cloudTheme is String) {
+            themeMode =
+                ThemeMode.values
+                    .where((t) => t.name == cloudTheme)
+                    .firstOrNull ??
+                themeMode;
+          }
+          final cloudUiLang = prefsMap['uiLanguage'];
+          if (cloudUiLang is String) {
+            uiLanguage =
+                AppLanguage.values
+                    .where((l) => l.code == cloudUiLang)
+                    .firstOrNull ??
+                uiLanguage;
+          }
+          final cloudDateScript = prefsMap['dateScript'];
+          if (cloudDateScript is String) {
+            dateScript =
+                AppDateScript.values
+                    .where((s) => s.id == cloudDateScript)
+                    .firstOrNull ??
+                dateScript;
+          }
+          final cloudRegion = prefsMap['culturalRegion'];
+          if (cloudRegion is String && cloudRegion.isNotEmpty) {
+            culturalRegion = CulturalRegion.fromCode(cloudRegion);
+          }
+          if (prefsMap['keepAwake'] is bool) {
+            keepAwake = prefsMap['keepAwake'] as bool;
+            unawaited(WakelockPlus.toggle(enable: keepAwake).catchError((_) {}));
+          }
+          if (prefsMap['autoOfferDipa'] is bool) {
+            autoOfferDipa = prefsMap['autoOfferDipa'] as bool;
+          }
+          final cloudAiLang = prefsMap['aiLanguage'];
+          if (cloudAiLang is String &&
+              cloudAiLang.isNotEmpty &&
+              cloudAiLang.length <= 40) {
+            language = cloudAiLang;
+          }
+          final cloudAiMode = prefsMap['aiAccessMode'];
+          if (cloudAiMode is String) {
+            aiAccessMode = cloudAiMode == 'customKey'
+                ? AiAccessMode.customKey
+                : AiAccessMode.diptiCredits;
+          }
+          final cloudLastScripture = prefsMap['lastScripture'];
+          if (cloudLastScripture is String &&
+              cloudLastScripture.isNotEmpty &&
+              cloudLastScripture.length <= 100) {
+            if (catalog.passages.isEmpty ||
+                catalog.versesFor(cloudLastScripture).isNotEmpty) {
+              lastScriptureId = cloudLastScripture;
+              final remembered = catalog.findPassage(
+                positions[lastScriptureId] ?? '',
+              );
+              if (remembered != null &&
+                  remembered.scriptureId == lastScriptureId) {
+                currentId = remembered.id;
+              }
+            }
+          }
+          if (prefsMap['positionTimestamps'] is Map) {
+            for (final ts in (prefsMap['positionTimestamps'] as Map).entries) {
+              final k = ts.key.toString();
+              final val = (ts.value as num?)?.toInt();
+              if (val != null && val > (positionTimestamps[k] ?? 0)) {
+                positionTimestamps[k] = val;
+              }
+            }
+          }
+          if (prefsMap['notifications'] is Map) {
+            notificationSettings = NotificationSettings.fromJson(
+              Map<String, dynamic>.from(prefsMap['notifications'] as Map),
+            );
+          }
+          final rawName = prefsMap['displayName'];
+          if (rawName is String &&
+              rawName.trim().isNotEmpty &&
+              rawName.trim().length <= 100 &&
+              rawName.trim() != 'Seeker' &&
+              rawName.trim() != 'Guest Seeker') {
+            cloudDisplayName = rawName.trim();
+          }
+        }
         if (auth.isAuthenticated) {
+          final currentUser = auth.currentUser;
           final cloudSeekerTitle = cloud['seekerTitle'];
           final cloudSpiritualIntent = cloud['spiritualIntent'];
           final cloudAvatarUrl = cloud['avatarUrl'];
           final cloudGender = cloud['gender'];
+          final cloudAge = cloud['age'];
+          final cloudOccupation = cloud['occupation'];
+          final newDisplayName =
+              cloudDisplayName != null &&
+                  cloudDisplayName != currentUser?.displayName
+              ? cloudDisplayName
+              : null;
           final newTitle =
-              cloudSeekerTitle is String && cloudSeekerTitle.length <= 100
+              cloudSeekerTitle is String &&
+                  cloudSeekerTitle.length <= 100 &&
+                  cloudSeekerTitle != currentUser?.seekerTitle
               ? cloudSeekerTitle
               : null;
           final newIntent =
               cloudSpiritualIntent is String &&
-                  cloudSpiritualIntent.length <= 300
+                  cloudSpiritualIntent.length <= 300 &&
+                  cloudSpiritualIntent != currentUser?.spiritualIntent
               ? cloudSpiritualIntent
               : null;
           final newAvatar =
               cloudAvatarUrl is String &&
                   (AuthService.isPictureData(cloudAvatarUrl) ||
-                      cloudAvatarUrl.startsWith('preset:'))
+                      cloudAvatarUrl.startsWith('preset:')) &&
+                  cloudAvatarUrl != currentUser?.avatarUrl
               ? cloudAvatarUrl
               : null;
-          final newGender = cloudGender is String && cloudGender.isNotEmpty
+          final newGender =
+              cloudGender is String &&
+                  cloudGender.isNotEmpty &&
+                  cloudGender != currentUser?.gender
               ? cloudGender
               : null;
-          if (newTitle != null ||
+          final newAge =
+              cloudAge is String &&
+                  cloudAge.length <= 16 &&
+                  cloudAge != currentUser?.age
+              ? cloudAge
+              : null;
+          final newOccupation =
+              cloudOccupation is String &&
+                  cloudOccupation.length <= 100 &&
+                  cloudOccupation != currentUser?.occupation
+              ? cloudOccupation
+              : null;
+          if (newDisplayName != null ||
+              newTitle != null ||
               newIntent != null ||
               newAvatar != null ||
-              newGender != null) {
-            auth.updateProfile(
-              seekerTitle: newTitle,
-              spiritualIntent: newIntent,
-              avatarUrl: newAvatar,
-              gender: newGender,
+              newGender != null ||
+              newAge != null ||
+              newOccupation != null) {
+            unawaited(
+              auth.updateProfile(
+                displayName: newDisplayName,
+                seekerTitle: newTitle,
+                spiritualIntent: newIntent,
+                avatarUrl: newAvatar,
+                gender: newGender,
+                age: newAge,
+                occupation: newOccupation,
+              ),
             );
           }
         }
@@ -2738,26 +3185,24 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// All account-portable user data and settings synced to Cloud Firestore so
+  /// they follow the seeker across reinstalls, logins, and devices. Only
+  /// device secrets (BYOK API keys) and developer host overrides stay local.
   Map<String, dynamic> _buildSettingsSnapshot() {
     final user = auth.currentUser;
     return {
-      'theme': themeMode.name,
       'fontScale': fontScale,
       'sanskritFont': sanskritFont,
-      'keepAwake': keepAwake,
-      'uiLanguage': uiLanguage.code,
       'readingLanguage': readingLanguage.code,
       'layerOrder': layerOrder.map((l) => l.id).toList(),
       'visibleLayers': visibleLayers.map((l) => l.id).toList(),
       'speechEngine': speechEngine,
       'speechVoice': speechVoice,
       'vagdhenuVoice': vagdhenuVoice,
-      'vagdhenuBaseUrl': vagdhenuBaseUrl,
-      'useVagdhenuCloudflareUrl': useVagdhenuCloudflareUrl,
       'tanpuraEnabled': tanpuraEnabled,
       'granthaVaaniShowMeaning': granthaVaaniShowMeaning,
       'granthaVaaniPauseSeconds': granthaVaaniPauseSeconds,
-    'heritageFilters': heritageFilters.toJson(),
+      'heritageFilters': heritageFilters.toJson(),
       'pace': pace,
       'dipa': dipti.toJson(),
       'verseNotes': Map<String, String>.from(verseNotes),
@@ -2765,6 +3210,24 @@ class AppController extends ChangeNotifier {
           sadhanaLastPracticedDay.isNotEmpty)
         'sadhanaLog': _serializeSadhanaLog(),
       'chatHistory': List<Json>.from(chatHistoryRecords),
+      'preferences': {
+        'theme': themeMode.name,
+        'uiLanguage': uiLanguage.code,
+        'dateScript': dateScript.id,
+        'culturalRegion': culturalRegion.code,
+        'keepAwake': keepAwake,
+        'autoOfferDipa': autoOfferDipa,
+        'lastScripture': lastScriptureId,
+        'positionTimestamps': Map<String, int>.from(positionTimestamps),
+        'notifications': notificationSettings.toJson(),
+        'aiLanguage': language,
+        'aiAccessMode': aiAccessMode.id,
+        if (user?.displayName != null &&
+            user!.displayName.trim().isNotEmpty &&
+            user.displayName.trim() != 'Seeker' &&
+            user.displayName.trim() != 'Guest Seeker')
+          'displayName': user.displayName.trim(),
+      },
       if (user?.seekerTitle != null && user!.seekerTitle!.isNotEmpty)
         'seekerTitle': user.seekerTitle,
       if (user?.spiritualIntent != null && user!.spiritualIntent!.isNotEmpty)
@@ -2773,6 +3236,9 @@ class AppController extends ChangeNotifier {
         'avatarUrl': user.avatarUrl,
       if (user?.gender != null && user!.gender!.isNotEmpty)
         'gender': user.gender,
+      if (user?.age != null && user!.age!.isNotEmpty) 'age': user.age,
+      if (user?.occupation != null && user!.occupation!.isNotEmpty)
+        'occupation': user.occupation,
     };
   }
 
@@ -3820,6 +4286,7 @@ class AppController extends ChangeNotifier {
     'uiLanguage': uiLanguage.code,
     'readingLanguage': readingLanguage.code,
     'dateScript': dateScript.id,
+    'culturalRegion': culturalRegion.code,
     'aiAccessMode': aiAccessMode.id,
     'managedApiKey': managedApiKey,
     'autoOfferDipa': autoOfferDipa,
@@ -3909,6 +4376,7 @@ class AppController extends ChangeNotifier {
     sangha.dispose();
     dipti.removeListener(_onDipaChanged);
     dipti.dispose();
+    granthaVaaniPlayer.dispose();
     speechService.dispose();
     speechRecognition.dispose();
     contentSync.dispose();

@@ -167,26 +167,42 @@ class _VagdhenuDeveloperHostPanelState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Icon(
-                          Icons.graphic_eq_rounded,
-                          size: 18,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: AtmaText(
-                            'Vāgdhenu TTS Network Hosts',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.graphic_eq_rounded,
+                              size: 18,
+                              color: theme.colorScheme.primary,
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: AtmaText(
+                                'Vāgdhenu TTS Network Hosts',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         OutlinedButton.icon(
                           key: const ValueKey('vagdhenu_scan_hosts_btn'),
                           onPressed:
                               (useCloudflare || _scanning) ? null : _scanHosts,
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                          ),
                           icon: _scanning
                               ? const SizedBox(
                                   width: 14,

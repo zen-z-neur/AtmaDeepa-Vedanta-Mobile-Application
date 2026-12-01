@@ -1445,19 +1445,46 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                       )
                     else ...[
                       for (final seg in bodySegments) ...[
-                        BookSegmentWidget(
-                          segment: seg,
-                          fontScale: app.fontScale,
-                          sanskritFont: app.sanskritFont,
-                          onPlay:
-                              (seg.kind == BookSegmentKind.shloka ||
-                                  seg.kind == BookSegmentKind.mantra)
-                              ? () {
-                                  final verse = passageForShloka(seg.text);
-                                  if (verse != null) playShloka(verse);
-                                }
-                              : null,
-                        ),
+                        if (seg.kind == BookSegmentKind.shloka ||
+                            seg.kind == BookSegmentKind.mantra)
+                          () {
+                            // Resolve the verse ONCE per build so speechService
+                            // rebuilds inside AnimatedBuilder never re-consume
+                            // usedShlokaIndexes.
+                            final verse = passageForShloka(seg.text);
+                            return AnimatedBuilder(
+                              animation: Listenable.merge([
+                                app.speechService,
+                                app,
+                              ]),
+                              builder: (context, _) {
+                                final isPlaying =
+                                    verse != null &&
+                                    app.isChanting &&
+                                    app.activeChantingVerseId == verse.id;
+                                final isProcessing =
+                                    verse != null &&
+                                    app.isChantProcessing &&
+                                    app.activeChantingVerseId == verse.id;
+                                return BookSegmentWidget(
+                                  segment: seg,
+                                  fontScale: app.fontScale,
+                                  sanskritFont: app.sanskritFont,
+                                  isPlaying: isPlaying,
+                                  isProcessing: isProcessing,
+                                  onPlay: verse != null
+                                      ? () => playShloka(verse)
+                                      : null,
+                                );
+                              },
+                            );
+                          }()
+                        else
+                          BookSegmentWidget(
+                            segment: seg,
+                            fontScale: app.fontScale,
+                            sanskritFont: app.sanskritFont,
+                          ),
                         SizedBox(
                           height:
                               (seg.kind == BookSegmentKind.shloka ||
@@ -1467,16 +1494,36 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                         ),
                       ],
                       for (final block in blocks) ...[
-                        _BookReadingBlock(
-                          block: block,
-                          langCode: langCode,
-                          fontScale: app.fontScale,
-                          sanskritFont: app.sanskritFont,
-                          onPlayShloka: (text) {
-                            final verse = passageForShloka(text);
-                            if (verse != null) playShloka(verse);
-                          },
-                        ),
+                        () {
+                          final shlokaSourceText =
+                              (block.blockType == 'EMBEDDED_SHLOKA' ||
+                                  block.blockType == 'PHALASHRUTI')
+                              ? (block.sanskritText.trim().isNotEmpty
+                                    ? block.sanskritText
+                                    : block.textFor(langCode))
+                              : block.sanskritText;
+                          final blockVerse = shlokaSourceText.trim().isNotEmpty
+                              ? passageForShloka(shlokaSourceText)
+                              : null;
+                          return _BookReadingBlock(
+                            block: block,
+                            langCode: langCode,
+                            fontScale: app.fontScale,
+                            sanskritFont: app.sanskritFont,
+                            speechListenable: Listenable.merge([
+                              app.speechService,
+                              app,
+                            ]),
+                            shlokaVerse: blockVerse,
+                            isVersePlaying: (verse) =>
+                                app.isChanting &&
+                                app.activeChantingVerseId == verse.id,
+                            isVerseProcessing: (verse) =>
+                                app.isChantProcessing &&
+                                app.activeChantingVerseId == verse.id,
+                            onPlayVerse: playShloka,
+                          );
+                        }(),
                         const SizedBox(height: 16),
                       ],
                     ],
@@ -1631,14 +1678,22 @@ class _BookReadingBlock extends StatefulWidget {
     required this.langCode,
     required this.fontScale,
     required this.sanskritFont,
-    required this.onPlayShloka,
+    required this.speechListenable,
+    required this.shlokaVerse,
+    required this.isVersePlaying,
+    required this.isVerseProcessing,
+    required this.onPlayVerse,
   });
 
   final ReadingBlock block;
   final String langCode;
   final double fontScale;
   final String sanskritFont;
-  final ValueChanged<String> onPlayShloka;
+  final Listenable speechListenable;
+  final Passage? shlokaVerse;
+  final bool Function(Passage verse) isVersePlaying;
+  final bool Function(Passage verse) isVerseProcessing;
+  final ValueChanged<Passage> onPlayVerse;
 
   @override
   State<_BookReadingBlock> createState() => _BookReadingBlockState();
@@ -1651,6 +1706,7 @@ class _BookReadingBlockState extends State<_BookReadingBlock> {
   Widget build(BuildContext context) {
     final text = widget.block.textFor(widget.langCode);
     final note = widget.block.vedanticNoteFor(widget.langCode);
+    final verse = widget.shlokaVerse;
 
     Widget mainWidget;
     switch (widget.block.blockType) {
@@ -1665,13 +1721,18 @@ class _BookReadingBlockState extends State<_BookReadingBlock> {
         final shlokaText = widget.block.sanskritText.trim().isNotEmpty
             ? widget.block.sanskritText
             : text;
-        mainWidget = BookSegmentWidget(
-          segment: BookContentSegment(BookSegmentKind.shloka, shlokaText),
-          transliteration: widget.block.transliteration,
-          meaning: widget.block.sanskritText.trim().isNotEmpty ? text : '',
-          fontScale: widget.fontScale,
-          sanskritFont: widget.sanskritFont,
-          onPlay: () => widget.onPlayShloka(shlokaText),
+        mainWidget = AnimatedBuilder(
+          animation: widget.speechListenable,
+          builder: (context, _) => BookSegmentWidget(
+            segment: BookContentSegment(BookSegmentKind.shloka, shlokaText),
+            transliteration: widget.block.transliteration,
+            meaning: widget.block.sanskritText.trim().isNotEmpty ? text : '',
+            fontScale: widget.fontScale,
+            sanskritFont: widget.sanskritFont,
+            isPlaying: verse != null && widget.isVersePlaying(verse),
+            isProcessing: verse != null && widget.isVerseProcessing(verse),
+            onPlay: verse != null ? () => widget.onPlayVerse(verse) : null,
+          ),
         );
       case 'DIALOGUE':
         mainWidget = BookSegmentWidget(
@@ -1694,15 +1755,23 @@ class _BookReadingBlockState extends State<_BookReadingBlock> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.block.sanskritText.trim().isNotEmpty) ...[
-              BookSegmentWidget(
-                segment: BookContentSegment(
-                  BookSegmentKind.shloka,
-                  widget.block.sanskritText,
+              AnimatedBuilder(
+                animation: widget.speechListenable,
+                builder: (context, _) => BookSegmentWidget(
+                  segment: BookContentSegment(
+                    BookSegmentKind.shloka,
+                    widget.block.sanskritText,
+                  ),
+                  transliteration: widget.block.transliteration,
+                  fontScale: widget.fontScale,
+                  sanskritFont: widget.sanskritFont,
+                  isPlaying: verse != null && widget.isVersePlaying(verse),
+                  isProcessing:
+                      verse != null && widget.isVerseProcessing(verse),
+                  onPlay: verse != null
+                      ? () => widget.onPlayVerse(verse)
+                      : null,
                 ),
-                transliteration: widget.block.transliteration,
-                fontScale: widget.fontScale,
-                sanskritFont: widget.sanskritFont,
-                onPlay: () => widget.onPlayShloka(widget.block.sanskritText),
               ),
               if (text.trim().isNotEmpty) const SizedBox(height: 16),
             ],

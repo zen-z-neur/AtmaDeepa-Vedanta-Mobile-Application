@@ -369,6 +369,25 @@ class SanskritSpeechService with ChangeNotifier {
   bool _isPlaying = false;
   bool get isPlaying => _isPlaying;
 
+  bool _isPaused = false;
+  bool get isPaused => _isPaused;
+
+  /// Whether there is an active recitation session (playing, synthesizing, or paused).
+  bool get hasActiveSession =>
+      (_isPlaying || _isProcessing || _isPaused) && _activeVerseId != null;
+
+  String? _lastDeviceText;
+  String? _lastDevicePace;
+  String? _lastDeviceLanguageCode;
+  bool _lastDeviceWasProse = false;
+
+  void _clearDeviceReplayState() {
+    _lastDeviceText = null;
+    _lastDevicePace = null;
+    _lastDeviceLanguageCode = null;
+    _lastDeviceWasProse = false;
+  }
+
   /// Whether speech is currently playing for the given [id] (or generally if [id] is null).
   bool isSpeaking([String? id]) {
     if (!_isPlaying) return false;
@@ -493,11 +512,16 @@ class SanskritSpeechService with ChangeNotifier {
         if (_audioPlayerToken != _playbackToken) return;
         if (state == PlayerState.playing) {
           _isPlaying = true;
+          _isPaused = false;
+          notifyListeners();
+        } else if (state == PlayerState.paused) {
+          _isPlaying = false;
+          _isPaused = true;
           notifyListeners();
         } else if (state == PlayerState.completed) {
           _handleAudioCompleted();
         } else if (state == PlayerState.stopped) {
-          if (!_tanpuraActive && !_continuousTanpuraSession) {
+          if (!_tanpuraActive && !_continuousTanpuraSession && !_isPaused) {
             _onPlaybackComplete();
           }
         }
@@ -531,8 +555,10 @@ class SanskritSpeechService with ChangeNotifier {
   void _onPlaybackComplete() {
     _isProcessing = false;
     _isPlaying = false;
+    _isPaused = false;
     _activeVerseId = null;
     _activeEngineUsed = null;
+    _clearDeviceReplayState();
     if (!_disposed) {
       notifyListeners();
     }
@@ -1167,8 +1193,10 @@ class SanskritSpeechService with ChangeNotifier {
     _playbackToken++;
     _isProcessing = false;
     _isPlaying = false;
+    _isPaused = false;
     _activeVerseId = null;
     _activeEngineUsed = null;
+    _clearDeviceReplayState();
     if (_audioPlayer != null) {
       try {
         await _audioPlayer!.stop();
@@ -2131,8 +2159,13 @@ class SanskritSpeechService with ChangeNotifier {
       _ => 0.42,
     };
 
+    _lastDeviceText = text;
+    _lastDevicePace = pace;
+    _lastDeviceLanguageCode = null;
+    _lastDeviceWasProse = false;
     _ttsToken = expectedToken ?? _playbackToken;
     _isProcessing = false;
+    _isPaused = false;
     _isPlaying = true;
     notifyListeners();
 
@@ -2165,8 +2198,13 @@ class SanskritSpeechService with ChangeNotifier {
       return;
     }
 
+    _lastDeviceText = text;
+    _lastDevicePace = pace;
+    _lastDeviceLanguageCode = languageCode;
+    _lastDeviceWasProse = true;
     _activeVerseId = id;
     _isProcessing = false;
+    _isPaused = false;
     _isPlaying = true;
     _activeEngineUsed = 'Device TTS (Acharya Voice)';
     notifyListeners();
@@ -2314,10 +2352,84 @@ class SanskritSpeechService with ChangeNotifier {
     }
   }
 
+  /// Pauses active recitation while preserving the session so [resume] can continue.
+  Future<void> pause() async {
+    if (!_isPlaying || _isPaused || _activeVerseId == null) return;
+    final usesAudioPlayer =
+        _activeEngineUsed == engineAi || _activeEngineUsed == engineVagdhenu;
+    if (usesAudioPlayer) {
+      _tanpuraFadeTimer?.cancel();
+      _tanpuraFadeTimer = null;
+      _isPaused = true;
+      _isPlaying = false;
+      try {
+        await _audioPlayer?.pause();
+      } catch (_) {}
+      if (_tanpuraActive) {
+        try {
+          await _tanpuraPlayer?.pause();
+        } catch (_) {}
+      }
+      if (!_disposed) notifyListeners();
+      return;
+    }
+
+    // Device TTS / prose: halt speech while keeping session metadata for clean resume.
+    _isPaused = true;
+    _isPlaying = false;
+    _ttsToken++;
+    try {
+      await _flutterTts?.stop();
+    } catch (_) {}
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Resumes a paused recitation session.
+  Future<void> resume() async {
+    if (!_isPaused || _activeVerseId == null) return;
+    final usesAudioPlayer =
+        _activeEngineUsed == engineAi || _activeEngineUsed == engineVagdhenu;
+    if (usesAudioPlayer) {
+      _isPaused = false;
+      _isPlaying = true;
+      if (_tanpuraActive) {
+        try {
+          await _tanpuraPlayer?.resume();
+        } catch (_) {}
+      }
+      try {
+        await _audioPlayer?.resume();
+      } catch (_) {}
+      if (!_disposed) notifyListeners();
+      return;
+    }
+
+    final replayText = _lastDeviceText;
+    final replayPace = _lastDevicePace ?? 'Normal';
+    final replayId = _activeVerseId;
+    if (replayText == null || replayId == null) {
+      _onPlaybackComplete();
+      return;
+    }
+    _isPaused = false;
+    if (_lastDeviceWasProse) {
+      await speakProse(
+        text: replayText,
+        languageCode: _lastDeviceLanguageCode,
+        id: replayId,
+        pace: replayPace,
+      );
+    } else {
+      final token = ++_playbackToken;
+      await _playOfflineChant(replayText, replayPace, expectedToken: token);
+    }
+  }
+
   Future<void> stop() async {
     _continuousTanpuraSession = false;
     _playbackToken++;
     _isProcessing = false;
+    _isPaused = false;
     await _stopTanpuraImmediately();
     if (_audioPlayer != null) {
       try {

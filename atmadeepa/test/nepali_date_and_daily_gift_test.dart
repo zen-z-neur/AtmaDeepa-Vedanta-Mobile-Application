@@ -186,6 +186,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final appearanceOption = find.byKey(
+        const ValueKey('device_appearance_option'),
+      );
+      await tester.ensureVisible(appearanceOption);
+      await tester.tap(appearanceOption);
+      await tester.pumpAndSettle();
+
       expect(find.text('Date & Calendar System'), findsOneWidget);
       expect(find.text('नेपाली (वि.सं.)'), findsOneWidget);
       expect(find.text('English (A.D.)'), findsOneWidget);

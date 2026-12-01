@@ -5,6 +5,7 @@ import 'helpers/backend_fakes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:atmadeepa/app_controller.dart';
+import 'package:atmadeepa/app_localizations.dart';
 
 import 'package:atmadeepa/content_catalog.dart';
 
@@ -631,7 +632,11 @@ void main() {
 
       expect(find.text('Sign In'), findsOneWidget);
 
-      expect(find.text('PRIVACY & ISOLATION'), findsOneWidget);
+      expect(find.text('PROFILE SETTINGS'), findsOneWidget);
+
+      expect(find.text('APP & DEVICE SETTINGS'), findsOneWidget);
+
+      expect(find.text('Study Data & Privacy'), findsOneWidget);
     });
 
     testWidgets('displays user profile and cloud sync when authenticated', (
@@ -671,26 +676,21 @@ void main() {
 
       expect(find.text('Signed-in Account'), findsOneWidget);
 
+      // Direct cloud sync operates silently in background without manual sync UI
       expect(
         find.byKey(const ValueKey('profile_check_connection_button')),
-        findsOneWidget,
+        findsNothing,
       );
 
-      // Direct cloud sync operates in background
       await app.triggerCloudSync();
 
       expect(find.text('Sign Out'), findsOneWidget);
-
-      // Tap sync button
 
       expect(app.syncService.lastSyncedAt, isNotNull);
 
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Internet connected · Cloud synced'),
-        findsOneWidget,
-      );
+      expect(find.byIcon(Icons.cloud_done_rounded), findsAtLeast(1));
     });
 
     testWidgets('sign out prompts confirmation and resets to guest', (
@@ -742,42 +742,41 @@ void main() {
     });
   });
 
-  group('SettingsScreen Profile Tile Navigation Test', () {
-    testWidgets('Settings screen shows Account tile and opens Profile', (
-      tester,
-    ) async {
-      final app = AppController(
-        catalog,
+  group('SettingsScreen Unified Hub Test', () {
+    testWidgets(
+      'Settings screen renders unified minimal hub with Profile & Device sections',
+      (tester) async {
+        final app = AppController(
+          catalog,
+          auth: AuthService(identity: TestIdentity()),
+          syncService: CloudSyncService(store: TestStore()),
+        )..enterPreview();
 
-        auth: AuthService(identity: TestIdentity()),
+        await tester.pumpWidget(AtmadipaApp(controller: app));
+        await tester.pumpAndSettle();
 
-        syncService: CloudSyncService(store: TestStore()),
-      )..enterPreview();
+        // Navigate to Settings
+        app.go(Destination.settings);
+        await tester.pumpAndSettle();
 
-      await tester.pumpWidget(AtmadipaApp(controller: app));
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('ACCOUNT'), findsOneWidget);
+        expect(find.text('PROFILE SETTINGS'), findsOneWidget);
+        expect(find.text('APP & DEVICE SETTINGS'), findsOneWidget);
+        expect(find.text('Guest / Offline Only'), findsOneWidget);
 
-      await tester.pumpAndSettle();
+        // Tap Appearance & Language heading to open bottom-up slider overlay
+        final appearanceRow = find.byKey(
+          const ValueKey('device_appearance_option'),
+        );
+        await tester.ensureVisible(appearanceRow);
+        await tester.tap(appearanceRow);
+        await tester.pumpAndSettle();
 
-      // Navigate to Settings
-
-      app.go(Destination.settings);
-
-      await tester.pumpAndSettle();
-
-      expect(find.text('ACCOUNT'), findsOneWidget);
-
-      expect(find.text('Guest / Offline Seeker'), findsOneWidget);
-
-      // Tap on account tile to navigate to profile
-
-      await tester.tap(find.text('Guest / Offline Seeker'));
-
-      await tester.pumpAndSettle();
-
-      expect(find.text('Profile'), findsOneWidget);
-
-      expect(app.route.destination, Destination.profile);
-    });
+        expect(find.text('Native to this device'), findsOneWidget);
+        expect(find.text('Color Theme'), findsOneWidget);
+      },
+    );
   });
 
   group('SeekerAvatar Widget Tests', () {
@@ -1060,6 +1059,109 @@ void main() {
       expect(app.auth.currentUser?.gender, 'male');
 
       expect(app.auth.currentUser?.occupation, 'Philosopher / Rishi');
+      app.dispose();
     });
+
+    test(
+      'full cloud restore after app delete, reinstall, and re-login preserves dipas, milestones, streak, saved verses, sadhana, profile, and settings',
+      () async {
+        final cloudStore = TestStore();
+        final sharedIdentity = TestIdentity();
+
+        // ── Session 1: User signs up, practices, customizes profile & settings ──
+        final auth1 = AuthService(identity: sharedIdentity);
+        await auth1.signUp(
+          email: 'kapil@vedanta.org',
+          password: 'advaita_password',
+          displayName: 'Kapil Rijal',
+          seekerTitle: 'Advaita Sadhaka',
+          spiritualIntent: 'Self-realization',
+          gender: 'male',
+          age: '31',
+          occupation: 'Developer',
+        );
+        final app1 = AppController(
+          catalog,
+          auth: auth1,
+          syncService: CloudSyncService(store: cloudStore),
+        );
+        await app1.triggerCloudSync();
+
+        // Earn Dipas, streak, milestones, saved verses, favorite scripture, note, sadhana
+        app1.dipti.replenish(120, reason: 'Test offering');
+        app1.dipti.recordStreakPresence();
+        app1.dipti.recordVerseRead(verseId: 'bg_2_47', scriptureId: 'gita');
+        app1.savedIds.add('bg_2_47');
+        app1.favoriteScriptureIds.add('gita');
+        app1.verseNotes['bg_2_47'] = 'Karmanye vadhikaraste';
+        app1.positions['gita'] = 'bg_2_47';
+        app1.recordSadhanaCompleted('pranayama_nadi');
+
+        // Customize app settings
+        app1.setTheme(ThemeMode.dark);
+        app1.setUiLanguage(AppLanguage.nepali);
+        app1.setDateScript(AppDateScript.english);
+        app1.setCulturalRegion(CulturalRegion.india);
+        app1.setKeepAwake(true);
+        app1.setAutoOfferDipa(true);
+        app1.setFontScale(1.25);
+        app1.setGranthaVaaniShowMeaning(false);
+        app1.setGranthaVaaniPauseSeconds(5);
+
+        await app1.triggerCloudSync();
+        final expectedBalance = app1.dipti.balance;
+        final expectedBadges = Map<String, String>.from(app1.dipti.badgeDates);
+        final expectedStreak = app1.dipti.streak.count;
+        app1.dispose();
+
+        // ── Session 2: App deleted & reinstalled (fresh AuthService, CloudSyncService, AppController) ──
+        await sharedIdentity.signOut();
+        final auth2 = AuthService(identity: sharedIdentity);
+        final signInResult = await auth2.signIn(
+          email: 'kapil@vedanta.org',
+          password: 'advaita_password',
+        );
+        expect(signInResult.success, isTrue);
+
+        final app2 = AppController(
+          catalog,
+          auth: auth2,
+          syncService: CloudSyncService(store: cloudStore),
+        );
+        app2.completeAuth(signInResult.user!);
+        await app2.triggerCloudSync();
+
+        // Verify ALL user data restored from cloud
+        expect(app2.dipti.balance, expectedBalance);
+        expect(app2.dipti.badgeDates, expectedBadges);
+        expect(app2.dipti.streak.count, expectedStreak);
+        expect(app2.savedIds, contains('bg_2_47'));
+        expect(app2.favoriteScriptureIds, contains('gita'));
+        expect(app2.verseNotes['bg_2_47'], 'Karmanye vadhikaraste');
+        expect(app2.positions['gita'], 'bg_2_47');
+        expect(app2.sadhanaPracticeCounts['pranayama_nadi'], 1);
+
+        // Verify ALL settings restored from cloud
+        expect(app2.themeMode, ThemeMode.dark);
+        expect(app2.uiLanguage, AppLanguage.nepali);
+        expect(app2.dateScript, AppDateScript.english);
+        expect(app2.culturalRegion, CulturalRegion.india);
+        expect(app2.keepAwake, isTrue);
+        expect(app2.autoOfferDipa, isTrue);
+        expect(app2.fontScale, 1.25);
+        expect(app2.granthaVaaniShowMeaning, isFalse);
+        expect(app2.granthaVaaniPauseSeconds, 5);
+
+        // Verify profile metadata restored from cloud
+        expect(app2.auth.currentUser?.displayName, 'Kapil Rijal');
+        expect(app2.auth.currentUser?.seekerTitle, 'Advaita Sadhaka');
+        expect(app2.auth.currentUser?.spiritualIntent, 'Self-realization');
+        expect(app2.auth.currentUser?.gender, 'male');
+        expect(app2.auth.currentUser?.age, '31');
+        expect(app2.auth.currentUser?.occupation, 'Developer');
+
+        app2.dispose();
+      },
+    );
   });
 }

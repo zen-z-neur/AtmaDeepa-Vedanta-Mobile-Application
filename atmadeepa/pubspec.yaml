@@ -67,6 +67,14 @@ dependencies:
   mobile_scanner: ^7.5.0
   workmanager: 0.10.10
 
+# Workaround for shared_preferences_android 2.5.x global JNI registrar bug:
+# detaching a secondary FlutterEngine (e.g. Workmanager background isolate)
+# unregisters "data_store" globally, causing every SharedPreferencesAsync call
+# (and CloudSyncService) to throw "No instance named data_store has been registered."
+# 2.4.28 uses per-engine BinaryMessenger channels and is unaffected.
+dependency_overrides:
+  shared_preferences_android: 2.4.28
+
 dev_dependencies:
   integration_test:
     sdk: flutter

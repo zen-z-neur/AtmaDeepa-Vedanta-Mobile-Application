@@ -467,24 +467,57 @@ class FirebaseIdentityProvider implements IdentityProvider {
       } catch (_) {}
     }
 
+    String? existingDisplayName;
+    String? existingAvatarUrl;
+    String? existingSeekerTitle;
+    String? existingSpiritualIntent;
+    String? existingGender;
+    String? existingAge;
+    String? existingOccupation;
+
     if (Firebase.apps.isNotEmpty) {
       try {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'displayName': resolvedName,
+        final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+        final existingDoc = await docRef.get();
+        final existing = existingDoc.data();
+        if (existing != null) {
+          String? nonEmpty(String k) {
+            final v = existing[k]?.toString().trim();
+            return (v != null && v.isNotEmpty) ? v : null;
+          }
+
+          existingDisplayName = nonEmpty('displayName');
+          existingAvatarUrl = nonEmpty('avatarUrl');
+          existingSeekerTitle = nonEmpty('seekerTitle');
+          existingSpiritualIntent = nonEmpty('spiritualIntent');
+          existingGender = nonEmpty('gender');
+          existingAge = nonEmpty('age');
+          existingOccupation = nonEmpty('occupation');
+        }
+        await docRef.set({
+          if (existingDisplayName == null) 'displayName': resolvedName,
           'email': resolvedEmail,
-          if (resolvedPhoto != null && resolvedPhoto.isNotEmpty)
+          if (existingAvatarUrl == null &&
+              resolvedPhoto != null &&
+              resolvedPhoto.isNotEmpty)
             'avatarUrl': resolvedPhoto,
+          'isGoogleLinked': true,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       } catch (e) {
-        debugPrint('Firestore write error in google sign-in: $e');
+        debugPrint('Firestore sync error in google sign-in: $e');
       }
     }
     return model(
       user,
-      avatarUrl: resolvedPhoto,
-      displayName: resolvedName,
+      avatarUrl: existingAvatarUrl ?? resolvedPhoto,
+      displayName: existingDisplayName ?? resolvedName,
       email: resolvedEmail,
+      seekerTitle: existingSeekerTitle,
+      spiritualIntent: existingSpiritualIntent,
+      gender: existingGender,
+      age: existingAge,
+      occupation: existingOccupation,
     )!;
   }
 
@@ -580,25 +613,57 @@ class FirebaseIdentityProvider implements IdentityProvider {
       } catch (_) {}
     }
 
+    String? existingDisplayName;
+    String? existingAvatarUrl;
+    String? existingSeekerTitle;
+    String? existingSpiritualIntent;
+    String? existingGender;
+    String? existingAge;
+    String? existingOccupation;
+
     if (Firebase.apps.isNotEmpty) {
       try {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'displayName': resolvedName,
+        final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+        final existingDoc = await docRef.get();
+        final existing = existingDoc.data();
+        if (existing != null) {
+          String? nonEmpty(String k) {
+            final v = existing[k]?.toString().trim();
+            return (v != null && v.isNotEmpty) ? v : null;
+          }
+
+          existingDisplayName = nonEmpty('displayName');
+          existingAvatarUrl = nonEmpty('avatarUrl');
+          existingSeekerTitle = nonEmpty('seekerTitle');
+          existingSpiritualIntent = nonEmpty('spiritualIntent');
+          existingGender = nonEmpty('gender');
+          existingAge = nonEmpty('age');
+          existingOccupation = nonEmpty('occupation');
+        }
+        await docRef.set({
+          if (existingDisplayName == null) 'displayName': resolvedName,
           'email': resolvedEmail,
-          if (resolvedPhoto != null && resolvedPhoto.isNotEmpty)
+          if (existingAvatarUrl == null &&
+              resolvedPhoto != null &&
+              resolvedPhoto.isNotEmpty)
             'avatarUrl': resolvedPhoto,
           'isFacebookLinked': true,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       } catch (e) {
-        debugPrint('Firestore write error in facebook sign-in: $e');
+        debugPrint('Firestore sync error in facebook sign-in: $e');
       }
     }
     return model(
       user,
-      avatarUrl: resolvedPhoto,
-      displayName: resolvedName,
+      avatarUrl: existingAvatarUrl ?? resolvedPhoto,
+      displayName: existingDisplayName ?? resolvedName,
       email: resolvedEmail,
+      seekerTitle: existingSeekerTitle,
+      spiritualIntent: existingSpiritualIntent,
+      gender: existingGender,
+      age: existingAge,
+      occupation: existingOccupation,
     )!;
   }
 
@@ -704,7 +769,9 @@ class AuthService extends ChangeNotifier {
     final cachedPath = _localProfileMeta['cachedAvatarPath'];
 
     String? effectiveAvatar;
-    if (isPictureData(metaAvatar)) {
+    if (metaAvatar != null && metaAvatar.startsWith('preset:')) {
+      effectiveAvatar = metaAvatar;
+    } else if (isPictureData(metaAvatar)) {
       effectiveAvatar = metaAvatar;
     } else if (isPictureData(baseAvatar)) {
       effectiveAvatar = baseAvatar;
@@ -714,9 +781,7 @@ class AuthService extends ChangeNotifier {
       effectiveAvatar = cachedPath;
     } else if (cachedData != null && cachedData.startsWith('data:image')) {
       effectiveAvatar = cachedData;
-    } else if (metaAvatar != null &&
-        metaAvatar.isNotEmpty &&
-        !metaAvatar.startsWith('preset:')) {
+    } else if (metaAvatar != null && metaAvatar.isNotEmpty) {
       effectiveAvatar = metaAvatar;
     } else {
       effectiveAvatar = baseAvatar;
@@ -955,11 +1020,18 @@ class AuthService extends ChangeNotifier {
             final val = data[key]?.toString();
             if (val != null && val.isNotEmpty) {
               if (key == 'avatarUrl') {
-                if (isPictureData(val) ||
-                    !_localProfileMeta.containsKey('avatarUrl') ||
-                    _localProfileMeta['avatarUrl']!.isEmpty ||
-                    !isPictureData(_localProfileMeta['avatarUrl'])) {
+                final localAvatar = _localProfileMeta['avatarUrl'] ?? '';
+                if (localAvatar.isEmpty ||
+                    (localAvatar != val &&
+                        (val.startsWith('preset:') || isPictureData(val)))) {
                   _localProfileMeta['avatarUrl'] = val;
+                  if (val.startsWith('preset:')) {
+                    _localProfileMeta.remove('cachedAvatarData');
+                    _localProfileMeta.remove('cachedAvatarPath');
+                  } else if (val.startsWith('data:image')) {
+                    _localProfileMeta['cachedAvatarData'] = val;
+                    _localProfileMeta.remove('cachedAvatarPath');
+                  }
                   updated = true;
                 }
               } else if (!_localProfileMeta.containsKey(key) ||
@@ -977,7 +1049,8 @@ class AuthService extends ChangeNotifier {
 
     final firebasePhoto = identity?.currentUser?.avatarUrl;
     final currentAvatar = _localProfileMeta['avatarUrl'];
-    if (isPictureData(firebasePhoto) && !isPictureData(currentAvatar)) {
+    if (isPictureData(firebasePhoto) &&
+        (currentAvatar == null || currentAvatar.isEmpty)) {
       _localProfileMeta['avatarUrl'] = firebasePhoto!;
       updated = true;
     }
@@ -1211,7 +1284,7 @@ class AuthService extends ChangeNotifier {
     String? googlePhotoUrl,
   }) => _perform((id) async {
     final user = await id.google();
-    var photo = googlePhotoUrl ?? user.avatarUrl;
+    var photo = user.avatarUrl ?? googlePhotoUrl;
     if (photo != null && photo.contains('=s96-c')) {
       photo = photo.replaceAll('=s96-c', '=s400-c');
     }
@@ -1226,19 +1299,37 @@ class AuthService extends ChangeNotifier {
     } else if (googleEmail != null && googleEmail.isNotEmpty) {
       _localProfileMeta['email'] = googleEmail;
     }
-    if (photo != null && photo.isNotEmpty && isPictureData(photo)) {
+    if (user.seekerTitle != null && user.seekerTitle!.isNotEmpty) {
+      _localProfileMeta['seekerTitle'] = user.seekerTitle!;
+    }
+    if (user.spiritualIntent != null && user.spiritualIntent!.isNotEmpty) {
+      _localProfileMeta['spiritualIntent'] = user.spiritualIntent!;
+    }
+    if (user.gender != null && user.gender!.isNotEmpty) {
+      _localProfileMeta['gender'] = user.gender!;
+    }
+    if (user.age != null && user.age!.isNotEmpty) {
+      _localProfileMeta['age'] = user.age!;
+    }
+    if (user.occupation != null && user.occupation!.isNotEmpty) {
+      _localProfileMeta['occupation'] = user.occupation!;
+    }
+    if (photo != null && photo.isNotEmpty) {
       _localProfileMeta['avatarUrl'] = photo;
       if (photo.startsWith('http')) {
         unawaited(_cacheNetworkAvatar(user.id, photo));
       }
-      await id.updateProfile(avatarUrl: photo);
     }
     final effectiveUser = user.copyWith(
-      avatarUrl: (photo != null && isPictureData(photo))
-          ? photo
-          : (_localProfileMeta['avatarUrl'] ?? user.avatarUrl),
+      avatarUrl: photo ?? _localProfileMeta['avatarUrl'] ?? user.avatarUrl,
       displayName: _localProfileMeta['displayName'] ?? user.displayName,
       email: _localProfileMeta['email'] ?? user.email,
+      seekerTitle: _localProfileMeta['seekerTitle'] ?? user.seekerTitle,
+      spiritualIntent:
+          _localProfileMeta['spiritualIntent'] ?? user.spiritualIntent,
+      gender: _localProfileMeta['gender'] ?? user.gender,
+      age: _localProfileMeta['age'] ?? user.age,
+      occupation: _localProfileMeta['occupation'] ?? user.occupation,
     );
     await _saveProfileMeta(user.id);
     await _saveCachedUser(effectiveUser);
@@ -1251,7 +1342,7 @@ class AuthService extends ChangeNotifier {
     String? facebookPhotoUrl,
   }) => _perform((id) async {
     final user = await id.facebook();
-    var photo = facebookPhotoUrl ?? user.avatarUrl;
+    var photo = user.avatarUrl ?? facebookPhotoUrl;
     _localProfileMeta['isFacebookLinked'] = 'true';
     if (user.displayName.isNotEmpty && user.displayName != 'Seeker') {
       _localProfileMeta['displayName'] = user.displayName;
@@ -1263,19 +1354,37 @@ class AuthService extends ChangeNotifier {
     } else if (facebookEmail != null && facebookEmail.isNotEmpty) {
       _localProfileMeta['email'] = facebookEmail;
     }
-    if (photo != null && photo.isNotEmpty && isPictureData(photo)) {
+    if (user.seekerTitle != null && user.seekerTitle!.isNotEmpty) {
+      _localProfileMeta['seekerTitle'] = user.seekerTitle!;
+    }
+    if (user.spiritualIntent != null && user.spiritualIntent!.isNotEmpty) {
+      _localProfileMeta['spiritualIntent'] = user.spiritualIntent!;
+    }
+    if (user.gender != null && user.gender!.isNotEmpty) {
+      _localProfileMeta['gender'] = user.gender!;
+    }
+    if (user.age != null && user.age!.isNotEmpty) {
+      _localProfileMeta['age'] = user.age!;
+    }
+    if (user.occupation != null && user.occupation!.isNotEmpty) {
+      _localProfileMeta['occupation'] = user.occupation!;
+    }
+    if (photo != null && photo.isNotEmpty) {
       _localProfileMeta['avatarUrl'] = photo;
       if (photo.startsWith('http')) {
         unawaited(_cacheNetworkAvatar(user.id, photo));
       }
-      await id.updateProfile(avatarUrl: photo);
     }
     final effectiveUser = user.copyWith(
-      avatarUrl: (photo != null && isPictureData(photo))
-          ? photo
-          : (_localProfileMeta['avatarUrl'] ?? user.avatarUrl),
+      avatarUrl: photo ?? _localProfileMeta['avatarUrl'] ?? user.avatarUrl,
       displayName: _localProfileMeta['displayName'] ?? user.displayName,
       email: _localProfileMeta['email'] ?? user.email,
+      seekerTitle: _localProfileMeta['seekerTitle'] ?? user.seekerTitle,
+      spiritualIntent:
+          _localProfileMeta['spiritualIntent'] ?? user.spiritualIntent,
+      gender: _localProfileMeta['gender'] ?? user.gender,
+      age: _localProfileMeta['age'] ?? user.age,
+      occupation: _localProfileMeta['occupation'] ?? user.occupation,
     );
     await _saveProfileMeta(user.id);
     await _saveCachedUser(effectiveUser);
@@ -1329,11 +1438,20 @@ class AuthService extends ChangeNotifier {
     );
     if (avatarUrl != null) {
       _localProfileMeta['avatarUrl'] = avatarUrl;
-      if (avatarUrl.startsWith('data:image')) {
+      if (avatarUrl.startsWith('preset:')) {
+        _localProfileMeta.remove('cachedAvatarData');
+        _localProfileMeta.remove('cachedAvatarPath');
+      } else if (avatarUrl.startsWith('data:image')) {
         _localProfileMeta['cachedAvatarData'] = avatarUrl;
-      } else if (!avatarUrl.startsWith('http') &&
-          !avatarUrl.startsWith('preset:')) {
+        _localProfileMeta.remove('cachedAvatarPath');
+      } else if (avatarUrl.startsWith('http')) {
+        if (_localProfileMeta['cachedAvatarSource'] != avatarUrl) {
+          _localProfileMeta.remove('cachedAvatarPath');
+          _localProfileMeta.remove('cachedAvatarData');
+        }
+      } else {
         _localProfileMeta['cachedAvatarPath'] = avatarUrl;
+        _localProfileMeta.remove('cachedAvatarData');
       }
     }
     if (seekerTitle != null) {

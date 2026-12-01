@@ -189,8 +189,8 @@ class SeekerAvatar extends StatelessWidget {
       );
     }
 
-    // 4. Preset Sacred Symbol ONLY if explicitly configured with fallbackToEmblem
-    if (fallbackToEmblem && url != null && url.startsWith('preset:')) {
+    // 4. Preset Sacred Symbol (always render when explicitly chosen)
+    if (url != null && url.startsWith('preset:')) {
       final preset = SacredAvatar.presets.firstWhere(
         (p) => p.id == url,
         orElse: () => SacredAvatar.presets.first,
@@ -386,8 +386,8 @@ class SeekerAvatar extends StatelessWidget {
   }
 }
 
-/// Bottom Sheet modal allowing the user to select either a sacred symbol preset
-/// or pick a custom photo from their device camera or gallery.
+/// Bottom Sheet modal allowing the user to select either a sacred emblem preset
+/// or pick a custom photo from their device camera, gallery, or linked account.
 Future<void> showAvatarPickerSheet(
   BuildContext context, {
   required String? currentAvatar,
@@ -397,6 +397,8 @@ Future<void> showAvatarPickerSheet(
 }) async {
   final theme = Theme.of(context);
   final isDark = theme.brightness == Brightness.dark;
+  final hasGoogle = googlePhotoUrl != null && googlePhotoUrl.isNotEmpty;
+  final hasFacebook = facebookPhotoUrl != null && facebookPhotoUrl.isNotEmpty;
 
   await showGlassBottomSheet<void>(
     context: context,
@@ -408,132 +410,124 @@ Future<void> showAvatarPickerSheet(
     builder: (ctx) {
       return SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: AtmaText(
-                    'Choose Profile Picture',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .3,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Center(
-                  child: AtmaText(
-                    'Select a sacred seeker emblem or choose a personal photo.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: AtmaColors.muted(context),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                if (googlePhotoUrl != null && googlePhotoUrl.isNotEmpty) ...[
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 2,
-                    ),
-                    leading: SeekerAvatar(
-                      avatarUrl: googlePhotoUrl,
-                      displayName: 'Google',
-                      size: 40,
-                      fallbackToEmblem: false,
-                    ),
-                    title: const AtmaText(
-                      'Use Google Account Photo',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                Row(
+                  children: [
+                    Expanded(
+                      child: AtmaText(
+                        'Profile Picture & Emblem',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    subtitle: const AtmaText(
-                      'Sync & save your Gmail profile picture offline',
-                      style: TextStyle(fontSize: 12),
+                    IconButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      visualDensity: VisualDensity.compact,
+                      tooltip: context.tr('Close'),
                     ),
-                    trailing: const Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 20,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(
-                        color: AtmaColors.primaryCta.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    onTap: () {
-                      onSelected(googlePhotoUrl);
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                if (facebookPhotoUrl != null &&
-                    facebookPhotoUrl.isNotEmpty) ...[
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 2,
-                    ),
-                    leading: SeekerAvatar(
-                      avatarUrl: facebookPhotoUrl,
-                      displayName: 'Facebook',
-                      size: 40,
-                      fallbackToEmblem: false,
-                    ),
-                    title: const AtmaText(
-                      'Use Facebook Account Photo',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: const AtmaText(
-                      'Sync & save your Facebook profile picture offline',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    trailing: const Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 20,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(
-                        color: const Color(0xFF1877F2).withValues(alpha: 0.35),
-                      ),
-                    ),
-                    onTap: () {
-                      onSelected(facebookPhotoUrl);
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // 1. SACRED SYMBOLS GRID
-                AtmaText(
-                  'SACRED EMBLEMS',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    color: AtmaColors.gold,
-                  ),
+                  ],
                 ),
                 const SizedBox(height: 12),
+                // Compact horizontal row of photo sources
+                Row(
+                  children: [
+                    Expanded(
+                      child: _AvatarSourceCard(
+                        icon: Icons.photo_library_outlined,
+                        label: 'Gallery',
+                        isDark: isDark,
+                        onTap: () async {
+                          Navigator.of(ctx).pop();
+                          await _pickFromSource(
+                            context,
+                            ImageSource.gallery,
+                            onSelected,
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _AvatarSourceCard(
+                        icon: Icons.camera_alt_outlined,
+                        label: 'Camera',
+                        isDark: isDark,
+                        onTap: () async {
+                          Navigator.of(ctx).pop();
+                          await _pickFromSource(
+                            context,
+                            ImageSource.camera,
+                            onSelected,
+                          );
+                        },
+                      ),
+                    ),
+                    if (hasGoogle) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _AvatarSourceCard(
+                          leading: SeekerAvatar(
+                            avatarUrl: googlePhotoUrl,
+                            displayName: 'G',
+                            size: 26,
+                            fallbackToEmblem: false,
+                          ),
+                          label: 'Google',
+                          isDark: isDark,
+                          isSelected: currentAvatar == googlePhotoUrl,
+                          onTap: () {
+                            onSelected(googlePhotoUrl);
+                            Navigator.of(ctx).pop();
+                          },
+                        ),
+                      ),
+                    ],
+                    if (hasFacebook) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _AvatarSourceCard(
+                          leading: SeekerAvatar(
+                            avatarUrl: facebookPhotoUrl,
+                            displayName: 'F',
+                            size: 26,
+                            fallbackToEmblem: false,
+                          ),
+                          label: 'Facebook',
+                          isDark: isDark,
+                          isSelected: currentAvatar == facebookPhotoUrl,
+                          onTap: () {
+                            onSelected(facebookPhotoUrl);
+                            Navigator.of(ctx).pop();
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 18),
+                AtmaText(
+                  'Sacred Emblems',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AtmaColors.muted(context),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.85,
+                    crossAxisCount: 5,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.9,
                   ),
                   itemCount: SacredAvatar.presets.length,
                   itemBuilder: (context, index) {
@@ -544,21 +538,24 @@ Future<void> showAvatarPickerSheet(
                         onSelected(preset.id);
                         Navigator.of(ctx).pop();
                       },
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 2,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AtmaColors.primaryCta.withValues(
-                                  alpha: isDark ? 0.35 : 0.15,
+                              ? theme.colorScheme.primary.withValues(
+                                  alpha: isDark ? 0.25 : 0.12,
                                 )
                               : (isDark
                                     ? Colors.white.withValues(alpha: 0.05)
                                     : Colors.black.withValues(alpha: 0.03)),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isSelected
-                                ? AtmaColors.primaryCta
+                                ? theme.colorScheme.primary
                                 : (isDark ? Colors.white12 : Colors.black12),
                             width: isSelected ? 2 : 1,
                           ),
@@ -568,102 +565,27 @@ Future<void> showAvatarPickerSheet(
                           children: [
                             Text(
                               preset.symbol,
-                              style: const TextStyle(fontSize: 26),
+                              style: const TextStyle(fontSize: 22, height: 1.1),
                             ),
-                            const SizedBox(height: 4),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 2,
+                            const SizedBox(height: 3),
+                            Text(
+                              preset.name.split(' ').first,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? theme.colorScheme.primary
+                                    : AtmaColors.muted(context),
                               ),
-                              child: Text(
-                                preset.name.split(' ').first,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? (isDark
-                                            ? Colors.amber[200]
-                                            : AtmaColors.primaryCta)
-                                      : AtmaColors.muted(context),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                             ),
                           ],
                         ),
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-
-                // 2. DEVICE PHOTO ACTIONS
-                AtmaText(
-                  'DEVICE PHOTO',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    color: AtmaColors.gold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white10
-                          : Colors.black.withValues(alpha: 0.05),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.photo_library_outlined, size: 20),
-                  ),
-                  title: const AtmaText('Choose from Gallery'),
-                  subtitle: const AtmaText(
-                    'Pick an image from your photos',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  onTap: () async {
-                    Navigator.of(ctx).pop();
-                    await _pickFromSource(
-                      context,
-                      ImageSource.gallery,
-                      onSelected,
-                    );
-                  },
-                ),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white10
-                          : Colors.black.withValues(alpha: 0.05),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.camera_alt_outlined, size: 20),
-                  ),
-                  title: const AtmaText('Take Photo with Camera'),
-                  subtitle: const AtmaText(
-                    'Capture a new profile picture',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  onTap: () async {
-                    Navigator.of(ctx).pop();
-                    await _pickFromSource(
-                      context,
-                      ImageSource.camera,
-                      onSelected,
                     );
                   },
                 ),
@@ -674,6 +596,76 @@ Future<void> showAvatarPickerSheet(
       );
     },
   );
+}
+
+class _AvatarSourceCard extends StatelessWidget {
+  const _AvatarSourceCard({
+    this.icon,
+    this.leading,
+    required this.label,
+    required this.isDark,
+    required this.onTap,
+    this.isSelected = false,
+  });
+
+  final IconData? icon;
+  final Widget? leading;
+  final String label;
+  final bool isDark;
+  final VoidCallback onTap;
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? theme.colorScheme.primary.withValues(
+                  alpha: isDark ? 0.22 : 0.10,
+                )
+              : (isDark
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : Colors.black.withValues(alpha: 0.03)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? theme.colorScheme.primary
+                : (isDark ? Colors.white12 : Colors.black12),
+            width: isSelected ? 1.8 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 26,
+              child: Center(
+                child:
+                    leading ??
+                    Icon(
+                      icon,
+                      size: 22,
+                      color: theme.colorScheme.primary,
+                    ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            AtmaText(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> _pickFromSource(

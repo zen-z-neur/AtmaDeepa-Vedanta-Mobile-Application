@@ -70,7 +70,7 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   bool _isUserScrolling = false;
   late final AnimationController _shimmerController;
 
-  late final GranthaVaaniPlayer _player;
+  GranthaVaaniPlayer get _player => app.granthaVaaniPlayer;
   late String _scriptureId;
   int _activeIndex = 0;
   int _lastBookChapterNum = 1;
@@ -104,16 +104,18 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     _lastTanpuraSetting = app.tanpuraEnabled;
     _lastBookChapterNum = _activeBookChapterNumber;
     _lastBookLangCode = app.readingLanguage.code;
-    _player = GranthaVaaniPlayer(
-      app: app,
-      enableBackgroundTanpura: app.speechService.enableBackgroundTanpura,
-    );
     _syncInitialActiveIndex();
+    if (!_player.hasActiveSession) {
+      _player.configureVerses(
+        _verses,
+        _activeIndex,
+        scriptureId: _scriptureId,
+      );
+    }
     _markRangeReadyImmediately(
       _activeIndex - _initialReadyRadius,
       _activeIndex + _initialReadyRadius,
     );
-    _player.configureVerses(_verses, _activeIndex);
     _player.onAutoAdvanceToIndex = _onPlayerAutoAdvance;
     _player.onSessionCompleted = (message) {
       _countdownTimer?.cancel();
@@ -169,7 +171,7 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _hydrateActiveAndAdjacent();
-      _scrollToIndex(_activeIndex, animated: false);
+      _scrollToIndex(_activeIndex, animated: true);
     });
   }
 
@@ -350,16 +352,26 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       return;
     }
     if (_isBookShlokaMode) {
-      _activeIndex = 0;
+      if ((_player.hasActiveSession || app.isGranthaVaaniSessionActive) &&
+          _player.scriptureId == _scriptureId) {
+        _activeIndex = _player.activeIndex.clamp(0, verses.length - 1);
+      } else {
+        _activeIndex = 0;
+      }
       _activeChapterPageIndex = 0;
       _chapterPageController ??= PageController(initialPage: 0);
       return;
     }
-    final rememberedId = app.current.scriptureId == _scriptureId
-        ? app.currentId
-        : (app.positions[_scriptureId] ?? verses.first.id);
-    final idx = verses.indexWhere((v) => v.id == rememberedId);
-    _activeIndex = idx >= 0 ? idx : 0;
+    if ((_player.hasActiveSession || app.isGranthaVaaniSessionActive) &&
+        _player.scriptureId == _scriptureId) {
+      _activeIndex = _player.activeIndex.clamp(0, verses.length - 1);
+    } else {
+      final rememberedId = app.current.scriptureId == _scriptureId
+          ? app.currentId
+          : (app.positions[_scriptureId] ?? verses.first.id);
+      final idx = verses.indexWhere((v) => v.id == rememberedId);
+      _activeIndex = idx >= 0 ? idx : 0;
+    }
     final activeChNum = verses[_activeIndex].chapter;
     final chIdx = chapters.indexWhere((c) => c.number == activeChNum);
     _activeChapterPageIndex = chIdx >= 0 ? chIdx : 0;
@@ -400,7 +412,12 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     _hydrationVersion.dispose();
     _timerRemainingNotifier.dispose();
     app.removeListener(_onAppSettingsChanged);
-    _player.dispose();
+    // Detach UI callbacks only — keep Grantha Vaani chanting alive in background
+    // so the floating chant head can control it while browsing other screens.
+    _player.onAutoAdvanceToIndex = null;
+    _player.onSessionCompleted = null;
+    _player.onError = null;
+    _player.onInsufficientDipa = null;
     if (!app.keepAwake) {
       unawaited(WakelockPlus.disable().catchError((_) {}));
     }
@@ -447,9 +464,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       app.catalog.chaptersFor(_scriptureId).where((c) => c.isChapter).length;
 
   void _returnToBookChapter() {
-    if (_isListening) {
-      unawaited(_stopListening(fadeOut: false));
-    }
     app.openBookChapter(
       _scriptureId,
       chapterNumber: _activeBookChapterNumber,
@@ -622,7 +636,11 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     app.positions[verse.scriptureId] = verse.id;
   }
 
-  void _scrollToIndex(int index, {bool animated = true}) {
+  void _scrollToIndex(
+    int index, {
+    bool animated = true,
+    int retryCount = 0,
+  }) {
     if (!mounted) return;
     final verses = _verses;
     if (verses.isEmpty || index < 0 || index >= verses.length) return;
@@ -638,7 +656,7 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
           ctx,
           alignment: 0.44,
           duration: animated
-              ? const Duration(milliseconds: 480)
+              ? const Duration(milliseconds: 420)
               : Duration.zero,
           curve: Curves.easeOutCubic,
         );
@@ -646,7 +664,18 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       }
 
       final chapterController = _chapterScrollControllers[targetVerse.chapter];
-      if (chapterController == null || !chapterController.hasClients) return;
+      if (chapterController == null || !chapterController.hasClients) {
+        if (retryCount < 5) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _scrollToIndex(
+              index,
+              animated: animated,
+              retryCount: retryCount + 1,
+            );
+          });
+        }
+        return;
+      }
       final chapterVerses = verses
           .where((v) => v.chapter == targetVerse.chapter)
           .toList(growable: false);
@@ -672,9 +701,15 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
             postCtx,
             alignment: 0.44,
             duration: animated
-                ? const Duration(milliseconds: 280)
+                ? const Duration(milliseconds: 320)
                 : Duration.zero,
             curve: Curves.easeOutCubic,
+          );
+        } else if (retryCount < 4) {
+          _scrollToIndex(
+            index,
+            animated: animated,
+            retryCount: retryCount + 1,
           );
         }
       });
@@ -1065,9 +1100,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                         isSaved: app.savedIds.contains(verse.id),
                         onTap: () => _selectVerseIndex(globalIdx),
                         onOpenInReader: () {
-                          if (_isListening) {
-                            unawaited(_stopListening(fadeOut: false));
-                          }
                           if (_isBookShlokaMode) {
                             _returnToBookChapter();
                             return;
@@ -1354,12 +1386,7 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       leading: IconButton(
         tooltip: context.tr('Back'),
         icon: const Icon(Icons.arrow_back_rounded),
-        onPressed: () async {
-          if (_isListening) {
-            await _stopListening(fadeOut: false);
-          }
-          app.back();
-        },
+        onPressed: () => app.back(),
       ),
       centerTitle: true,
       title: AtmaText(
@@ -1507,9 +1534,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
             current: ScriptureReadingMode.granthaVaani,
             onSelect: (mode) {
               if (mode == ScriptureReadingMode.granthaVaani) return;
-              if (_isListening) {
-                unawaited(_stopListening(fadeOut: false));
-              }
               if (activeChapter != null) {
                 app.openChapter(_scriptureId, activeChapter.number);
                 return;
@@ -1593,9 +1617,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
             current: ScriptureReadingMode.granthaVaani,
             onSelect: (mode) {
               if (mode == ScriptureReadingMode.granthaVaani) return;
-              if (_isListening) {
-                unawaited(_stopListening(fadeOut: false));
-              }
               final targetVerseId =
                   activeVerse?.id ??
                   (verses.isNotEmpty ? verses.first.id : null);

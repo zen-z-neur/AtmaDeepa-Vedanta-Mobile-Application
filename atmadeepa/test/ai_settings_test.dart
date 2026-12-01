@@ -203,10 +203,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify AI settings section is scrolled into visible viewport and hit-testable
+      // Verify Developer Options & AI bottom sheet opens automatically with AiSettingsPanel
       final aiPanel = find.byType(AiSettingsPanel);
       expect(aiPanel, findsOneWidget);
-      expect(aiPanel.hitTestable(at: const Alignment(0, -0.6)), findsOneWidget);
+      expect(find.text('Developer Options & AI'), findsWidgets);
+      expect(aiPanel.hitTestable(at: Alignment.topCenter), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 2500));
     },
   );
@@ -242,9 +243,10 @@ void main() {
       expect(app.route.destination, Destination.settings);
       expect(app.route.id, 'ai');
 
-      // Verify AI Preceptor section is scrolled into visible viewport and hit-testable
+      // Verify Developer Options & AI bottom sheet opens automatically
       final aiPanel = find.byType(AiSettingsPanel);
-      expect(aiPanel.hitTestable(at: const Alignment(0, -0.6)), findsOneWidget);
+      expect(aiPanel, findsOneWidget);
+      expect(aiPanel.hitTestable(at: Alignment.topCenter), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 2500));
     },
   );

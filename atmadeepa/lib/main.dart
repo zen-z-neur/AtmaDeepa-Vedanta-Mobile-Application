@@ -41,6 +41,7 @@ import 'screens/sangha_screens.dart';
 import 'ui_components.dart';
 import 'widgets/atma_loading_indicator.dart';
 import 'widgets/dipa_reward_overlay.dart';
+import 'widgets/floating_chant_head.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 
@@ -356,7 +357,19 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
           wallet: effectiveController?.dipti,
           owner: effectiveController?.auth.currentUser?.id ?? 'guest',
           enabled: effectiveController?.stage == StartupStage.ready,
-          child: AtmaBackdrop(child: child ?? const SizedBox.shrink()),
+          child: AtmaBackdrop(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child ?? const SizedBox.shrink(),
+                if (effectiveController != null &&
+                    effectiveController.stage == StartupStage.ready)
+                  Positioned.fill(
+                    child: FloatingChantHead(app: effectiveController),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
       home: Builder(
@@ -554,14 +567,6 @@ class _ApplicationShellState extends State<ApplicationShell> {
                   ),
                 ),
                 if (pageIsLoading) const AtmaPageLoadingOverlay(),
-                // Global minimal chant status bar when playing outside the active verse reader
-                if (destination != Destination.sadhanaGuided)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: _GlobalChantStatusBar(app: app),
-                  ),
               ],
             ),
           ),
@@ -793,232 +798,4 @@ class _ApplicationShellState extends State<ApplicationShell> {
       ),
     ),
   );
-}
-
-/// Minimal, elegant global chant status bar that appears at the top of the screen
-/// below the system bar when audio recitation/chanting is in progress or processing,
-/// especially when navigated away from the verse reader.
-class _GlobalChantStatusBar extends StatelessWidget {
-  const _GlobalChantStatusBar({required this.app});
-
-  final AppController app;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([app.speechService, app]),
-      builder: (context, _) {
-        final activeVerseId = app.activeChantingVerseId;
-        final isChanting = app.isChanting;
-        final isProcessing = app.isChantProcessing;
-        final isActive = (isChanting || isProcessing) && activeVerseId != null;
-
-        // Hide when inactive
-        // Also if currently on Reader screen viewing the exact verse being chanted,
-        // the reader screen already has prominent controls and indicators.
-        final isViewingCurrentChantingVerse =
-            ((app.route.destination == Destination.reader ||
-                    app.route.destination == Destination.verseDetail) &&
-                app.currentId == activeVerseId) ||
-            app.route.destination == Destination.granthaVaani;
-
-        final shouldShow = isActive && !isViewingCurrentChantingVerse;
-
-        return AnimatedCrossFade(
-          duration: const Duration(milliseconds: 250),
-          firstCurve: Curves.easeOutCubic,
-          secondCurve: Curves.easeInCubic,
-          crossFadeState: shouldShow
-              ? CrossFadeState.showFirst
-              : CrossFadeState.showSecond,
-          secondChild: const SizedBox.shrink(),
-          firstChild: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: Theme.of(context).brightness == Brightness.dark
-                          ? const [Color(0xFF3D2115), Color(0xFF26140C)]
-                          : const [Color(0xFFFFF1E6), Color(0xFFFDE1CE)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: Theme.of(context).brightness == Brightness.dark
-                              ? 0.4
-                              : 0.12,
-                        ),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                    border: Border.all(
-                      color:
-                          (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFFEA580C)
-                                  : const Color(0xFFF97316))
-                              .withValues(alpha: 0.4),
-                      width: 1,
-                    ),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () {
-                      if (activeVerseId != null) {
-                        app.openPassage(activeVerseId);
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      child: Row(
-                        children: [
-                          // Left animated audio indicator
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color:
-                                  (Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? const Color(0xFFEA580C)
-                                          : const Color(0xFFF97316))
-                                      .withValues(alpha: 0.18),
-                            ),
-                            alignment: Alignment.center,
-                            child: isProcessing
-                                ? SizedBox(
-                                    width: 15,
-                                    height: 15,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color:
-                                          Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? const Color(0xFFFF9E66)
-                                          : const Color(0xFFEA580C),
-                                    ),
-                                  )
-                                : Icon(
-                                    Icons.graphic_eq_rounded,
-                                    size: 18,
-                                    color:
-                                        Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? const Color(0xFFFF9E66)
-                                        : const Color(0xFFEA580C),
-                                  ),
-                          ),
-                          const SizedBox(width: 12),
-
-                          // Scripture & Verse reference details
-                          Expanded(
-                            child: Builder(
-                              builder: (context) {
-                                Passage? passage;
-                                try {
-                                  passage = app.catalog.findPassage(
-                                    activeVerseId!,
-                                  );
-                                } catch (_) {}
-
-                                Scripture? scripture;
-                                if (passage != null) {
-                                  try {
-                                    scripture = app.catalog.scripture(
-                                      passage.scriptureId,
-                                    );
-                                  } catch (_) {}
-                                }
-
-                                final scriptureTitle =
-                                    scripture?.titleFor(app.uiLanguage) ??
-                                    passage?.scriptureId ??
-                                    'Scripture';
-                                final verseLoc = passage != null
-                                    ? '${passage.chapter}.${passage.number}'
-                                    : '';
-
-                                return Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      isProcessing
-                                          ? 'Preparing Chant...'
-                                          : 'Chanting $scriptureTitle $verseLoc'
-                                                .trim(),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? const Color(0xFFFFF0E6)
-                                            : const Color(0xFF2E1508),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      isProcessing
-                                          ? 'Synthesizing Vedic pronunciation'
-                                          : 'Tap to open reader',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? const Color(0xFFC4A898)
-                                            : const Color(0xFF7A6052),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
-                            ),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          // Stop Button
-                          IconButton(
-                            iconSize: 22,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 34,
-                              minHeight: 34,
-                            ),
-                            tooltip: 'Stop chant',
-                            onPressed: () => app.stopChant(),
-                            icon: Icon(
-                              Icons.stop_circle_rounded,
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
 }

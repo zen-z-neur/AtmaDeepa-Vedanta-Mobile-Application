@@ -161,6 +161,35 @@ Map<String, dynamic> mergePrivateSettings(
           ),
         );
       result['chatHistory'] = records.take(100).toList();
+    } else if (entry.key == 'preferences') {
+      if (firstSync && remote['preferences'] is Map) {
+        continue;
+      }
+      if (entry.value is Map) {
+        final mergedPrefs = Map<String, dynamic>.from(
+          remote['preferences'] as Map? ?? {},
+        );
+        for (final pref in (entry.value as Map).entries) {
+          final prefKey = pref.key.toString();
+          if (prefKey == 'positionTimestamps' && pref.value is Map) {
+            final mergedTs = Map<String, dynamic>.from(
+              mergedPrefs['positionTimestamps'] as Map? ?? {},
+            );
+            for (final ts in (pref.value as Map).entries) {
+              final k = ts.key.toString();
+              final localVal = (ts.value as num?)?.toInt() ?? 0;
+              final remoteVal = (mergedTs[k] as num?)?.toInt() ?? 0;
+              if (localVal >= remoteVal) {
+                mergedTs[k] = localVal;
+              }
+            }
+            mergedPrefs['positionTimestamps'] = mergedTs;
+          } else {
+            mergedPrefs[prefKey] = pref.value;
+          }
+        }
+        result['preferences'] = mergedPrefs;
+      }
     } else if (!firstSync || !remote.containsKey(entry.key)) {
       if (entry.key == 'dipa' &&
           remote.containsKey('dipa') &&
@@ -432,7 +461,17 @@ class CloudSyncService extends ChangeNotifier {
         throw StateError('Cloud synchronization is unavailable.');
       }
       if (!_baselines.containsKey(uid)) {
-        final raw = prefs != null ? await prefs!.getString(key) : _memory[key];
+        String? raw;
+        if (prefs != null) {
+          try {
+            raw = await prefs!.getString(key);
+          } catch (e) {
+            debugPrint('CloudSyncService baseline read fallback: $e');
+            raw = _memory[key];
+          }
+        } else {
+          raw = _memory[key];
+        }
         final decoded = raw == null ? <String, dynamic>{} : jsonDecode(raw);
         final state = decoded is List ? {'bookmarks': decoded} : decoded as Map;
         _baselines[uid] = Set<String>.from(state['bookmarks'] as List? ?? []);
@@ -498,10 +537,13 @@ class CloudSyncService extends ChangeNotifier {
         'positions': _positionBaselines[uid],
         'settings': _settingBaselines[uid],
       });
+      _memory[key] = raw;
       if (prefs != null) {
-        await prefs!.setString(key, raw);
-      } else {
-        _memory[key] = raw;
+        try {
+          await prefs!.setString(key, raw);
+        } catch (e) {
+          debugPrint('CloudSyncService baseline write fallback: $e');
+        }
       }
       if (generation != _generation || auth.currentUser?.id != uid) {
         return SyncResult.error('Account changed during synchronization.');
@@ -529,10 +571,16 @@ class CloudSyncService extends ChangeNotifier {
             (e is FirebaseException &&
                 (e.code == 'unavailable' || e.code == 'deadline-exceeded'));
         _status = isOffline ? SyncStatus.offline : SyncStatus.error;
-        _lastMessage = isOffline
+        final errorDetail = isOffline
             ? 'Offline: your data is safely preserved on this device.'
+            : e is StateError
+            ? e.message
+            : e is FirebaseException
+            ? 'Cloud sync failed (${e.code}). Your local data is retained; try again when connected.'
             : 'Cloud sync failed. Your local data is retained; try again when connected.';
+        _lastMessage = errorDetail;
         notifyListeners();
+        return SyncResult.error(errorDetail);
       }
       return SyncResult.error(
         'Cloud sync failed. Your local data is retained; try again when connected.',

@@ -409,15 +409,20 @@ const FORM_AUTOFILL_SCHEMAS = {
     properties: {
       reply: { type: 'string' },
       category: { type: 'string', description: 'FESTIVAL, VRATA, JAYANTI, EKADASHI, PURNIMA, SANKRANTI, SEASONAL, or CULTURAL' },
-      region: { type: 'string', description: 'BOTH, NEPAL, INDIA, or UNIVERSAL' },
-      dateType: { type: 'string', description: 'LUNAR_TITHI, FIXED_BS, FIXED_AD, or EXACT_AD' },
-      exactStartDate: { type: 'string', description: 'YYYY-MM-DD when EXACT_AD' },
-      exactEndDate: { type: 'string', description: 'YYYY-MM-DD when multi-day EXACT_AD' },
-      lunarMonth: { type: 'integer', description: '0 for every month, or 1..12' },
-      lunarPaksha: { type: 'string', description: 'SHUKLA, KRISHNA, or ANY' },
-      lunarTithi: { type: 'integer', description: '1..15' },
+      region: { type: 'string', description: 'NEPAL, INDIA, BOTH (India & Nepal), or UNIVERSAL (Global & Core Vedanta)' },
+      calendarSystem: { type: 'string', description: 'LUNAR (Panchang Tithi) or SOLAR (BS or AD fixed calendar date)' },
+      dateType: { type: 'string', description: 'LUNAR_TITHI (for Lunar Tithi events like Buddha Purnima, Dashain, Tihar, Janai Purnima, Shivaratri), FIXED_BS (for Bikram Sambat solar dates like Maghe Sankranti Magh 1, Nepali New Year Baisakh 1), FIXED_AD (for Gregorian solar dates like International Yoga Day Jun 21, World Meditation Day Dec 21), or EXACT_AD (one-off only)' },
+      exactStartDate: { type: 'string', description: 'YYYY-MM-DD only when EXACT_AD' },
+      exactEndDate: { type: 'string', description: 'YYYY-MM-DD only when multi-day EXACT_AD' },
+      adMonth: { type: 'integer', description: '1..12 when dateType is FIXED_AD' },
+      adDay: { type: 'integer', description: '1..31 when dateType is FIXED_AD' },
+      bsMonth: { type: 'integer', description: '1=Baisakh .. 10=Magh .. 12=Chaitra when dateType is FIXED_BS' },
+      bsDay: { type: 'integer', description: '1..32 when dateType is FIXED_BS' },
+      lunarMonth: { type: 'integer', description: 'Amanta month index when LUNAR_TITHI: 0=Every Month, 1=Chaitra, 2=Vaishakha, 3=Jyeshtha, 4=Ashadha, 5=Shravana, 6=Bhadrapada, 7=Ashwin, 8=Kartika, 9=Margashirsha, 10=Pausha, 11=Magha, 12=Phalguna. IMPORTANT: for KRISHNA paksha, Amanta is 1 month before Purnimanta (Nepal/North India) e.g. Purnimanta Phalguna Krishna 14 (Shivaratri) = lunarMonth 11; Purnimanta Kartika Amavasya (Laxmi Puja) = lunarMonth 7; Purnimanta Bhadra Krishna 8 (Janmashtami) = lunarMonth 5.' },
+      lunarPaksha: { type: 'string', description: 'SHUKLA, KRISHNA, or ANY when LUNAR_TITHI' },
+      lunarTithi: { type: 'integer', description: '1..15 (15 SHUKLA = Purnima, 15 KRISHNA = Amavasya) when LUNAR_TITHI' },
       durationDays: { type: 'integer' },
-      earlyReminderDays: { type: 'integer' },
+      earlyReminderDays: { type: 'integer', description: '7 for annual occasions (triggers 7d, 3d, 1d before & Today); 1 for recurring monthly/fortnightly tithis (lunarMonth=0).' },
       titleSanskrit: { type: 'string' },
       titleEn: { type: 'string' },
       titleNe: { type: 'string' },
@@ -438,11 +443,14 @@ const FORM_AUTOFILL_SCHEMAS = {
       culturalNoteNe: { type: 'string' },
       culturalNoteHi: { type: 'string' },
       recommendedScriptureIds: { type: 'array', items: { type: 'string' } },
+      isMajor: { type: 'boolean' },
     },
     required: [
-      'reply', 'titleEn', 'titleNe', 'titleHi',
+      'reply', 'category', 'region', 'calendarSystem', 'dateType',
+      'titleEn', 'titleNe', 'titleHi',
       'subtitleEn', 'subtitleNe', 'subtitleHi',
       'descriptionEn', 'descriptionNe', 'descriptionHi',
+      'earlyReminderEn', 'earlyReminderNe', 'earlyReminderHi',
     ],
   },
 };
@@ -768,6 +776,7 @@ const CHANGESET_SCHEMA = {
           id: { type: 'string' },
           category: { type: 'string', description: 'FESTIVAL, VRATA, JAYANTI, EKADASHI, PURNIMA, SANKRANTI, SEASONAL, or CULTURAL' },
           region: { type: 'string', description: 'BOTH, NEPAL, INDIA, or UNIVERSAL' },
+          calendarSystem: { type: 'string', description: 'LUNAR (Panchang Tithi) or SOLAR (BS/AD fixed calendar)' },
           dateType: { type: 'string', description: 'LUNAR_TITHI, FIXED_BS, FIXED_AD, or EXACT_AD' },
           exactStartDate: { type: 'string' },
           exactEndDate: { type: 'string' },
@@ -1299,7 +1308,12 @@ REQUIREMENTS:
 - Fill every relevant field in the JSON schema completely and accurately.
 - If any field contains formatting tags (<heading>...</heading>, <shloka>...</shloka>, <dialogue>...</dialogue>, <note>...</note>), PRESERVE the exact same tags in all translated languages. Inside <shloka>...</shloka>, keep the original Sanskrit verse intact in Devanagari without translating it away.
 - If formType is chapter, fill only chapter metadata: original Sanskrit title, translated titles, summaries, and Vedantic reflections. Never generate, translate, or modify the chapter body.
-- If formType is calendar_events, populate category, region, dateType/lunar or AD dates, recommendedScriptureIds (matching real IDs from catalog), and all EN/NE/HI titles, subtitles, home headlines, descriptions, early reminders, and cultural notes.
+- If formType is calendar_events, ALWAYS determine the true governing calendar accurately:
+  * LUNAR calendar (calendarSystem="LUNAR", dateType="LUNAR_TITHI"): for all tithi-based festivals/vratas/jayantis (e.g. Buddha Purnima = Vaishakha Shukla 15 [month 2, SHUKLA, 15], Ghatasthapana = Ashwin Shukla 1 [month 7, SHUKLA, 1], Vijaya Dashami = Ashwin Shukla 10 [month 7, SHUKLA, 10], Laxmi Puja / Deepavali = Amanta Ashwin Krishna 15 [month 7, KRISHNA, 15], Janai Purnima = Shravana Shukla 15 [month 5, SHUKLA, 15], Maha Shivaratri = Amanta Magha Krishna 14 [month 11, KRISHNA, 14], Krishna Janmashtami = Amanta Shravana Krishna 8 [month 5, KRISHNA, 8]). Remember: lunarMonth is Amanta (1..12); for Shukla Paksha it matches Purnimanta; for Krishna Paksha Amanta is 1 month behind Nepal/North India Purnimanta.
+  * SOLAR BS calendar (calendarSystem="SOLAR", dateType="FIXED_BS"): for Bikram Sambat solar sankrantis & Nepali solar dates (e.g. Maghe Sankranti = bsMonth 10, bsDay 1; Nepali New Year = bsMonth 1, bsDay 1; Saune Sankranti = bsMonth 4, bsDay 1).
+  * SOLAR AD calendar (calendarSystem="SOLAR", dateType="FIXED_AD"): for Gregorian annual dates (e.g. International Yoga Day = adMonth 6, adDay 21; World Meditation Day = adMonth 12, adDay 21; Vivekananda Jayanti = adMonth 1, adDay 12).
+  * Set earlyReminderDays=7 for annual occasions (so reminders fire 7d, 3d, 1d before & on the day) and earlyReminderDays=1 for monthly/fortnightly tithis (lunarMonth=0).
+  * Keep titles short & natural (e.g. "Maghe Sankranti", "Vijaya Dashami", "Buddha Purnima") so "Today is <Title>" and "<Title> is approaching" read gracefully. Pick 1-3 real recommendedScriptureIds from the catalog, and populate clean EN, NE, HI fields.
 - Ensure English, Nepali (नेपाली Devanagari), and Hindi (हिन्दी Devanagari) fields are populated with natural, high-quality, spiritually authentic text.
 - For verse work, study the selected scripture, chapter, neighboring verses, and available source context before interpreting. Preserve the supplied Devanagari verse exactly; never invent or silently correct canonical Sanskrit.
 - For verse work, provide accurate IAST, prose-order anvaya, direct meaning, scripture-grounded commentary, and a focused contemplation question in each requested language. Use natural Nepali and Hindi in Devanagari.
@@ -2199,22 +2213,26 @@ function normalizeAiChangeset(raw, context = {}, store = null) {
         const hit = store.data.calendar_events.find(r => cleanStr(r.titleEn).toLowerCase() === cleanStr(ev.titleEn).toLowerCase());
         if (hit) id = hit.id;
       }
+      const normDateType = String(ev.dateType || 'LUNAR_TITHI').trim().toUpperCase();
+      const normCalSys = normDateType === 'LUNAR_TITHI' ? 'LUNAR' : 'SOLAR';
+      const isMonthly = normDateType === 'LUNAR_TITHI' && (Number(ev.lunarMonth) === 0 || ev.lunarMonth === undefined);
       out.changeset.calendar_events.push({
         ...(id ? { id } : {}),
         category: String(ev.category || 'FESTIVAL').trim().toUpperCase(),
         region: String(ev.region || 'BOTH').trim().toUpperCase(),
-        dateType: String(ev.dateType || 'LUNAR_TITHI').trim().toUpperCase(),
+        calendarSystem: normCalSys,
+        dateType: normDateType,
         ...(ev.exactStartDate ? { exactStartDate: String(ev.exactStartDate).trim() } : {}),
         ...(ev.exactEndDate ? { exactEndDate: String(ev.exactEndDate).trim() } : {}),
-        ...(ev.adMonth !== undefined ? { adMonth: Number(ev.adMonth) } : {}),
-        ...(ev.adDay !== undefined ? { adDay: Number(ev.adDay) } : {}),
-        ...(ev.bsMonth !== undefined ? { bsMonth: Number(ev.bsMonth) } : {}),
-        ...(ev.bsDay !== undefined ? { bsDay: Number(ev.bsDay) } : {}),
-        ...(ev.lunarMonth !== undefined ? { lunarMonth: Number(ev.lunarMonth) } : {}),
+        ...(ev.adMonth !== undefined && ev.adMonth !== null ? { adMonth: Number(ev.adMonth) } : {}),
+        ...(ev.adDay !== undefined && ev.adDay !== null ? { adDay: Number(ev.adDay) } : {}),
+        ...(ev.bsMonth !== undefined && ev.bsMonth !== null ? { bsMonth: Number(ev.bsMonth) } : {}),
+        ...(ev.bsDay !== undefined && ev.bsDay !== null ? { bsDay: Number(ev.bsDay) } : {}),
+        ...(ev.lunarMonth !== undefined && ev.lunarMonth !== null ? { lunarMonth: Number(ev.lunarMonth) } : {}),
         ...(ev.lunarPaksha ? { lunarPaksha: String(ev.lunarPaksha).trim().toUpperCase() } : {}),
-        ...(ev.lunarTithi !== undefined ? { lunarTithi: Number(ev.lunarTithi) } : {}),
+        ...(ev.lunarTithi !== undefined && ev.lunarTithi !== null ? { lunarTithi: Number(ev.lunarTithi) } : {}),
         durationDays: Math.max(1, Number(ev.durationDays) || 1),
-        earlyReminderDays: Math.max(0, Number(ev.earlyReminderDays ?? 2)),
+        earlyReminderDays: Math.max(0, Number(ev.earlyReminderDays ?? (isMonthly ? 1 : 7))),
         titleSanskrit: cleanStr(ev.titleSanskrit),
         titleEn: cleanStr(ev.titleEn),
         titleNe: cleanStr(ev.titleNe),

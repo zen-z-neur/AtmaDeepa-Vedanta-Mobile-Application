@@ -235,11 +235,18 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
         final selectedSnap = AtmaCalendarService.snapshotFor(_selectedDate);
         final monthDays = _currentMonthDays();
         final repo = AtmaCalendarRepository.instance;
-        final selectedEvents = repo.eventsOn(selectedSnap);
+        final region = widget.app.culturalRegion;
+        final selectedEvents = repo.eventsOn(selectedSnap, region: region);
         final selectedUserEvents = repo.userEventsOn(_selectedDate);
-        final earlyReminders = repo.activeEarlyReminders(fromDate: today);
-        final upcoming =
-            repo.upcomingOccurrences(fromDate: today, horizonDays: 45);
+        final earlyReminders = repo.activeEarlyReminders(
+          fromDate: today,
+          region: region,
+        );
+        final upcoming = repo.upcomingOccurrences(
+          fromDate: today,
+          horizonDays: 45,
+          region: region,
+        );
         final isViewingToday = _selectedDate == today;
 
         return Scaffold(
@@ -320,7 +327,89 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
               });
             },
           ),
-          const SizedBox(height: 14),
+          // 1b. Minimal Cultural Region Selector (India | Nepal | Universal)
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                Icons.public_rounded,
+                size: 14,
+                color: AtmaColors.muted(context),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _calCopy(
+                  context,
+                  en: 'Region',
+                  hi: 'क्षेत्र',
+                  ne: 'क्षेत्र',
+                ),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AtmaColors.muted(context),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final r in CulturalRegion.values) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              widget.app.setCulturalRegion(r);
+                            },
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: region == r
+                                    ? AtmaColors.accent(context).withValues(
+                                        alpha: isDark ? 0.24 : 0.13,
+                                      )
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: region == r
+                                      ? AtmaColors.accent(context).withValues(
+                                          alpha: 0.45,
+                                        )
+                                      : AtmaColors.line(context).withValues(
+                                          alpha: 0.7,
+                                        ),
+                                ),
+                              ),
+                              child: Text(
+                                r.labelFor(lang),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: region == r
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: region == r
+                                      ? AtmaColors.headingContrast(context)
+                                      : AtmaColors.muted(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
 
           // 2. Minimal Month Card (Header + 7-Column Grid)
           GestureDetector(
@@ -392,6 +481,7 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                     days: monthDays,
                     system: _system,
                     lang: lang,
+                    region: region,
                     today: today,
                     selectedDate: _selectedDate,
                     onSelect: _selectDate,
@@ -723,6 +813,7 @@ class _MonthGrid extends StatelessWidget {
     required this.days,
     required this.system,
     required this.lang,
+    required this.region,
     required this.today,
     required this.selectedDate,
     required this.onSelect,
@@ -731,6 +822,7 @@ class _MonthGrid extends StatelessWidget {
   final List<AtmaDateSnapshot> days;
   final CalendarSystemView system;
   final AppLanguage lang;
+  final CulturalRegion region;
   final DateTime today;
   final DateTime selectedDate;
   final ValueChanged<AtmaDateSnapshot> onSelect;
@@ -765,7 +857,7 @@ class _MonthGrid extends StatelessWidget {
                         final isToday = snap.ad == today;
                         final isSelected = snap.ad == selectedDate;
                         final isSaturday = snap.ad.weekday == DateTime.saturday;
-                        final evs = repo.eventsOn(snap);
+                        final evs = repo.eventsOn(snap, region: region);
                         final hasMajor = evs.any((e) => e.isMajor);
                         final hasAny = evs.isNotEmpty;
                         final hasUser = repo.userEventsOn(snap.ad).isNotEmpty;
@@ -1115,13 +1207,20 @@ class _OccasionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
+              _TinyTag(
+                label: event.calendarGovernanceLabel(lang),
+                color: event.isLunar
+                    ? const Color(0xFF7C5CBF)
+                    : const Color(0xFFC27B1A),
+              ),
               _TinyTag(
                 label: event.regionBadge(lang),
                 color: AtmaColors.accent(context),
               ),
-              const SizedBox(width: 6),
               _TinyTag(
                 label: _localizedCategory(event.category, lang),
                 color: event.isMajor

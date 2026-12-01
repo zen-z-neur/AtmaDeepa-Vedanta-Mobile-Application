@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:atmadeepa/app_controller.dart';
 import 'package:atmadeepa/content_catalog.dart';
+import 'package:atmadeepa/screens/home_screen.dart';
 import 'package:atmadeepa/services/cloud_asset_manager.dart';
 import 'package:atmadeepa/services/connectivity_service.dart';
 import 'package:atmadeepa/services/content_release_service.dart';
@@ -547,6 +548,66 @@ void main() {
       await tester.pump();
       expect(find.text('Scriptures are up to date'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      app.dispose();
+      await tester.runAsync(() async {
+        await source.events.close();
+        CloudAssetManager.instance.resetForTesting();
+        await directory.delete(recursive: true);
+      });
+    },
+  );
+
+  testWidgets(
+    'home shows minimal update banner before greeting when update is ready and opens bottom sheet',
+    (tester) async {
+      late AppController app;
+      await tester.runAsync(() async {
+        await setup();
+        app = AppController(
+          await service.load(),
+          contentSync: service,
+          notifications: _NoopNotifications(),
+        );
+      });
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(home: HomeScreen(app: app)),
+      );
+      await tester.pump();
+
+      // Hidden when no update is available and not placed at bottom of Home
+      expect(find.text('Scripture update available'), findsNothing);
+      expect(find.byType(ScriptureSyncCard), findsNothing);
+
+      // Download an update so pendingCatalog becomes non-null
+      await tester.runAsync(() => service.checkForUpdates());
+      await tester.pump();
+
+      final bannerFinder = find.text('Scripture update available');
+      final updateButtonFinder = find.text('Update');
+      final greetingFinder = find.textContaining('Seeker');
+      expect(bannerFinder, findsOneWidget);
+      expect(updateButtonFinder, findsOneWidget);
+      expect(greetingFinder, findsOneWidget);
+
+      // Banner appears at the top before the greeting
+      expect(
+        tester.getTopLeft(bannerFinder).dy,
+        lessThan(tester.getTopLeft(greetingFinder.first).dy),
+      );
+
+      // Tapping Update opens the bottom settings popup sheet
+      await tester.tap(updateButtonFinder);
+      await tester.pumpAndSettle();
+      expect(find.text('Offline Scriptures'), findsOneWidget);
+      expect(find.byType(ScriptureSyncCard), findsOneWidget);
+      expect(find.text('Apply update'), findsOneWidget);
+
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
       await tester.runAsync(() async {

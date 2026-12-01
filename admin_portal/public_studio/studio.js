@@ -3689,6 +3689,9 @@ function collectActiveFormValues(formType) {
   if (formType === 'vidhi_step') return { stepType: $('stType')?.value, mantraSanskrit: $('stMantra')?.value, titleEnglish: $('stTitleEn')?.value, titleNepali: $('stTitleNe')?.value, titleHindi: $('stTitleHi')?.value, instructionEnglish: $('stInstEn')?.value, instructionNepali: $('stInstNe')?.value, instructionHindi: $('stInstHi')?.value };
   const out = {};
   document.querySelectorAll('[data-gkey]').forEach(el => { out[el.dataset.gkey] = el.value; });
+  if (formType === 'calendar_events' && state.activeCalPicker) {
+    Object.assign(out, state.activeCalPicker.read());
+  }
   return out;
 }
 
@@ -3813,13 +3816,11 @@ function applyAutoFillDataToForm(formType, d, overwrite = true) {
         const set = new Set(d.recommendedScriptureIds);
         document.querySelectorAll('.cal-sc-check').forEach(cb => { cb.checked = set.has(cb.value); });
       }
-      if (d.exactStartDate && $('calAdStart')) {
-        $('calAdStart').value = d.exactStartDate;
-        $('calAdStart').dispatchEvent(new Event('change'));
+      if (d.isMajor !== undefined && $('calIsMajor')) {
+        $('calIsMajor').checked = Boolean(d.isMajor);
       }
-      if (d.exactEndDate && $('calAdEnd')) {
-        $('calAdEnd').value = d.exactEndDate;
-        $('calAdEnd').dispatchEvent(new Event('change'));
+      if (state.activeCalPicker && typeof state.activeCalPicker.apply === 'function') {
+        state.activeCalPicker.apply(d);
       }
     }
   }
@@ -4180,47 +4181,74 @@ function openGenericEditor(collection, item) {
   } else if (collection === 'calendar_events') {
     const allScriptures = (state.tree?.categories || []).flatMap(c => c.scriptures || []);
     const selectedSc = new Set(Array.isArray(item?.recommendedScriptureIds) ? item.recommendedScriptureIds : []);
-    const isRangeInit = Boolean((item?.exactEndDate && item.exactEndDate !== item.exactStartDate) || (item?.durationDays && item.durationDays > 1));
+    const initDateType = ['LUNAR_TITHI', 'FIXED_BS', 'FIXED_AD', 'EXACT_AD'].includes(item?.dateType) ? item.dateType : 'LUNAR_TITHI';
+    const initIsMultiDay = Boolean((item?.durationDays && Number(item.durationDays) > 1) || (item?.exactEndDate && item.exactEndDate !== item.exactStartDate));
+    const initDuration = Math.max(1, Number(item?.durationDays) || 1);
+    const initReminder = item?.earlyReminderDays ?? (initDateType === 'LUNAR_TITHI' && (item?.lunarMonth === 0 || item?.lunarMonth === null) ? 1 : 7);
+    const reminderPresetVal = [7, 3, 1, 0].includes(Number(initReminder)) ? Number(initReminder) : 7;
     formBodyHtml = `
       <div class="form-grid" style="margin-bottom:12px">
         <label>Category<select data-gkey="category">${['FESTIVAL', 'VRATA', 'JAYANTI', 'EKADASHI', 'PURNIMA', 'SANKRANTI', 'SEASONAL', 'CULTURAL'].map(c => `<option value="${c}" ${(item?.category || 'FESTIVAL') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-        <label>Cultural Region<select data-gkey="region"><option value="BOTH" ${(item?.region || 'BOTH') === 'BOTH' ? 'selected' : ''}>India &amp; Nepal</option><option value="NEPAL" ${item?.region === 'NEPAL' ? 'selected' : ''}>Nepal</option><option value="INDIA" ${item?.region === 'INDIA' ? 'selected' : ''}>India</option><option value="UNIVERSAL" ${item?.region === 'UNIVERSAL' ? 'selected' : ''}>Universal</option></select></label>
-        <label>Early Reminder (Days Before)<input type="number" min="0" max="30" data-gkey="earlyReminderDays" value="${esc(item?.earlyReminderDays ?? 2)}" /></label>
-        <label>Sanskrit Title<input type="text" class="devanagari" data-gkey="titleSanskrit" value="${esc(item?.titleSanskrit || '')}" /></label>
+        <label>Cultural Region<select data-gkey="region"><option value="BOTH" ${(item?.region || 'BOTH') === 'BOTH' ? 'selected' : ''}>India &amp; Nepal</option><option value="NEPAL" ${item?.region === 'NEPAL' ? 'selected' : ''}>Nepal</option><option value="INDIA" ${item?.region === 'INDIA' ? 'selected' : ''}>India</option><option value="UNIVERSAL" ${item?.region === 'UNIVERSAL' ? 'selected' : ''}>Universal (All Regions)</option></select></label>
+        <label>Reminder Cadence<select data-gkey="earlyReminderDays">
+          <option value="7" ${reminderPresetVal === 7 ? 'selected' : ''}>7d, 3d &amp; 1d before + Today</option>
+          <option value="3" ${reminderPresetVal === 3 ? 'selected' : ''}>3d &amp; 1d before + Today</option>
+          <option value="1" ${reminderPresetVal === 1 ? 'selected' : ''}>1d before + Today (Monthly)</option>
+          <option value="0" ${reminderPresetVal === 0 ? 'selected' : ''}>On the day only</option>
+        </select></label>
+        <label>Sanskrit Name<input type="text" class="devanagari" data-gkey="titleSanskrit" value="${esc(item?.titleSanskrit || '')}" /></label>
       </div>
       <div class="card" style="background:var(--surface-2);margin-bottom:12px;padding:12px" id="calSimplePickerCard">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-          <strong>Date Schedule</strong>
-          <label class="check-inline"><input type="checkbox" id="calIsRangeToggle" ${isRangeInit ? 'checked' : ''} /> Multi-day Range</label>
-        </div>
-        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap">
-          <div style="flex:1;min-width:170px">
-            <label style="margin:0"><span id="calStartLabel">${isRangeInit ? 'Start Date' : 'Date'}</span>
-              <input type="date" id="calAdStart" value="${esc(item?.exactStartDate || new Date().toISOString().slice(0, 10))}" />
-              <button type="button" id="calBsStartBtn" class="btn btn-sm hidden" style="width:100%;justify-content:flex-start"></button>
-            </label>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <strong>Governing Calendar</strong>
+            <label class="check-inline" style="font-size:12px"><input type="checkbox" id="calMultiDayToggle" ${initIsMultiDay ? 'checked' : ''} /> Multi-day Range (&gt;1 day)</label>
           </div>
-          <div id="calEndDateWrap" class="${isRangeInit ? '' : 'hidden'}" style="flex:1;min-width:170px">
-            <label style="margin:0"><span>End Date</span>
-              <input type="date" id="calAdEnd" value="${esc(item?.exactEndDate || item?.exactStartDate || new Date().toISOString().slice(0, 10))}" />
-              <button type="button" id="calBsEndBtn" class="btn btn-sm hidden" style="width:100%;justify-content:flex-start"></button>
-            </label>
-          </div>
-          <div class="seg-bar">
-            <button type="button" class="seg-btn active" data-cal-mode="AD">AD</button>
-            <button type="button" class="seg-btn" data-cal-mode="BS">BS</button>
+          <div class="seg-bar" id="calGovSegBar">
+            <button type="button" class="seg-btn ${initDateType === 'LUNAR_TITHI' ? 'active' : ''}" data-cal-gov="LUNAR_TITHI">☾ Lunar (Tithi)</button>
+            <button type="button" class="seg-btn ${initDateType === 'FIXED_BS' ? 'active' : ''}" data-cal-gov="FIXED_BS">☀ Solar (BS)</button>
+            <button type="button" class="seg-btn ${initDateType === 'FIXED_AD' ? 'active' : ''}" data-cal-gov="FIXED_AD">☀ Solar (AD)</button>
+            <button type="button" class="seg-btn ${initDateType === 'EXACT_AD' ? 'active' : ''}" data-cal-gov="EXACT_AD">One-Time</button>
           </div>
         </div>
-        <div id="calDatePreview" class="muted" style="margin-top:6px"></div>
-        <div id="calBsPopover" class="hidden" style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);max-width:340px">
-          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><select id="calBsYear" style="width:92px"></select><select id="calBsMonth" style="flex:1"></select><button type="button" class="btn btn-xs btn-ghost" id="calBsClose">✕</button></div>
-          <div id="calBsGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px"></div>
+        <div id="calPanelLunar" class="${initDateType === 'LUNAR_TITHI' ? '' : 'hidden'}">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+            <label>Lunar Month<select id="calLunarMonth"></select></label>
+            <label>Paksha (Fortnight)<select id="calLunarPaksha">
+              <option value="SHUKLA" ${(item?.lunarPaksha || 'SHUKLA') === 'SHUKLA' ? 'selected' : ''}>Shukla (Waxing · शुक्ल)</option>
+              <option value="KRISHNA" ${item?.lunarPaksha === 'KRISHNA' ? 'selected' : ''}>Krishna (Waning · कृष्ण)</option>
+              <option value="ANY" ${item?.lunarPaksha === 'ANY' ? 'selected' : ''}>Both Pakshas (Shukla &amp; Krishna)</option>
+            </select></label>
+            <label>Tithi (Lunar Day)<select id="calLunarTithi"></select></label>
+            <label class="cal-duration-wrap ${initIsMultiDay ? '' : 'hidden'}">Duration (Days)<input type="number" min="2" max="45" id="calDurationLunar" value="${esc(Math.max(2, initDuration))}" /></label>
+          </div>
         </div>
-        <div class="check-grid" style="margin-top:10px;border:none;padding:8px 0 0;background:transparent">
-          <label class="check-inline"><input type="checkbox" id="calShowOnHome" ${item?.showOnHome !== false ? 'checked' : ''} /> Homepage Spotlight</label>
-          <label class="check-inline"><input type="checkbox" id="calNotifyPhone" ${item?.notifyPhone !== false ? 'checked' : ''} /> Phone Alert</label>
+        <div id="calPanelBs" class="${initDateType === 'FIXED_BS' ? '' : 'hidden'}">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+            <label>Bikram Sambat Month<select id="calFixedBsMonth"></select></label>
+            <label>BS Day (1–32)<input type="number" min="1" max="32" id="calFixedBsDay" value="${esc(item?.bsDay ?? 1)}" /></label>
+            <label class="cal-duration-wrap ${initIsMultiDay ? '' : 'hidden'}">Duration (Days)<input type="number" min="2" max="45" id="calDurationBs" value="${esc(Math.max(2, initDuration))}" /></label>
+          </div>
+        </div>
+        <div id="calPanelAd" class="${initDateType === 'FIXED_AD' ? '' : 'hidden'}">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+            <label>Gregorian Month<select id="calFixedAdMonth"></select></label>
+            <label>Day (1–31)<input type="number" min="1" max="31" id="calFixedAdDay" value="${esc(item?.adDay ?? 1)}" /></label>
+            <label class="cal-duration-wrap ${initIsMultiDay ? '' : 'hidden'}">Duration (Days)<input type="number" min="2" max="45" id="calDurationAd" value="${esc(Math.max(2, initDuration))}" /></label>
+          </div>
+        </div>
+        <div id="calPanelExact" class="${initDateType === 'EXACT_AD' ? '' : 'hidden'}">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+            <label><span id="calExactStartLabel">${initIsMultiDay ? 'Start Date (AD)' : 'Date (AD)'}</span><input type="date" id="calAdStart" value="${esc(item?.exactStartDate || new Date().toISOString().slice(0, 10))}" /></label>
+            <label id="calExactEndWrap" class="${initIsMultiDay ? '' : 'hidden'}">End Date (AD)<input type="date" id="calAdEnd" value="${esc(item?.exactEndDate || item?.exactStartDate || new Date().toISOString().slice(0, 10))}" /></label>
+          </div>
+        </div>
+        <div id="calDatePreview" style="margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:12px"></div>
+        <div class="check-grid" style="margin-top:10px;border:none;padding:6px 0 0;background:transparent">
+          <label class="check-inline"><input type="checkbox" id="calShowOnHome" ${item?.showOnHome !== false ? 'checked' : ''} /> Home Highlight</label>
+          <label class="check-inline"><input type="checkbox" id="calNotifyPhone" ${item?.notifyPhone !== false ? 'checked' : ''} /> Phone Reminder</label>
           <label class="check-inline"><input type="checkbox" id="calNotifyInApp" ${item?.notifyInApp !== false ? 'checked' : ''} /> In-App Bell</label>
-          <label class="check-inline"><input type="checkbox" id="calIsMajor" ${item?.isMajor ? 'checked' : ''} /> Major Highlight</label>
+          <label class="check-inline"><input type="checkbox" id="calIsMajor" ${item?.isMajor ? 'checked' : ''} /> Major Festival</label>
           <label class="check-inline"><input type="checkbox" id="calIsActive" ${item?.isActive !== false ? 'checked' : ''} /> Active</label>
         </div>
       </div>
@@ -4233,30 +4261,24 @@ function openGenericEditor(collection, item) {
       <div class="lang-card-grid">
         <div class="lang-col-card">
           <div class="lang-col-header"><span>English (EN)</span><span class="lang-badge ${item?.titleEn ? 'ready' : ''}">EN</span></div>
-          <label>Title *<input type="text" data-gkey="titleEn" value="${esc(item?.titleEn || '')}" /></label>
-          <label>Subtitle<input type="text" data-gkey="subtitleEn" value="${esc(item?.subtitleEn || '')}" /></label>
-          <label>Home Headline<input type="text" data-gkey="homeHeadlineEn" value="${esc(item?.homeHeadlineEn || '')}" /></label>
+          <label>Event Name *<input type="text" data-gkey="titleEn" placeholder="e.g. Maghe Sankranti, Buddha Purnima" value="${esc(item?.titleEn || '')}" /></label>
+          <label>Short Subtitle<input type="text" data-gkey="subtitleEn" value="${esc(item?.subtitleEn || '')}" /></label>
+          <label>Early Reminder Note<textarea rows="2" data-gkey="earlyReminderEn">${esc(item?.earlyReminderEn || '')}</textarea></label>
           <label>Description<textarea rows="3" data-gkey="descriptionEn">${esc(item?.descriptionEn || '')}</textarea></label>
-          <label>Early Reminder<textarea rows="2" data-gkey="earlyReminderEn">${esc(item?.earlyReminderEn || '')}</textarea></label>
-          <label>Cultural Note<textarea rows="2" data-gkey="culturalNoteEn">${esc(item?.culturalNoteEn || '')}</textarea></label>
         </div>
         <div class="lang-col-card">
           <div class="lang-col-header"><span>नेपाली (Nepali)</span><span class="lang-badge ${item?.titleNe ? 'ready' : ''}">NE</span></div>
-          <label>पर्व शीर्षक<input type="text" class="devanagari" data-gkey="titleNe" value="${esc(item?.titleNe || '')}" /></label>
-          <label>उपशीर्षक<input type="text" class="devanagari" data-gkey="subtitleNe" value="${esc(item?.subtitleNe || '')}" /></label>
-          <label>होमपेज सन्देश<input type="text" class="devanagari" data-gkey="homeHeadlineNe" value="${esc(item?.homeHeadlineNe || '')}" /></label>
+          <label>पर्वको नाम<input type="text" class="devanagari" data-gkey="titleNe" value="${esc(item?.titleNe || '')}" /></label>
+          <label>संक्षिप्त उपशीर्षक<input type="text" class="devanagari" data-gkey="subtitleNe" value="${esc(item?.subtitleNe || '')}" /></label>
+          <label>पूर्व सूचना सन्देश<textarea class="devanagari" rows="2" data-gkey="earlyReminderNe">${esc(item?.earlyReminderNe || '')}</textarea></label>
           <label>विवरण<textarea class="devanagari" rows="3" data-gkey="descriptionNe">${esc(item?.descriptionNe || '')}</textarea></label>
-          <label>पूर्व सूचना<textarea class="devanagari" rows="2" data-gkey="earlyReminderNe">${esc(item?.earlyReminderNe || '')}</textarea></label>
-          <label>सांस्कृतिक टिप्पणी<textarea class="devanagari" rows="2" data-gkey="culturalNoteNe">${esc(item?.culturalNoteNe || '')}</textarea></label>
         </div>
         <div class="lang-col-card">
           <div class="lang-col-header"><span>हिन्दी (Hindi)</span><span class="lang-badge ${item?.titleHi ? 'ready' : ''}">HI</span></div>
-          <label>पर्व शीर्षक<input type="text" class="devanagari" data-gkey="titleHi" value="${esc(item?.titleHi || '')}" /></label>
-          <label>उपशीर्षक<input type="text" class="devanagari" data-gkey="subtitleHi" value="${esc(item?.subtitleHi || '')}" /></label>
-          <label>होमपेज संदेश<input type="text" class="devanagari" data-gkey="homeHeadlineHi" value="${esc(item?.homeHeadlineHi || '')}" /></label>
+          <label>पर्व का नाम<input type="text" class="devanagari" data-gkey="titleHi" value="${esc(item?.titleHi || '')}" /></label>
+          <label>संक्षिप्त उपशीर्षक<input type="text" class="devanagari" data-gkey="subtitleHi" value="${esc(item?.subtitleHi || '')}" /></label>
+          <label>पूर्व सूचना संदेश<textarea class="devanagari" rows="2" data-gkey="earlyReminderHi">${esc(item?.earlyReminderHi || '')}</textarea></label>
           <label>विवरण<textarea class="devanagari" rows="3" data-gkey="descriptionHi">${esc(item?.descriptionHi || '')}</textarea></label>
-          <label>पूर्व सूचना<textarea class="devanagari" rows="2" data-gkey="earlyReminderHi">${esc(item?.earlyReminderHi || '')}</textarea></label>
-          <label>सांस्कृतिक टिप्पणी<textarea class="devanagari" rows="2" data-gkey="culturalNoteHi">${esc(item?.culturalNoteHi || '')}</textarea></label>
         </div>
       </div>
     `;
@@ -4316,6 +4338,7 @@ function openGenericEditor(collection, item) {
   }
 
   const calPickerState = collection === 'calendar_events' ? initSimpleCalendarPicker(item) : null;
+  state.activeCalPicker = calPickerState;
 
   const saveGenericItem = async (showToast = true) => {
     const saveEpoch = state.navEpoch;
@@ -4394,8 +4417,11 @@ function openGenericEditor(collection, item) {
   }
 }
 
-// ---- BS / AD Visual Calendar Picker ----
+// ---- Solar (BS/AD) & Lunar (Tithi) Calendar Engine & Governance Picker ----
 const STUDIO_BS_MONTHS = ['Baisakh (वैशाख)', 'Jestha (जेठ)', 'Ashadh (असार)', 'Shrawan (साउन)', 'Bhadra (भदौ)', 'Ashwin (असोज)', 'Kartik (कात्तिक)', 'Mangsir (मङ्सिर)', 'Poush (पुस)', 'Magh (माघ)', 'Falgun (फागुन)', 'Chaitra (चैत)'];
+const STUDIO_AD_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const STUDIO_LUNAR_MONTHS = ['Every Month', 'Chaitra (चैत्र)', 'Vaishakha (वैशाख)', 'Jyeshtha (ज्येष्ठ)', 'Ashadha (आषाढ)', 'Shravana (श्रावण)', 'Bhadrapada (भाद्रपद)', 'Ashwin (आश्विन)', 'Kartika (कार्तिक)', 'Margashirsha (मार्गशीर्ष)', 'Pausha (पौष)', 'Magha (माघ)', 'Phalguna (फाल्गुन)'];
+const STUDIO_TITHI_NAMES = ['', 'Pratipada (प्रतिपदा)', 'Dwitiya (द्वितीया)', 'Tritiya (तृतीया)', 'Chaturthi (चतुर्थी)', 'Panchami (पञ्चमी)', 'Shashthi (षष्ठी)', 'Saptami (सप्तमी)', 'Ashtami (अष्टमी)', 'Navami (नवमी)', 'Dashami (दशमी)', 'Ekadashi (एकादशी)', 'Dwadashi (द्वादशी)', 'Trayodashi (त्रयोदशी)', 'Chaturdashi (चतुर्दशी)', 'Purnima / Amavasya'];
 const STUDIO_BS_TABLE = {
   2080: { start: '2023-04-14', days: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30] },
   2081: { start: '2024-04-13', days: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31] },
@@ -4428,67 +4454,261 @@ function studioAdIsoToBs(iso) {
   return { year: 2083, month: 8, day: 13 };
 }
 
+// Compact Surya Siddhanta Panchang resolver (mirrors AtmaCalendarService in Flutter)
+const _studioLunarCache = new Map();
+function studioComputeLunar(iso) {
+  if (_studioLunarCache.has(iso)) return _studioLunarCache.get(iso);
+  const [y0, m0, d0] = iso.split('-').map(Number);
+  let y = y0, m = m0;
+  if (m <= 2) { y -= 1; m += 12; }
+  const a = Math.floor(y / 100), b = 2 - a + Math.floor(a / 4);
+  const jd0 = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d0 + b - 1524.5;
+  // Approximate Kathmandu sunrise (~06:05 NPT = 00:20 UTC)
+  const jd = jd0 + (20 / 1440);
+  const norm = v => ((v % 360) + 360) % 360;
+  const d2r = Math.PI / 180;
+  const kali = 588465.5 - (75.768 / 360);
+  const maha = 1577917828.0;
+  const sunLon = j => {
+    const ah = j - kali;
+    const mean = norm((ah * 4320000 / maha) * 360);
+    const an = norm(mean - 77.283333) * d2r;
+    const epi = 14 - (1 / 3) * Math.abs(Math.sin(an));
+    return norm(mean - Math.asin(Math.max(-1, Math.min(1, Math.sin(an) * epi / 360))) / d2r);
+  };
+  const moonLon = j => {
+    const ah = j - kali;
+    const mean = norm((ah * 57753336 / maha) * 360);
+    const ap = norm(90 + (ah * 488203 / maha) * 360);
+    const an = norm(mean - ap) * d2r;
+    const epi = 32 - (1 / 3) * Math.abs(Math.sin(an));
+    return norm(mean - Math.asin(Math.max(-1, Math.min(1, Math.sin(an) * epi / 360))) / d2r);
+  };
+  const signedEl = j => { let d = norm(moonLon(j) - sunLon(j)); if (d > 180) d -= 360; return d; };
+  const syn = 29.530588853;
+  const el = norm(moonLon(jd) - sunLon(jd));
+  const tIdx = Math.min(29, Math.max(0, Math.floor(el / 12)));
+  const paksha = tIdx < 15 ? 'SHUKLA' : 'KRISHNA';
+  const tithi = (tIdx % 15) + 1;
+  let prevNm = jd - (el / 360) * syn;
+  for (let i = 0; i < 5; i++) { const e = signedEl(prevNm); if (Math.abs(e) < 1e-4) break; prevNm -= (e / 360) * syn; }
+  let nextNm = prevNm + syn;
+  for (let i = 0; i < 5; i++) { const e = signedEl(nextNm); if (Math.abs(e) < 1e-4) break; nextNm -= (e / 360) * syn; }
+  const prevR = Math.floor(sunLon(prevNm) / 30) % 12;
+  const nextR = Math.floor(sunLon(nextNm) / 30) % 12;
+  const amantaMonth = ((prevR + 1) % 12) + 1;
+  const isAdhika = prevR === nextR;
+  const res = { amantaMonth, paksha, tithi, isAdhika };
+  if (_studioLunarCache.size > 1200) _studioLunarCache.clear();
+  _studioLunarCache.set(iso, res);
+  return res;
+}
+
+function studioNextOccurrenceIso(ev) {
+  const today = new Date();
+  const base = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const fmtIso = dt => dt.toISOString().slice(0, 10);
+  if (ev.dateType === 'EXACT_AD') return ev.exactStartDate || null;
+  for (let i = 0; i <= 380; i++) {
+    const cur = new Date(base.getTime() + i * 86400000);
+    const iso = fmtIso(cur);
+    if (ev.dateType === 'FIXED_AD') {
+      if ((cur.getUTCMonth() + 1) === Number(ev.adMonth) && cur.getUTCDate() === Number(ev.adDay)) return iso;
+    } else if (ev.dateType === 'FIXED_BS') {
+      const bs = studioAdIsoToBs(iso);
+      if (bs.month === Number(ev.bsMonth) && bs.day === Number(ev.bsDay)) return iso;
+    } else if (ev.dateType === 'LUNAR_TITHI') {
+      const l = studioComputeLunar(iso);
+      if (l.isAdhika) continue;
+      if (l.tithi !== Number(ev.lunarTithi)) continue;
+      if (ev.lunarPaksha && ev.lunarPaksha !== 'ANY' && l.paksha !== ev.lunarPaksha) continue;
+      if (Number(ev.lunarMonth) > 0 && l.amantaMonth !== Number(ev.lunarMonth)) continue;
+      return iso;
+    }
+  }
+  return null;
+}
+
+function studioFormatDatePair(iso) {
+  if (!iso) return '—';
+  const bs = studioAdIsoToBs(iso);
+  const dt = new Date(`${iso}T00:00:00Z`);
+  const adStr = `${STUDIO_AD_MONTHS[dt.getUTCMonth()].slice(0, 3)} ${dt.getUTCDate()}, ${dt.getUTCFullYear()}`;
+  const bsStr = `${STUDIO_BS_MONTHS[bs.month - 1].split(' ')[0]} ${bs.day}, ${bs.year} BS`;
+  return `${adStr} (${bsStr})`;
+}
+
 function initSimpleCalendarPicker(item) {
   const card = $('calSimplePickerCard'); if (!card) return null;
-  let mode = 'AD', isRange = Boolean($('calIsRangeToggle')?.checked), dateTouched = !item || item.dateType !== 'LUNAR_TITHI', activeBsTarget = 'start';
-  const todayIso = new Date().toISOString().slice(0, 10);
-  let startAd = item?.exactStartDate || (item?.bsMonth && item?.bsDay ? studioBsToAdIso(2083, item.bsMonth, item.bsDay) : todayIso);
-  let endAd = item?.exactEndDate || startAd;
-  const yearSel = $('calBsYear'), monthSel = $('calBsMonth');
-  const formatBs = iso => { const b = studioAdIsoToBs(iso); return `${STUDIO_BS_MONTHS[b.month - 1].split(' ')[0]} ${b.day}, ${b.year} BS`; };
-  if (yearSel) yearSel.innerHTML = Object.keys(STUDIO_BS_TABLE).map(y => `<option value="${y}">${y} BS</option>`).join('');
-  if (monthSel) monthSel.innerHTML = STUDIO_BS_MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+  let gov = ['LUNAR_TITHI', 'FIXED_BS', 'FIXED_AD', 'EXACT_AD'].includes(item?.dateType) ? item.dateType : 'LUNAR_TITHI';
 
-  const syncDisplays = () => {
-    if ($('calAdStart')) $('calAdStart').value = startAd;
-    if ($('calAdEnd')) $('calAdEnd').value = endAd;
-    if ($('calBsStartBtn')) $('calBsStartBtn').textContent = formatBs(startAd);
-    if ($('calBsEndBtn')) $('calBsEndBtn').textContent = formatBs(endAd);
-    if ($('calStartLabel')) $('calStartLabel').textContent = isRange ? 'Start Date' : 'Date';
-    if ($('calDatePreview')) $('calDatePreview').textContent = mode === 'AD' ? `BS: ${formatBs(startAd)}${isRange && endAd !== startAd ? ` → ${formatBs(endAd)}` : ''}` : `AD: ${startAd}${isRange && endAd !== startAd ? ` → ${endAd}` : ''}`;
-  };
-  const renderBsGrid = () => {
-    const y = Number(yearSel?.value || 2083), m = Number(monthSel?.value || 1), row = STUDIO_BS_TABLE[y] || STUDIO_BS_TABLE[2083];
-    const totalDays = row.days[m - 1] || 30, leadingBlanks = new Date(`${studioBsToAdIso(y, m, 1)}T00:00:00Z`).getUTCDay();
-    const grid = $('calBsGrid'); if (!grid) return;
-    const hdr = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<div style="text-align:center;font-size:10.5px;font-weight:700;opacity:0.6;padding:2px 0">${d}</div>`).join('');
-    const blanks = Array.from({ length: leadingBlanks }, () => '<div></div>').join('');
-    const cells = Array.from({ length: totalDays }, (_, i) => {
-      const iso = studioBsToAdIso(y, m, i + 1), isSel = iso === (activeBsTarget === 'end' ? endAd : startAd), inRng = isRange && iso > startAd && iso < endAd;
-      return `<button type="button" data-bs-iso="${iso}" style="border:1px solid var(--border);border-radius:6px;padding:5px 0;font-size:12px;cursor:pointer;${isSel ? 'background:var(--primary);color:var(--primary-fg);font-weight:700;' : inRng ? 'background:var(--accent-soft);' : 'background:transparent;'}">${i + 1}</button>`;
+  const lunarMonthSel = $('calLunarMonth');
+  const lunarPakshaSel = $('calLunarPaksha');
+  const lunarTithiSel = $('calLunarTithi');
+  const bsMonthSel = $('calFixedBsMonth');
+  const adMonthSel = $('calFixedAdMonth');
+
+  const populateLunarMonths = () => {
+    if (!lunarMonthSel) return;
+    const prev = lunarMonthSel.value !== '' ? Number(lunarMonthSel.value) : (item?.lunarMonth ?? 2);
+    const isKrishna = (lunarPakshaSel?.value || 'SHUKLA') === 'KRISHNA';
+    lunarMonthSel.innerHTML = STUDIO_LUNAR_MONTHS.map((m, idx) => {
+      if (idx === 0) return `<option value="0">0 · Every Lunar Month (Monthly)</option>`;
+      if (isKrishna) {
+        const purnIdx = (idx % 12) + 1;
+        const purnName = STUDIO_LUNAR_MONTHS[purnIdx].split(' ')[0];
+        return `<option value="${idx}">${idx} · ${purnName} (Nepal/India) / ${m.split(' ')[0]} Amanta</option>`;
+      }
+      return `<option value="${idx}">${idx} · ${m}</option>`;
     }).join('');
-    grid.innerHTML = hdr + blanks + cells;
-    grid.querySelectorAll('[data-bs-iso]').forEach(btn => {
-      btn.onclick = () => {
-        dateTouched = true;
-        if (activeBsTarget === 'end') endAd = btn.dataset.bsIso < startAd ? startAd : btn.dataset.bsIso;
-        else { startAd = btn.dataset.bsIso; if (!isRange || endAd < startAd) endAd = startAd; }
-        syncDisplays(); $('calBsPopover')?.classList.add('hidden');
+    lunarMonthSel.value = String(prev);
+  };
+
+  if (lunarTithiSel) {
+    const initT = item?.lunarTithi ?? 15;
+    lunarTithiSel.innerHTML = Array.from({ length: 15 }, (_, i) => `<option value="${i + 1}">${i + 1} · ${STUDIO_TITHI_NAMES[i + 1]}</option>`).join('');
+    lunarTithiSel.value = String(initT);
+  }
+  if (bsMonthSel) {
+    bsMonthSel.innerHTML = STUDIO_BS_MONTHS.map((m, i) => `<option value="${i + 1}">${i + 1} · ${m}</option>`).join('');
+    bsMonthSel.value = String(item?.bsMonth ?? 10);
+  }
+  if (adMonthSel) {
+    adMonthSel.innerHTML = STUDIO_AD_MONTHS.map((m, i) => `<option value="${i + 1}">${i + 1} · ${m}</option>`).join('');
+    adMonthSel.value = String(item?.adMonth ?? 6);
+  }
+  populateLunarMonths();
+
+  const isMultiDay = () => Boolean($('calMultiDayToggle')?.checked);
+  const syncMultiDayUi = () => {
+    const multi = isMultiDay();
+    card.querySelectorAll('.cal-duration-wrap').forEach(w => w.classList.toggle('hidden', !multi));
+    $('calExactEndWrap')?.classList.toggle('hidden', !multi);
+    if ($('calExactStartLabel')) $('calExactStartLabel').textContent = multi ? 'Start Date (AD)' : 'Date (AD)';
+  };
+
+  const readState = () => {
+    const multi = isMultiDay();
+    if (gov === 'LUNAR_TITHI') {
+      return {
+        calendarSystem: 'LUNAR',
+        dateType: 'LUNAR_TITHI',
+        lunarMonth: Number(lunarMonthSel?.value ?? 0),
+        lunarPaksha: lunarPakshaSel?.value || 'SHUKLA',
+        lunarTithi: Number(lunarTithiSel?.value || 15),
+        durationDays: multi ? Math.max(2, Number($('calDurationLunar')?.value) || 2) : 1,
+        bsMonth: null, bsDay: null, adMonth: null, adDay: null, exactStartDate: null, exactEndDate: null,
       };
-    });
+    }
+    if (gov === 'FIXED_BS') {
+      return {
+        calendarSystem: 'SOLAR',
+        dateType: 'FIXED_BS',
+        bsMonth: Number(bsMonthSel?.value || 1),
+        bsDay: Math.min(32, Math.max(1, Number($('calFixedBsDay')?.value) || 1)),
+        durationDays: multi ? Math.max(2, Number($('calDurationBs')?.value) || 2) : 1,
+        lunarMonth: null, lunarPaksha: null, lunarTithi: null, adMonth: null, adDay: null, exactStartDate: null, exactEndDate: null,
+      };
+    }
+    if (gov === 'FIXED_AD') {
+      return {
+        calendarSystem: 'SOLAR',
+        dateType: 'FIXED_AD',
+        adMonth: Number(adMonthSel?.value || 1),
+        adDay: Math.min(31, Math.max(1, Number($('calFixedAdDay')?.value) || 1)),
+        durationDays: multi ? Math.max(2, Number($('calDurationAd')?.value) || 2) : 1,
+        lunarMonth: null, lunarPaksha: null, lunarTithi: null, bsMonth: null, bsDay: null, exactStartDate: null, exactEndDate: null,
+      };
+    }
+    const s = $('calAdStart')?.value || new Date().toISOString().slice(0, 10);
+    const e = multi && $('calAdEnd')?.value && $('calAdEnd').value >= s ? $('calAdEnd').value : null;
+    const bsS = studioAdIsoToBs(s);
+    const dur = e ? Math.max(1, Math.round((new Date(`${e}T00:00:00Z`) - new Date(`${s}T00:00:00Z`)) / 86400000) + 1) : 1;
+    return {
+      calendarSystem: 'SOLAR',
+      dateType: 'EXACT_AD',
+      exactStartDate: s,
+      exactEndDate: e,
+      durationDays: dur,
+      bsMonth: bsS.month, bsDay: bsS.day,
+      adMonth: Number(s.slice(5, 7)), adDay: Number(s.slice(8, 10)),
+      lunarMonth: null, lunarPaksha: null, lunarTithi: null,
+    };
   };
-  const applyMode = nextMode => {
-    mode = nextMode;
-    card.querySelectorAll('[data-cal-mode]').forEach(b => b.classList.toggle('active', b.dataset.calMode === mode));
-    $('calAdStart')?.classList.toggle('hidden', mode !== 'AD'); $('calAdEnd')?.classList.toggle('hidden', mode !== 'AD');
-    $('calBsStartBtn')?.classList.toggle('hidden', mode !== 'BS'); $('calBsEndBtn')?.classList.toggle('hidden', mode !== 'BS');
-    $('calBsPopover')?.classList.add('hidden'); syncDisplays();
+
+  const updatePreview = () => {
+    const preview = $('calDatePreview');
+    if (!preview) return;
+    const cur = readState();
+    const nextIso = studioNextOccurrenceIso(cur);
+    let rangeStr = studioFormatDatePair(nextIso);
+    if (nextIso && cur.durationDays > 1) {
+      const endDt = new Date(new Date(`${nextIso}T00:00:00Z`).getTime() + (cur.durationDays - 1) * 86400000);
+      const endIso = endDt.toISOString().slice(0, 10);
+      rangeStr = `${studioFormatDatePair(nextIso)} → ${studioFormatDatePair(endIso)} (${cur.durationDays} days)`;
+    }
+    const remEl = document.querySelector('[data-gkey="earlyReminderDays"]');
+    const remDays = Number(remEl?.value ?? 7);
+    const remLabel = remDays >= 7 ? '7d, 3d, 1d before & Today' : remDays >= 3 ? '3d, 1d before & Today' : remDays >= 1 ? '1d before & Today' : 'Day of event only';
+    const govTag = cur.calendarSystem === 'LUNAR'
+      ? '☾ Lunar Calendar (Tithi)'
+      : cur.dateType === 'FIXED_BS' ? '☀ Solar Calendar (Bikram Sambat)' : cur.dateType === 'FIXED_AD' ? '☀ Solar Calendar (Gregorian AD)' : '☀ One-Time Date';
+    preview.innerHTML = `<strong>${govTag}</strong> · Next occurrence: <strong>${esc(rangeStr)}</strong> · Reminders: <span class="muted">${remLabel}</span>`;
   };
-  card.querySelectorAll('[data-cal-mode]').forEach(b => { b.onclick = () => applyMode(b.dataset.calMode); });
-  $('calBsStartBtn')?.addEventListener('click', () => { activeBsTarget = 'start'; const b = studioAdIsoToBs(startAd); yearSel.value = String(b.year); monthSel.value = String(b.month); renderBsGrid(); $('calBsPopover')?.classList.remove('hidden'); });
-  $('calBsEndBtn')?.addEventListener('click', () => { activeBsTarget = 'end'; const b = studioAdIsoToBs(endAd); yearSel.value = String(b.year); monthSel.value = String(b.month); renderBsGrid(); $('calBsPopover')?.classList.remove('hidden'); });
-  $('calBsClose')?.addEventListener('click', () => $('calBsPopover')?.classList.add('hidden'));
-  $('calIsRangeToggle')?.addEventListener('change', e => { isRange = e.target.checked; dateTouched = true; $('calEndDateWrap')?.classList.toggle('hidden', !isRange); if (!isRange) endAd = startAd; syncDisplays(); });
-  $('calAdStart')?.addEventListener('change', e => { dateTouched = true; startAd = e.target.value || startAd; if (!isRange || endAd < startAd) endAd = startAd; syncDisplays(); });
-  $('calAdEnd')?.addEventListener('change', e => { dateTouched = true; endAd = (e.target.value || startAd) < startAd ? startAd : e.target.value; syncDisplays(); });
-  yearSel?.addEventListener('change', renderBsGrid); monthSel?.addEventListener('change', renderBsGrid);
-  applyMode('AD');
+
+  const applyGov = nextGov => {
+    gov = ['LUNAR_TITHI', 'FIXED_BS', 'FIXED_AD', 'EXACT_AD'].includes(nextGov) ? nextGov : 'LUNAR_TITHI';
+    card.querySelectorAll('[data-cal-gov]').forEach(b => b.classList.toggle('active', b.dataset.calGov === gov));
+    $('calPanelLunar')?.classList.toggle('hidden', gov !== 'LUNAR_TITHI');
+    $('calPanelBs')?.classList.toggle('hidden', gov !== 'FIXED_BS');
+    $('calPanelAd')?.classList.toggle('hidden', gov !== 'FIXED_AD');
+    $('calPanelExact')?.classList.toggle('hidden', gov !== 'EXACT_AD');
+    syncMultiDayUi();
+    updatePreview();
+  };
+
+  $('calMultiDayToggle')?.addEventListener('change', () => {
+    syncMultiDayUi();
+    updatePreview();
+    state.isDirty = true;
+    setSaveStatus('Unsaved changes (Ctrl+S)');
+  });
+  card.querySelectorAll('[data-cal-gov]').forEach(b => {
+    b.onclick = () => { applyGov(b.dataset.calGov); state.isDirty = true; setSaveStatus('Unsaved changes (Ctrl+S)'); };
+  });
+  lunarPakshaSel?.addEventListener('change', () => { populateLunarMonths(); updatePreview(); state.isDirty = true; });
+  [lunarMonthSel, lunarTithiSel, $('calDurationLunar'), bsMonthSel, $('calFixedBsDay'), $('calDurationBs'), adMonthSel, $('calFixedAdDay'), $('calDurationAd'), $('calAdStart'), $('calAdEnd')].forEach(el => {
+    el?.addEventListener('change', () => { updatePreview(); state.isDirty = true; setSaveStatus('Unsaved changes (Ctrl+S)'); });
+    el?.addEventListener('input', updatePreview);
+  });
+  document.querySelector('[data-gkey="earlyReminderDays"]')?.addEventListener('change', updatePreview);
+
+  applyGov(gov);
   return {
-    read() {
-      if (!dateTouched && item?.dateType === 'LUNAR_TITHI') return {};
-      const s = startAd, e = isRange && endAd >= s ? endAd : s;
-      const bsS = studioAdIsoToBs(s);
-      return { dateType: 'EXACT_AD', exactStartDate: s, exactEndDate: isRange ? e : null, durationDays: Math.max(1, Math.round((new Date(`${e}T00:00:00Z`) - new Date(`${s}T00:00:00Z`)) / 86400000) + 1), bsMonth: bsS.month, bsDay: bsS.day, adMonth: Number(s.slice(5, 7)), adDay: Number(s.slice(8, 10)), lunarMonth: null, lunarPaksha: null, lunarTithi: null };
+    read: readState,
+    apply(d) {
+      if (!d) return;
+      const nextGov = ['LUNAR_TITHI', 'FIXED_BS', 'FIXED_AD', 'EXACT_AD'].includes(d.dateType)
+        ? d.dateType
+        : (d.calendarSystem === 'SOLAR' ? (d.bsMonth ? 'FIXED_BS' : 'FIXED_AD') : 'LUNAR_TITHI');
+      if (d.lunarPaksha && lunarPakshaSel) lunarPakshaSel.value = String(d.lunarPaksha).toUpperCase();
+      populateLunarMonths();
+      if (d.lunarMonth !== undefined && d.lunarMonth !== null && lunarMonthSel) lunarMonthSel.value = String(d.lunarMonth);
+      if (d.lunarTithi !== undefined && d.lunarTithi !== null && lunarTithiSel) lunarTithiSel.value = String(d.lunarTithi);
+      if (d.bsMonth && bsMonthSel) bsMonthSel.value = String(d.bsMonth);
+      if (d.bsDay && $('calFixedBsDay')) $('calFixedBsDay').value = String(d.bsDay);
+      if (d.adMonth && adMonthSel) adMonthSel.value = String(d.adMonth);
+      if (d.adDay && $('calFixedAdDay')) $('calFixedAdDay').value = String(d.adDay);
+      if (d.exactStartDate && $('calAdStart')) $('calAdStart').value = d.exactStartDate;
+      if (d.exactEndDate && $('calAdEnd')) $('calAdEnd').value = d.exactEndDate;
+      const multi = Boolean((d.durationDays && Number(d.durationDays) > 1) || (d.exactEndDate && d.exactEndDate !== d.exactStartDate));
+      if ($('calMultiDayToggle')) $('calMultiDayToggle').checked = multi;
+      if (d.durationDays && Number(d.durationDays) > 1) {
+        if ($('calDurationLunar')) $('calDurationLunar').value = String(d.durationDays);
+        if ($('calDurationBs')) $('calDurationBs').value = String(d.durationDays);
+        if ($('calDurationAd')) $('calDurationAd').value = String(d.durationDays);
+      }
+      applyGov(nextGov);
     },
   };
 }
@@ -4496,36 +4716,72 @@ function initSimpleCalendarPicker(item) {
 function renderCalendarDataTable() {
   state.selection = { type: 'calendar_table', collection: 'calendar_events', id: null };
   state.activeRecord = null;
+  state.activeCalPicker = null;
   renderGenericSidebar();
   updateAiContext();
   $('emptyState').classList.add('hidden');
   const el = $('editorContent'); el.classList.remove('hidden');
 
-  const LUNAR_MONTHS = ['Every Month', 'Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashwin', 'Kartika', 'Margashirsha', 'Pausha', 'Magha', 'Phalguna'];
+  const LUNAR_MONTHS_SHORT = ['Every Month', 'Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashwin', 'Kartika', 'Margashirsha', 'Pausha', 'Magha', 'Phalguna'];
   const BS_MONTHS = ['', 'Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+  const TITHI_SHORT = ['', 'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami', 'Ashtami', 'Navami', 'Dashami', 'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Purnima'];
+  const govBadge = ev => {
+    if (ev.dateType === 'LUNAR_TITHI') return '<span class="pill" style="background:rgba(139,92,246,0.12);color:#7c3aed">☾ Lunar</span>';
+    if (ev.dateType === 'FIXED_BS') return '<span class="pill" style="background:rgba(217,119,6,0.12);color:#b45309">☀ Solar BS</span>';
+    if (ev.dateType === 'FIXED_AD') return '<span class="pill" style="background:rgba(2,132,199,0.12);color:#0369a1">☀ Solar AD</span>';
+    return '<span class="pill">☀ Date</span>';
+  };
   const describeDate = ev => {
-    if (ev.dateType === 'EXACT_AD') return `${ev.exactStartDate || '?'}${ev.exactEndDate ? ` → ${ev.exactEndDate}` : ''} (AD)`;
+    if (ev.dateType === 'EXACT_AD') return `${ev.exactStartDate || '?'}${ev.exactEndDate ? ` → ${ev.exactEndDate}` : ''}`;
     if (ev.dateType === 'FIXED_BS') return `${BS_MONTHS[ev.bsMonth] || `BS M${ev.bsMonth}`} ${ev.bsDay || '?'} (BS)`;
-    if (ev.dateType === 'FIXED_AD') return `AD ${ev.adMonth || '?'}/${ev.adDay || '?'}`;
-    return `${LUNAR_MONTHS[ev.lunarMonth ?? 0] || `M${ev.lunarMonth}`} · ${ev.lunarPaksha || 'ANY'} T${ev.lunarTithi || '?'}${ev.durationDays > 1 ? ` (${ev.durationDays}d)` : ''}`;
+    if (ev.dateType === 'FIXED_AD') return `${STUDIO_AD_MONTHS[(ev.adMonth || 1) - 1]?.slice(0, 3) || ev.adMonth} ${ev.adDay || '?'} (AD)`;
+    const pak = ev.lunarPaksha || 'ANY';
+    const tName = Number(ev.lunarTithi) === 15 && pak === 'KRISHNA' ? 'Amavasya' : (TITHI_SHORT[ev.lunarTithi] || `T${ev.lunarTithi}`);
+    const mIdx = Number(ev.lunarMonth ?? 0);
+    const mLabel = mIdx === 0
+      ? 'Every Month'
+      : pak === 'KRISHNA'
+        ? LUNAR_MONTHS_SHORT[(mIdx % 12) + 1]
+        : LUNAR_MONTHS_SHORT[mIdx];
+    return `${mLabel} · ${pak === 'ANY' ? 'Both' : pak === 'SHUKLA' ? 'Shukla' : 'Krishna'} ${tName}${ev.durationDays > 1 ? ` (${ev.durationDays}d)` : ''}`;
+  };
+  const reminderBadge = ev => {
+    const d = Number(ev.earlyReminderDays ?? 0);
+    if (d >= 7) return '7d·3d·1d';
+    if (d >= 3) return '3d·1d';
+    if (d >= 1) return '1d';
+    return 'Day';
   };
 
-  let regionFilter = 'ALL', searchQ = '';
+  let regionFilter = 'ALL', calFilter = 'ALL', searchQ = '';
   const renderRows = () => {
-    const items = (state.genericItems || []).filter(ev => regionFilter === 'ALL' || ev.region === regionFilter).filter(ev => !searchQ || JSON.stringify(ev).toLowerCase().includes(searchQ)).sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    const items = (state.genericItems || [])
+      .filter(ev => regionFilter === 'ALL' || ev.region === regionFilter)
+      .filter(ev => {
+        if (calFilter === 'ALL') return true;
+        if (calFilter === 'LUNAR') return ev.dateType === 'LUNAR_TITHI';
+        if (calFilter === 'SOLAR_BS') return ev.dateType === 'FIXED_BS';
+        if (calFilter === 'SOLAR_AD') return ev.dateType === 'FIXED_AD' || ev.dateType === 'EXACT_AD';
+        return true;
+      })
+      .filter(ev => !searchQ || JSON.stringify(ev).toLowerCase().includes(searchQ))
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
     const tbody = $('calTableBody'); if (!tbody) return;
-    tbody.innerHTML = items.length ? items.map(ev => `
+    tbody.innerHTML = items.length ? items.map(ev => {
+      const nextIso = studioNextOccurrenceIso(ev);
+      return `
       <tr data-bulk-id="${esc(ev.id)}">
         <td><strong>${esc(ev.titleEn || ev.id)}</strong>${ev.titleNe ? `<div class="muted devanagari" style="font-size:11.5px">${esc(ev.titleNe)}</div>` : ''}</td>
-        <td><span class="pill">${esc(ev.category || 'FESTIVAL')}</span></td>
+        <td>${govBadge(ev)}</td>
+        <td>${esc(describeDate(ev))}<div class="muted" style="font-size:11px">Next: ${esc(studioFormatDatePair(nextIso))}</div></td>
         <td>${esc(ev.region || 'BOTH')}</td>
-        <td>${esc(describeDate(ev))}</td>
-        <td>${ev.earlyReminderDays ?? 0}d</td>
-        <td>${(ev.recommendedScriptureIds || []).slice(0, 3).map(id => `<code class="mono" style="font-size:11px">${esc(id)}</code>`).join(' ') || '<span class="muted">—</span>'}</td>
+        <td><span class="pill">${reminderBadge(ev)}</span></td>
+        <td>${(ev.recommendedScriptureIds || []).slice(0, 2).map(id => `<code class="mono" style="font-size:11px">${esc(id)}</code>`).join(' ') || '<span class="muted">—</span>'}</td>
         <td>${ev.isActive !== false ? '<span class="pill pill-ok">Active</span>' : '<span class="pill">Off</span>'}</td>
         <td style="white-space:nowrap"><button class="btn btn-xs" data-cal-edit="${esc(ev.id)}">Edit</button> <button class="btn btn-xs btn-danger" data-cal-del="${esc(ev.id)}">${ico('x', 11)}</button></td>
       </tr>
-    `).join('') : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">No calendar events match.</td></tr>';
+    `;
+    }).join('') : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">No calendar events match.</td></tr>';
     tbody.querySelectorAll('[data-cal-edit]').forEach(b => { b.onclick = () => { const t = state.genericItems.find(x => x.id === b.dataset.calEdit); if (t) openGenericEditor('calendar_events', t); }; });
     tbody.querySelectorAll('[data-cal-del]').forEach(b => {
       b.onclick = async () => {
@@ -4541,33 +4797,48 @@ function renderCalendarDataTable() {
     <div class="card">
       <div class="editor-header">
         <div>
-          <div class="editor-breadcrumb">Sacred Calendar</div>
+          <div class="editor-breadcrumb">Sacred Calendar · Solar (BS/AD) &amp; Lunar (Tithi)</div>
           <h2 class="editor-title">Calendar Occasions (${(state.genericItems || []).length})</h2>
         </div>
         <div class="editor-actions">
-          <button class="btn btn-sm btn-ai" id="btnCalAiPrompt">${ico('sparkles', 13)} AI Suggest Events</button>
           <button class="btn btn-sm btn-primary" id="btnCalAddNew">+ Add Event</button>
         </div>
       </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);flex-wrap:wrap">
+        <input type="text" id="calAiQuickName" placeholder="Quick AI Add: enter event name (e.g. Buddha Purnima, Vijaya Dashami, Maghe Sankranti)..." style="flex:1;min-width:220px" />
+        <button class="btn btn-sm btn-ai" id="btnCalAiQuickCreate">${ico('sparkles', 13)} AI Fill New Event</button>
+      </div>
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-        <input type="text" id="calTableSearch" placeholder="Filter occasions, tithis, or scriptures..." style="flex:1;min-width:200px" />
-        <select id="calRegionFilter" style="width:175px"><option value="ALL">All Regions</option><option value="BOTH">India &amp; Nepal</option><option value="NEPAL">Nepal Only</option><option value="INDIA">India Only</option><option value="UNIVERSAL">Universal</option></select>
+        <input type="text" id="calTableSearch" placeholder="Filter occasions, tithis, or scriptures..." style="flex:1;min-width:190px" />
+        <select id="calSystemFilter" style="width:165px"><option value="ALL">All Calendars</option><option value="LUNAR">☾ Lunar (Tithi)</option><option value="SOLAR_BS">☀ Solar (BS)</option><option value="SOLAR_AD">☀ Solar (AD)</option></select>
+        <select id="calRegionFilter" style="width:165px"><option value="ALL">All Regions</option><option value="BOTH">India &amp; Nepal</option><option value="NEPAL">Nepal</option><option value="INDIA">India</option><option value="UNIVERSAL">Universal</option></select>
       </div>
       <div class="table-wrap">
         <table class="data-table">
-          <thead><tr><th>Occasion</th><th>Category</th><th>Region</th><th>Schedule</th><th>Remind</th><th>Scriptures</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Occasion</th><th>Calendar</th><th>Rule &amp; Next Date</th><th>Region</th><th>Remind</th><th>Scriptures</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="calTableBody"></tbody>
         </table>
       </div>
     </div>
   `;
   $('btnCalAddNew').onclick = () => openGenericEditor('calendar_events', null);
-  $('btnCalAiPrompt').onclick = () => {
-    savePrefs({ aiPaneOpen: true });
-    $('aiPromptInput').value = 'Add 2 upcoming sacred Hindu/Nepali calendar events in English, Nepali, and Hindi with recommended scriptures.';
-    $('aiPromptInput').focus();
+  const runQuickAiAdd = async () => {
+    const name = $('calAiQuickName')?.value.trim();
+    if (!name) return toast('Enter an event name first (e.g. Buddha Purnima).', 'err');
+    openGenericEditor('calendar_events', null);
+    const titleInp = document.querySelector('[data-gkey="titleEn"]');
+    if (titleInp) titleInp.value = name;
+    await runFormAutoFillForActive({
+      formType: 'calendar_events',
+      overwrite: true,
+      autoSave: false,
+      instruction: `Create complete calendar event details for "${name}". Determine accurately whether it is governed by the Lunar Calendar (LUNAR_TITHI) or Solar Calendar (FIXED_BS or FIXED_AD), set the right cultural region (NEPAL, INDIA, BOTH, or UNIVERSAL), set earlyReminderDays (7 for annual events, 1 for monthly tithis), link 1-2 relevant scriptures, and write clean concise EN, NE, and HI titles, subtitles, early reminders, and descriptions.`,
+    });
   };
+  $('btnCalAiQuickCreate').onclick = runQuickAiAdd;
+  $('calAiQuickName')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runQuickAiAdd(); } });
   $('calTableSearch').oninput = e => { searchQ = e.target.value.trim().toLowerCase(); renderRows(); };
+  $('calSystemFilter').onchange = e => { calFilter = e.target.value; renderRows(); };
   $('calRegionFilter').onchange = e => { regionFilter = e.target.value; renderRows(); };
   renderRows();
 }

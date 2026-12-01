@@ -1,3 +1,4 @@
+import 'package:atmadeepa/app_localizations.dart';
 import 'package:atmadeepa/services/atma_calendar_repository.dart';
 import 'package:atmadeepa/services/atma_calendar_service.dart';
 import 'package:atmadeepa/services/notification_planner.dart';
@@ -158,6 +159,149 @@ void main() {
         nsDays.every((d) => d.ns.monthIndex == nsDays.first.ns.monthIndex),
         isTrue,
       );
+    });
+
+    test('distinguishes Solar vs Lunar governance and filters by CulturalRegion (India, Nepal, Universal)', () {
+      final repo = AtmaCalendarRepository.instance;
+
+      // Lunar events (Buddha Purnima, Ghatasthapana, Vijaya Dashami, Deepavali, Janai Purnima)
+      for (final id in [
+        'buddha_purnima',
+        'sharad_navaratri_dashain',
+        'vijaya_dashami_dussehra',
+        'deepavali_laxmi_puja',
+        'janai_purnima_raksha_bandhan',
+      ]) {
+        final ev = repo.events.firstWhere((e) => e.id == id);
+        expect(ev.calendarSystem, 'LUNAR', reason: '$id must be LUNAR');
+        expect(ev.dateType, 'LUNAR_TITHI');
+        expect(ev.reminderMilestoneDays, [7, 3, 1]);
+      }
+
+      // Solar BS & Solar AD events
+      final maghe = repo.events.firstWhere((e) => e.id == 'maghe_makar_sankranti');
+      expect(maghe.calendarSystem, 'SOLAR');
+      expect(maghe.dateType, 'FIXED_BS');
+      expect(maghe.bsMonth, 10);
+      expect(maghe.bsDay, 1);
+
+      final yogaDay = repo.events.firstWhere((e) => e.id == 'international_yoga_day');
+      expect(yogaDay.calendarSystem, 'SOLAR');
+      expect(yogaDay.dateType, 'FIXED_AD');
+
+      // CulturalRegion filtering
+      final nepalIds = repo.eventsForRegion(CulturalRegion.nepal).map((e) => e.id).toSet();
+      final indiaIds = repo.eventsForRegion(CulturalRegion.india).map((e) => e.id).toSet();
+      final universalIds = repo.eventsForRegion(CulturalRegion.universal).map((e) => e.id).toSet();
+
+      expect(nepalIds.contains('swasthani_brata_arambha'), isTrue);
+      expect(nepalIds.contains('nepal_sambat_new_year'), isTrue);
+      expect(nepalIds.contains('maghe_makar_sankranti'), isTrue);
+      expect(nepalIds.contains('buddha_purnima'), isTrue);
+      expect(nepalIds.contains('pongal_uttarayana'), isFalse);
+      expect(nepalIds.contains('ganesh_chaturthi'), isFalse);
+
+      expect(indiaIds.contains('pongal_uttarayana'), isTrue);
+      expect(indiaIds.contains('ganesh_chaturthi'), isTrue);
+      expect(indiaIds.contains('maghe_makar_sankranti'), isTrue);
+      expect(indiaIds.contains('buddha_purnima'), isTrue);
+      expect(indiaIds.contains('swasthani_brata_arambha'), isFalse);
+      expect(indiaIds.contains('nepal_sambat_new_year'), isFalse);
+
+      expect(universalIds.contains('guru_purnima'), isTrue);
+      expect(universalIds.contains('gita_jayanti'), isTrue);
+      expect(universalIds.contains('buddha_purnima'), isTrue);
+      expect(universalIds.contains('ekadashi_vrata'), isTrue);
+      expect(universalIds.contains('purnima_contemplation'), isTrue);
+      expect(universalIds.contains('amavasya_silence'), isTrue);
+      expect(universalIds.contains('international_yoga_day'), isTrue);
+      expect(universalIds.contains('world_meditation_day'), isTrue);
+      expect(universalIds.contains('swasthani_brata_arambha'), isFalse);
+      expect(universalIds.contains('pongal_uttarayana'), isFalse);
+    });
+
+    test('triggers 7d, 3d, 1d notification milestones and natural Today / approaching announcements', () {
+      final repo = AtmaCalendarRepository.instance;
+      // Find Maghe Sankranti (Magh 1, 2083 BS = Jan 15, 2027)
+      final magheDay = DateTime(2027, 1, 15);
+      final magheSnap = AtmaCalendarService.snapshotFor(magheDay);
+      expect(magheSnap.bs.month, 10);
+      expect(magheSnap.bs.day, 1);
+
+      final onDay = repo.eventsOn(magheSnap, region: CulturalRegion.nepal);
+      expect(onDay.any((e) => e.id == 'maghe_makar_sankranti'), isTrue);
+      final magheEv = onDay.firstWhere((e) => e.id == 'maghe_makar_sankranti');
+      expect(
+        magheEv.todayAnnouncementFor(AppLanguage.english, region: CulturalRegion.nepal),
+        'Today is Maghe Sankranti',
+      );
+      expect(
+        magheEv.todayAnnouncementFor(AppLanguage.english, region: CulturalRegion.india),
+        'Today is Makar Sankranti',
+      );
+      expect(
+        magheEv.approachingHeadlineFor(AppLanguage.english, region: CulturalRegion.nepal),
+        'Maghe Sankranti is approaching',
+      );
+
+      // Notification milestones: 7d, 3d, 1d fire; 5d does NOT fire phone milestone (but DOES appear on Home!)
+      expect(
+        repo
+            .notificationEarlyReminders(
+              fromDate: magheDay.subtract(const Duration(days: 7)),
+              region: CulturalRegion.nepal,
+            )
+            .any((o) => o.event.id == 'maghe_makar_sankranti' && o.daysUntil == 7),
+        isTrue,
+      );
+      expect(
+        repo
+            .notificationEarlyReminders(
+              fromDate: magheDay.subtract(const Duration(days: 3)),
+              region: CulturalRegion.nepal,
+            )
+            .any((o) => o.event.id == 'maghe_makar_sankranti' && o.daysUntil == 3),
+        isTrue,
+      );
+      expect(
+        repo
+            .notificationEarlyReminders(
+              fromDate: magheDay.subtract(const Duration(days: 1)),
+              region: CulturalRegion.nepal,
+            )
+            .any((o) => o.event.id == 'maghe_makar_sankranti' && o.daysUntil == 1),
+        isTrue,
+      );
+      expect(
+        repo
+            .notificationEarlyReminders(
+              fromDate: magheDay.subtract(const Duration(days: 5)),
+              region: CulturalRegion.nepal,
+            )
+            .any((o) => o.event.id == 'maghe_makar_sankranti'),
+        isFalse,
+      );
+      expect(
+        repo
+            .homepageSpotlights(
+              date: magheDay.subtract(const Duration(days: 5)),
+              region: CulturalRegion.nepal,
+            )
+            .any((o) => o.event.id == 'maghe_makar_sankranti' && o.daysUntil == 5),
+        isTrue,
+      );
+
+      // Verify Vijaya Dashami, Ghatasthapana, Ekadashi, Purnima, Amavasya natural phrasing
+      final vijaya = repo.events.firstWhere((e) => e.id == 'vijaya_dashami_dussehra');
+      expect(vijaya.todayAnnouncementFor(AppLanguage.english), 'Today is Vijaya Dashami');
+      final ghat = repo.events.firstWhere((e) => e.id == 'sharad_navaratri_dashain');
+      expect(ghat.todayAnnouncementFor(AppLanguage.english), 'Today is Ghatasthapana');
+      final ekadashi = repo.events.firstWhere((e) => e.id == 'ekadashi_vrata');
+      expect(ekadashi.todayAnnouncementFor(AppLanguage.english), 'Today is Ekadashi');
+      final purnima = repo.events.firstWhere((e) => e.id == 'purnima_contemplation');
+      expect(purnima.todayAnnouncementFor(AppLanguage.english), 'Today is Purnima');
+      final amavasya = repo.events.firstWhere((e) => e.id == 'amavasya_silence');
+      expect(amavasya.todayAnnouncementFor(AppLanguage.english), 'Today is Amavasya');
     });
   });
 }

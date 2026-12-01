@@ -83,7 +83,7 @@ void main() {
     );
 
     testWidgets(
-      'SeekerAvatar does NOT show sacred emblems even if avatarUrl is preset:om when fallbackToEmblem is false',
+      'SeekerAvatar renders explicitly chosen sacred emblem even when fallbackToEmblem is false',
       (tester) async {
         await tester.pumpWidget(
           const MaterialApp(
@@ -97,10 +97,9 @@ void main() {
           ),
         );
 
-        // Must NOT show sacred emblem
-        expect(find.text('ॐ'), findsNothing);
-        // Shows initials AP
-        expect(find.text('AP'), findsOneWidget);
+        // Explicitly selected sacred emblem must render
+        expect(find.text('ॐ'), findsOneWidget);
+        expect(find.text('AP'), findsNothing);
       },
     );
 
@@ -234,5 +233,41 @@ void main() {
       await auth2.init();
       expect(auth2.currentUser?.avatarUrl, equals(sampleUpload));
     });
+
+    test(
+      'Google user selecting sacred emblem persists emblem across reloads and switching to custom photo replaces it',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = SharedPreferencesAsync();
+
+        final identity = CustomGoogleIdentity();
+        final auth = AuthService(prefs: prefs, identity: identity);
+        await auth.init();
+
+        final res = await auth.signInWithGoogle();
+        expect(res.success, isTrue);
+        expect(auth.currentUser?.avatarUrl, contains('google-avatar'));
+
+        // User chooses sacred emblem preset:dipa
+        await auth.updateProfile(avatarUrl: 'preset:dipa');
+        expect(auth.currentUser?.avatarUrl, equals('preset:dipa'));
+
+        // Reload app - emblem must NOT be overwritten by Google photo
+        final auth2 = AuthService(prefs: prefs, identity: identity);
+        await auth2.init();
+        expect(auth2.currentUser?.avatarUrl, equals('preset:dipa'));
+
+        // Switch to custom uploaded photo
+        const customPhoto =
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        await auth2.updateProfile(avatarUrl: customPhoto);
+        expect(auth2.currentUser?.avatarUrl, equals(customPhoto));
+
+        // Reload again - custom photo must persist
+        final auth3 = AuthService(prefs: prefs, identity: identity);
+        await auth3.init();
+        expect(auth3.currentUser?.avatarUrl, equals(customPhoto));
+      },
+    );
   });
 }
