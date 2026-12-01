@@ -90,16 +90,16 @@ const { PROVIDERS, providerById, publicProviders, callExternal } = require('./ai
 const MULTILANG_WORD_ITEM_SCHEMA = {
   type: 'object',
   properties: {
-    sanskritWord: { type: 'string', description: 'Original Sanskrit word or compound in Devanagari.' },
-    transliteration: { type: 'string', description: 'IAST Roman transliteration.' },
-    grammaticalRole: { type: 'string', description: 'Grammatical role in English (e.g. Noun, Instrumental).' },
-    directMeaning: { type: 'string', description: 'Direct word meaning in English.' },
-    grammaticalRoleNe: { type: 'string', description: 'Grammatical role in Nepali (Devanagari).' },
-    directMeaningNe: { type: 'string', description: 'Direct word meaning in natural Nepali (Devanagari).' },
-    grammaticalRoleHi: { type: 'string', description: 'Grammatical role in Hindi (Devanagari).' },
-    directMeaningHi: { type: 'string', description: 'Direct word meaning in natural Hindi (Devanagari).' },
+    sanskritWord: { type: 'string', description: 'Sandhi-resolved Sanskrit word or compound in Devanagari (padaccheda form).' },
+    transliteration: { type: 'string', description: 'Accurate IAST Roman transliteration matching sanskritWord.' },
+    grammaticalRole: { type: 'string', description: 'Concise grammatical role in English (e.g. Indeclinable; Masc. Nom. Sg.; Verb, Impv. 2nd Sg.).' },
+    directMeaning: { type: 'string', description: 'Contextual direct word meaning in English.' },
+    grammaticalRoleNe: { type: 'string', description: 'Concise grammatical role in Nepali (Devanagari).' },
+    directMeaningNe: { type: 'string', description: 'Natural, accurate direct word meaning in Nepali (Devanagari).' },
+    grammaticalRoleHi: { type: 'string', description: 'Concise grammatical role in Hindi (Devanagari).' },
+    directMeaningHi: { type: 'string', description: 'Natural, accurate direct word meaning in Hindi (Devanagari).' },
   },
-  required: ['sanskritWord', 'directMeaning'],
+  required: ['sanskritWord', 'transliteration', 'grammaticalRole', 'directMeaning', 'directMeaningNe', 'directMeaningHi'],
 };
 
 const FORM_AUTOFILL_SCHEMAS = {
@@ -175,9 +175,6 @@ const FORM_AUTOFILL_SCHEMAS = {
       vedanticReflectionEnglish: { type: 'string' },
       vedanticReflectionNepali: { type: 'string' },
       vedanticReflectionHindi: { type: 'string' },
-      chapterBodyEnglish: { type: 'string', description: 'Book reading chapter body in English paragraphs; preserve any <heading>, <shloka>, <dialogue>, <note> tags.' },
-      chapterBodyNepali: { type: 'string', description: 'Book reading chapter body in Nepali (Devanagari) paragraphs; preserve any <heading>, <shloka>, <dialogue>, <note> tags.' },
-      chapterBodyHindi: { type: 'string', description: 'Book reading chapter body in Hindi (Devanagari) paragraphs; preserve any <heading>, <shloka>, <dialogue>, <note> tags.' },
     },
     required: [
       'reply', 'titleEnglish', 'titleSanskrit', 'titleNepali', 'titleHindi',
@@ -1193,6 +1190,36 @@ function splitMultilangWords(rawWords = []) {
   return { enWords, neWords, hiWords };
 }
 
+function normalizeWordBreakdownList(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const punctuationOnly = /^[\s।॥|,.;:!?—–\-\d०-९]+$/;
+  const out = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const sanskritWord = String(item.sanskritWord || item.sanskrit || item.word || '').trim();
+    const transliteration = String(item.transliteration || item.iast || '').trim();
+    const grammaticalRole = String(item.grammaticalRole || item.grammar || item.grammarRole || '').trim();
+    const directMeaning = String(item.directMeaning || item.meaning || item.englishMeaning || '').trim();
+    const grammaticalRoleNe = String(item.grammaticalRoleNe || item.grammarNe || '').trim();
+    const directMeaningNe = String(item.directMeaningNe || item.meaningNe || item.nepaliMeaning || '').trim();
+    const grammaticalRoleHi = String(item.grammaticalRoleHi || item.grammarHi || '').trim();
+    const directMeaningHi = String(item.directMeaningHi || item.meaningHi || item.hindiMeaning || '').trim();
+    if (!sanskritWord && !directMeaning && !directMeaningNe && !directMeaningHi) continue;
+    if (sanskritWord && punctuationOnly.test(sanskritWord)) continue;
+    out.push({
+      sanskritWord,
+      transliteration,
+      grammaticalRole,
+      directMeaning,
+      grammaticalRoleNe: grammaticalRoleNe || grammaticalRole,
+      directMeaningNe,
+      grammaticalRoleHi: grammaticalRoleHi || grammaticalRole,
+      directMeaningHi,
+    });
+  }
+  return out;
+}
+
 // ---- Direct Form Auto-Fill Pipeline ----
 async function runFormAutoFill(store, { formType, currentFormValues = {}, selection = {}, useContext = true, languages = ['en', 'ne', 'hi', 'sa'], instruction = '', model }) {
   const schema = FORM_AUTOFILL_SCHEMAS[formType];
@@ -1201,10 +1228,63 @@ async function runFormAutoFill(store, { formType, currentFormValues = {}, select
   }
 
   const targetLangs = Array.isArray(languages) && languages.length ? languages : ['en', 'ne', 'hi', 'sa'];
-  const contextText = buildContextSummary(store, useContext ? selection : {}, instruction, { useContext });
-  const baseFormType = formType.startsWith('verse_') ? formType : formType;
-  const targetTab = currentFormValues.targetTab || 'all';
-  const prompt = `TASK: Automatically fill all fields of the currently open ${baseFormType.toUpperCase()} editing form in AtmaDeepa Scripture Studio.
+  let prompt;
+
+  if (formType === 'verse_words') {
+    const storedVerse = selection?.id ? store?.data?.verses?.find(v => v.id === selection.id) : null;
+    const shloka = String(currentFormValues.sanskritVerse || storedVerse?.sanskritVerse || '').trim();
+    if (!shloka) {
+      throw new Error('Please enter the Sanskrit Shloka (Devanagari) first before generating the word-by-word breakdown.');
+    }
+    const sc = store?.data?.scriptures?.find(s => s.id === (currentFormValues.scriptureId || selection?.scriptureId || storedVerse?.scriptureId));
+    const chNum = currentFormValues.chapterNumber || selection?.chapterNumber || storedVerse?.chapterNumber || '';
+    const vNum = currentFormValues.verseNumber || storedVerse?.verseNumber || '';
+    const translit = String(currentFormValues.transliteration || storedVerse?.transliteration || '').trim();
+    const anvaya = String(currentFormValues.anvayaEnglish || storedVerse?.anvaya || '').trim();
+    const enMeaning = String(currentFormValues.englishMeaning || storedVerse?.asItIsMeaning || storedVerse?.translations?.en?.meaning || '').trim();
+    const neMeaning = String(currentFormValues.nepaliMeaning || storedVerse?.translations?.ne?.meaning || '').trim();
+    const hiMeaning = String(currentFormValues.hindiMeaning || storedVerse?.translations?.hi?.meaning || '').trim();
+    const existingRows = Array.isArray(currentFormValues.wordBreakdown)
+      ? currentFormValues.wordBreakdown.filter(w => w && (String(w.sanskritWord || '').trim() || String(w.directMeaning || '').trim()))
+      : [];
+
+    prompt = `TASK: Generate a complete, scholarly Sanskrit Word-by-Word Breakdown (Padaccheda) strictly based on the exact shloka below.
+
+SCRIPTURE CONTEXT:
+- Scripture: ${sc ? `${sc.titleEnglish} (${sc.titleSanskrit || sc.id})` : (currentFormValues.scriptureId || 'Sanskrit Scripture')}
+- Location: ${chNum && vNum ? `Chapter ${chNum}, Verse ${vNum}` : (currentFormValues.reference || 'Current Verse')}
+
+EXACT SANSKRIT SHLOKA (Devanagari):
+${shloka}
+${translit ? `\nTRANSLITERATION (IAST):\n${translit}` : ''}
+${anvaya ? `\nANVAYA (Prose Order):\n${anvaya}` : ''}
+${enMeaning ? `\nENGLISH MEANING:\n${enMeaning}` : ''}
+${neMeaning ? `\nNEPALI MEANING:\n${neMeaning}` : ''}
+${hiMeaning ? `\nHINDI MEANING:\n${hiMeaning}` : ''}
+${existingRows.length ? `\nEXISTING PARTIAL WORD ROWS (preserve accurate entries and complete/correct missing fields):\n${JSON.stringify(existingRows, null, 2)}` : ''}
+${instruction ? `\nADDITIONAL USER INSTRUCTION:\n${instruction}` : ''}
+
+STRICT PADACCHEDA & WORD-BY-WORD REQUIREMENTS:
+1. Perform accurate Sanskrit sandhi-vigraha (padaccheda) on the ENTIRE shloka from the first word to the last word in exact source order.
+   - Split fused sandhi words cleanly into their individual Sanskrit padas (e.g. "परमेष्ठिनमुपसमेत्योवाच" -> "परमेष्ठिनम्", "उपसमेत्य", "उवाच"; "हाश्वलायनो" -> "ह", "आश्वलायनः"; "पुरुषमुपैति" -> "पुरुषम्", "उपैति").
+   - Keep natural samāsa compounds intact as a single meaningful token when appropriate (e.g. "ब्रह्मविद्याम्", "परात्परम्") and note the compound type in grammaticalRole if helpful.
+   - Do NOT skip any meaningful word from the shloka, and do NOT invent words that are not in the shloka.
+   - Exclude punctuation marks (।, ॥) and verse numerals (१, २, etc.).
+2. For EVERY single word in wordBreakdown[], populate ALL of these fields accurately:
+   - sanskritWord: Exact Devanagari padaccheda form (with proper visarga/halanta/anusvāra).
+   - transliteration: Exact standard IAST Roman transliteration matching sanskritWord (using ā ī ū ṛ ṝ ṅ ñ ṭ ḍ ṇ ś ṣ ṃ ḥ).
+   - grammaticalRole: Concise grammatical analysis in English (e.g. "Indeclinable", "Masc. Nom. Sg.", "Masc. Acc. Sg.", "Gerund (ktvā/lyap)", "Verb, Perfect 3rd Sg.", "Verb, Impv. 2nd Sg.").
+   - directMeaning: Clear, accurate contextual English meaning of that word in this verse.
+   - grammaticalRoleNe: Concise grammatical role in Nepali Devanagari (e.g. "अव्यय", "पुल्लिङ्ग प्रथमा एकवचन", "क्रियापद").
+   - directMeaningNe: Natural, accurate contextual meaning in Nepali (नेपाली Devanagari — never English or Hindi).
+   - grammaticalRoleHi: Concise grammatical role in Hindi Devanagari (e.g. "अव्यय", "पुल्लिंग प्रथमा एकवचन", "क्रियापद").
+   - directMeaningHi: Natural, accurate contextual meaning in Hindi (हिन्दी Devanagari — never English or Nepali).
+3. Return JSON with "reply" (short summary of how many Sanskrit words were analyzed) and "wordBreakdown" (array of word objects in shloka order).`;
+  } else {
+    const contextText = buildContextSummary(store, useContext ? selection : {}, instruction, { useContext });
+    const baseFormType = formType.startsWith('verse_') ? formType : formType;
+    const targetTab = currentFormValues.targetTab || 'all';
+    prompt = `TASK: Automatically fill all fields of the currently open ${baseFormType.toUpperCase()} editing form in AtmaDeepa Scripture Studio.
 TARGET LANGUAGES REQUESTED: ${targetLangs.map(l => l.toUpperCase()).join(', ')} (preserve existing values in non-targeted languages unless blank).
 TARGET SECTION: ${targetTab}. For a tab-specific request, generate only the fields belonging to that section and leave unrelated fields untouched.
 
@@ -1218,13 +1298,14 @@ ${instruction ? `USER HINT / RAW SOURCE TEXT TO PARSE INTO THIS FORM:\n${instruc
 REQUIREMENTS:
 - Fill every relevant field in the JSON schema completely and accurately.
 - If any field contains formatting tags (<heading>...</heading>, <shloka>...</shloka>, <dialogue>...</dialogue>, <note>...</note>), PRESERVE the exact same tags in all translated languages. Inside <shloka>...</shloka>, keep the original Sanskrit verse intact in Devanagari without translating it away.
-- If formType is chapter and chapterBody is already entered in one language, translate the full chapter body accurately into the other requested languages while keeping all formatting tags and paragraph breaks.
+- If formType is chapter, fill only chapter metadata: original Sanskrit title, translated titles, summaries, and Vedantic reflections. Never generate, translate, or modify the chapter body.
 - If formType is calendar_events, populate category, region, dateType/lunar or AD dates, recommendedScriptureIds (matching real IDs from catalog), and all EN/NE/HI titles, subtitles, home headlines, descriptions, early reminders, and cultural notes.
 - Ensure English, Nepali (नेपाली Devanagari), and Hindi (हिन्दी Devanagari) fields are populated with natural, high-quality, spiritually authentic text.
 - For verse work, study the selected scripture, chapter, neighboring verses, and available source context before interpreting. Preserve the supplied Devanagari verse exactly; never invent or silently correct canonical Sanskrit.
 - For verse work, provide accurate IAST, prose-order anvaya, direct meaning, scripture-grounded commentary, and a focused contemplation question in each requested language. Use natural Nepali and Hindi in Devanagari.
-- For verse wordBreakdown, include each meaningful Sanskrit token in source order (including compounds as they occur), with exact Devanagari, accurate IAST, a concise grammatical role, and contextually correct direct meanings in English, Nepali, and Hindi. Do not omit tokens or duplicate them; do not split a compound arbitrarily.
+- For verse wordBreakdown, perform proper padaccheda (sandhi-vigraha) on EVERY meaningful Sanskrit word of the shloka in source order (excluding punctuation/verse numbers), with exact Devanagari sanskritWord, accurate IAST transliteration, concise grammaticalRole (EN/NE/HI), and contextually accurate direct meanings in English (directMeaning), Nepali (directMeaningNe), and Hindi (directMeaningHi).
 - For verse_all or verse, complete every empty required field, including all language fields and the complete multilingual wordBreakdown. Existing populated values are guidance and must be preserved unless the user explicitly asks for refinement.`;
+  }
 
   const formData = await callGeminiStructured({
     prompt,
@@ -1232,13 +1313,25 @@ REQUIREMENTS:
     schema,
   });
 
+  if (formData && (formType === 'verse_words' || formType === 'verse' || formType === 'verse_all')) {
+    const rawWords = Array.isArray(formData.wordBreakdown)
+      ? formData.wordBreakdown
+      : (Array.isArray(formData.words) ? formData.words : []);
+    formData.wordBreakdown = normalizeWordBreakdownList(rawWords);
+    if (formType === 'verse_words' && !formData.wordBreakdown.length) {
+      throw new Error('AI did not return any word-by-word entries for this shloka. Please try again.');
+    }
+  }
+
   if (formType === 'dictionary' && formData) {
     formData.category = normalizeDictionaryCategory(formData.category);
   }
 
   return {
     formType,
-    reply: formData.reply || `Auto-filled ${formType} form across ${targetLangs.map(l => l.toUpperCase()).join(', ')}.`,
+    reply: formData.reply || (formType === 'verse_words'
+      ? `Generated word-by-word breakdown (${formData.wordBreakdown.length} words) from shloka.`
+      : `Auto-filled ${formType} form across ${targetLangs.map(l => l.toUpperCase()).join(', ')}.`),
     formData,
   };
 }
@@ -1925,7 +2018,9 @@ function normalizeAiChangeset(raw, context = {}, store = null) {
   if (Array.isArray(raw.chapters)) {
     for (const ch of raw.chapters) {
       const scId = slugId(ch.scriptureId || inferredScriptureId, 'scripture');
-      const num = Number(ch.chapterNumber) || 1;
+      const isCh = ch.is_chapter !== undefined ? Boolean(ch.is_chapter) : (ch.isChapter !== undefined ? Boolean(ch.isChapter) : true);
+      const titleNum = String(ch.titleEnglish || '').match(/^\s*chapter\s+(\d+)\b/i);
+      const num = isCh && titleNum ? Number(titleNum[1]) : (Number(ch.chapterNumber) || 1);
       const titles = {};
       if (ch.titleNepali) titles.ne = String(ch.titleNepali).trim();
       if (ch.titleHindi) titles.hi = String(ch.titleHindi).trim();
@@ -1934,7 +2029,6 @@ function normalizeAiChangeset(raw, context = {}, store = null) {
         ...(ch.summaryNepali ? { ne: String(ch.summaryNepali).trim() } : {}),
         ...(ch.summaryHindi ? { hi: String(ch.summaryHindi).trim() } : {}),
       };
-      const isCh = ch.is_chapter !== undefined ? Boolean(ch.is_chapter) : (ch.isChapter !== undefined ? Boolean(ch.isChapter) : true);
       out.changeset.chapters.push({
         id: ch.id ? slugId(ch.id, 'ch') : `${scId}_ch${num}`,
         scriptureId: scId,
@@ -3159,7 +3253,7 @@ STRICT REQUIREMENTS:
   - sanskritVerse (authentic Devanagari shloka/mantra for that exact verse number)
   - transliteration (clean IAST)
   - anvaya
-  - wordBreakdown (key Sanskrit words with English directMeaning, Nepali directMeaningNe, and Hindi directMeaningHi)
+  - wordBreakdown (complete padaccheda word-by-word breakdown of EVERY meaningful Sanskrit word from that shloka in order, resolving sandhi cleanly, each with sanskritWord, IAST transliteration, grammaticalRole, directMeaning in English, directMeaningNe in Nepali Devanagari, and directMeaningHi in Hindi Devanagari)
   - asItIsMeaning, vedanticExplanation, contemplationQuestion (English)
   - translations.en, translations.ne (natural Nepali Devanagari), translations.hi (natural Hindi Devanagari)
 - Leave executionPlan empty (this is already executing inside a batch).`;
@@ -3544,8 +3638,20 @@ async function runChapterBodyAi(store, {
   };
 
   if (mode === 'translate') {
-    const srcText = String(sourceText || '').trim();
-    if (!srcText) {
+    const sourceBody = String(sourceText || '').trim();
+    // Keep canonical Sanskrit verse/mantra markup out of the model's translation
+    // pass, then restore the original blocks verbatim in every target language.
+    const sacredBlocks = [];
+    const srcText = sourceBody.replace(/<(shloka|mantra)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, block => {
+      const token = `ATMADEEPA_SACRED_BLOCK_${sacredBlocks.length}_PRESERVE`;
+      sacredBlocks.push({ token, block });
+      return token;
+    });
+    const restoreSacredBlocks = translated => sacredBlocks.reduce(
+      (body, item) => body.split(item.token).join(item.block),
+      translated,
+    );
+    if (!sourceBody) {
       const err = new Error('Write or generate Chapter Body in one language tab first.');
       err.status = 400;
       throw err;
@@ -3579,12 +3685,12 @@ async function runChapterBodyAi(store, {
     const prompt = `TASK: Translate the complete Chapter Body of "${sc.titleEnglish}" (${sc.titleSanskrit || sc.id}) — ${ch.is_chapter === false ? (ch.sectionType || 'Section') : `Chapter ${ch.chapterNumber}`}: "${ch.titleEnglish}" (${ch.titleSanskrit || ''}) from ${srcCode.toUpperCase()} into: ${targets.map(t => `${t.toUpperCase()} (${LANG_LABELS[t]})`).join(' AND ')}.
 
 STRICT FORMATTING & CONTENT RULES:
-1. Preserve EVERY paragraph break (double newline \\n\\n) and EVERY Studio markup tag EXACTLY as in the source:
+1. Preserve EVERY paragraph break (double newline \\n\\n) and EVERY Studio markup tag EXACTLY as in the source. Keep every ATMADEEPA_SACRED_BLOCK token exactly as written; do not translate, transliterate, alter, remove, or duplicate it. Each token stands for an original Sanskrit shloka/mantra that must remain exactly as provided in Devanagari script. Translate only the surrounding prose:
    - <heading>...</heading> (translate the heading text)
    - <dialogue>...</dialogue> (translate the dialogue cleanly)
    - <quote>...</quote> (translate the quote cleanly)
    - <note>...</note> (translate the reflection/note cleanly)
-   - <shloka>...</shloka> and <mantra>...</mantra> — KEEP ORIGINAL SANSKRIT DEVANAGARI TEXT INSIDE <shloka> AND <mantra> TAGS INTACT (do NOT overwrite Sanskrit mantras with English/vernacular; keep the Sanskrit verse verbatim!).
+   - Sanskrit shloka/mantra blocks are represented by preservation tokens in the source. Leave those tokens untouched; they will be restored as the exact original markup and Sanskrit text in Devanagari. Never translate them or write them in Roman/IAST transliteration.
 2. Do NOT summarize or omit any paragraphs — translate the ENTIRE text faithfully and completely.
 ${instruction ? `3. Extra Instruction: ${instruction}\n` : ''}
 SOURCE CHAPTER BODY (${srcCode.toUpperCase()}):
@@ -3594,7 +3700,13 @@ ${srcText}`;
     const translations = {};
     for (const loc of targets) {
       const val = String(raw[loc] || '').trim();
-      if (val) translations[loc] = val;
+      if (val) {
+        const missingOrChangedBlock = sacredBlocks.find(({ token }) => val.split(token).length !== 2);
+        if (missingOrChangedBlock) {
+          throw new Error('AI translation did not preserve every Sanskrit shloka/mantra marker. No translated body was applied; please retry.');
+        }
+        translations[loc] = restoreSacredBlocks(val);
+      }
     }
     return {
       ok: true,

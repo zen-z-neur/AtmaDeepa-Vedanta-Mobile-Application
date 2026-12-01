@@ -579,7 +579,7 @@ class StudioStore {
       const sc = scriptureById.get(ch.scriptureId) || null;
       normalizeChapterMetadata(ch, sc);
       const key = `${ch.scriptureId}:${ch.chapterNumber}`;
-      chaptersByKey.set(key, ch);
+      if (isMainChapter(ch) || !chaptersByKey.has(key)) chaptersByKey.set(key, ch);
       if (!chaptersByScripture.has(ch.scriptureId)) chaptersByScripture.set(ch.scriptureId, []);
       chaptersByScripture.get(ch.scriptureId).push(ch);
     }
@@ -1343,10 +1343,10 @@ class StudioStore {
 
       const inserted = [];
       let maxNum = this.data.chapters
-        .filter(c => c.scriptureId === scriptureId)
+        .filter(c => c.scriptureId === scriptureId && c.is_chapter !== false)
         .reduce((m, c) => Math.max(m, Number(c.chapterNumber) || 0), 0);
       const occupiedNumbers = new Set(this.data.chapters
-        .filter(c => c.scriptureId === scriptureId)
+        .filter(c => c.scriptureId === scriptureId && c.is_chapter !== false)
         .map(c => Number(c.chapterNumber)));
       // Unit rows can outlive a damaged/missing chapter metadata row. Keep
       // their numbers reserved too, or adding an outline could relabel their
@@ -1372,9 +1372,9 @@ class StudioStore {
       for (const input of chapters) {
         if (!input || input.scriptureId !== scriptureId) throw new Error('Every generated chapter must belong to the selected scripture.');
         const isMain = input.is_chapter !== false;
-        const wanted = Math.max(1, Number(input.chapterNumber) || maxNum + 1);
+        const titleMatch = String(input.titleEnglish || input.titles?.en || '').match(/^\s*chapter\s+(\d+)\b/i);
+        const wanted = Math.max(1, (isMain && titleMatch ? Number(titleMatch[1]) : Number(input.chapterNumber)) || maxNum + 1);
         // A matching main chapter is already present. Never alter it.
-        const titleMatch = String(input.titleEnglish || input.titles?.en || '').match(/^(?:chapter|adhyaya)\s*\.?\s*(\d+)\b/i);
         const titleNumber = titleMatch ? Number(titleMatch[1]) : 0;
         if (isMain && (existingMainNumbers.has(wanted) || existingMainTitleNumbers.has(wanted) || (titleNumber && existingMainNumbers.has(titleNumber)) || seenMainNumbers.has(wanted))) continue;
         // Chapter numbers are also used by verses and sections in this store;
@@ -1424,10 +1424,13 @@ class StudioStore {
     const maxNum = this.data.chapters
       .filter(c => c.scriptureId === scriptureId)
       .reduce((m, c) => Math.max(m, c.chapterNumber || 0), 0);
+    const incomingIsMain = input.is_chapter !== undefined
+      ? Boolean(input.is_chapter)
+      : (input.isChapter !== undefined ? Boolean(input.isChapter) : (existingById ? isMainChapter(existingById) : true));
     const chapterNumber = Number.isSafeInteger(Number(input.chapterNumber)) && Number(input.chapterNumber) >= 1
       ? Number(input.chapterNumber)
       : (existingById?.chapterNumber ?? maxNum + 1);
-    const existingByNum = this.data.chapters.find(c => c.scriptureId === scriptureId && c.chapterNumber === chapterNumber);
+    const existingByNum = this.data.chapters.find(c => c.scriptureId === scriptureId && c.chapterNumber === chapterNumber && (incomingIsMain ? c.is_chapter !== false : c.is_chapter === false));
     if (existingByNum && existingByNum.id !== existingById?.id) {
       throw new Error(`Chapter number ${chapterNumber} is already occupied by "${existingByNum.titleEnglish || existingByNum.id}". Refusing to overwrite it; use a free chapter number or the explicit edit action.`);
     }
@@ -2625,6 +2628,7 @@ class StudioStore {
     const warnings = [];
     const scById = new Map();
     const chKeys = new Set();
+    const chapterNumberSlots = new Set();
     const vSlots = new Set();
     const rbSlots = new Set();
     const vsSlots = new Set();
@@ -2639,7 +2643,11 @@ class StudioStore {
     }
     for (const ch of this.data.chapters) {
       const k = `${ch.scriptureId}:${ch.chapterNumber}`;
-      if (chKeys.has(k)) errors.push({ type: 'chapter', id: ch.id, message: `Duplicate chapter ${k}` });
+      // Main chapters and preliminary/concluding sections may share a numeric
+      // chapterNumber. Only flag duplicates within the same record class.
+      const slot = `${k}:${isMainChapter(ch) ? 'main' : 'section'}`;
+      if (chapterNumberSlots.has(slot)) errors.push({ type: 'chapter', id: ch.id, message: `Duplicate ${isMainChapter(ch) ? 'chapter' : 'section'} ${k}` });
+      chapterNumberSlots.add(slot);
       chKeys.add(k);
       if (!scById.has(ch.scriptureId)) errors.push({ type: 'chapter', id: ch.id, message: `Chapter ${ch.id} references missing scripture ${ch.scriptureId}` });
     }

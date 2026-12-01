@@ -43,6 +43,7 @@ const state = {
   inlineTableMode: false,
   bookBodyLang: null,
   bookBodyPreview: false,
+  chapterBodyAiInstruction: '',
   rbLang: null,
   rbPreview: false,
   genericItems: [],
@@ -505,7 +506,9 @@ function setFieldVal(id, value, overwrite = true) {
 }
 
 // Clean single-row AI Assist Toolbar embedded in every form
-function renderAiFormToolbar(formType, placeholder = 'Optional instruction, topic, or paste text to auto-fill...') {
+function renderAiFormToolbar(formType, placeholder = formType === 'chapter'
+  ? 'Optional hint (e.g. fill chapter titles, summaries & reflections in EN, NE, HI)...'
+  : 'Optional instruction, topic, or paste text to auto-fill...') {
   return `
     <div class="ai-form-bar" data-aiform="${esc(formType)}">
       <span class="ai-form-bar-title">${ico('sparkles', 14)} AI Assist</span>
@@ -515,7 +518,7 @@ function renderAiFormToolbar(formType, placeholder = 'Optional instruction, topi
         <button type="button" class="btn btn-ai solid btn-sm" id="btnAiFillAll_${esc(formType)}" title="Auto-fill &amp; refine all fields across EN, NE, HI">Full Fill</button>
         <button type="button" class="btn btn-ok btn-sm" id="btnAiFillSave_${esc(formType)}" title="Auto-fill and save immediately">Fill &amp; Save</button>
         <button type="button" class="btn btn-danger btn-sm hidden" id="btnAiCancel_${esc(formType)}" title="Cancel AI processing">Cancel</button>
-        <button type="button" class="btn btn-ghost btn-xs" id="btnAiOpenSource_${esc(formType)}" title="Open From Source Text updater in AI drawer">From Source</button>
+        ${formType === 'chapter' ? '' : `<button type="button" class="btn btn-ghost btn-xs" id="btnAiOpenSource_${esc(formType)}" title="Open From Source Text updater in AI drawer">From Source</button>`}
       </div>
     </div>
   `;
@@ -721,7 +724,7 @@ function isGenericSectionTitle(val) {
 }
 
 function sectionBadgeText(ch) {
-  if (!ch || ch.is_chapter !== false) return `Ch ${ch?.chapterNumber || 1}`;
+  if (!ch || ch.is_chapter !== false) return `Ch ${ch?.displayChapterNumber || ch?.chapterNumber || 1}`;
   const t = String(ch.sectionType || 'PURVANGA').toUpperCase();
   return SECTION_TYPES_UI[t]?.badge || 'Extra';
 }
@@ -2361,10 +2364,14 @@ async function openChapter(id) {
             <h3 style="margin:0;font-size:15px">Chapter Body — Book Reading Editor</h3>
             <span class="muted">Edit one language at a time; highlight text to wrap headings, shlokas, dialogues, or notes.</span>
           </div>
-          <div class="editor-actions">
-            <button type="button" class="btn btn-ai btn-sm" id="btnGenBodyLang" title="Generate authentic Chapter Body in the currently selected language tab">${ico('sparkles', 13)} AI Generate (${bodyLang.toUpperCase()})</button>
-            <button type="button" class="btn btn-ai solid btn-sm" id="btnTranslateBodyLangs" title="Translate from filled language tab into all empty tabs preserving exact format &amp; tags">${ico('sparkles', 13)} AI Translate Empty Tabs</button>
-          </div>
+        </div>
+        <details class="ai-instruction" open style="margin:0 0 10px">
+          <summary style="cursor:pointer;font-size:12px;font-weight:600">Optional instructions for AI</summary>
+          <textarea id="chapterBodyAiInstruction" rows="2" style="width:100%;margin-top:8px" placeholder="Add guidance for generating or translating this chapter (tone, terminology, sources, etc.)">${esc(state.chapterBodyAiInstruction || '')}</textarea>
+        </details>
+        <div class="editor-actions" style="justify-content:flex-end;margin-bottom:10px">
+          <button type="button" class="btn btn-ai btn-sm" id="btnGenBodyLang" title="Generate authentic Chapter Body in the currently selected language tab">${ico('sparkles', 13)} AI Generate (${bodyLang.toUpperCase()})</button>
+          <button type="button" class="btn btn-ai solid btn-sm" id="btnTranslateBodyLangs" title="Translate from filled language tab into all empty tabs preserving exact format &amp; tags">${ico('sparkles', 13)} AI Translate Empty Tabs</button>
         </div>
         <div class="seg-bar" style="margin-bottom:10px">
           <button type="button" class="seg-btn ${bodyLang === 'ne' ? 'active' : ''}" data-body-lang="ne">नेपाली (NE) · ${paraCount(chBody.ne)} ¶</button>
@@ -2768,6 +2775,7 @@ async function openChapter(id) {
     }
     el.querySelectorAll('.book-body-textarea').forEach(ta => ta.addEventListener('input', () => { updateBodyTabCounts(); scheduleAutoSave(); }));
     const taForLang = loc => $(loc === 'en' ? 'chBodyEn' : loc === 'hi' ? 'chBodyHi' : 'chBodyNe');
+    $('chapterBodyAiInstruction')?.addEventListener('input', e => { state.chapterBodyAiInstruction = e.target.value; });
     const setBodyAiBusy = busy => {
       if ($('btnGenBodyLang')) $('btnGenBodyLang').disabled = busy;
       if ($('btnTranslateBodyLangs')) $('btnTranslateBodyLangs').disabled = busy;
@@ -2790,7 +2798,7 @@ async function openChapter(id) {
               chapterId: ch.id,
               mode: 'generate',
               targetLang,
-              instruction: $('aiFormHint_chapter')?.value.trim() || '',
+              instruction: state.chapterBodyAiInstruction.trim(),
             }),
           });
           if (res.body) {
@@ -2841,7 +2849,7 @@ async function openChapter(id) {
               sourceLang,
               sourceText: vals[sourceLang],
               targetLangs,
-              instruction: $('aiFormHint_chapter')?.value.trim() || '',
+              instruction: state.chapterBodyAiInstruction.trim(),
             }),
           });
           const tr = res.translations || {};
@@ -3299,14 +3307,15 @@ function switchVerseSubtab(tab) {
     tabAi.innerHTML = renderAiFormToolbar(
       `verse_${tab}`,
       tab === 'words'
-        ? 'Instruction for Sanskrit word analysis, grammar, and translations...'
+        ? 'Optional hint for Sanskrit word-by-word padaccheda, grammar & EN/NE/HI meanings...'
         : `Instruction for ${tab === 'all' ? 'all verse fields' : tab === 'extras' ? 'verse extras' : `${tab.toUpperCase()} fields`}...`,
     );
     bindAiFormToolbar(`verse_${tab}`);
     const type = tab === 'words' ? 'verse_words' : `verse_${tab}`;
     const root = tabAi.querySelector('.ai-form-bar');
     root?.querySelectorAll('button').forEach(button => {
-      if (button.id.includes('FromSource') || button.id.includes('Cancel')) button.remove();
+      if (button.id.includes('FromSource') || button.id.includes('OpenSource')) button.remove();
+      else if (button.id.includes('Cancel')) return;
       else {
         const oldId = button.id;
         button.onclick = () => runFormAutoFillForActive({
@@ -3425,9 +3434,11 @@ async function openVerse(id) {
             <strong>Word-by-word breakdown</strong>
             <span>Match each Sanskrit token with its transliteration, grammar, and meanings.</span>
           </div>
-          <button class="btn btn-sm btn-primary" id="btnAddWordRow">${ico('plus', 13)} Add word</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm btn-ai solid" id="btnAiGenerateWords" title="Generate complete word-by-word padaccheda breakdown from the Sanskrit shloka">${ico('sparkles', 13)} AI Generate Words</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddWordRow">${ico('plus', 13)} Add word</button>
+          </div>
         </div>
-        <div class="verse-tab-ai" data-tab-ai></div>
         <div class="word-table-wrap">
           <table class="word-breakdown-table">
             <thead>
@@ -3448,7 +3459,6 @@ async function openVerse(id) {
       </div>
 
       <div class="vtab-panel hidden" data-vpanel="extras">
-        <div class="verse-tab-ai" data-tab-ai></div>
         <div class="form-grid">
           <label>Reference Label<input type="text" id="vRef" value="${esc(v.reference || '')}" /></label>
           <label>Key Concepts (comma-separated)<input type="text" id="vConcepts" value="${esc((v.keyConcepts || []).join(', '))}" /></label>
@@ -3465,6 +3475,7 @@ async function openVerse(id) {
   switchVerseSubtab(state.verseSubtab);
 
   $('verseSubtabs').onclick = e => { const b = e.target.closest('[data-vtab]'); if (b) switchVerseSubtab(b.dataset.vtab); };
+  $('btnAiGenerateWords').onclick = () => runFormAutoFillForActive({ formType: 'verse_words', overwrite: true, autoSave: false, instruction: $('aiFormHint_verse_words')?.value || '' });
   $('btnAddWordRow').onclick = () => appendWordRow({ sanskritWord: '', transliteration: '', grammaticalRole: '', directMeaning: '', directMeaningNe: '', directMeaningHi: '' });
   $('vBcSc').onclick = e => { e.preventDefault(); openScripture(v.scriptureId); };
   $('vBcCh').onclick = e => { e.preventDefault(); const chId = findChapterId(v.scriptureId, v.chapterNumber); if (chId) openChapter(chId); };
@@ -3511,10 +3522,13 @@ function appendWordRow(w) {
 }
 
 function updateWordIndexes() {
-  document.querySelectorAll('#wordRowsList .word-row').forEach((row, index) => {
+  const rows = document.querySelectorAll('#wordRowsList .word-row');
+  rows.forEach((row, index) => {
     const marker = row.querySelector('.word-index');
     if (marker) marker.textContent = String(index + 1).padStart(2, '0');
   });
+  const wc = document.querySelector('[data-vtab="words"]');
+  if (wc) wc.textContent = `Words (${rows.length})`;
 }
 
 function readWordRowsMultilang() {
@@ -3659,7 +3673,7 @@ async function triggerActiveSave(showToast = true) {
 function collectActiveFormValues(formType) {
   if (formType === 'category') return { realm: $('catRealm')?.value, titleEnglish: $('catTitleEn')?.value, titleSanskrit: $('catTitleSa')?.value, titleNepali: $('catTitleNe')?.value, titleHindi: $('catTitleHi')?.value, streamEnglish: $('catStream')?.value, descriptionEnglish: $('catDesc')?.value };
   if (formType === 'scripture') return { id: state.selection?.id, titleEnglish: $('scEn')?.value, titleSanskrit: $('scSa')?.value, titleNepali: $('scTitleNe')?.value, titleHindi: $('scTitleHi')?.value, realm: $('scRealm')?.value, category: $('scCat')?.value, contentEngine: $('scEngine')?.value, authenticityTier: $('scTier')?.value, regionOrigin: $('scRegion')?.value, primaryLanguage: $('scPrimaryLang')?.value, authorEnglish: $('scAuthor')?.value, originEnglish: $('scOrigin')?.value, centralThemeEnglish: $('scTheme')?.value, summaryEnglish: $('scSummary')?.value, summaryNepali: $('scSummaryNe')?.value, summaryHindi: $('scSummaryHi')?.value };
-  if (formType === 'chapter') return { scriptureId: state.selection?.scriptureId, chapterNumber: state.selection?.chapterNumber, titleEnglish: $('chEn')?.value, titleSanskrit: $('chSa')?.value, titleNepali: $('chTitleNe')?.value, titleHindi: $('chTitleHi')?.value, summaryEnglish: $('chSummary')?.value, summaryNepali: $('chSummaryNe')?.value, summaryHindi: $('chSummaryHi')?.value, vedanticReflectionEnglish: $('chVedEn')?.value, vedanticReflectionNepali: $('chVedNe')?.value, vedanticReflectionHindi: $('chVedHi')?.value, chapterBodyEnglish: $('chBodyEn')?.value, chapterBodyNepali: $('chBodyNe')?.value, chapterBodyHindi: $('chBodyHi')?.value };
+  if (formType === 'chapter') return { scriptureId: state.selection?.scriptureId, chapterNumber: state.selection?.chapterNumber, titleEnglish: $('chEn')?.value, titleSanskrit: $('chSa')?.value, titleNepali: $('chTitleNe')?.value, titleHindi: $('chTitleHi')?.value, summaryEnglish: $('chSummary')?.value, summaryNepali: $('chSummaryNe')?.value, summaryHindi: $('chSummaryHi')?.value, vedanticReflectionEnglish: $('chVedEn')?.value, vedanticReflectionNepali: $('chVedNe')?.value, vedanticReflectionHindi: $('chVedHi')?.value };
   if (formType.startsWith('verse')) {
     const all = { scriptureId: state.selection?.scriptureId, chapterNumber: state.selection?.chapterNumber, verseNumber: state.activeRecord?.verseNumber, reference: $('vRef')?.value, sanskritVerse: $('vSanskrit')?.value, transliteration: $('vTranslit')?.value, anvayaEnglish: $('vAnvaya')?.value, englishMeaning: $('vEnMeaning')?.value, englishCommentary: $('vEnComm')?.value, englishContemplation: $('vEnQ')?.value, nepaliMeaning: $('vNeMeaning')?.value, nepaliCommentary: $('vNeComm')?.value, nepaliContemplation: $('vNeQ')?.value, anvayaNepali: $('vNeAnvaya')?.value, hindiMeaning: $('vHiMeaning')?.value, hindiCommentary: $('vHiComm')?.value, hindiContemplation: $('vHiQ')?.value, anvayaHindi: $('vHiAnvaya')?.value, keyConcepts: $('vConcepts')?.value, audioAssetUrl: $('vAudio')?.value, isMahavakya: $('vIsMaha')?.checked, mahavakyaText: $('vMahaText')?.value, wordBreakdown: collectWordBreakdownForAi() };
     if (formType === 'verse') return { ...all, targetTab: 'all' };
@@ -3691,6 +3705,35 @@ function collectWordBreakdownForAi() {
   }));
 }
 
+function applyWordBreakdownToRows(rawWords, overwrite = false) {
+  const incoming = Array.isArray(rawWords)
+    ? rawWords.filter(w => w && (String(w.sanskritWord || '').trim() || String(w.directMeaning || '').trim() || String(w.directMeaningNe || '').trim() || String(w.directMeaningHi || '').trim()))
+    : [];
+  if (!incoming.length) return;
+  const existing = collectWordBreakdownForAi();
+  const hasNonEmptyExisting = existing.some(w => (w.sanskritWord || '').trim() || (w.directMeaning || '').trim() || (w.directMeaningNe || '').trim() || (w.directMeaningHi || '').trim());
+  if (overwrite || !hasNonEmptyExisting) {
+    renderWordRows(incoming);
+    return;
+  }
+  const merged = existing.map((cur, idx) => {
+    const match = incoming.find(w => (w.sanskritWord || '').trim() && (w.sanskritWord || '').trim() === (cur.sanskritWord || '').trim()) || incoming[idx];
+    if (!match) return cur;
+    return {
+      sanskritWord: (cur.sanskritWord || '').trim() || match.sanskritWord || '',
+      transliteration: (cur.transliteration || '').trim() || match.transliteration || '',
+      grammaticalRole: (cur.grammaticalRole || '').trim() || match.grammaticalRole || '',
+      directMeaning: (cur.directMeaning || '').trim() || match.directMeaning || '',
+      grammaticalRoleNe: (cur.grammaticalRoleNe || '').trim() || match.grammaticalRoleNe || '',
+      directMeaningNe: (cur.directMeaningNe || '').trim() || match.directMeaningNe || '',
+      grammaticalRoleHi: (cur.grammaticalRoleHi || '').trim() || match.grammaticalRoleHi || '',
+      directMeaningHi: (cur.directMeaningHi || '').trim() || match.directMeaningHi || '',
+    };
+  });
+  for (let i = existing.length; i < incoming.length; i++) merged.push(incoming[i]);
+  renderWordRows(merged);
+}
+
 function applyVerseTabAiData(tab, data, overwrite = false) {
   if (!data) return;
   const fields = tab === 'words'
@@ -3705,15 +3748,9 @@ function applyVerseTabAiData(tab, data, overwrite = false) {
             ? [['vRef', data.reference], ['vConcepts', Array.isArray(data.keyConcepts) ? data.keyConcepts.join(', ') : data.keyConcepts], ['vMahaText', data.mahavakyaText]]
             : [['vTranslit', data.transliteration], ['vAnvaya', data.anvayaEnglish], ['vEnMeaning', data.englishMeaning], ['vEnComm', data.englishCommentary], ['vEnQ', data.englishContemplation], ['vNeMeaning', data.nepaliMeaning], ['vNeComm', data.nepaliCommentary], ['vNeQ', data.nepaliContemplation], ['vNeAnvaya', data.anvayaNepali], ['vHiMeaning', data.hindiMeaning], ['vHiComm', data.hindiCommentary], ['vHiQ', data.hindiContemplation], ['vHiAnvaya', data.anvayaHindi]];
   for (const [id, value] of fields) setFieldVal(id, value, overwrite);
-  if (tab === 'words' && Array.isArray(data.wordBreakdown) && data.wordBreakdown.length && (overwrite || !$('wordRowsList')?.children.length)) {
-    renderWordRows(data.wordBreakdown);
-    const wc = document.querySelector('[data-vtab="words"]');
-    if (wc) wc.textContent = `Words (${data.wordBreakdown.length})`;
-  }
-  if (tab === 'all' && Array.isArray(data.wordBreakdown) && data.wordBreakdown.length && (overwrite || !$('wordRowsList')?.children.length)) {
-    renderWordRows(data.wordBreakdown);
-    const wc = document.querySelector('[data-vtab="words"]');
-    if (wc) wc.textContent = `Words (${data.wordBreakdown.length})`;
+  const wordsData = Array.isArray(data.wordBreakdown) ? data.wordBreakdown : (Array.isArray(data.words) ? data.words : []);
+  if ((tab === 'words' || tab === 'all') && wordsData.length) {
+    applyWordBreakdownToRows(wordsData, overwrite);
   }
 }
 
@@ -3736,7 +3773,6 @@ function applyAutoFillDataToForm(formType, d, overwrite = true) {
     setFieldVal('chTitleNe', d.titleNepali, overwrite); setFieldVal('chTitleHi', d.titleHindi, overwrite);
     setFieldVal('chSummary', d.summaryEnglish, overwrite); setFieldVal('chSummaryNe', d.summaryNepali, overwrite); setFieldVal('chSummaryHi', d.summaryHindi, overwrite);
     setFieldVal('chVedEn', d.vedanticReflectionEnglish, overwrite); setFieldVal('chVedNe', d.vedanticReflectionNepali, overwrite); setFieldVal('chVedHi', d.vedanticReflectionHindi, overwrite);
-    setFieldVal('chBodyEn', d.chapterBodyEnglish, overwrite); setFieldVal('chBodyNe', d.chapterBodyNepali, overwrite); setFieldVal('chBodyHi', d.chapterBodyHindi, overwrite);
   } else if (formType.startsWith('verse')) {
     const targetTab = formType === 'verse' ? 'all' : formType.slice(6);
     const wants = (...tabs) => tabs.includes(targetTab);
@@ -3750,10 +3786,9 @@ function applyAutoFillDataToForm(formType, d, overwrite = true) {
       setFieldVal('vMahaText', d.mahavakyaText, overwrite);
       const maha = $('vIsMaha'); if (maha && d.isMahavakya !== undefined && (overwrite || !maha.checked)) maha.checked = Boolean(d.isMahavakya);
     }
-    if (wants('all', 'words') && Array.isArray(d.wordBreakdown) && d.wordBreakdown.length && (overwrite || !$('wordRowsList')?.children.length)) {
-      renderWordRows(d.wordBreakdown);
-      const wc = document.querySelector('[data-vtab="words"]');
-      if (wc) wc.textContent = `Words (${d.wordBreakdown.length})`;
+    const wordsData = Array.isArray(d.wordBreakdown) ? d.wordBreakdown : (Array.isArray(d.words) ? d.words : []);
+    if (wants('all', 'words') && wordsData.length) {
+      applyWordBreakdownToRows(wordsData, overwrite);
     }
   } else if (formType === 'reading_block') {
     setFieldVal('rbPrimary', d.primaryText, overwrite); setFieldVal('rbSanskrit', d.sanskritText, overwrite); setFieldVal('rbTranslit', d.transliteration, overwrite);
@@ -3795,8 +3830,11 @@ async function runFormAutoFillForActive({ formType, overwrite = false, autoSave 
   if (!fType || !['category', 'scripture', 'chapter', 'verse', 'verse_all', 'verse_en', 'verse_ne', 'verse_hi', 'verse_words', 'verse_extras', 'reading_block', 'vidhi_step', 'dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(fType)) {
     return toast('Open an editing form first.', 'err');
   }
+  if (fType === 'verse_words' && !$('vSanskrit')?.value.trim()) {
+    return toast('Enter the Sanskrit Shloka first to generate word-by-word breakdown.', 'err');
+  }
   const verseTab = fType.startsWith('verse_') ? fType.slice(6) : null;
-  const btns = [$(`btnAiFillEmpty_${fType}`), $(`btnAiFillAll_${fType}`), $(`btnAiFillSave_${fType}`), $('btnAiAutoFillActive')].filter(Boolean);
+  const btns = [$(`btnAiFillEmpty_${fType}`), $(`btnAiFillAll_${fType}`), $(`btnAiFillSave_${fType}`), $('btnAiAutoFillActive'), fType === 'verse_words' ? $('btnAiGenerateWords') : null].filter(Boolean);
   const cancelBtn = $(`btnAiCancel_${fType}`);
   const ctrl = beginAiAbort();
   btns.forEach(b => { b.disabled = true; });

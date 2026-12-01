@@ -2648,10 +2648,11 @@ abstract final class UiCopy {
     ),
     'Moral & Takeaway': ('नीति और सार', 'नैतिक शिक्षा र सार'),
     'Phalaśruti': ('फलश्रुति', 'फलश्रुति'),
-    'Record your personal reflections, insights, or contemplation on this chapter.': (
-      'इस अध्याय पर अपने व्यक्तिगत विचार, अनुभव या मनन लिखें।',
-      'यस अध्यायमा आफ्ना व्यक्तिगत चिन्तन, अनुभव वा मनन लेख्नुहोस्।',
-    ),
+    'Record your personal reflections, insights, or contemplation on this chapter.':
+        (
+          'इस अध्याय पर अपने व्यक्तिगत विचार, अनुभव या मनन लिखें।',
+          'यस अध्यायमा आफ्ना व्यक्तिगत चिन्तन, अनुभव वा मनन लेख्नुहोस्।',
+        ),
     'Write your personal reflection, insight, or inquiry on this chapter…': (
       'इस अध्याय पर अपना व्यक्तिगत विचार या जिज्ञासा लिखें…',
       'यस अध्यायमा आफ्नो व्यक्तिगत चिन्तन वा जिज्ञासा लेख्नुहोस्…',
