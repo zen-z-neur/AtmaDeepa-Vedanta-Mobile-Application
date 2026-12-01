@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-11-30T14:07:22.023Z",
-  "totalRequiredBytes": 79144221,
+  "generatedAt": "2026-12-01T11:09:13.572Z",
+  "totalRequiredBytes": 79361755,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 110687,
-      "sha256": "37eeb9da1b8e262f1654075f3da014d4c6d798111d8df0d5330eb20f496cb0a6"
+      "bytes": 209053,
+      "sha256": "cd100ba2c35f678a8a1689d4b41d10c709c3de6f406128b351c58fd05d803d7b"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -31,14 +31,14 @@
     {
       "key": "assets/content/scriptures/ashtavakra_gita.json.gz",
       "cloudPath": "content/scriptures/ashtavakra_gita.json.gz",
-      "bytes": 217196,
-      "sha256": "76427c47532fa402e70970e6eadb79cda1e2dac984c16dfe8b7b601ca4f2c136"
+      "bytes": 217195,
+      "sha256": "51bf48f1e4ee0d792acfc90e6841807011492712a1e403c3496c94742af8c691"
     },
     {
       "key": "assets/content/scriptures/atmabodha.json.gz",
       "cloudPath": "content/scriptures/atmabodha.json.gz",
-      "bytes": 75973,
-      "sha256": "ec18c45378cccfadc3dd186feb0f81eac509ec8618f33fa751444f6433891d24"
+      "bytes": 82873,
+      "sha256": "0c36edfb61940237ebbb6ebd730717efd43e187451693e471d77722fae100e34"
     },
     {
       "key": "assets/content/scriptures/avadhuta_gita.json.gz",
@@ -80,7 +80,7 @@
       "key": "assets/content/scriptures/gita.json.gz",
       "cloudPath": "content/scriptures/gita.json.gz",
       "bytes": 1460216,
-      "sha256": "16a1dc854d8fde29e15b906178b538199315762febdf9ecec795a73eab326222"
+      "sha256": "86452876a564cc6277789262acf79522cdaa0e06753f778bfc5a6b75712ab1e4"
     },
     {
       "key": "assets/content/scriptures/isha.json.gz",
@@ -91,8 +91,8 @@
     {
       "key": "assets/content/scriptures/kaivalya.json.gz",
       "cloudPath": "content/scriptures/kaivalya.json.gz",
-      "bytes": 86,
-      "sha256": "29ce7bc1df5d3901c14bd3f31b1bf45f8caf73af2190f0b2209d299a36e75a87"
+      "bytes": 3939,
+      "sha256": "285812fa885882b95ef028def2643a442fb4078da402d39d214dacc77547f60c"
     },
     {
       "key": "assets/content/scriptures/katha.json.gz",
@@ -163,14 +163,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 819976,
-      "sha256": "d9a53edf98825339cc7b9a4dd55af67998e62586152d922f072b89895318259c"
+      "bytes": 820650,
+      "sha256": "8cbb075f6325c0b0d322194dadec043dbb612f71e9a68dfa8bd1e893741ca9e2"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4569984,
-      "sha256": "56131699755a7a95dd07873c17912bd5f97d896bdd6fd9158c30f83658fe300d"
+      "bytes": 4677726,
+      "sha256": "7c4630dcbf9c250c6d9b851bd5e00389aea9317bb53c407d8b643d0eeea2085a"
     },
     {
       "key": "assets/covers/aitareya.jpg",
