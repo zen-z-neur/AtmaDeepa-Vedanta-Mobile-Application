@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-01T11:09:13.572Z",
-  "totalRequiredBytes": 79361755,
+  "generatedAt": "2026-12-01T14:38:04.334Z",
+  "totalRequiredBytes": 79361252,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 209053,
-      "sha256": "cd100ba2c35f678a8a1689d4b41d10c709c3de6f406128b351c58fd05d803d7b"
+      "bytes": 208823,
+      "sha256": "12ed544005d1dd074a51e0d59a2844ec317c34a9bad8328ee895ba1c1fc30ea1"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -169,8 +169,8 @@
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4677726,
-      "sha256": "7c4630dcbf9c250c6d9b851bd5e00389aea9317bb53c407d8b643d0eeea2085a"
+      "bytes": 4677453,
+      "sha256": "413ca18c4b9999bc7c28b3180a2729bb267e918e1a4c66fa6b4c09dc850473f4"
     },
     {
       "key": "assets/covers/aitareya.jpg",
