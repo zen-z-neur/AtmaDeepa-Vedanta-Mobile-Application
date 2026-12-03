@@ -1,7 +1,7 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T15:33:31.888Z",
-  "totalRequiredBytes": 79428383,
+  "generatedAt": "2026-12-03T15:38:03.255Z",
+  "totalRequiredBytes": 75757172,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
@@ -197,16 +197,10 @@
       "sha256": "ec98e769306b142a9ce9a240ad023e534f98d13b15276f8396dbad2c915adb39"
     },
     {
-      "key": "assets/covers/ashtavakra_gita.jpg",
-      "cloudPath": "covers/ashtavakra_gita.jpg",
-      "bytes": 3511904,
-      "sha256": "bddea1701b89e9e25e48f4325b3a896fdfbaafa70a8982bd14f8d4f5b76dfedf"
-    },
-    {
-      "key": "assets/covers/ashtavakra_gita.png",
-      "cloudPath": "covers/ashtavakra_gita.png",
-      "bytes": 206625,
-      "sha256": "c5108c1ed4b67a22b624143b3ef4e7b126c42a8f08f804b94410b5e87d6de6f4"
+      "key": "assets/covers/ashtavakra_gita.webp",
+      "cloudPath": "covers/ashtavakra_gita.webp",
+      "bytes": 47318,
+      "sha256": "b60c8bcb22eb2c5d03ab6b3f505d0c2dc851584e7303cc6de1fb1d82a42ae6a9"
     },
     {
       "key": "assets/covers/atmabodha.jpg",
