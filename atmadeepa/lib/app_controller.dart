@@ -1744,16 +1744,32 @@ class AppController extends ChangeNotifier {
   /// Tracks AI response IDs flagged by the seeker during the current session.
   final Set<String> reportedAiResponseIds = {};
 
+  /// Local queue for AI reports submitted while offline or unauthenticated.
+  final List<Map<String, dynamic>> pendingAiReports = [];
+
   /// Optional test hook invoked when an AI response is reported.
   Future<void> Function(Map<String, dynamic> report)? onAiReportSubmit;
 
+  static String _clipReportText(String value, int maxLength) {
+    final trimmed = value.trim();
+    if (trimmed.length <= maxLength) return trimmed;
+    return trimmed.substring(0, maxLength);
+  }
+
   /// Records a seeker's report on an AI-generated response to Firestore (`aiReports`)
   /// when authenticated, or invokes [onAiReportSubmit] in tests.
-  Future<void> reportAiResponse({
+  ///
+  /// Returns `true` when uploaded (or handled by [onAiReportSubmit]) and `false`
+  /// when queued locally on the device (e.g. offline or guest session).
+  Future<bool> reportAiResponse({
     required String surface,
     required String messageId,
     required String reason,
+    String userDetails = '',
+    String promptExcerpt = '',
     String responseExcerpt = '',
+    String referenceId = '',
+    String? language,
     String? model,
   }) async {
     final trimmedId = messageId.trim();
@@ -1761,21 +1777,44 @@ class AppController extends ChangeNotifier {
       reportedAiResponseIds.add(trimmedId);
       notifyListeners();
     }
-    final excerpt = responseExcerpt.trim();
-    final clippedExcerpt = excerpt.length > 500
-        ? excerpt.substring(0, 500)
-        : excerpt;
+    final cleanDetails = _clipReportText(userDetails, 1000);
+    final cleanPrompt = _clipReportText(promptExcerpt, 600);
+    final cleanResponse = _clipReportText(responseExcerpt, 600);
+    final cleanReference = _clipReportText(referenceId, 160);
+    final resolvedModel = _clipReportText(
+      model ??
+          (aiAccessMode == AiAccessMode.diptiCredits
+              ? AtmaAiConfig.managedModel
+              : this.model),
+      120,
+    );
+    final resolvedProvider = _clipReportText(
+      aiAccessMode == AiAccessMode.diptiCredits
+          ? AtmaAiConfig.managedProvider
+          : provider,
+      60,
+    );
+    final resolvedLanguage = _clipReportText(
+      language ?? uiLanguage.code,
+      16,
+    );
+
     final payload = <String, dynamic>{
       'surface': surface,
-      'messageId': trimmedId.isEmpty ? 'unknown' : trimmedId,
+      'messageId': trimmedId.isEmpty ? 'unknown' : _clipReportText(trimmedId, 160),
       'reason': reason,
-      'responseExcerpt': clippedExcerpt,
-      'model': (model ?? this.model).trim(),
+      if (cleanDetails.isNotEmpty) 'userDetails': cleanDetails,
+      if (cleanPrompt.isNotEmpty) 'promptExcerpt': cleanPrompt,
+      'responseExcerpt': cleanResponse,
+      if (cleanReference.isNotEmpty) 'referenceId': cleanReference,
+      if (resolvedLanguage.isNotEmpty) 'language': resolvedLanguage,
+      if (resolvedProvider.isNotEmpty) 'provider': resolvedProvider,
+      'model': resolvedModel,
       'status': 'open',
     };
     if (onAiReportSubmit != null) {
       await onAiReportSubmit!(payload);
-      return;
+      return true;
     }
     final uid = auth.currentUser?.id;
     if (Firebase.apps.isNotEmpty &&
@@ -1792,10 +1831,24 @@ class AppController extends ChangeNotifier {
               'createdAt': FieldValue.serverTimestamp(),
             })
             .timeout(const Duration(seconds: 12));
+        return true;
       } catch (e) {
         debugPrint('AI report upload deferred: $e');
       }
     }
+    pendingAiReports.add({
+      ...payload,
+      'queuedAt': DateTime.now().toIso8601String(),
+    });
+    if (writePreferences == null) {
+      try {
+        await SharedPreferencesAsync().setString(
+          'atmadipa_pending_ai_reports',
+          jsonEncode(pendingAiReports),
+        );
+      } catch (_) {}
+    }
+    return false;
   }
 
   Future<String> aiKeyFor(String provider) async {
@@ -3070,11 +3123,6 @@ class AppController extends ChangeNotifier {
         if (size is num && size.isFinite && size >= .5 && size <= 3) {
           fontScale = size.toDouble();
         }
-        readingLanguage =
-            AppLanguage.values
-                .where((l) => l.code == cloud['readingLanguage'])
-                .firstOrNull ??
-            readingLanguage;
         for (final entry in cloud.entries) {
           if (entry.value is! String || (entry.value as String).length > 100) {
             continue;
@@ -3369,7 +3417,6 @@ class AppController extends ChangeNotifier {
     return {
       'fontScale': fontScale,
       'sanskritFont': sanskritFont,
-      'readingLanguage': readingLanguage.code,
       'layerOrder': layerOrder.map((l) => l.id).toList(),
       'visibleLayers': visibleLayers.map((l) => l.id).toList(),
       'speechEngine': speechEngine,

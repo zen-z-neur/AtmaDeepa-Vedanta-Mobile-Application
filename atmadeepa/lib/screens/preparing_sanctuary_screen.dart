@@ -177,15 +177,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
     });
   }
 
-  String _formatMbProgress() {
-    final total = _totalBytes > 0 ? _totalBytes : 1;
-    final downloaded = (_isDone || _isHydrating)
-        ? total
-        : _downloadedBytes.clamp(0, total);
-    final downloadedMb = (downloaded / (1024 * 1024)).toStringAsFixed(2);
-    final totalMb = (total / (1024 * 1024)).toStringAsFixed(2);
-    return '$downloadedMb MB / $totalMb MB';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -310,21 +301,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                                 ],
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            _formatMbProgress(),
-                            key: const ValueKey('sanctuary-mb-progress'),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.3,
-                              color: secondaryText,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                            textAlign: TextAlign.center,
                           ),
                         ],
                       ),

@@ -297,14 +297,16 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
       // Start the first-launch network probe right away so it finishes during
       // the remaining splash reveal instead of delaying after it.
       if (loaded.isFirstTimeLaunch) {
-        unawaited(loaded.connectivity.checkConnection(notifyWhileChecking: false));
+        unawaited(
+          loaded.connectivity.checkConnection(notifyWhileChecking: false),
+        );
       }
       await _settingsReady.future.timeout(
         const Duration(seconds: 2),
         onTimeout: () => null,
       );
       await _splashRevealDone.future.timeout(
-        const Duration(milliseconds: 3200),
+        const Duration(milliseconds: 3500),
         onTimeout: () => null,
       );
       final remaining = SplashScreen.displayDuration - launchClock.elapsed;
@@ -359,7 +361,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     final animation =
         effectiveController ?? const AlwaysStoppedAnimation<double>(0);
     return MaterialApp(
-      title: 'Vedanta — ĀtmaDīpa',
+      title: 'ĀtmaDīpa — Light Yourself',
       debugShowCheckedModeBanner: false,
       // Use the same gentle rubber-band boundary on every platform. The
       // custom behavior suppresses Android's glow without suppressing motion.
@@ -582,9 +584,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
                           enabled: destination == tab,
                           child: IgnorePointer(
                             ignoring: destination != tab,
-                            child: RepaintBoundary(
-                              child: _page(AppRoute(tab)),
-                            ),
+                            child: RepaintBoundary(child: _page(AppRoute(tab))),
                           ),
                         ),
                       ),

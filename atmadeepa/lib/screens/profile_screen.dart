@@ -509,13 +509,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AtmaText(
-                          'AtmaDeepa · आत्मदीपः',
+                          'ĀtmaDīpa · आत्मदीपः',
                           translate: false,
                           style: Theme.of(sheetCtx).textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         AtmaText(
-                          'Version 1.0.0 · Vedānta Study Sanctuary',
+                          'Version 1.0.0 · Light Yourself',
                           style: TextStyle(
                             fontSize: 12,
                             color: AtmaColors.muted(sheetCtx),
@@ -1341,7 +1341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     context: context,
                                     icon: Icons.info_outline_rounded,
                                     title: 'About & Legal',
-                                    summary: 'AtmaDeepa v1.0.0 · Privacy & Terms',
+                                    summary: 'ĀtmaDīpa v1.0.0 · Light Yourself',
                                     onTap: _openAboutHubSheet,
                                   ),
                                 ],
@@ -1969,7 +1969,7 @@ class _AboutAppSheet extends StatelessWidget {
                           ),
                         ),
                         AtmaText(
-                          'आत्मदीपः · Version 1.0.0 (Production)',
+                          'Light Yourself · Version 1.0.0',
                           translate: false,
                           style: TextStyle(
                             fontSize: 12,
@@ -1992,9 +1992,9 @@ class _AboutAppSheet extends StatelessWidget {
                   children: const [
                     _InfoSectionCard(
                       icon: Icons.wb_incandescent_outlined,
-                      title: 'Contemplative Sanctuary (आत्मदीपः)',
+                      title: 'Light Yourself (आत्मदीपः)',
                       body:
-                          'ĀtmaDīpa ("The Lamp of the Self") is a serene, distraction-free sanctuary for the study, chanting, and contemplation of classical Advaita Vedānta and Upaniṣadic scriptures in Sanskrit, English, Hindi, and Nepali.',
+                          'ĀtmaDīpa — Light Yourself — is a serene, distraction-free sanctuary for the study, chanting, and contemplation of classical Advaita Vedānta and Upaniṣadic scriptures in Sanskrit, English, Hindi, and Nepali.',
                     ),
                     _InfoSectionCard(
                       icon: Icons.menu_book_rounded,

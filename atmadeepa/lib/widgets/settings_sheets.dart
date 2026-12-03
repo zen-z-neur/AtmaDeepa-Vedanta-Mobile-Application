@@ -250,46 +250,6 @@ Future<void> showReadingSettingsSheet(
         children: [
           _sheetCard(
             ctx,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AtmaText('Verse Study Language', style: titleStyle),
-                  const SizedBox(height: 3),
-                  AtmaText(
-                    'Meaning, commentary, and word-by-word breakdown.',
-                    style: subtitleStyle,
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<AppLanguage>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final lang in AppLanguage.values)
-                          ButtonSegment(
-                            value: lang,
-                            label: AtmaText(
-                              lang.labelFor(app.uiLanguage),
-                              translate: false,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
-                      selected: {app.readingLanguage},
-                      onSelectionChanged: (v) =>
-                          app.setReadingLanguage(v.single),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _sheetCard(
-            ctx,
             child: Column(
               children: [
                 ListTile(

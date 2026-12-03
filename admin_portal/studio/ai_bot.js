@@ -4101,6 +4101,17 @@ ${srcText}`;
     ? `Preliminary/Concluding Section (${ch.sectionType || 'SECTION'})`
     : `Chapter ${ch.chapterNumber}`;
 
+  const refChapter = (store?.data?.chapters || [])
+    .filter(c => c.scriptureId === sc.id && c.id !== ch.id)
+    .sort((a, b) => (a.sortOrder ?? a.chapterNumber ?? 0) - (b.sortOrder ?? b.chapterNumber ?? 0))
+    .find(c => Boolean(String(c.chapterBody?.[tLang] || c.chapterBody?.ne || c.chapterBody?.hi || c.chapterBody?.en || '').trim()));
+  const refBodyText = refChapter
+    ? String(refChapter.chapterBody?.[tLang] || refChapter.chapterBody?.ne || refChapter.chapterBody?.hi || refChapter.chapterBody?.en || '').trim().slice(0, 1800)
+    : '';
+  const refBlock = refBodyText
+    ? `\nREFERENCE CHAPTER FORMATTING & STYLE (from ${refChapter.is_chapter === false ? (refChapter.sectionType || 'Section') : `Chapter ${refChapter.chapterNumber}`}: "${refChapter.titleEnglish || ''}"):\nMatch the exact formatting style, Studio tag usage, tone, and structural rhythm of this existing chapter while writing authentic content for ${sectionKind}:\n---\n${refBodyText}\n---\n`
+    : '';
+
   const prompt = `TASK: Write the complete, authentic Chapter Body ONLY in ${LANG_LABELS[tLang]} for:
 - Scripture: "${sc.titleEnglish}" (${sc.titleSanskrit || sc.id})
 - Category: ${sc.category} | Realm: ${sc.realm} | Engine: ${sc.contentEngine}
@@ -4109,7 +4120,7 @@ ${srcText}`;
 - Target Section: ${sectionKind} — "${ch.titleEnglish}" (${ch.titleSanskrit || ''})
 - Section Titles: ${JSON.stringify(ch.titles || {})}
 - Section Summary: ${ch.summary || ch.summaries?.[tLang] || 'N/A'}
-
+${refBlock}
 FORMATTING REQUIREMENTS (AtmaDeepa Book Reading Markup):
 - Write plain prose paragraphs separated by blank lines (\\n\\n). Do NOT use HTML tags (<p>, </p>, <div>, <span>, <br>, <b>, <h1>, <ul>, <li>) and do NOT use Markdown (**bold**, # headings, * bullets).
 - Use ONLY Studio tags when appropriate:

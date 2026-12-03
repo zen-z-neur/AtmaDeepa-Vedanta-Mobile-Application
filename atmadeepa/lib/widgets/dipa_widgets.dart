@@ -9,11 +9,11 @@ import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
 import 'access_notice.dart';
 
-/// An elegant, high-fidelity custom painted Deepa (दीप) icon indicator.
+/// A minimal, serene Deepa (दीप) oil lamp icon.
 ///
 /// Symbolizes the self-luminous light of pure Consciousness (आत्मदीपः).
-/// Scalable, crisp at all screen densities, and harmonizes with both
-/// Dark (sacred night contemplation) and Light themes.
+/// Renders the minimal [lampAssetPath] asset across all display densities,
+/// with [_DipaPainter] kept as an error fallback.
 class DipaIcon extends StatelessWidget {
   const DipaIcon({
     super.key,
@@ -42,9 +42,19 @@ class DipaIcon extends StatelessWidget {
         brightness: adaptiveToTheme ? Theme.of(context).brightness : null,
       ),
     );
-    // Use the bespoke, handcrafted vector Diya painter by default for supreme
-    // elegance, crispness, and balanced proportions across all display densities.
-    return paintedFallback;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Image.asset(
+        lampAssetPath,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => paintedFallback,
+      ),
+    );
   }
 }
 

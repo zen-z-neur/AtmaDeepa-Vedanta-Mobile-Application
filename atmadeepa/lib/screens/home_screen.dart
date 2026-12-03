@@ -139,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: PageHeader(
         title: _homeCopy(
           context,
-          english: 'Atmadeepa',
+          english: 'ĀtmaDīpa',
           hindi: 'आत्मदीपः',
           nepali: 'आत्मदीपः',
         ),

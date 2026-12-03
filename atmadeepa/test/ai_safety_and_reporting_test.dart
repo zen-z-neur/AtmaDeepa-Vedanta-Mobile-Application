@@ -124,22 +124,40 @@ void main() {
     )..enterPreview();
     app.onAiReportSubmit = (report) async => submittedReports.add(report);
 
-    app.conversation.add({
-      'id': 'satsang_ai_1',
-      'isUser': false,
-      'text': 'Awareness is ever-present and untouched by passing thoughts.',
-      'timestamp': DateTime.now().toIso8601String(),
-      'dipaOffered': 1,
-      'dipaRemaining': 47,
-    });
-    app.innerStateConversation.add({
-      'id': 'inner_ai_1',
-      'isUser': false,
-      'text': 'Pause and notice who is aware of this restlessness.',
-      'timestamp': DateTime.now().toIso8601String(),
-      'dipaOffered': 1,
-      'dipaRemaining': 46,
-    });
+    app.conversation.addAll([
+      {
+        'id': 'satsang_user_1',
+        'isUser': true,
+        'text': 'What is the true nature of awareness?',
+        'timestamp': DateTime.now().toIso8601String(),
+      },
+      {
+        'id': 'satsang_ai_1',
+        'isUser': false,
+        'text': 'Awareness is ever-present and untouched by passing thoughts.',
+        'verseId': 'gita_2_20',
+        'timestamp': DateTime.now().toIso8601String(),
+        'dipaOffered': 1,
+        'dipaRemaining': 47,
+      },
+    ]);
+    app.innerStateConversation.addAll([
+      {
+        'id': 'inner_user_1',
+        'isUser': true,
+        'text': 'I feel restless today.',
+        'timestamp': DateTime.now().toIso8601String(),
+      },
+      {
+        'id': 'inner_ai_1',
+        'isUser': false,
+        'text': 'Pause and notice who is aware of this restlessness.',
+        'topic': 'Restless & Disturbed',
+        'timestamp': DateTime.now().toIso8601String(),
+        'dipaOffered': 1,
+        'dipaRemaining': 46,
+      },
+    ]);
 
     await tester.pumpWidget(
       AtmaLocaleScope(
@@ -151,25 +169,57 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 1. Report Satsang AI response
+    // 1. Report Satsang AI response with category + user-written details
     final satsangFlag = find.byKey(const ValueKey('ai-report-satsang-satsang_ai_1'));
     expect(satsangFlag, findsOneWidget);
     await tester.tap(satsangFlag);
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('ai-report-sheet')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai-report-preview-card')), findsOneWidget);
     expect(find.text('Report AI response'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey('ai-report-reason-Inaccurate scripture or quote')),
+
+    final inaccurateTile = find.byKey(
+      const ValueKey('ai-report-reason-Inaccurate scripture or quote'),
     );
+    await tester.ensureVisible(inaccurateTile);
+    await tester.tap(inaccurateTile);
+    await tester.pump();
+    final detailsInput = find.byKey(
+      const ValueKey('ai-report-details-input'),
+    );
+    await tester.ensureVisible(detailsInput);
+    await tester.enterText(
+      detailsInput,
+      'The verse reference did not match the quoted shloka.',
+    );
+    await tester.pump();
+
+    final submitBtn = find.byKey(const ValueKey('ai-report-submit-button'));
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('ai-report-confirmation')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ai-report-done-button')));
     await tester.pumpAndSettle();
 
     expect(submittedReports, hasLength(1));
     expect(submittedReports.last['surface'], 'satsang');
     expect(submittedReports.last['messageId'], 'satsang_ai_1');
     expect(submittedReports.last['reason'], 'Inaccurate scripture or quote');
+    expect(
+      submittedReports.last['userDetails'],
+      'The verse reference did not match the quoted shloka.',
+    );
+    expect(
+      submittedReports.last['promptExcerpt'],
+      'What is the true nature of awareness?',
+    );
+    expect(submittedReports.last['referenceId'], 'gita_2_20');
     expect(app.reportedAiResponseIds.contains('satsang_ai_1'), isTrue);
 
-    // 2. Switch to Inner Guidance, verify disclaimer and Report button
+    // 2. Switch to Inner Guidance, verify 'Other' requires user text, then submit
     await tester.tap(find.text('Inner Guidance'));
     await tester.pumpAndSettle();
     expect(
@@ -181,14 +231,41 @@ void main() {
     expect(innerFlag, findsOneWidget);
     await tester.tap(innerFlag);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('ai-report-reason-Unsafe or inappropriate advice')),
+
+    final otherTile = find.byKey(const ValueKey('ai-report-reason-Other'));
+    await tester.ensureVisible(otherTile);
+    await tester.tap(otherTile);
+    await tester.pump();
+
+    // Tapping submit without text when 'Other' is selected shows validation error.
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pump();
+    expect(
+      find.text('Please describe the issue in your own words before submitting.'),
+      findsOneWidget,
     );
+    expect(submittedReports, hasLength(1));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('ai-report-details-input')),
+      'The tone felt repetitive.',
+    );
+    await tester.pump();
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('ai-report-confirmation')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ai-report-done-button')));
     await tester.pumpAndSettle();
 
     expect(submittedReports, hasLength(2));
     expect(submittedReports.last['surface'], 'inner_guidance');
     expect(submittedReports.last['messageId'], 'inner_ai_1');
+    expect(submittedReports.last['reason'], 'Other');
+    expect(submittedReports.last['userDetails'], 'The tone felt repetitive.');
+    expect(submittedReports.last['promptExcerpt'], 'I feel restless today.');
+    expect(submittedReports.last['referenceId'], 'Restless & Disturbed');
 
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();
@@ -226,11 +303,18 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey('ai-report-reason-Offensive or harmful')),
     );
+    await tester.pump();
+    final submitBtn = find.byKey(const ValueKey('ai-report-submit-button'));
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai-report-done-button')));
     await tester.pumpAndSettle();
 
     expect(submittedReports, hasLength(1));
     expect(submittedReports.single['surface'], 'verse_study');
     expect(submittedReports.single['messageId'], cacheKey);
+    expect(submittedReports.single['referenceId'], verse.id);
 
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();

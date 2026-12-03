@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,8 +34,8 @@ class SplashScreen extends StatefulWidget {
   final Future<void>? settingsReady;
   final VoidCallback? onRevealComplete;
 
-  static const revealDuration = Duration(milliseconds: 2400);
-  static const displayDuration = Duration(milliseconds: 2850);
+  static const revealDuration = Duration(milliseconds: 2500);
+  static const displayDuration = Duration(milliseconds: 3000);
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -151,17 +150,17 @@ class _SplashScreenState extends State<SplashScreen>
                     final progress = reduceMotion ? 1.0 : _timeline.value;
                     final logoMove = const Interval(
                       .18,
-                      .54,
-                      curve: _luxuryEaseOut,
+                      .50,
+                      curve: Curves.easeInOutCubic,
                     ).transform(progress);
                     final auraGrowth = const Interval(
                       .02,
-                      .34,
+                      .26,
                       curve: Curves.easeOutCubic,
                     ).transform(progress);
                     final rippleProgress = const Interval(
-                      .08,
-                      .58,
+                      .12,
+                      .56,
                       curve: _luxuryEaseOut,
                     ).transform(progress);
                     final logoBreathWave = reduceMotion
@@ -169,35 +168,33 @@ class _SplashScreenState extends State<SplashScreen>
                         : math.sin(
                             const Interval(
                                   .18,
-                                  .64,
+                                  .54,
                                   curve: Curves.easeInOutSine,
                                 ).transform(progress) *
                                 math.pi,
                           );
-                    final logoScale = 1.0 + (0.045 * logoBreathWave);
+                    final logoScale = 1.0 + (0.04 * logoBreathWave);
+                    // Text appears and animates AFTER the logo glides upward.
                     final wordmarkProgress = const Interval(
-                      .26,
-                      .78,
+                      .42,
+                      .84,
                       curve: Curves.linear,
                     ).transform(progress);
                     final sheenProgress = const Interval(
-                      .52,
-                      .94,
+                      .64,
+                      .96,
                       curve: Curves.easeInOutSine,
                     ).transform(progress);
                     final threadProgress = const Interval(
-                      .54,
+                      .60,
                       .92,
                       curve: _luxuryEaseOut,
                     ).transform(progress);
                     final mantraProgress = const Interval(
-                      .68,
-                      .96,
+                      .74,
+                      .98,
                       curve: Curves.easeOutCubic,
                     ).transform(progress);
-                    final mantraBlur = reduceMotion
-                        ? 0.0
-                        : 2.6 * (1.0 - mantraProgress);
 
                     final mottoText = Text(
                       'असतो मा सद्गमय',
@@ -218,7 +215,7 @@ class _SplashScreenState extends State<SplashScreen>
                           delegate: _SplashLayout(
                             movement: logoMove,
                             safePadding: MediaQuery.paddingOf(context),
-                            gap: compact ? 20 : 26,
+                            gap: compact ? 22 : 28,
                           ),
                           children: [
                             LayoutId(
@@ -297,17 +294,9 @@ class _SplashScreenState extends State<SplashScreen>
                                     0,
                                     reduceMotion
                                         ? 0
-                                        : 6 * (1 - mantraProgress),
+                                        : 10 * (1 - mantraProgress),
                                   ),
-                                  child: mantraBlur > 0.12
-                                      ? ImageFiltered(
-                                          imageFilter: ui.ImageFilter.blur(
-                                            sigmaX: mantraBlur,
-                                            sigmaY: mantraBlur,
-                                          ),
-                                          child: mottoText,
-                                        )
-                                      : mottoText,
+                                  child: mottoText,
                                 ),
                               ),
                             ),
@@ -369,12 +358,9 @@ class _SplashScreenState extends State<SplashScreen>
                                 const SizedBox(height: 6),
                                 AtmaText(
                                   switch (context.appLanguage) {
-                                    AppLanguage.english =>
-                                      'Please connect to the internet to complete your first-time setup. After initial setup, scripture reading and guest mode work offline.',
-                                    AppLanguage.hindi =>
-                                      'प्रथम सेटअप पूरा करने के लिए इंटरनेट से जुड़ें। इसके बाद शास्त्र पठन और अतिथि मोड ऑफ़लाइन भी काम करेंगे।',
-                                    AppLanguage.nepali =>
-                                      'पहिलो सेटअप पूरा गर्न इन्टरनेटमा जोडिनुहोस्। त्यसपछि शास्त्र पठन र अतिथि मोड अफलाइनमा पनि चल्नेछन्।',
+                                    AppLanguage.english => 'Please connect to the internet to complete your first-time setup. After initial setup, scripture reading and guest mode work offline.',
+                                    AppLanguage.hindi => 'प्रथम सेटअप पूरा करने के लिए इंटरनेट से जुड़ें। इसके बाद शास्त्र पठन और अतिथि मोड ऑफ़लाइन भी काम करेंगे।',
+                                    AppLanguage.nepali => 'पहिलो सेटअप पूरा गर्न इन्टरनेटमा जोडिनुहोस्। त्यसपछि शास्त्र पठन र अतिथि मोड अफलाइनमा पनि चल्नेछन्।',
                                   },
                                   translate: false,
                                   textAlign: TextAlign.center,
@@ -396,9 +382,7 @@ class _SplashScreenState extends State<SplashScreen>
                                             await widget.app!
                                                 .retryFirstLaunchConnection();
                                             if (mounted) {
-                                              setState(
-                                                () => _retrying = false,
-                                              );
+                                              setState(() => _retrying = false);
                                             }
                                           },
                                     icon: _retrying
@@ -602,29 +586,20 @@ class _SculptedGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = progress.clamp(0.0, 1.0);
-    final blurSigma = 7.5 * (1.0 - p);
-    final scale = 0.86 + (0.14 * p);
-
-    Widget letter = Text(glyph, style: style);
-    if (blurSigma > 0.12) {
-      letter = ImageFiltered(
-        imageFilter: ui.ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-        child: letter,
-      );
-    }
+    final opacity = Curves.easeOut.transform(p);
+    final scale = 0.88 + (0.12 * p);
 
     return Padding(
       padding: EdgeInsets.only(right: rightGap),
       child: ClipRect(
-        clipBehavior: Clip.none,
         child: Opacity(
-          opacity: p,
+          opacity: opacity,
           child: Transform.translate(
-            offset: Offset(0, 22 * (1 - p)),
+            offset: Offset(0, 26 * (1 - p)),
             child: Transform.scale(
               scale: scale,
               alignment: Alignment.bottomCenter,
-              child: letter,
+              child: Text(glyph, style: style),
             ),
           ),
         ),
@@ -662,11 +637,7 @@ class _SacredLightThread extends StatelessWidget {
           height: 1,
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                Colors.transparent,
-                threadColor,
-                Colors.transparent,
-              ],
+              colors: [Colors.transparent, threadColor, Colors.transparent],
             ),
           ),
         ),
@@ -705,12 +676,16 @@ class _SplashLayout extends MultiChildLayoutDelegate {
 
     // Measure the final optical composition, while always pinning frame 0 at
     // the exact physical screen center so Android's native splash hands off
-    // with zero spatial jump.
+    // with zero spatial jump. Use an upper-third optical anchor (~115dp lift)
+    // so the upward glide is unmistakable before ĀtmaDīpa animates in.
     final compositionHeight = mark.height + gap + wordmark.height;
-    final opticalCenterY = (size.height - compositionHeight) / 2 - 26;
-    final finalTop = math.max(safePadding.top + 24, opticalCenterY);
     final startTop = (size.height - mark.height) / 2;
-    final targetTop = math.min(startTop, finalTop);
+    final safeTop = safePadding.top + 28;
+    final liftedTop = math.max(
+      safeTop,
+      math.min((size.height - compositionHeight) / 2 - 76, startTop - 104),
+    );
+    final targetTop = math.min(startTop, liftedTop);
     final logoTop = startTop + (targetTop - startTop) * movement;
     final logoCenter = Offset(size.width / 2, logoTop + mark.height / 2);
 
@@ -724,10 +699,7 @@ class _SplashLayout extends MultiChildLayoutDelegate {
     );
     positionChild(
       _SplashPart.wordmark,
-      Offset(
-        (size.width - wordmark.width) / 2,
-        targetTop + mark.height + gap,
-      ),
+      Offset((size.width - wordmark.width) / 2, targetTop + mark.height + gap),
     );
   }
 
@@ -774,9 +746,8 @@ class _SubtleLampAura extends StatelessWidget {
               gradient: RadialGradient(
                 radius: 0.5,
                 colors: [
-                  const Color(0xFFE88D5A).withValues(
-                    alpha: growth * (isDark ? 0.12 : 0.14),
-                  ),
+                  const Color(0xFFE88D5A)
+                      .withValues(alpha: growth * (isDark ? 0.12 : 0.14)),
                   Colors.transparent,
                 ],
                 stops: const [0.0, 1.0],
@@ -1292,13 +1263,30 @@ class WelcomeScreen extends StatelessWidget {
                       const BrandLogo(size: 72),
                       const SizedBox(height: 24),
                       AtmaText(
-                        'Welcome to Vedanta — ĀtmaDīpa',
+                        'ĀtmaDīpa',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.3,
+                          fontFamily: context.appLanguage == AppLanguage.english
+                              ? 'Cinzel'
+                              : null,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing:
+                              context.appLanguage == AppLanguage.english
+                              ? 1.4
+                              : 0.2,
                           color: primaryInk,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      AtmaText(
+                        'Light Yourself',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 1.0,
+                          color: mutedInk,
                         ),
                       ),
                       const SizedBox(height: 28),

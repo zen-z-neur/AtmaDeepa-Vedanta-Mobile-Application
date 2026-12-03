@@ -2208,6 +2208,17 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     );
   }
 
+  String _precedingUserPrompt(List<Json> messages, Json aiMessage) {
+    final idx = messages.indexOf(aiMessage);
+    final start = idx >= 0 ? idx - 1 : messages.length - 1;
+    for (var i = start; i >= 0; i--) {
+      if (messages[i]['isUser'] == true && messages[i]['text'] is String) {
+        return (messages[i]['text'] as String).trim();
+      }
+    }
+    return '';
+  }
+
   Widget _buildSatsangMessageBubble(
     BuildContext context,
     Json message, {
@@ -2355,7 +2366,13 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                         app,
                         surface: 'satsang',
                         messageId: reportId,
+                        promptExcerpt: _precedingUserPrompt(
+                          app.conversation,
+                          message,
+                        ),
                         responseExcerpt: (message['text'] ?? '').toString(),
+                        referenceId: (message['verseId'] ?? '').toString(),
+                        language: effectiveLanguage.code,
                       ),
                     ),
                   ],
@@ -2884,7 +2901,13 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                           app,
                           surface: 'inner_guidance',
                           messageId: reportId,
+                          promptExcerpt: _precedingUserPrompt(
+                            app.innerStateConversation,
+                            message,
+                          ),
                           responseExcerpt: (message['text'] ?? '').toString(),
+                          referenceId: (message['topic'] ?? '').toString(),
+                          language: effectiveLanguage.code,
                         ),
                       ),
                     ],

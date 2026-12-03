@@ -2461,8 +2461,8 @@ Future<void> sharePassage(
   await SharePlus.instance.share(
     ShareParams(
       text: contemplationOnly
-          ? '${verse.reference}\n\n${verse.contemplationFor(readingLanguage)}\n\n— Vedanta ĀtmaDīpa'
-          : '${verse.reference}\n\n${verse.original}\n\n${verse.meaningFor(readingLanguage)}\n\n— Vedanta ĀtmaDīpa',
+          ? '${verse.reference}\n\n${verse.contemplationFor(readingLanguage)}\n\n— ĀtmaDīpa · Light Yourself'
+          : '${verse.reference}\n\n${verse.original}\n\n${verse.meaningFor(readingLanguage)}\n\n— ĀtmaDīpa · Light Yourself',
       sharePositionOrigin: box == null
           ? null
           : box.localToGlobal(Offset.zero) & box.size,
@@ -2797,13 +2797,7 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
-                          Tag('${popularSanskritFonts.length} Fonts'),
                         ],
-                      ),
-                      const SizedBox(height: 5),
-                      AtmaText(
-                        'Choose classic, calligraphic, or modern Devanagari typography for canonical Sanskrit shlokas.',
-                        style: TextStyle(color: AtmaColors.muted(context)),
                       ),
                       const SizedBox(height: 10),
                       SingleChildScrollView(
@@ -2891,7 +2885,6 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
                                         ),
                                       ),
                                     ),
-                                    Tag(font.category),
                                     if (isSelected) ...[
                                       const SizedBox(width: 6),
                                       Icon(
@@ -2901,15 +2894,6 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
                                       ),
                                     ],
                                   ],
-                                ),
-                                const SizedBox(height: 3),
-                                AtmaText(
-                                  font.aesthetic,
-                                  translate: false,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AtmaColors.muted(context),
-                                  ),
                                 ),
                                 const SizedBox(height: 10),
                                 Container(

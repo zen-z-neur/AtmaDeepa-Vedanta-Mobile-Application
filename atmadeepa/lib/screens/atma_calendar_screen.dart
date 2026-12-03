@@ -14,6 +14,21 @@ Color _calSurface(BuildContext context) =>
     ? AtmaColors.surfaceDark
     : AtmaColors.surfaceLight;
 
+List<BoxShadow> _calShadow(BuildContext context) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  return [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.045),
+      blurRadius: 18,
+      offset: const Offset(0, 4),
+    ),
+  ];
+}
+
+Color _calGold(BuildContext context) => AtmaTone.scripture.accent(context);
+
+Color _calSage(BuildContext context) => AtmaTone.contemplation.accent(context);
+
 String _calCopy(
   BuildContext context, {
   required String en,
@@ -53,6 +68,9 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
   @override
   void initState() {
     super.initState();
+    _system = widget.app.dateScript == AppDateScript.english
+        ? CalendarSystemView.ad
+        : CalendarSystemView.bs;
     final now = AtmaCalendarService.dateOnly(DateTime.now());
     _selectedDate = now;
     final snap = AtmaCalendarService.snapshotFor(now);
@@ -127,6 +145,448 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
       _adMonth = snap.ad.month;
       _nsAnchor = snap.ad;
     });
+  }
+
+  Future<void> _openCalendarSettingsSheet() async {
+    HapticFeedback.selectionClick();
+    var syncingNow = false;
+    await showGlassBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheetState) => ListenableBuilder(
+          listenable: widget.app,
+          builder: (sheetCtx, _) {
+            final lang = widget.app.uiLanguage;
+            final region = widget.app.culturalRegion;
+            final dateScript = widget.app.dateScript;
+            final notif = widget.app.notificationSettings;
+            final activeCount = AtmaCalendarRepository.instance
+                .eventsForRegion(region)
+                .length;
+            final titleStyle = TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Theme.of(sheetCtx).colorScheme.onSurface,
+            );
+            final subtitleStyle = TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: AtmaColors.muted(sheetCtx),
+            );
+
+            return SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _calCopy(
+                              sheetCtx,
+                              en: 'Calendar Settings',
+                              hi: 'पंचांग सेटिंग्स',
+                              ne: 'पात्रो सेटिङहरू',
+                            ),
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.25,
+                              color: Theme.of(sheetCtx).colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => Navigator.of(sheetCtx).pop(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 20,
+                            color: AtmaColors.muted(sheetCtx),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 1. Cultural Region for Calendar Events
+                    Text(
+                      _calCopy(
+                        sheetCtx,
+                        en: 'Region for Calendar Events',
+                        hi: 'पर्व व अवसर का क्षेत्र',
+                        ne: 'पर्व र अवसरको क्षेत्र',
+                      ),
+                      style: titleStyle,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _calCopy(
+                        sheetCtx,
+                        en: 'Filter festivals and sacred occasions by regional tradition.',
+                        hi: 'अपनी क्षेत्रीय परंपरा के अनुसार पर्व और अवसर चुनें।',
+                        ne: 'आफ्नो क्षेत्रीय परम्पराअनुसार पर्व र अवसरहरू छान्नुहोस्।',
+                      ),
+                      style: subtitleStyle,
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final r in CulturalRegion.values)
+                          ChoiceChip(
+                            label: Text(r.labelFor(lang)),
+                            selected: region == r,
+                            onSelected: (_) {
+                              HapticFeedback.selectionClick();
+                              widget.app.setCulturalRegion(r);
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+
+                    // 2. Primary Date System
+                    Text(
+                      _calCopy(
+                        sheetCtx,
+                        en: 'Primary Date System',
+                        hi: 'मुख्य तिथि प्रणाली',
+                        ne: 'मुख्य मिति प्रणाली',
+                      ),
+                      style: titleStyle,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _calCopy(
+                        sheetCtx,
+                        en: 'Default calendar view and date badges across the app.',
+                        hi: 'ऐप और आगामी अवसरों में मुख्य तिथि प्रदर्शन।',
+                        ne: 'एप र आगामी अवसरहरूमा मुख्य मिति प्रदर्शन।',
+                      ),
+                      style: subtitleStyle,
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: Text(
+                            _calCopy(
+                              sheetCtx,
+                              en: 'Bikram Sambat (BS)',
+                              hi: 'विक्रम संवत् (BS)',
+                              ne: 'विक्रम संवत् (वि.सं.)',
+                            ),
+                          ),
+                          selected: dateScript == AppDateScript.nepali,
+                          onSelected: (_) {
+                            HapticFeedback.selectionClick();
+                            widget.app.setDateScript(AppDateScript.nepali);
+                            if (mounted) {
+                              setState(() => _system = CalendarSystemView.bs);
+                            }
+                          },
+                        ),
+                        ChoiceChip(
+                          label: Text(
+                            _calCopy(
+                              sheetCtx,
+                              en: 'Gregorian (AD)',
+                              hi: 'ग्रेगोरियन (AD)',
+                              ne: 'अङ्ग्रेजी (AD)',
+                            ),
+                          ),
+                          selected: dateScript == AppDateScript.english,
+                          onSelected: (_) {
+                            HapticFeedback.selectionClick();
+                            widget.app.setDateScript(AppDateScript.english);
+                            if (mounted) {
+                              setState(() => _system = CalendarSystemView.ad);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Divider(
+                      height: 1,
+                      color: AtmaColors.line(sheetCtx).withValues(alpha: 0.3),
+                    ),
+                    const SizedBox(height: 6),
+
+                    // 3. Calendar & Occasion Reminders
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        _calCopy(
+                          sheetCtx,
+                          en: 'Occasion & Tithi Reminders',
+                          hi: 'पर्व व तिथि सूचनाएँ',
+                          ne: 'पर्व र तिथि सूचनाहरू',
+                        ),
+                        style: titleStyle,
+                      ),
+                      subtitle: Text(
+                        _calCopy(
+                          sheetCtx,
+                          en: 'Notify for Ekadashi, Purnima, festivals, and your events.',
+                          hi: 'एकादशी, पूर्णिमा, पर्व और आपके कार्यक्रमों की सूचना।',
+                          ne: 'एकादशी, पूर्णिमा, पर्व र तपाईंका कार्यक्रमको सूचना।',
+                        ),
+                        style: subtitleStyle,
+                      ),
+                      value: notif.calendarRemindersEnabled,
+                      onChanged: (v) {
+                        HapticFeedback.selectionClick();
+                        widget.app.updateNotificationSettings(
+                          notif.copyWith(calendarRemindersEnabled: v),
+                        );
+                      },
+                    ),
+
+                    // 4. Sync Calendar Events from Cloud
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.sync_rounded,
+                        size: 20,
+                        color: AtmaColors.headingContrast(sheetCtx),
+                      ),
+                      title: Text(
+                        _calCopy(
+                          sheetCtx,
+                          en: 'Sync Calendar Events',
+                          hi: 'पंचांग अवसर सिंक करें',
+                          ne: 'पात्रो अवसर सिङ्क गर्नुहोस्',
+                        ),
+                        style: titleStyle,
+                      ),
+                      subtitle: Text(
+                        _calCopy(
+                          sheetCtx,
+                          en: '$activeCount occasions loaded for ${region.labelFor(lang)}',
+                          hi: '${region.labelFor(lang)} के लिए $activeCount अवसर उपलब्ध',
+                          ne: '${region.labelFor(lang)} का लागि $activeCount अवसर उपलब्ध',
+                        ),
+                        style: subtitleStyle,
+                      ),
+                      trailing: syncingNow
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              Icons.chevron_right_rounded,
+                              color: AtmaColors.muted(sheetCtx),
+                            ),
+                      onTap: syncingNow
+                          ? null
+                          : () async {
+                              setSheetState(() => syncingNow = true);
+                              await _refreshFromCloud();
+                              if (sheetCtx.mounted) {
+                                setSheetState(() => syncingNow = false);
+                              }
+                            },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openUpcomingOccasionSheet(
+    CalendarOccurrence occ,
+    AppLanguage lang,
+  ) async {
+    HapticFeedback.selectionClick();
+    final ev = occ.event;
+    final snap = occ.date;
+    final isDeva = lang != AppLanguage.english;
+    final scriptures = _resolveScriptures(
+      widget.app.catalog,
+      ev.recommendedScriptureIds,
+    );
+    final whenLabel = occ.isOngoing
+        ? _calCopy(context, en: 'Today', hi: 'आज', ne: 'आज')
+        : occ.daysUntil == 1
+        ? _calCopy(context, en: 'Tomorrow', hi: 'कल', ne: 'भोलि')
+        : _calCopy(
+            context,
+            en: 'In ${occ.daysUntil} days',
+            hi: '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिन में',
+            ne: '${NepaliDateService.toDevanagariDigits('${occ.daysUntil}')} दिनमा',
+          );
+
+    await showGlassBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetCtx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${_localizedCategory(ev.category, lang)} · ${ev.regionBadge(lang)}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        color: ev.isMajor
+                            ? _calGold(sheetCtx)
+                            : AtmaColors.muted(sheetCtx),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AtmaColors.tint(sheetCtx),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      whenLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AtmaColors.headingContrast(sheetCtx),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.of(sheetCtx).pop(),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 19,
+                      color: AtmaColors.muted(sheetCtx),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                ev.titleFor(lang),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                  color: Theme.of(sheetCtx).colorScheme.onSurface,
+                ),
+              ),
+              if (ev.subtitleFor(lang).isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  ev.subtitleFor(lang),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AtmaColors.headingContrast(sheetCtx),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              _CalendarMetaRow(
+                label: _calCopy(sheetCtx, en: 'Date', hi: 'तिथि', ne: 'मिति'),
+                value:
+                    '${snap.weekday(lang)} · ${snap.formatBs(lang)}\n${snap.formatAd(lang)}',
+              ),
+              const SizedBox(height: 8),
+              _CalendarMetaRow(
+                label: _calCopy(
+                  sheetCtx,
+                  en: 'Lunar Tithi',
+                  hi: 'चन्द्र तिथि',
+                  ne: 'चन्द्र तिथि',
+                ),
+                value: isDeva
+                    ? snap.lunar.fullLabelDeva
+                    : snap.lunar.fullLabelEn,
+              ),
+              if (ev.descriptionFor(lang).isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  ev.descriptionFor(lang),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.5,
+                    color: Theme.of(sheetCtx).colorScheme.onSurface,
+                  ),
+                ),
+              ],
+              if (ev.culturalNoteFor(lang).isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  ev.culturalNoteFor(lang),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontStyle: FontStyle.italic,
+                    height: 1.45,
+                    color: AtmaColors.muted(sheetCtx),
+                  ),
+                ),
+              ],
+              if (scriptures.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  _calCopy(
+                    sheetCtx,
+                    en: 'Suggested Scripture',
+                    hi: 'सुझावित शास्त्र',
+                    ne: 'सुझावित शास्त्र',
+                  ),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                    color: AtmaColors.muted(sheetCtx),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final sc in scriptures)
+                      _ScriptureChip(
+                        scripture: sc,
+                        lang: lang,
+                        onTap: () {
+                          Navigator.of(sheetCtx).pop();
+                          widget.app.openScripture(sc.id);
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openUserEventSheet({AtmaUserCalendarEvent? existing}) async {
@@ -259,19 +719,19 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
             onBack: widget.app.back,
             actions: [
               Padding(
-                padding: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.only(right: 8),
                 child: IconButton(
-                  key: const ValueKey('calendar-add-event-btn'),
+                  key: const ValueKey('calendar-settings-btn'),
                   tooltip: _calCopy(
                     context,
-                    en: 'Add personal event',
-                    hi: 'व्यक्तिगत पर्व जोड़ें',
-                    ne: 'व्यक्तिगत कार्यक्रम थप्नुहोस्',
+                    en: 'Calendar settings',
+                    hi: 'पंचांग सेटिंग्स',
+                    ne: 'पात्रो सेटिङहरू',
                   ),
-                  onPressed: () => _openUserEventSheet(),
+                  onPressed: _openCalendarSettingsSheet,
                   icon: Icon(
-                    Icons.add_rounded,
-                    size: 24,
+                    Icons.more_vert_rounded,
+                    size: 22,
                     color: AtmaColors.headingContrast(context),
                   ),
                 ),
@@ -297,89 +757,13 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                   });
                 },
               ),
-              // 1b. Minimal Cultural Region Selector (India | Nepal | Universal)
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    Icons.public_rounded,
-                    size: 14,
-                    color: AtmaColors.muted(context),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    _calCopy(
-                      context,
-                      en: 'Region',
-                      hi: 'क्षेत्र',
-                      ne: 'क्षेत्र',
-                    ),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: AtmaColors.muted(context),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final r in CulturalRegion.values) ...[
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: InkWell(
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  widget.app.setCulturalRegion(r);
-                                },
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: region == r
-                                        ? AtmaColors.accent(context).withValues(
-                                            alpha: isDark ? 0.24 : 0.13,
-                                          )
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: region == r
-                                          ? AtmaColors.accent(context)
-                                                .withValues(alpha: 0.45)
-                                          : AtmaColors.line(context)
-                                                .withValues(alpha: 0.7),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    r.labelFor(lang),
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: region == r
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: region == r
-                                          ? AtmaColors.headingContrast(context)
-                                          : AtmaColors.muted(context),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
-              // 2. Minimal Month Card (Header + 7-Column Grid)
+              // 2. Today's / Selected Day Multi-Calendar & Panchanga Card (above calendar)
+              _SelectedDayCard(snap: selectedSnap, lang: lang, isDark: isDark),
+              const SizedBox(height: 14),
+
+              // 3. Minimal Month Card (Header + 7-Column Grid)
               GestureDetector(
                 onHorizontalDragEnd: (details) {
                   final v = details.primaryVelocity ?? 0;
@@ -387,13 +771,11 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                   if (v > 250) _shiftMonth(-1);
                 },
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
                   decoration: BoxDecoration(
                     color: _calSurface(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: AtmaColors.line(context).withValues(alpha: 0.8),
-                    ),
+                    boxShadow: _calShadow(context),
                   ),
                   child: Column(
                     children: [
@@ -465,17 +847,12 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                             borderRadius: BorderRadius.circular(18),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 5,
+                                horizontal: 12,
+                                vertical: 5.5,
                               ),
                               decoration: BoxDecoration(
-                                color: AtmaColors.accent(context)
-                                    .withValues(alpha: isDark ? 0.16 : 0.09),
+                                color: AtmaColors.tint(context),
                                 borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: AtmaColors.accent(context)
-                                      .withValues(alpha: 0.35),
-                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -511,55 +888,53 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
-
-              // 3. Selected Day Multi-Calendar Card (BS · AD · Nepal Sambat EN & Deva · Lunar Tithi · Sunrise)
-              _SelectedDayCard(snap: selectedSnap, lang: lang, isDark: isDark),
 
               // 3b. User Personal Events on Selected Day (1-day or range) + Add CTA
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: SectionLabel(
-                      _calCopy(
-                        context,
-                        en: 'YOUR EVENTS & SANKALPA',
-                        hi: 'आपके कार्यक्रम व संकल्प',
-                        ne: 'तपाईंका कार्यक्रम र सङ्कल्प',
-                      ),
+              SectionLabel(
+                _calCopy(
+                  context,
+                  en: 'YOUR EVENTS & SANKALPA',
+                  hi: 'आपके कार्यक्रम व संकल्प',
+                  ne: 'तपाईंका कार्यक्रम र सङ्कल्प',
+                ),
+                trailing: InkWell(
+                  onTap: () => _openUserEventSheet(),
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AtmaColors.tint(context),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.add_rounded,
+                          size: 16,
+                          color: AtmaColors.headingContrast(context),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _calCopy(
+                            context,
+                            en: 'Add',
+                            hi: 'जोड़ें',
+                            ne: 'थप्नुहोस्',
+                          ),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AtmaColors.headingContrast(context),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () => _openUserEventSheet(),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    icon: Icon(
-                      Icons.add_circle_outline_rounded,
-                      size: 15,
-                      color: AtmaColors.headingContrast(context),
-                    ),
-                    label: Text(
-                      _calCopy(
-                        context,
-                        en: 'Add',
-                        hi: 'जोड़ें',
-                        ne: 'थप्नुहोस्',
-                      ),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AtmaColors.headingContrast(context),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
               if (selectedUserEvents.isNotEmpty) ...[
                 const SizedBox(height: 6),
@@ -639,9 +1014,7 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                   decoration: BoxDecoration(
                     color: _calSurface(context),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AtmaColors.line(context).withValues(alpha: 0.8),
-                    ),
+                    boxShadow: _calShadow(context),
                   ),
                   child: Column(
                     children: [
@@ -652,13 +1025,14 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                             indent: 16,
                             endIndent: 16,
                             color: AtmaColors.line(context)
-                                .withValues(alpha: 0.65),
+                                .withValues(alpha: 0.35),
                           ),
                         _UpcomingOccasionTile(
                           occurrence: upcoming[i],
                           app: widget.app,
                           lang: lang,
-                          onTapDate: () => _selectDate(upcoming[i].date),
+                          onTapDate: () =>
+                              _openUpcomingOccasionSheet(upcoming[i], lang),
                         ),
                       ],
                     ],
@@ -830,7 +1204,7 @@ class _WeekdayHeaderRow extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.2,
                 color: i == 6
-                    ? const Color(0xFFC94A4A)
+                    ? AtmaColors.primaryCta
                     : AtmaColors.muted(context),
               ),
             ),
@@ -938,8 +1312,10 @@ class _MonthGrid extends StatelessWidget {
 
                         final primaryColor = isSelected
                             ? Colors.white
+                            : isToday
+                            ? accent
                             : isSaturday
-                            ? const Color(0xFFC94A4A)
+                            ? AtmaColors.primaryCta
                             : Theme.of(context).colorScheme.onSurface;
 
                         return GestureDetector(
@@ -952,15 +1328,9 @@ class _MonthGrid extends StatelessWidget {
                               color: isSelected
                                   ? accent
                                   : isToday
-                                  ? accent.withValues(alpha: 0.12)
+                                  ? AtmaColors.tint(context)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(14),
-                              border: isToday && !isSelected
-                                  ? Border.all(
-                                      color: accent.withValues(alpha: 0.55),
-                                      width: 1.2,
-                                    )
-                                  : null,
                             ),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -1006,9 +1376,9 @@ class _MonthGrid extends StatelessWidget {
                                                   color: isSelected
                                                       ? Colors.white
                                                       : hasMajor
-                                                      ? const Color(0xFFD49B35)
+                                                      ? _calGold(context)
                                                       : accent.withValues(
-                                                          alpha: 0.65,
+                                                          alpha: 0.55,
                                                         ),
                                                 ),
                                               ),
@@ -1024,7 +1394,7 @@ class _MonthGrid extends StatelessWidget {
                                                       ? Colors.white.withValues(
                                                           alpha: 0.9,
                                                         )
-                                                      : const Color(0xFF4F8A7B),
+                                                      : _calSage(context),
                                                 ),
                                               ),
                                           ],
@@ -1060,15 +1430,8 @@ class _SelectedDayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDeva = lang != AppLanguage.english;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _calSurface(context),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AtmaColors.line(context).withValues(alpha: 0.8),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1076,17 +1439,17 @@ class _SelectedDayCard extends StatelessWidget {
           Text(
             '${snap.weekday(lang)} · ${snap.formatBs(lang)}',
             style: TextStyle(
-              fontSize: 15.5,
+              fontSize: 18,
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AtmaColors.accent(context)
-                  .withValues(alpha: isDark ? 0.16 : 0.09),
+              color: AtmaColors.tint(context),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -1109,18 +1472,13 @@ class _SelectedDayCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Divider(
-            height: 1,
-            color: AtmaColors.line(context).withValues(alpha: 0.6),
-          ),
-          const SizedBox(height: 12),
 
-          // Clean 4-system alignment rows
+          // Clean alignment rows directly on the canvas (no box)
           _CalendarMetaRow(
             label: _calCopy(context, en: 'Gregorian', hi: 'ई.सं.', ne: 'ई.सं.'),
             value: snap.formatAd(lang),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           _CalendarMetaRow(
             label: _calCopy(
               context,
@@ -1130,7 +1488,7 @@ class _SelectedDayCard extends StatelessWidget {
             ),
             value: isDeva ? snap.ns.formattedDeva : snap.ns.formattedEn,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           _CalendarMetaRow(
             label: _calCopy(
               context,
@@ -1209,49 +1567,33 @@ class _OccasionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final scriptures = _resolveScriptures(
       app.catalog,
       event.recommendedScriptureIds,
     );
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
         color: _calSurface(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: event.isMajor
-              ? const Color(0xFFD49B35).withValues(alpha: isDark ? 0.45 : 0.35)
-              : AtmaColors.line(context).withValues(alpha: 0.8),
-        ),
+        boxShadow: _calShadow(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _TinyTag(
-                label: event.calendarGovernanceLabel(lang),
-                color: event.isLunar
-                    ? const Color(0xFF7C5CBF)
-                    : const Color(0xFFC27B1A),
-              ),
-              _TinyTag(
-                label: event.regionBadge(lang),
-                color: AtmaColors.accent(context),
-              ),
-              _TinyTag(
-                label: _localizedCategory(event.category, lang),
-                color: event.isMajor
-                    ? const Color(0xFFD49B35)
-                    : AtmaColors.muted(context),
-              ),
-            ],
+          Text(
+            '${_localizedCategory(event.category, lang)} · ${event.regionBadge(lang)}',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: event.isMajor
+                  ? _calGold(context)
+                  : AtmaColors.muted(context),
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
             event.titleFor(lang),
             style: TextStyle(
@@ -1343,7 +1685,6 @@ class _EarlyReminderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final ev = occurrence.event;
     final scriptures = _resolveScriptures(
       app.catalog,
@@ -1359,32 +1700,28 @@ class _EarlyReminderCard extends StatelessWidget {
           );
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFD49B35).withValues(alpha: isDark ? 0.12 : 0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFFD49B35)
-              .withValues(alpha: isDark ? 0.35 : 0.28),
-        ),
+        color: AtmaColors.tint(context),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.notifications_active_outlined,
-                size: 15,
-                color: Color(0xFFD49B35),
+                size: 14.5,
+                color: _calGold(context),
               ),
               const SizedBox(width: 6),
               Text(
                 '$daysStr · ${occurrence.date.formatBs(lang)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFFB57F1E),
+                  color: _calGold(context),
                 ),
               ),
             ],
@@ -1444,10 +1781,9 @@ class _UpcomingOccasionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ev = occurrence.event;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isDeva = lang != AppLanguage.english;
     final isSoon = occurrence.isInEarlyReminderWindow || occurrence.isOngoing;
-    const goldAccent = Color(0xFFD49B35);
+    final goldAccent = _calGold(context);
     final dayLabel = occurrence.isOngoing
         ? _calCopy(context, en: 'Today', hi: 'आज', ne: 'आज')
         : occurrence.daysUntil == 1
@@ -1467,16 +1803,13 @@ class _UpcomingOccasionTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Compact date column
+            // Compact borderless date column
             Container(
               width: 50,
               padding: const EdgeInsets.symmetric(vertical: 6),
               decoration: BoxDecoration(
-                color: goldAccent.withValues(alpha: isDark ? 0.16 : 0.10),
+                color: AtmaColors.tint(context),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: goldAccent.withValues(alpha: isDark ? 0.30 : 0.22),
-                ),
               ),
               child: Column(
                 children: [
@@ -1492,9 +1825,7 @@ class _UpcomingOccasionTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: isDark
-                          ? const Color(0xFFF5D08A)
-                          : const Color(0xFF7A4E0B),
+                      color: AtmaColors.headingContrast(context),
                     ),
                   ),
                   Padding(
@@ -1549,7 +1880,7 @@ class _UpcomingOccasionTile extends StatelessWidget {
                   : EdgeInsets.zero,
               decoration: isSoon
                   ? BoxDecoration(
-                      color: goldAccent.withValues(alpha: isDark ? 0.18 : 0.12),
+                      color: AtmaColors.tint(context),
                       borderRadius: BorderRadius.circular(10),
                     )
                   : null,
@@ -1613,13 +1944,10 @@ class _ScriptureChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: AtmaColors.accent(context).withValues(alpha: 0.1),
+          color: AtmaColors.tint(context),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: AtmaColors.accent(context).withValues(alpha: 0.28),
-          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1711,18 +2039,17 @@ class _UserEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const sage = Color(0xFF4F8A7B);
+    final sage = _calSage(context);
     final dayIdx = event.activeDayIndexOn(selectedDate);
     final linked = event.linkedScriptureId != null
         ? _resolveScriptures(app.catalog, [event.linkedScriptureId!])
         : const <Scripture>[];
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: sage.withValues(alpha: isDark ? 0.14 : 0.08),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: sage.withValues(alpha: isDark ? 0.35 : 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -336,7 +336,12 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                       ? 'chapter_study'
                       : 'verse_study',
                   messageId: cacheKey,
+                  promptExcerpt: widget.isChapterMode
+                      ? '${widget.scripture!.title} Ch ${widget.chapter!.effectiveChapterNumber}'
+                      : '${widget.verse!.reference} (${widget.contemplation ? 'Nididhyasana' : 'Commentary'})',
                   responseExcerpt: answer,
+                  referenceId: _contextKeyPrefix,
+                  language: app.readingLanguage.code,
                 ),
               ),
             ],

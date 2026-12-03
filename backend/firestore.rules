@@ -726,12 +726,18 @@ service cloud.firestore {
       allow list: if moderator() && request.query.limit <= 50;
       allow create: if seeker()
         && request.resource.data.keys().hasAll(['reporterId', 'surface', 'messageId', 'reason', 'status', 'createdAt'])
-        && request.resource.data.keys().hasOnly(['reporterId', 'surface', 'messageId', 'reason', 'responseExcerpt', 'model', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['reporterId', 'surface', 'messageId', 'reason', 'userDetails', 'promptExcerpt', 'responseExcerpt', 'referenceId', 'language', 'provider', 'model', 'status', 'createdAt'])
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.surface in ['satsang', 'inner_guidance', 'verse_study', 'chapter_study']
         && request.resource.data.messageId is string && request.resource.data.messageId.size() >= 1 && request.resource.data.messageId.size() <= 160
         && request.resource.data.reason in ['Offensive or harmful', 'Inaccurate scripture or quote', 'Unsafe or inappropriate advice', 'Hallucination or off-topic', 'Other']
+        && request.resource.data.get('userDetails', '') is string && request.resource.data.get('userDetails', '').size() <= 1000
+        && (request.resource.data.reason != 'Other' || text(request.resource.data.get('userDetails', ''), 1, 1000))
+        && request.resource.data.get('promptExcerpt', '') is string && request.resource.data.get('promptExcerpt', '').size() <= 600
         && request.resource.data.get('responseExcerpt', '') is string && request.resource.data.get('responseExcerpt', '').size() <= 600
+        && request.resource.data.get('referenceId', '') is string && request.resource.data.get('referenceId', '').size() <= 160
+        && request.resource.data.get('language', '') is string && request.resource.data.get('language', '').size() <= 16
+        && request.resource.data.get('provider', '') is string && request.resource.data.get('provider', '').size() <= 60
         && request.resource.data.get('model', '') is string && request.resource.data.get('model', '').size() <= 120
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time;

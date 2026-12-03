@@ -200,18 +200,25 @@ class _LoginScreenState extends State<LoginScreen> {
                     const BrandLogo(size: 72),
                     const SizedBox(height: 16),
                     AtmaText(
-                      'Vedanta · ĀtmaDīpa',
+                      'ĀtmaDīpa',
                       style: theme.textTheme.headlineSmall?.copyWith(
+                        fontFamily: context.appLanguage == AppLanguage.english
+                            ? 'Cinzel'
+                            : null,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: .5,
+                        letterSpacing: context.appLanguage == AppLanguage.english
+                            ? 1.4
+                            : 0.2,
                       ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 6),
                     AtmaText(
-                      'Your personal sanctuary for contemplative study.',
+                      'Light Yourself',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 1.0,
                         color: AtmaColors.muted(context),
                       ),
                       textAlign: TextAlign.center,
