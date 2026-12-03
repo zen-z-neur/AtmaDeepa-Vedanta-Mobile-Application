@@ -1,7 +1,7 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T16:06:25.913Z",
-  "totalRequiredBytes": 70249887,
+  "generatedAt": "2026-12-03T16:36:40.915Z",
+  "totalRequiredBytes": 69794677,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
@@ -391,8 +391,8 @@
     {
       "key": "assets/concepts/concept_ghatakasha.jpg",
       "cloudPath": "concepts/concept_ghatakasha.jpg",
-      "bytes": 86457,
-      "sha256": "8ccaf1fe78836e4ee13f3f5959235956c29cb152748e4e05a15b349e490ca99a"
+      "bytes": 168275,
+      "sha256": "bc9d93e6c82f7d02833c1651280ba41c8e1294010bcb3a8e8d91d794f3758cf5"
     },
     {
       "key": "assets/concepts/concept_karma_ishvara.jpg",
@@ -403,14 +403,14 @@
     {
       "key": "assets/concepts/concept_karya_karana.jpg",
       "cloudPath": "concepts/concept_karya_karana.jpg",
-      "bytes": 457884,
-      "sha256": "8d662dd70eeeb202a3aeac9711c32a09083e3586a1fc260be331237419be7e62"
+      "bytes": 153902,
+      "sha256": "56f94b87be5d84ef03e354cb9798690252a816062bd81da8d088479b2443c806"
     },
     {
       "key": "assets/concepts/concept_pancha_koshas.jpg",
       "cloudPath": "concepts/concept_pancha_koshas.jpg",
-      "bytes": 404475,
-      "sha256": "70cba1b31de4b62dfef28f69d970b483a1a193e308247d3ede5aaf1343b90b68"
+      "bytes": 171429,
+      "sha256": "af4629b13dfac7620a7820d2b6c3f51f477338ddda0a24db9ffde78a9d7a04e1"
     },
     {
       "key": "assets/concepts/concept_pratibimba.jpg",
