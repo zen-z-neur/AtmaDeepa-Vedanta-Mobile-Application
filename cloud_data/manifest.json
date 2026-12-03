@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T23:34:45.245Z",
-  "totalRequiredBytes": 30776317,
+  "generatedAt": "2026-12-03T23:40:48.999Z",
+  "totalRequiredBytes": 31928211,
   "totalOnDemandBytes": 33637001,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 294721,
-      "sha256": "5f26fa4afb66da4e6f3cf94e3792ad1e0525f298ead934d4f66f21c660a43948"
+      "bytes": 295703,
+      "sha256": "683f94be062e1dbaf7149caa5ca48957e5e9c8cb449244b6d14a7d1833a41de2"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -85,8 +85,8 @@
     {
       "key": "assets/content/scriptures/durga_saptashati_chandi_path.json.gz",
       "cloudPath": "content/scriptures/durga_saptashati_chandi_path.json.gz",
-      "bytes": 100,
-      "sha256": "5a5ae810b4d851494363c8a739a2d3c43a91c57417f8a1266770bc27bc5e95f2"
+      "bytes": 554273,
+      "sha256": "a949f65756128115fd27cbea9349dea46ef2b8ac19758e6f80351b46ecffef6f"
     },
     {
       "key": "assets/content/scriptures/gita.json.gz",
@@ -139,8 +139,8 @@
     {
       "key": "assets/content/scriptures/patanjali_yoga_sutras.json.gz",
       "cloudPath": "content/scriptures/patanjali_yoga_sutras.json.gz",
-      "bytes": 110924,
-      "sha256": "d6a4ff893f65c9bf8a6620d442f17914515f7e3a369120ca9b87b79c02051960"
+      "bytes": 72587,
+      "sha256": "9c2aa77f6043400d21e9b939af4382dddd3004b6e1a21ede3662121087f5e871"
     },
     {
       "key": "assets/content/scriptures/prashna.json.gz",
@@ -181,14 +181,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 842964,
-      "sha256": "ed620b2d226366e1ff9e54984e308138132e5ff5fa71f62426ca944922d15c15"
+      "bytes": 961759,
+      "sha256": "582a964a095cd7a8f56caa7468c49b8168faa65d7201e96b378542b88cd5b364"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4873751,
-      "sha256": "da27d8865c8b58fdc5bacef5d86ac35168e7d9ff944f691766b9a8c58d1d1404"
+      "bytes": 5390032,
+      "sha256": "60dca67ae8852b4ea568c66752d85385e332fd20be629ce259ca0cc3ee45a8f1"
     },
     {
       "key": "assets/covers/aitareya.webp",
