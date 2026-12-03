@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T21:29:37.483Z",
-  "totalRequiredBytes": 30339477,
+  "generatedAt": "2026-12-03T22:43:49.823Z",
+  "totalRequiredBytes": 30528020,
   "totalOnDemandBytes": 33637001,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 253035,
-      "sha256": "cbb00e77de545a4cdd1aa96ba30bd945451aa4b3f8f136351216558bc7f41fc9"
+      "bytes": 292225,
+      "sha256": "0ca28751d3770ac8968a8997d3d1aaeae3e897fa7a95c9b93b50478ceebb4dea"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -71,10 +71,22 @@
       "sha256": "63115d34b390498b62139e935e40791947076871426ab70d10a2c8bcf0ee1210"
     },
     {
+      "key": "assets/content/scriptures/devi_mahatmya.json.gz",
+      "cloudPath": "content/scriptures/devi_mahatmya.json.gz",
+      "bytes": 91,
+      "sha256": "cf13625e20cfddfc9657b090309454e8649614be8b799efa59929a57cb4add58"
+    },
+    {
       "key": "assets/content/scriptures/drik_drishya_viveka.json.gz",
       "cloudPath": "content/scriptures/drik_drishya_viveka.json.gz",
       "bytes": 56870,
       "sha256": "d0840d3c1e8fcaebe27dfb6c5d3be929cf0850c10eb82802e836d8f23a469b7f"
+    },
+    {
+      "key": "assets/content/scriptures/durga_saptashati_chandi_path.json.gz",
+      "cloudPath": "content/scriptures/durga_saptashati_chandi_path.json.gz",
+      "bytes": 100,
+      "sha256": "5a5ae810b4d851494363c8a739a2d3c43a91c57417f8a1266770bc27bc5e95f2"
     },
     {
       "key": "assets/content/scriptures/gita.json.gz",
@@ -169,8 +181,8 @@
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4722506,
-      "sha256": "e6c7aabe6114b697259f02dee95dd12bc9d836a0fbb712f65e2c16f01793f140"
+      "bytes": 4761188,
+      "sha256": "85ab4a7aebc89331731f2ba15ef107291213bb468564a911a55f91e0ff1fcc5b"
     },
     {
       "key": "assets/covers/aitareya.webp",
@@ -321,6 +333,12 @@
       "cloudPath": "covers/nirvana_shatkam.webp",
       "bytes": 102518,
       "sha256": "5029e73fd7601cd54e9607ce20d968dd8eff0f576b3d32c6f8497378db2a8fa5"
+    },
+    {
+      "key": "assets/covers/patanjali_yoga_sutras.webp",
+      "cloudPath": "covers/patanjali_yoga_sutras.webp",
+      "bytes": 110480,
+      "sha256": "6864272cb5a95a7a3dc2bdc073b6fa6213e2f43b4091ebf8722f29f17bb657a3"
     },
     {
       "key": "assets/covers/prashna.webp",
