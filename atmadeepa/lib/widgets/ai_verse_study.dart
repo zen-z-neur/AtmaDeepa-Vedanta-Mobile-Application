@@ -12,6 +12,7 @@ import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
 import 'access_notice.dart';
 import 'ai_request_feedback.dart';
+import 'ai_safety_widgets.dart';
 import 'dipa_widgets.dart';
 
 class AiVerseStudy extends StatefulWidget {
@@ -307,7 +308,39 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
         ],
         if (answer != null) ...[
           const Divider(height: 20),
-          const Tag('AI-generated guidance'),
+          Row(
+            children: [
+              const Tag('AI-generated guidance'),
+              const Spacer(),
+              IconButton(
+                key: const ValueKey('ai-report-verse-study'),
+                icon: Icon(
+                  app.reportedAiResponseIds.contains(cacheKey)
+                      ? Icons.flag_rounded
+                      : Icons.flag_outlined,
+                  size: 18,
+                  color: app.reportedAiResponseIds.contains(cacheKey)
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+                tooltip: context.tr('Report response'),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(32, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: () => showAiReportSheet(
+                  context,
+                  app,
+                  surface: widget.isChapterMode
+                      ? 'chapter_study'
+                      : 'verse_study',
+                  messageId: cacheKey,
+                  responseExcerpt: answer,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
           CleanCommentaryView(text: answer, fontSize: 16, lineHeight: 1.6),
           const SizedBox(height: 18),

@@ -141,7 +141,12 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
   /// the seeker crosses out of preparation into the Sadhana journey.
   Future<void> _prepareAudioSilently() async {
     if (!mounted || app.isLimitedAccessMode) return;
-    final settings = await _soundStore.load();
+    final loaded = await _soundStore.load();
+    final settings = widget.soundStore != null
+        ? loaded
+        : (loaded.isDefault && !app.sadhanaSoundSettings.isDefault
+              ? app.sadhanaSoundSettings
+              : loaded);
     if (!mounted || app.isLimitedAccessMode) return;
     if (!_soundTouched) {
       setState(() {
@@ -502,6 +507,7 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
             _volume = settings.volume;
           });
           unawaited(_soundStore.save(settings));
+          app.setSadhanaSoundSettings(settings);
           if (volumeChanged) unawaited(_audio.setVolume(_volume));
           if (trackChanged) unawaited(_audio.selectTrack(_track));
 
@@ -643,7 +649,7 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
               ),
             ),
             Image.asset(
-              'assets/illustrations/sadhana_posture.png',
+              'assets/illustrations/sadhana_posture.webp',
               key: inSheet
                   ? null
                   : const ValueKey('sadhana-posture-illustration'),

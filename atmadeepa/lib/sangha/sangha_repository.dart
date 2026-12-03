@@ -63,10 +63,21 @@ abstract interface class SanghaRepository {
     String postId,
     String replyId,
     String authorId,
-    String reason,
-  );
+    String reason, {
+    String circleId = '',
+    String roomId = '',
+    String messageId = '',
+    String messagePreview = '',
+  });
   Stream<List<SanghaReport>> watchReports();
-  Future<void> moderate(String postId, String action, {String replyId = ''});
+  Future<void> moderate(
+    String postId,
+    String action, {
+    String replyId = '',
+    String circleId = '',
+    String roomId = '',
+    String messageId = '',
+  });
   Future<void> dismissReport(String reportId);
   Stream<List<SanghaActivity>> watchActivity(String uid);
   Future<void> markActivitySeen(String uid, String id);
@@ -712,9 +723,14 @@ class FirestoreSanghaRepository implements SanghaRepository {
     String postId,
     String replyId,
     String authorId,
-    String reason,
-  ) {
+    String reason, {
+    String circleId = '',
+    String roomId = '',
+    String messageId = '',
+    String messagePreview = '',
+  }) {
     final ref = db.collection('sanghaReports').doc();
+    final safePreview = _fitUtf8(messagePreview, 300);
     return db
         .runTransaction((tx) async {
           await tx.get(member(uid));
@@ -726,6 +742,10 @@ class FirestoreSanghaRepository implements SanghaRepository {
             'reason': reason,
             'status': 'open',
             'createdAt': FieldValue.serverTimestamp(),
+            if (circleId.isNotEmpty) 'circleId': circleId,
+            if (roomId.isNotEmpty) 'roomId': roomId,
+            if (messageId.isNotEmpty) 'messageId': messageId,
+            if (safePreview.isNotEmpty) 'messagePreview': safePreview,
           });
           tx.update(member(uid), {
             'lastReportAt': FieldValue.serverTimestamp(),
@@ -748,11 +768,15 @@ class FirestoreSanghaRepository implements SanghaRepository {
           final m = d.data();
           return SanghaReport(
             id: d.id,
-            postId: m['postId'] as String,
-            replyId: m['replyId'] as String,
-            authorId: m['authorId'] as String,
-            reason: m['reason'] as String,
+            postId: m['postId'] as String? ?? '',
+            replyId: m['replyId'] as String? ?? '',
+            authorId: m['authorId'] as String? ?? '',
+            reason: m['reason'] as String? ?? '',
             createdAt: _date(m['createdAt']),
+            circleId: m['circleId'] as String? ?? '',
+            roomId: m['roomId'] as String? ?? '',
+            messageId: m['messageId'] as String? ?? '',
+            messagePreview: m['messagePreview'] as String? ?? '',
           );
         }).toList(),
       );
@@ -768,15 +792,26 @@ class FirestoreSanghaRepository implements SanghaRepository {
     String postId,
     String action, {
     String replyId = '',
+    String circleId = '',
+    String roomId = '',
+    String messageId = '',
   }) async {
+    if (action == 'hide') {
+      if (circleId.isNotEmpty && messageId.isNotEmpty) {
+        await deleteCircleMessage(circleId, messageId);
+      } else if (roomId.isNotEmpty && messageId.isNotEmpty) {
+        await deleteRoomMessage(roomId, messageId);
+      } else if (replyId.isEmpty) {
+        await removePost(postId);
+      } else {
+        await removeReply(postId, replyId);
+      }
+      return;
+    }
     final ref = replyId.isEmpty
         ? posts.doc(postId)
         : replies(postId).doc(replyId);
-    if (action == 'hide') {
-      await (replyId.isEmpty
-          ? removePost(postId)
-          : removeReply(postId, replyId));
-    } else if (['locked', 'pinned'].contains(action) && replyId.isEmpty) {
+    if (['locked', 'pinned'].contains(action) && replyId.isEmpty) {
       await db
           .runTransaction((tx) async {
             final snap = await tx.get(ref);

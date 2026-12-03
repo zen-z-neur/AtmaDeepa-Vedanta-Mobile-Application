@@ -4,17 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('shared scroll physics retain an elastic, always-scrollable parent', () {
+  test('shared scroll physics use bouncing without always-scrollable parent', () {
     final physics = AtmaScrollPhysics.elastic;
 
     expect(physics, isA<BouncingScrollPhysics>());
-    expect(physics.parent, isA<AlwaysScrollableScrollPhysics>());
+    expect(physics.parent, isNull);
   });
 
-  testWidgets('application and standard page lists use elastic overscroll', (
+  testWidgets('application and standard page lists do not scroll when content fits', (
     tester,
   ) async {
     late ScrollPhysics applicationPhysics;
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
         scrollBehavior: const AtmaScrollBehavior(),
@@ -23,7 +25,10 @@ void main() {
             builder: (context) {
               applicationPhysics = ScrollConfiguration.of(context)
                   .getScrollPhysics(context);
-              return ContentList(children: const [SizedBox(height: 24)]);
+              return ContentList(
+                controller: controller,
+                children: const [SizedBox(height: 24)],
+              );
             },
           ),
         ),
@@ -35,5 +40,9 @@ void main() {
       tester.widget<ListView>(find.byType(ListView)).physics,
       isA<BouncingScrollPhysics>(),
     );
+    expect(controller.position.maxScrollExtent, 0.0);
+    await tester.drag(find.byType(ListView), const Offset(0, -120));
+    await tester.pump();
+    expect(controller.offset, 0.0);
   });
 }

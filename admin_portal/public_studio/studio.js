@@ -67,6 +67,21 @@ const state = {
   navIndex: -1,
   restoringHistory: false,
   history: { canUndo: false, canRedo: false, undoCount: 0, redoCount: 0, undoLabel: null, redoLabel: null },
+  homeShelf: {
+    view: 'grouped', // grouped | grid
+    realm: 'all', // all | CORE_VEDANTA | SACRED_HERITAGE
+    category: 'all',
+    status: 'all', // all | SHLOKA_STUDY | DIRECT_READING | RITUAL_VIDHI | needs_work | missing_cover
+    sort: 'category', // category | title | needs_work | units_desc
+    query: '',
+    showEmptyCats: false,
+  },
+  knowledgeOverview: {
+    query: '',
+    subfilter: 'all',
+    status: 'all', // all | missing_lang | complete | missing_art
+    view: 'auto', // auto | cards | table
+  },
 };
 
 function updateHistoryButtons(h) {
@@ -239,8 +254,52 @@ function updateNavButtons() {
   if (fwd) fwd.disabled = state.navIndex < 0 || state.navIndex >= state.navHistory.length - 1;
 }
 
+const RECENT_WORK_KEY = 'atmadeepa_recent_work_v1';
+
+function getRecentWorkList() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_WORK_KEY) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function trackRecentWork(entry) {
+  if (!entry || !entry.id || entry.id === 'new') return;
+  const trackable = ['scripture', 'chapter', 'verse', 'reading_block', 'vidhi_step', 'generic'];
+  if (!trackable.includes(entry.type)) return;
+  const r = state.activeRecord || {};
+  let label = entry.id;
+  let sub = entry.type.replace('_', ' ');
+  if (entry.type === 'scripture') {
+    label = r.titleEnglish || entry.id;
+    sub = 'Scripture';
+  } else if (entry.type === 'chapter') {
+    label = r.titleEnglish || `Chapter ${r.chapterNumber || entry.id}`;
+    sub = r.scriptureId ? `${r.scriptureId} · Ch ${r.chapterNumber || ''}` : 'Chapter';
+  } else if (entry.type === 'verse') {
+    label = `${r.scriptureId || ''} ${r.chapterNumber || ''}.${r.verseNumber || ''}`.trim() || entry.id;
+    sub = 'Verse';
+  } else if (entry.type === 'reading_block') {
+    label = `${r.scriptureId || ''} Ch ${r.chapterNumber || ''} §${r.blockNumber || ''}`.trim() || entry.id;
+    sub = 'Reading Block';
+  } else if (entry.type === 'vidhi_step') {
+    label = r.titleTranslations?.en || `Step ${r.stepNumber || ''}` || entry.id;
+    sub = 'Vidhi Step';
+  } else if (entry.type === 'generic') {
+    label = r.word || r.title || r.question || r.sanskritWord || r.id || entry.id;
+    sub = entry.collection || state.knowledgeCollection || 'Item';
+  }
+  const key = `${entry.type}:${entry.collection || ''}:${entry.id}`;
+  const list = getRecentWorkList().filter(x => x.key !== key);
+  list.unshift({ key, label, sub, entry, ts: Date.now() });
+  try { localStorage.setItem(RECENT_WORK_KEY, JSON.stringify(list.slice(0, 6))); } catch {}
+}
+
 function recordNav(entry) {
   if (state.restoringHistory) return;
+  trackRecentWork(entry);
   const sig = JSON.stringify(entry);
   const current = state.navHistory[state.navIndex];
   if (current && JSON.stringify(current) === sig) return;
@@ -285,7 +344,10 @@ async function restoreNavEntry(entry) {
       renderCalendarDataTable();
     } else if (mappedTab === 'knowledge') {
       await loadGenericList(state.knowledgeCollection);
-      if (state.genericItems[0]) openGenericEditor(state.knowledgeCollection, state.genericItems[0]);
+      renderKnowledgeOverview(state.knowledgeCollection);
+    } else if (mappedTab === 'scriptures') {
+      renderSidebar();
+      await renderLibraryWorkspace();
     } else {
       renderSidebar();
       $('editorContent').classList.add('hidden');
@@ -813,7 +875,7 @@ function bindGlobalEvents() {
       await renderHomeDashboard();
     } else if (tab === 'scriptures') {
       renderSidebar();
-      recordNav({ tab: 'scriptures', type: state.selection?.type || 'home', id: state.selection?.id });
+      await renderLibraryWorkspace();
     } else if (tab === 'knowledge') {
       await openKnowledgeCollection(state.knowledgeCollection);
     } else if (tab === 'calendar_events') {
@@ -835,9 +897,17 @@ function bindGlobalEvents() {
     await flushPendingSave();
     state.langView = nextLang;
     if (state.tab === 'home') { renderSidebar(); renderHomeDashboard(); }
-    else if (state.tab === 'scriptures') renderSidebar();
-    else if (state.tab === 'assets') renderAssetsWorkspace();
-    else if (state.tab === 'knowledge' || state.tab === 'calendar_events') renderGenericSidebar();
+    else if (state.tab === 'scriptures') {
+      renderSidebar();
+      if (!state.selection || state.selection.type === 'library') await renderLibraryWorkspace();
+    } else if (state.tab === 'assets') renderAssetsWorkspace();
+    else if (state.tab === 'knowledge') {
+      renderGenericSidebar();
+      if (state.selection?.type === 'knowledge_overview') renderKnowledgeOverview(state.knowledgeCollection);
+    } else if (state.tab === 'calendar_events') {
+      renderGenericSidebar();
+      if (!state.selection || state.selection.type !== 'generic') renderCalendarDataTable();
+    }
 
     if (state.selection?.type === 'verse') {
       const targetTab = ['all', 'en', 'ne', 'hi'].includes(state.langView) ? state.langView : 'all';
@@ -1013,14 +1083,11 @@ async function openKnowledgeCollection(col) {
   if (!KNOWLEDGE_COLLECTIONS.includes(col)) col = 'dictionary';
   const epoch = state.navEpoch;
   state.knowledgeCollection = col;
+  state.knowledgeOverview = { query: '', subfilter: 'all', status: 'all', view: 'auto' };
   await loadGenericList(col);
   if (epoch !== state.navEpoch || state.tab !== 'knowledge' || state.knowledgeCollection !== col) return;
-  recordNav({ tab: 'knowledge', type: 'generic', collection: col, id: state.genericItems[0]?.id || 'new' });
-  if (state.genericItems[0]) {
-    openGenericEditor(col, state.genericItems[0]);
-  } else {
-    openGenericEditor(col, null);
-  }
+  recordNav({ tab: 'knowledge', type: 'overview', collection: col });
+  renderKnowledgeOverview(col);
 }
 
 function getDbStudioCtx() {
@@ -1932,7 +1999,7 @@ async function openScripture(id) {
       <div class="editor-header">
         <div>
           <div class="editor-breadcrumb">
-            <span>${esc(sc.realm === 'CORE_VEDANTA' ? 'Core Vedanta' : 'Sacred Heritage')}</span> › <span>${esc(sc.category)}</span>
+            <a href="#" id="scBcLib">Library</a> › <span>${esc(sc.realm === 'CORE_VEDANTA' ? 'Core Vedanta' : 'Sacred Heritage')}</span> › <span>${esc(sc.category)}</span>
             ${state.prefs.devMode ? `› <code class="mono">${esc(sc.id)}</code>` : ''}
           </div>
           <h2 class="editor-title">${esc(sc.titleEnglish)} <span class="devanagari muted">${esc(sc.titleSanskrit)}</span></h2>
@@ -2108,6 +2175,7 @@ async function openScripture(id) {
     if (inp.type === 'checkbox' || inp.tagName === 'SELECT') inp.addEventListener('change', () => scheduleAutoSave());
   });
 
+  $('scBcLib')?.addEventListener('click', async e => { e.preventDefault(); await flushPendingSave(); switchTab('scriptures'); await renderLibraryWorkspace(); });
   $('btnSaveSc').onclick = () => saveCurrentScripture(true);
   $('btnAddChapter').onclick = () => quickAddChapter(sc.id);
   $('btnAddPrelimSection').onclick = () => openInsertSectionModal({ scriptureId: sc.id, position: 'start', is_chapter: false, sectionType: 'PURVANGA' });
@@ -3916,8 +3984,9 @@ async function loadGenericList(collection) {
     reqs.push(api('/api/assets?folder=concepts').catch(() => ({ files: [] })));
   }
   const [{ items }, conceptAssets] = await Promise.all(reqs);
-  if (conceptAssets?.files) {
-    state.conceptAssetFiles = new Set(conceptAssets.files.map(f => String(f.filename || f.name || '').toLowerCase()));
+  const assetList = conceptAssets?.assets || conceptAssets?.files;
+  if (Array.isArray(assetList)) {
+    state.conceptAssetFiles = new Set(assetList.map(f => String(f.filename || f.name || '').toLowerCase()));
   }
   const expectedTab = KNOWLEDGE_COLLECTIONS.includes(collection) ? 'knowledge' : collection;
   if (epoch !== state.navEpoch || state.tab !== expectedTab) return;
@@ -3959,6 +4028,7 @@ function renderGenericSidebar() {
         <span class="tree-badge" title="Total items in ${col}" style="align-self:center">${rows.length}</span>
       </div>
       <button class="btn btn-sm btn-ai btn-block" id="btnAiGenGeneric">${ico('sparkles', 13)} AI Bulk &amp; Batch ${col === 'calendar_events' ? 'Events' : col === 'concepts' ? 'Concepts' : col === 'faqs' ? 'FAQs' : col === 'dictionary' ? 'Words' : 'Canon'}</button>
+      ${isKnowledge ? `<button class="btn btn-sm btn-block" id="btnKnowledgeOverview">All ${col === 'dictionary' ? 'Words' : col === 'concepts' ? 'Concepts' : col === 'faqs' ? 'FAQs' : '108 Canon'} Overview</button>` : ''}
       ${col === 'calendar_events' ? `<button class="btn btn-sm btn-block" id="btnCalendarTableView">All Events Table</button>` : ''}
     </div>
     ${rows.map(it => {
@@ -3979,6 +4049,7 @@ function renderGenericSidebar() {
   });
   $('btnNewGeneric').onclick = () => openGenericEditor(col, null);
   $('btnAiGenGeneric')?.addEventListener('click', () => openAiCollectionBatchModal(col));
+  $('btnKnowledgeOverview')?.addEventListener('click', () => renderKnowledgeOverview(col));
   $('btnCalendarTableView')?.addEventListener('click', () => renderCalendarDataTable());
   $('sidebarBody').querySelectorAll('[data-gen-id]').forEach(row => {
     row.onclick = () => {
@@ -4306,7 +4377,7 @@ function openGenericEditor(collection, item) {
           <h2 class="editor-title">${item ? 'Edit' : 'New'} ${esc(collection.replace(/_/g, ' '))}</h2>
         </div>
         <div class="editor-actions">
-          ${collection === 'calendar_events' ? `<button class="btn btn-sm" id="btnBackCalTable">All Events</button>` : ''}
+          ${collection === 'calendar_events' ? `<button class="btn btn-sm" id="btnBackCalTable">← All Events</button>` : `<button class="btn btn-sm" id="btnBackKnowledgeOverview">← All ${esc(collection === 'canon' ? '108 Canon' : collection)}</button>`}
           ${item && state.prefs.devMode ? `<button class="btn btn-sm" id="btnInspectGenJson">${ico('code', 13)} JSON</button>` : ''}
           ${item ? `<button class="btn btn-sm btn-danger" id="btnDelGen">${ico('trash', 13)}</button>` : ''}
           <button class="btn btn-sm btn-ok" id="btnSaveGen">${ico('save', 13)} Save</button>
@@ -4319,6 +4390,7 @@ function openGenericEditor(collection, item) {
 
   bindAiFormToolbar(collection);
   if ($('btnBackCalTable')) $('btnBackCalTable').onclick = () => renderCalendarDataTable();
+  if ($('btnBackKnowledgeOverview')) $('btnBackKnowledgeOverview').onclick = () => renderKnowledgeOverview(collection);
   if ($('btnInspectGenJson')) $('btnInspectGenJson').onclick = () => openModal(`${collection} JSON`, `<pre class="ai-script-code" style="max-height:68vh">${esc(JSON.stringify(item, null, 2))}</pre>`);
 
   if ($('conceptArtFile') && item?.id) {
@@ -4713,6 +4785,369 @@ function initSimpleCalendarPicker(item) {
   };
 }
 
+function itemLangFlags(col, it) {
+  if (col === 'dictionary') {
+    const trNe = it.translations?.ne || {}, trHi = it.translations?.hi || {};
+    return {
+      en: Boolean(it.literalMeaning || it.translations?.en?.literalMeaning || it.vedanticMeaning),
+      ne: Boolean(trNe.literalMeaning || trNe.vedanticMeaning),
+      hi: Boolean(trHi.literalMeaning || trHi.vedanticMeaning),
+    };
+  }
+  if (col === 'concepts') {
+    const trNe = it.translations?.ne || {}, trHi = it.translations?.hi || {};
+    return {
+      en: Boolean(it.coreDefinition || it.translations?.en?.coreDefinition),
+      ne: Boolean(trNe.coreDefinition || trNe.title),
+      hi: Boolean(trHi.coreDefinition || trHi.title),
+    };
+  }
+  if (col === 'faqs') {
+    return {
+      en: Boolean(it.questionEnglish && it.quickAnswerEnglish),
+      ne: Boolean(it.questionNepali && it.quickAnswerNepali),
+      hi: Boolean(it.questionHindi && it.quickAnswerHindi),
+    };
+  }
+  if (col === 'canon') {
+    const trNe = it.translations?.ne || {}, trHi = it.translations?.hi || {};
+    return {
+      en: Boolean(it.nameEnglish && it.briefTheme),
+      ne: Boolean(trNe.name && trNe.briefTheme),
+      hi: Boolean(trHi.name && trHi.briefTheme),
+    };
+  }
+  return {
+    en: Boolean(it.titleEn),
+    ne: Boolean(it.titleNe),
+    hi: Boolean(it.titleHi),
+  };
+}
+
+function renderLangDotsCell(flags) {
+  return `
+    <span style="display:inline-flex;gap:4px">
+      <span class="book-lang-tag ${flags.en ? 'ok' : 'miss'}">EN</span>
+      <span class="book-lang-tag ${flags.ne ? 'ok' : 'miss'}">NE</span>
+      <span class="book-lang-tag ${flags.hi ? 'ok' : 'miss'}">HI</span>
+    </span>
+  `;
+}
+
+function renderKnowledgeOverview(col = state.knowledgeCollection) {
+  if (!KNOWLEDGE_COLLECTIONS.includes(col)) col = 'dictionary';
+  state.knowledgeCollection = col;
+  state.selection = { type: 'knowledge_overview', collection: col, id: null };
+  state.activeRecord = null;
+  state.activeGenericSaveFn = null;
+  renderGenericSidebar();
+  updateAiContext();
+  $('emptyState').classList.add('hidden');
+  const el = $('editorContent'); el.classList.remove('hidden');
+
+  const meta = {
+    dictionary: { title: 'Sanskrit Dictionary', noun: 'Word', sub: 'Padaccheda vocabulary, grammatical roots, analogies & EN/NE/HI meanings' },
+    concepts: { title: 'Vedanta Concepts', noun: 'Concept', sub: 'Core philosophical concepts, visual art illustrations & guided insights' },
+    faqs: { title: 'Acharya FAQs', noun: 'FAQ', sub: 'Scripture-grounded seeker Q&A across English, Nepali & Hindi' },
+    canon: { title: '108 Upanishad Canon', noun: 'Upanishad', sub: 'Muktika 108 Upanishads mapped by Veda & in-app availability' },
+  }[col];
+
+  const items = Array.isArray(state.genericItems) ? state.genericItems : [];
+  const ko = state.knowledgeOverview;
+  const q = ko.query.trim().toLowerCase();
+
+  let completeCount = 0;
+  let missingLangCount = 0;
+  let missingArtCount = 0;
+  const subValues = new Set();
+
+  for (const it of items) {
+    const f = itemLangFlags(col, it);
+    if (f.en && f.ne && f.hi) completeCount++;
+    else missingLangCount++;
+    if (col === 'concepts') {
+      const artFile = it.id ? (it.id.startsWith('concept_') ? `${it.id}.jpg` : `concept_${it.id}.jpg`) : '';
+      if (!artFile || !state.conceptAssetFiles?.has(artFile.toLowerCase())) missingArtCount++;
+    }
+    if (col === 'dictionary' && it.category) subValues.add(it.category);
+    if (col === 'faqs' && it.category) subValues.add(it.category);
+    if (col === 'canon' && it.veda) subValues.add(it.veda);
+  }
+
+  const filtered = items.filter(it => {
+    const f = itemLangFlags(col, it);
+    const isComp = f.en && f.ne && f.hi;
+    if (ko.status === 'complete' && !isComp) return false;
+    if (ko.status === 'missing_lang' && isComp) return false;
+    if (ko.status === 'missing_art' && col === 'concepts') {
+      const artFile = it.id ? (it.id.startsWith('concept_') ? `${it.id}.jpg` : `concept_${it.id}.jpg`) : '';
+      if (artFile && state.conceptAssetFiles?.has(artFile.toLowerCase())) return false;
+    }
+    if (ko.subfilter !== 'all') {
+      if (col === 'dictionary' && it.category !== ko.subfilter) return false;
+      if (col === 'faqs' && it.category !== ko.subfilter) return false;
+      if (col === 'canon' && it.veda !== ko.subfilter) return false;
+    }
+    if (q && !JSON.stringify(it).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (col === 'canon') filtered.sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999));
+
+  const useCards = col === 'concepts' && ko.view !== 'table';
+  const subFilterOpts = [...subValues].sort();
+
+  const renderConceptsCards = () => {
+    if (!filtered.length) return '<div class="muted" style="padding:20px;text-align:center">No concepts match these filters.</div>';
+    return `
+      <div class="concept-art-grid">
+        ${filtered.map(it => {
+          const artFile = it.id ? (it.id.startsWith('concept_') ? `${it.id}.jpg` : `concept_${it.id}.jpg`) : '';
+          const hasArt = Boolean(artFile && state.conceptAssetFiles?.has(artFile.toLowerCase()));
+          const artUrl = hasArt ? `/cloud_data/concepts/${encodeURIComponent(artFile)}` : '';
+          const flags = itemLangFlags('concepts', it);
+          return `
+            <div class="concept-art-card">
+              <div class="concept-art-thumb">
+                ${artUrl
+                  ? `<img src="${esc(artUrl)}" loading="lazy" alt="${esc(it.titleEnglish || it.id)}" />`
+                  : `<span class="muted" style="font-size:12px;font-weight:600">No Illustration</span>`
+                }
+                <div class="book-tile-badges">
+                  <span class="book-badge-pill ${hasArt ? '' : 'empty'}">${hasArt ? 'Art Ready' : 'Missing Art'}</span>
+                </div>
+              </div>
+              <div class="concept-art-body">
+                <div class="concept-art-title">${esc(it.titleEnglish || it.id)} ${it.titleSanskrit ? `<span class="devanagari muted">· ${esc(it.titleSanskrit)}</span>` : ''}</div>
+                <div class="concept-art-sub">${esc(it.subtitle || it.coreDefinition || '')}</div>
+                <div class="concept-art-foot">
+                  ${renderLangDotsCell(flags)}
+                  <div style="display:flex;gap:4px">
+                    <button type="button" class="btn btn-xs" data-kn-upload-art="${esc(it.id)}">${hasArt ? 'Replace Art' : 'Upload Art'}</button>
+                    <button type="button" class="btn btn-xs btn-primary" data-kn-edit="${esc(it.id)}">Edit</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  };
+
+  const renderTable = () => {
+    if (!filtered.length) return '<div class="muted" style="padding:24px;text-align:center">No matching entries found.</div>';
+    if (col === 'dictionary') {
+      return `
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Sanskrit &amp; IAST</th><th>Category</th><th>Meaning (EN)</th><th>Languages</th><th style="width:120px">Actions</th></tr></thead>
+          <tbody>
+            ${filtered.map(it => `
+              <tr data-bulk-id="${esc(it.id)}">
+                <td><strong class="devanagari">${esc(it.sanskritWord || it.id)}</strong> <span class="muted">${esc(it.transliteration || '')}</span></td>
+                <td><span class="pill">${esc(it.category || 'General')}</span></td>
+                <td class="muted">${esc((it.literalMeaning || it.vedanticMeaning || '').slice(0, 85))}</td>
+                <td>${renderLangDotsCell(itemLangFlags(col, it))}</td>
+                <td style="white-space:nowrap"><button class="btn btn-xs btn-primary" data-kn-edit="${esc(it.id)}">Edit</button> <button class="btn btn-xs btn-danger" data-kn-del="${esc(it.id)}">${ico('x', 11)}</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table></div>
+      `;
+    }
+    if (col === 'concepts') {
+      return `
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Concept</th><th>Subtitle</th><th>Art</th><th>Languages</th><th style="width:140px">Actions</th></tr></thead>
+          <tbody>
+            ${filtered.map(it => {
+              const artFile = it.id ? (it.id.startsWith('concept_') ? `${it.id}.jpg` : `concept_${it.id}.jpg`) : '';
+              const hasArt = Boolean(artFile && state.conceptAssetFiles?.has(artFile.toLowerCase()));
+              return `
+                <tr data-bulk-id="${esc(it.id)}">
+                  <td><strong>${esc(it.titleEnglish || it.id)}</strong> <span class="devanagari muted">${esc(it.titleSanskrit || '')}</span></td>
+                  <td class="muted">${esc((it.subtitle || '').slice(0, 80))}</td>
+                  <td><span class="book-lang-tag ${hasArt ? 'ok' : 'miss'}">${hasArt ? 'Art Ready' : 'No Art'}</span></td>
+                  <td>${renderLangDotsCell(itemLangFlags(col, it))}</td>
+                  <td style="white-space:nowrap"><button class="btn btn-xs btn-primary" data-kn-edit="${esc(it.id)}">Edit</button> <button class="btn btn-xs btn-danger" data-kn-del="${esc(it.id)}">${ico('x', 11)}</button></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table></div>
+      `;
+    }
+    if (col === 'faqs') {
+      return `
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Question</th><th>Category / Ref</th><th>Languages</th><th style="width:120px">Actions</th></tr></thead>
+          <tbody>
+            ${filtered.map(it => `
+              <tr data-bulk-id="${esc(it.id)}">
+                <td><strong>${esc(it.questionEnglish || it.id)}</strong>${it.questionNepali ? `<div class="muted devanagari" style="font-size:11.5px">${esc(it.questionNepali)}</div>` : ''}</td>
+                <td><span class="pill">${esc(it.category || 'General')}</span> ${it.scriptureReference ? `<span class="muted" style="font-size:11px">${esc(it.scriptureReference)}</span>` : ''}</td>
+                <td>${renderLangDotsCell(itemLangFlags(col, it))}</td>
+                <td style="white-space:nowrap"><button class="btn btn-xs btn-primary" data-kn-edit="${esc(it.id)}">Edit</button> <button class="btn btn-xs btn-danger" data-kn-del="${esc(it.id)}">${ico('x', 11)}</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table></div>
+      `;
+    }
+    return `
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th style="width:55px">#</th><th>Upanishad</th><th>Veda</th><th>Brief Theme</th><th>Status</th><th>Languages</th><th style="width:110px">Actions</th></tr></thead>
+        <tbody>
+          ${filtered.map(it => `
+            <tr data-bulk-id="${esc(it.id)}">
+              <td><strong>${esc(it.number || '')}</strong></td>
+              <td><strong>${esc(it.nameEnglish || it.id)}</strong> <span class="devanagari muted">${esc(it.nameSanskrit || '')}</span></td>
+              <td><span class="pill">${esc(it.veda || '—')}</span></td>
+              <td class="muted">${esc((it.briefTheme || '').slice(0, 75))}</td>
+              <td>${it.isInApp ? '<span class="pill pill-ok">In App</span>' : '<span class="pill">Planned</span>'}</td>
+              <td>${renderLangDotsCell(itemLangFlags(col, it))}</td>
+              <td style="white-space:nowrap"><button class="btn btn-xs btn-primary" data-kn-edit="${esc(it.id)}">Edit</button> <button class="btn btn-xs btn-danger" data-kn-del="${esc(it.id)}">${ico('x', 11)}</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table></div>
+    `;
+  };
+
+  el.innerHTML = `
+    <div class="dash-wrap">
+      <div class="dash-hero">
+        <div>
+          <div class="editor-breadcrumb">Knowledge Base · Multilingual Study Collections</div>
+          <h1 class="dash-hero-title">${esc(meta.title)} (${items.length})</h1>
+          <p class="dash-hero-sub">${esc(meta.sub)}</p>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn btn-sm btn-primary" id="btnKnNewTop">+ New ${esc(meta.noun)}</button>
+          <button class="btn btn-sm btn-ai" id="btnKnAiBatchTop">${ico('sparkles', 13)} AI Bulk &amp; Translate</button>
+        </div>
+      </div>
+
+      <div class="dash-stats">
+        <div class="stat-card">
+          <div class="stat-label">Total Entries</div>
+          <div class="stat-val">${items.length}</div>
+          <div class="stat-sub">${filtered.length} matching filters</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">EN · NE · HI Complete</div>
+          <div class="stat-val" style="color:var(--ok)">${completeCount}</div>
+          <div class="stat-sub">${items.length ? Math.round((completeCount / items.length) * 100) : 0}% fully translated</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Missing Translations</div>
+          <div class="stat-val" style="color:${missingLangCount ? 'var(--warn)' : 'var(--ok)'}">${missingLangCount}</div>
+          <div class="stat-sub">Missing EN, NE, or HI fields</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">${col === 'concepts' ? 'Concept Illustrations' : col === 'canon' ? 'Available In-App' : col === 'dictionary' ? 'Topic Categories' : 'With Scripture Ref'}</div>
+          <div class="stat-val">${col === 'concepts' ? `${items.length - missingArtCount}/${items.length}` : col === 'canon' ? items.filter(x => x.isInApp).length : col === 'dictionary' ? subValues.size : items.filter(x => (x.scriptureReference || '').trim()).length}</div>
+          <div class="stat-sub">${col === 'concepts' ? `${missingArtCount} concept(s) need illustration` : col === 'canon' ? 'Linked to Upanishad books' : col === 'dictionary' ? 'Distinct topic buckets' : 'Grounded in shloka/chapter'}</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin:0">
+        <div class="shelf-controls-head">
+          <div class="kn-subtabs">
+            <button type="button" class="shelf-chip ${col === 'dictionary' ? 'active' : ''}" data-kn-switch="dictionary">Dictionary</button>
+            <button type="button" class="shelf-chip ${col === 'concepts' ? 'active' : ''}" data-kn-switch="concepts">Concepts</button>
+            <button type="button" class="shelf-chip ${col === 'faqs' ? 'active' : ''}" data-kn-switch="faqs">FAQs</button>
+            <button type="button" class="shelf-chip ${col === 'canon' ? 'active' : ''}" data-kn-switch="canon">108 Canon</button>
+          </div>
+          <div class="shelf-toolbar">
+            <input type="search" id="knSearchInput" class="shelf-search" placeholder="Search ${esc(meta.noun.toLowerCase())}s..." value="${esc(ko.query)}" />
+            ${subFilterOpts.length ? `
+              <select id="knSubFilter" class="shelf-select">
+                <option value="all">All (${items.length})</option>
+                ${subFilterOpts.map(sv => `<option value="${esc(sv)}" ${ko.subfilter === sv ? 'selected' : ''}>${esc(sv)}</option>`).join('')}
+              </select>
+            ` : ''}
+            ${col === 'concepts' ? `
+              <div class="seg">
+                <button type="button" data-kn-view="cards" class="${useCards ? 'active' : ''}">Cards</button>
+                <button type="button" data-kn-view="table" class="${!useCards ? 'active' : ''}">Table</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="shelf-filter-row" style="margin-bottom:12px">
+          <button type="button" class="shelf-chip ${ko.status === 'all' ? 'active' : ''}" data-kn-status="all">All <span class="chip-count">${items.length}</span></button>
+          <button type="button" class="shelf-chip ${ko.status === 'missing_lang' ? 'active' : ''}" data-kn-status="missing_lang">Missing EN/NE/HI <span class="chip-count">${missingLangCount}</span></button>
+          <button type="button" class="shelf-chip ${ko.status === 'complete' ? 'active' : ''}" data-kn-status="complete">Complete <span class="chip-count">${completeCount}</span></button>
+          ${col === 'concepts' ? `<button type="button" class="shelf-chip ${ko.status === 'missing_art' ? 'active' : ''}" data-kn-status="missing_art">Missing Art <span class="chip-count">${missingArtCount}</span></button>` : ''}
+        </div>
+
+        ${useCards ? renderConceptsCards() : renderTable()}
+      </div>
+    </div>
+  `;
+
+  $('btnKnNewTop').onclick = () => openGenericEditor(col, null);
+  $('btnKnAiBatchTop').onclick = () => openAiCollectionBatchModal(col);
+  el.querySelectorAll('[data-kn-switch]').forEach(btn => {
+    btn.onclick = () => openKnowledgeCollection(btn.dataset.knSwitch);
+  });
+  const knSearch = $('knSearchInput');
+  if (knSearch) {
+    knSearch.oninput = e => {
+      const pos = e.target.selectionStart;
+      state.knowledgeOverview.query = e.target.value;
+      renderKnowledgeOverview(col);
+      const next = $('knSearchInput');
+      if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch {} }
+    };
+  }
+  $('knSubFilter')?.addEventListener('change', e => {
+    state.knowledgeOverview.subfilter = e.target.value;
+    renderKnowledgeOverview(col);
+  });
+  el.querySelectorAll('[data-kn-view]').forEach(btn => {
+    btn.onclick = () => { state.knowledgeOverview.view = btn.dataset.knView; renderKnowledgeOverview(col); };
+  });
+  el.querySelectorAll('[data-kn-status]').forEach(btn => {
+    btn.onclick = () => { state.knowledgeOverview.status = btn.dataset.knStatus; renderKnowledgeOverview(col); };
+  });
+  el.querySelectorAll('[data-kn-edit]').forEach(btn => {
+    btn.onclick = () => {
+      const it = items.find(x => x.id === btn.dataset.knEdit);
+      if (it) openGenericEditor(col, it);
+    };
+  });
+  el.querySelectorAll('[data-kn-del]').forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.dataset.knDel;
+      if (!confirm(`Delete "${id}"?`)) return;
+      await api(`/api/collection/${col}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await loadGenericList(col);
+      renderKnowledgeOverview(col);
+      toast('Deleted', 'ok');
+    };
+  });
+  el.querySelectorAll('[data-kn-upload-art]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.knUploadArt;
+      const artFilename = id.startsWith('concept_') ? `${id}.jpg` : `concept_${id}.jpg`;
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = async () => {
+        const f = inp.files?.[0]; if (!f) return;
+        await uploadAndCompressAsset({ file: f, folder: 'concepts', targetFilename: artFilename });
+        if (!state.conceptAssetFiles) state.conceptAssetFiles = new Set();
+        state.conceptAssetFiles.add(artFilename.toLowerCase());
+        renderKnowledgeOverview(col);
+      };
+      inp.click();
+    };
+  });
+  mountBulkDeleteList({ root: el, rowSelector: 'tr[data-bulk-id]', idAttribute: 'bulkId', payload: { collection: col }, refresh: async () => { await loadGenericList(col); renderKnowledgeOverview(col); }, noun: meta.noun.toLowerCase() });
+}
+
 function renderCalendarDataTable() {
   state.selection = { type: 'calendar_table', collection: 'calendar_events', id: null };
   state.activeRecord = null;
@@ -4777,7 +5212,7 @@ function renderCalendarDataTable() {
         <td>${esc(ev.region || 'BOTH')}</td>
         <td><span class="pill">${reminderBadge(ev)}</span></td>
         <td>${(ev.recommendedScriptureIds || []).slice(0, 2).map(id => `<code class="mono" style="font-size:11px">${esc(id)}</code>`).join(' ') || '<span class="muted">—</span>'}</td>
-        <td>${ev.isActive !== false ? '<span class="pill pill-ok">Active</span>' : '<span class="pill">Off</span>'}</td>
+        <td>${renderLangDotsCell(itemLangFlags('calendar_events', ev))} ${ev.isActive !== false ? '<span class="pill pill-ok">Active</span>' : '<span class="pill">Off</span>'}</td>
         <td style="white-space:nowrap"><button class="btn btn-xs" data-cal-edit="${esc(ev.id)}">Edit</button> <button class="btn btn-xs btn-danger" data-cal-del="${esc(ev.id)}">${ico('x', 11)}</button></td>
       </tr>
     `;
@@ -4793,35 +5228,53 @@ function renderCalendarDataTable() {
     mountBulkDeleteList({ root: el, rowSelector: 'tr[data-bulk-id]', idAttribute: 'bulkId', payload: { collection: 'calendar_events' }, refresh: async () => { await loadGenericList('calendar_events'); renderCalendarDataTable(); }, noun: 'event' });
   };
 
+  const allEv = state.genericItems || [];
+  const lunarCount = allEv.filter(e => e.dateType === 'LUNAR_TITHI').length;
+  const solarCount = allEv.filter(e => ['FIXED_BS', 'FIXED_AD', 'EXACT_AD'].includes(e.dateType)).length;
+  const missCalLang = allEv.filter(e => { const f = itemLangFlags('calendar_events', e); return !(f.en && f.ne && f.hi); }).length;
+
   el.innerHTML = `
-    <div class="card">
-      <div class="editor-header">
+    <div class="dash-wrap">
+      <div class="dash-hero">
         <div>
           <div class="editor-breadcrumb">Sacred Calendar · Solar (BS/AD) &amp; Lunar (Tithi)</div>
-          <h2 class="editor-title">Calendar Occasions (${(state.genericItems || []).length})</h2>
+          <h1 class="dash-hero-title">Calendar Occasions (${allEv.length})</h1>
+          <p class="dash-hero-sub">Festivals, Vratas, Ekadashis, Jayantis &amp; multilingual reminders</p>
         </div>
-        <div class="editor-actions">
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
           <button class="btn btn-sm btn-primary" id="btnCalAddNew">+ Add Event</button>
+          <button class="btn btn-sm btn-ai" id="btnCalAiBulkTop">${ico('sparkles', 13)} AI Bulk &amp; Translate</button>
         </div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);flex-wrap:wrap">
-        <input type="text" id="calAiQuickName" placeholder="Quick AI Add: enter event name (e.g. Buddha Purnima, Vijaya Dashami, Maghe Sankranti)..." style="flex:1;min-width:220px" />
-        <button class="btn btn-sm btn-ai" id="btnCalAiQuickCreate">${ico('sparkles', 13)} AI Fill New Event</button>
+
+      <div class="dash-stats">
+        <div class="stat-card"><div class="stat-label">Total Events</div><div class="stat-val">${allEv.length}</div><div class="stat-sub">${allEv.filter(e => e.isActive !== false).length} Active</div></div>
+        <div class="stat-card"><div class="stat-label">Lunar (Tithi)</div><div class="stat-val">${lunarCount}</div><div class="stat-sub">Shukla / Krishna paksha rules</div></div>
+        <div class="stat-card"><div class="stat-label">Solar (BS &amp; AD)</div><div class="stat-val">${solarCount}</div><div class="stat-sub">Bikram Sambat &amp; Gregorian</div></div>
+        <div class="stat-card"><div class="stat-label">Missing Translations</div><div class="stat-val" style="color:${missCalLang ? 'var(--warn)' : 'var(--ok)'}">${missCalLang}</div><div class="stat-sub">Missing EN, NE, or HI title</div></div>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-        <input type="text" id="calTableSearch" placeholder="Filter occasions, tithis, or scriptures..." style="flex:1;min-width:190px" />
-        <select id="calSystemFilter" style="width:165px"><option value="ALL">All Calendars</option><option value="LUNAR">☾ Lunar (Tithi)</option><option value="SOLAR_BS">☀ Solar (BS)</option><option value="SOLAR_AD">☀ Solar (AD)</option></select>
-        <select id="calRegionFilter" style="width:165px"><option value="ALL">All Regions</option><option value="BOTH">India &amp; Nepal</option><option value="NEPAL">Nepal</option><option value="INDIA">India</option><option value="UNIVERSAL">Universal</option></select>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead><tr><th>Occasion</th><th>Calendar</th><th>Rule &amp; Next Date</th><th>Region</th><th>Remind</th><th>Scriptures</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="calTableBody"></tbody>
-        </table>
+
+      <div class="card" style="margin:0">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);flex-wrap:wrap">
+          <input type="text" id="calAiQuickName" placeholder="Quick AI Add: enter event name (e.g. Buddha Purnima, Vijaya Dashami, Maghe Sankranti)..." style="flex:1;min-width:220px" />
+          <button class="btn btn-sm btn-ai" id="btnCalAiQuickCreate">${ico('sparkles', 13)} AI Fill New Event</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <input type="text" id="calTableSearch" placeholder="Filter occasions, tithis, or scriptures..." style="flex:1;min-width:190px" />
+          <select id="calSystemFilter" style="width:165px"><option value="ALL">All Calendars</option><option value="LUNAR">☾ Lunar (Tithi)</option><option value="SOLAR_BS">☀ Solar (BS)</option><option value="SOLAR_AD">☀ Solar (AD)</option></select>
+          <select id="calRegionFilter" style="width:165px"><option value="ALL">All Regions</option><option value="BOTH">India &amp; Nepal</option><option value="NEPAL">Nepal</option><option value="INDIA">India</option><option value="UNIVERSAL">Universal</option></select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Occasion</th><th>Calendar</th><th>Rule &amp; Next Date</th><th>Region</th><th>Remind</th><th>Scriptures</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="calTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   `;
   $('btnCalAddNew').onclick = () => openGenericEditor('calendar_events', null);
+  $('btnCalAiBulkTop')?.addEventListener('click', () => openAiCollectionBatchModal('calendar_events'));
   const runQuickAiAdd = async () => {
     const name = $('calAiQuickName')?.value.trim();
     if (!name) return toast('Enter an event name first (e.g. Buddha Purnima).', 'err');
@@ -6012,12 +6465,15 @@ function renderAssetsWorkspace() {
   $('emptyState').classList.add('hidden');
   const el = $('editorContent'); el.classList.remove('hidden');
   const pending = data.pendingPushCount || 0;
+  const fc = data.foldersCount || {};
+  const largeCount = (data.assets || []).filter(a => a.isLargeImage).length;
   const folderLabel = ASSET_FOLDERS.find(x => x[0] === state.assetFolder)?.[1] || 'Assets';
+  const curSearch = $('treeFilter')?.value || '';
 
   let bodyHtml = '';
   if (state.assetFolder === 'missing') {
     bodyHtml = `
-      <div class="card">
+      <div class="card" style="margin:0">
         <h3 style="margin:0 0 10px;font-size:15px">Scriptures Without a Cover (${data.missingCovers.length})</h3>
         <div class="table-wrap">
           <table class="data-table">
@@ -6058,22 +6514,58 @@ function renderAssetsWorkspace() {
   }
 
   el.innerHTML = `
-    <div class="card">
-      <div class="editor-header" style="margin-bottom:0;border-bottom:none;padding-bottom:0">
+    <div class="dash-wrap">
+      <div class="dash-hero">
         <div>
           <div class="editor-breadcrumb">Cloud Media &amp; Illustrations (<code>cloud_data/</code>)</div>
-          <h2 class="editor-title">${esc(folderLabel)} (${state.assetFolder === 'missing' ? data.missingCovers.length : data.assets.length})</h2>
+          <h1 class="dash-hero-title">${esc(folderLabel)} (${state.assetFolder === 'missing' ? data.missingCovers.length : data.assets.length})</h1>
+          <p class="dash-hero-sub">Manage book covers, reader banners, concept illustrations, audio chants &amp; GitHub media push</p>
         </div>
-        <div class="editor-actions">
-          <button class="btn btn-sm btn-primary" id="btnAssetUploadTop">+ Upload</button>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn btn-sm btn-primary" id="btnAssetUploadTop">+ Upload Asset</button>
           <button class="btn btn-sm" id="btnAssetRebuild">${ico('package', 13)} Rebuild Bundle</button>
           <button class="btn btn-sm ${pending ? 'btn-accent' : ''}" id="btnAssetPushAll">${ico('cloud', 13)} Push GitHub ${pending ? `(${pending})` : ''}</button>
         </div>
       </div>
-      <div id="assetOpProgress"></div>
+
+      <div class="dash-stats">
+        <div class="stat-card"><div class="stat-label">All Cloud Assets</div><div class="stat-val">${fc.all || 0}</div><div class="stat-sub">${fc.covers || 0} Covers · ${fc.concepts || 0} Concepts · ${fc.audio || 0} Audio</div></div>
+        <div class="stat-card"><div class="stat-label">Pending GitHub Push</div><div class="stat-val" style="color:${pending ? 'var(--warn)' : 'var(--ok)'}">${pending}</div><div class="stat-sub">${pending ? 'Ready to push to main' : 'All assets synced'}</div></div>
+        <div class="stat-card"><div class="stat-label">Missing Covers</div><div class="stat-val" style="color:${data.missingCovers?.length ? 'var(--warn)' : 'var(--ok)'}">${data.missingCovers?.length || 0}</div><div class="stat-sub">Scriptures without cover art</div></div>
+        <div class="stat-card"><div class="stat-label">Large Images (&gt;350 KB)</div><div class="stat-val">${largeCount}</div><div class="stat-sub">Use Shrink for fast mobile load</div></div>
+      </div>
+
+      <div class="card" style="margin:0;padding:12px 14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div class="shelf-filter-row">
+            ${ASSET_FOLDERS.map(([key, label]) => {
+              const count = key === 'missing' ? (data.missingCovers?.length || 0) : (fc[key] ?? 0);
+              return `<button type="button" class="shelf-chip ${state.assetFolder === key ? 'active' : ''}" data-media-folder="${esc(key)}">${esc(label)} <span class="chip-count">${count}</span></button>`;
+            }).join('')}
+          </div>
+          <input type="search" id="mediaInlineSearch" class="shelf-search" placeholder="Search assets..." value="${esc(curSearch)}" />
+        </div>
+        <div id="assetOpProgress"></div>
+      </div>
+
+      ${bodyHtml}
     </div>
-    ${bodyHtml}
   `;
+
+  el.querySelectorAll('[data-media-folder]').forEach(btn => {
+    btn.onclick = () => { state.assetFolder = btn.dataset.mediaFolder; state.assetLimit = 48; loadAssetsManager(); };
+  });
+  const mediaSearch = $('mediaInlineSearch');
+  if (mediaSearch) {
+    mediaSearch.oninput = async e => {
+      const pos = e.target.selectionStart;
+      if ($('treeFilter')) $('treeFilter').value = e.target.value;
+      $('btnClearTreeFilter')?.classList.toggle('hidden', !e.target.value.trim());
+      await loadAssetsManager();
+      const next = $('mediaInlineSearch');
+      if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch {} }
+    };
+  }
 
   const runAssetOp = async (label, fn) => {
     if ($('assetOpProgress')) $('assetOpProgress').innerHTML = renderProgressBoxHtml(label);
@@ -6182,6 +6674,465 @@ async function uploadAndCompressAsset({ file, folder, subfolder = '', targetFile
   } catch (err) { toast(err.message, 'err'); }
 }
 
+function displayTitleForCategory(cat) {
+  const lv = state.langView;
+  if (lv === 'ne' && cat.titles?.ne) return cat.titles.ne;
+  if (lv === 'hi' && cat.titles?.hi) return cat.titles.hi;
+  if (lv === 'sa' && cat.titleSanskrit) return cat.titleSanskrit;
+  return cat.titleEnglish || cat.code;
+}
+
+function isShelfBookNeedingWork(b) {
+  return !b.coverUrl
+    || b.totalChapters === 0
+    || b.totalUnits === 0
+    || !b.hasNeMeta
+    || !b.hasHiMeta
+    || (b.langCoverage?.total > 0 && b.langCoverage.avgPct < 100);
+}
+
+function shelfEngineBadgeHtml(b) {
+  if (b.totalUnits === 0) return '<span class="book-badge-pill empty">Empty</span>';
+  if (b.contentEngine === 'DIRECT_READING') {
+    return `<span class="book-badge-pill ${b.authenticityTier === 'FOLK_CULTURAL' ? 'folk' : ''}">${b.authenticityTier === 'FOLK_CULTURAL' ? 'Folk' : 'Book'}</span>`;
+  }
+  if (b.contentEngine === 'RITUAL_VIDHI') return '<span class="book-badge-pill vidhi">Vidhi</span>';
+  return '<span class="book-badge-pill">Shloka</span>';
+}
+
+function shelfLangTagClass(pct, hasMeta = true) {
+  if (!hasMeta || pct === 0) return 'miss';
+  if (pct < 100) return 'warn';
+  return 'ok';
+}
+
+function renderBookTileHtml(b, { showCategory = false } = {}) {
+  const unitLabel = b.contentEngine === 'DIRECT_READING' ? 'Blocks' : b.contentEngine === 'RITUAL_VIDHI' ? 'Steps' : 'Units';
+  const lc = b.langCoverage || { total: 0, enPct: 0, nePct: 0, hiPct: 0 };
+  const rightBadge = !b.coverUrl
+    ? '<span class="book-badge-pill empty">No Cover</span>'
+    : (!b.hasNeMeta || !b.hasHiMeta)
+      ? '<span class="book-badge-pill" style="background:rgba(217,119,6,0.88)">Meta Gap</span>'
+      : '';
+  return `
+    <div class="book-tile" data-dash-sc="${esc(b.id)}">
+      <div class="book-tile-cover">
+        ${b.coverUrl ? `<img src="${esc(b.coverUrl)}" loading="lazy" alt="${esc(b.titleEnglish)}" />` : `<span class="devanagari" style="font-size:24px;color:var(--accent)">${esc(b.badgeSymbol || 'ॐ')}</span>`}
+        <div class="book-tile-badges">${shelfEngineBadgeHtml(b)}${rightBadge}</div>
+      </div>
+      ${showCategory ? `<div class="book-tile-cat" title="${esc(b.categoryTitle || b.category)}">${esc(b.categoryTitle || b.category)}</div>` : ''}
+      <div class="book-tile-title">${esc(displayTitleForScripture(b))}</div>
+      <div class="book-tile-meta">${b.totalChapters} Ch · ${b.totalUnits} ${unitLabel}</div>
+      <div class="book-tile-langs">
+        <span class="book-lang-tag ${lc.total ? shelfLangTagClass(lc.enPct) : ''}" title="English coverage">EN ${lc.enPct}%</span>
+        <span class="book-lang-tag ${lc.total ? shelfLangTagClass(lc.nePct, b.hasNeMeta) : (b.hasNeMeta ? '' : 'miss')}" title="Nepali coverage">NE ${lc.nePct}%</span>
+        <span class="book-lang-tag ${lc.total ? shelfLangTagClass(lc.hiPct, b.hasHiMeta) : (b.hasHiMeta ? '' : 'miss')}" title="Hindi coverage">HI ${lc.hiPct}%</span>
+      </div>
+    </div>
+  `;
+}
+
+function enrichDashboardWithTree(d) {
+  if (!d || typeof d !== 'object') return d;
+  const treeCats = Array.isArray(state.tree?.categories) ? state.tree.categories : [];
+  const treeScById = new Map();
+  const treeCatByCode = new Map();
+  for (const tc of treeCats) {
+    treeCatByCode.set(tc.code, tc);
+    for (const sc of tc.scriptures || []) treeScById.set(sc.id, { sc, tc });
+  }
+
+  const rawBooks = Array.isArray(d.bookshelf) ? d.bookshelf : [];
+  const catCounts = new Map();
+
+  const bookshelf = rawBooks.map(b => {
+    const found = treeScById.get(b.id);
+    const tc = found?.tc || treeCatByCode.get(b.category);
+    const scTree = found?.sc;
+    const catCode = scTree?.category || tc?.code || b.category || 'UNCATEGORIZED';
+    const realm = b.realm || scTree?.realm || tc?.realm || 'SACRED_HERITAGE';
+    const categoryTitle = b.categoryTitle || tc?.titleEnglish || catCode;
+    const categoryTitles = b.categoryTitles || tc?.titles || {};
+    const categorySortOrder = b.categorySortOrder ?? tc?.sortOrder ?? 999;
+
+    let langCoverage = b.langCoverage;
+    if (!langCoverage && scTree) {
+      const chs = scTree.chapters || [];
+      let total = 0, en = 0, ne = 0, hi = 0;
+      for (const ch of chs) {
+        const units = scTree.contentEngine === 'DIRECT_READING'
+          ? (ch.readingBlocks || [])
+          : scTree.contentEngine === 'RITUAL_VIDHI'
+            ? (ch.vidhiSteps || [])
+            : (ch.verses || []);
+        for (const u of units) {
+          total++;
+          if (u.hasEn) en++;
+          if (u.hasNe) ne++;
+          if (u.hasHi) hi++;
+        }
+      }
+      const pct = n => (total > 0 ? Math.round((n / total) * 100) : 0);
+      const enPct = pct(en), nePct = pct(ne), hiPct = pct(hi);
+      langCoverage = { total, enPct, nePct, hiPct, avgPct: total > 0 ? Math.round((enPct + nePct + hiPct) / 3) : 0 };
+    }
+
+    const totalChapters = b.totalChapters ?? scTree?.totalChapters ?? 0;
+    const totalUnits = b.totalUnits ?? scTree?.totalUnits ?? 0;
+    const prev = catCounts.get(catCode) || { count: 0, units: 0 };
+    catCounts.set(catCode, { count: prev.count + 1, units: prev.units + totalUnits });
+
+    return {
+      ...b,
+      category: catCode,
+      categoryTitle,
+      categoryTitles,
+      categorySortOrder,
+      realm,
+      totalChapters,
+      totalUnits,
+      langCoverage: langCoverage || { total: 0, enPct: 0, nePct: 0, hiPct: 0, avgPct: 0 },
+    };
+  });
+
+  let categories = Array.isArray(d.categories) && d.categories.length ? d.categories : null;
+  if (!categories) {
+    categories = treeCats.map((cat, idx) => ({
+      code: cat.code,
+      realm: cat.realm || 'SACRED_HERITAGE',
+      titleEnglish: cat.titleEnglish || cat.code,
+      titleSanskrit: cat.titleSanskrit || '',
+      titles: cat.titles || {},
+      sortOrder: cat.sortOrder ?? idx + 1,
+      scriptureCount: catCounts.get(cat.code)?.count ?? (cat.scriptures?.length || 0),
+      unitCount: catCounts.get(cat.code)?.units || 0,
+    }));
+  }
+
+  // Ensure every book's category exists in categories list
+  const knownCodes = new Set(categories.map(c => c.code));
+  for (const b of bookshelf) {
+    if (!knownCodes.has(b.category)) {
+      knownCodes.add(b.category);
+      categories.push({
+        code: b.category,
+        realm: b.realm || 'SACRED_HERITAGE',
+        titleEnglish: b.categoryTitle || b.category,
+        titleSanskrit: '',
+        titles: b.categoryTitles || {},
+        sortOrder: b.categorySortOrder ?? 999,
+        scriptureCount: catCounts.get(b.category)?.count || 0,
+        unitCount: catCounts.get(b.category)?.units || 0,
+      });
+    }
+  }
+
+  const emptyScriptures = Array.isArray(d.emptyScriptures)
+    ? d.emptyScriptures
+    : bookshelf.filter(b => b.totalChapters === 0 || b.totalUnits === 0).slice(0, 8);
+
+  return {
+    ...d,
+    bookshelf,
+    categories,
+    emptyScriptures,
+    emptyScripturesCount: d.emptyScripturesCount ?? bookshelf.filter(b => b.totalChapters === 0 || b.totalUnits === 0).length,
+    incompleteUnitsCount: d.incompleteUnitsCount ?? bookshelf.filter(b => b.totalUnits > 0 && b.langCoverage.avgPct < 100).length,
+  };
+}
+
+function renderHomeBookshelf(rawDashboard, rootId = 'libraryBookshelfRoot') {
+  const root = $(rootId);
+  if (!root || !rawDashboard) return;
+  const d = enrichDashboardWithTree(rawDashboard);
+  const hs = state.homeShelf;
+  const allBooks = d.bookshelf || [];
+  const categories = d.categories || [];
+  const q = hs.query.trim().toLowerCase();
+
+  const matchesBook = b => {
+    if (hs.realm !== 'all' && b.realm !== hs.realm) return false;
+    if (hs.category !== 'all' && b.category !== hs.category) return false;
+    if (hs.status === 'needs_work') {
+      if (!isShelfBookNeedingWork(b)) return false;
+    } else if (hs.status === 'missing_cover') {
+      if (b.coverUrl) return false;
+    } else if (hs.status !== 'all' && b.contentEngine !== hs.status) {
+      return false;
+    }
+    if (q) {
+      const hay = `${b.id} ${b.titleEnglish} ${b.titleSanskrit || ''} ${b.titles?.ne || ''} ${b.titles?.hi || ''} ${b.categoryTitle || ''} ${b.regionOrigin || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  };
+
+  const filtered = allBooks.filter(matchesBook);
+  const sortFn = (a, b) => {
+    if (hs.sort === 'title') return (a.titleEnglish || '').localeCompare(b.titleEnglish || '');
+    if (hs.sort === 'units_desc') return (b.totalUnits - a.totalUnits) || (a.titleEnglish || '').localeCompare(b.titleEnglish || '');
+    if (hs.sort === 'needs_work') {
+      const aScore = (a.totalUnits === 0 ? -100 : a.langCoverage?.avgPct ?? 0) - (a.coverUrl ? 0 : 25);
+      const bScore = (b.totalUnits === 0 ? -100 : b.langCoverage?.avgPct ?? 0) - (b.coverUrl ? 0 : 25);
+      return aScore - bScore;
+    }
+    return (a.categorySortOrder - b.categorySortOrder) || (a.sortOrder - b.sortOrder) || (a.titleEnglish || '').localeCompare(b.titleEnglish || '');
+  };
+  filtered.sort(sortFn);
+
+  const realmCategories = categories.filter(cat => hs.realm === 'all' || cat.realm === hs.realm);
+  const emptyCatCount = realmCategories.filter(cat => cat.scriptureCount === 0).length;
+  const visibleCatsInFilter = realmCategories.filter(cat => hs.showEmptyCats || cat.scriptureCount > 0 || hs.category === cat.code);
+
+  const booksByCat = new Map();
+  for (const b of filtered) {
+    if (!booksByCat.has(b.category)) booksByCat.set(b.category, []);
+    booksByCat.get(b.category).push(b);
+  }
+
+  let bodyHtml = '';
+  if (hs.view === 'grouped') {
+    const groupsToShow = realmCategories.filter(cat => {
+      if (hs.category !== 'all' && cat.code !== hs.category) return false;
+      const count = (booksByCat.get(cat.code) || []).length;
+      if (count > 0) return true;
+      return hs.showEmptyCats && !q && hs.status === 'all';
+    });
+    if (!groupsToShow.length) {
+      bodyHtml = `
+        <div class="muted" style="padding:18px;text-align:center;border:1px dashed var(--border);border-radius:var(--radius-md)">
+          No scriptures match these filters.
+          <button class="btn btn-xs" id="btnShelfResetFilters" style="margin-left:8px">Reset Filters</button>
+        </div>
+      `;
+    } else {
+      bodyHtml = groupsToShow.map(cat => {
+        const list = booksByCat.get(cat.code) || [];
+        const realmLabel = cat.realm === 'CORE_VEDANTA' ? 'Core Vedanta' : 'Sacred Heritage';
+        const realmCls = cat.realm === 'CORE_VEDANTA' ? 'vedanta' : 'heritage';
+        return `
+          <div class="shelf-cat-group">
+            <div class="shelf-cat-head">
+              <div class="shelf-cat-title-wrap">
+                <span class="shelf-realm-tag ${realmCls}">${realmLabel}</span>
+                <span class="shelf-cat-title">${esc(displayTitleForCategory(cat))}</span>
+                ${cat.titleSanskrit ? `<span class="muted devanagari" style="font-size:12px">${esc(cat.titleSanskrit)}</span>` : ''}
+                <span class="tree-badge">${list.length} book${list.length === 1 ? '' : 's'}</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <button type="button" class="btn btn-xs" data-shelf-edit-cat="${esc(cat.code)}">Edit Category</button>
+                <button type="button" class="btn btn-xs btn-primary" data-shelf-add-cat="${esc(cat.code)}">+ Add Scripture</button>
+              </div>
+            </div>
+            ${list.length
+              ? `<div class="dash-books">${list.map(b => renderBookTileHtml(b, { showCategory: false })).join('')}</div>`
+              : `<div class="muted" style="font-size:12px;padding:10px 12px;border:1px dashed var(--border);border-radius:var(--radius-md)">No scriptures in ${esc(cat.titleEnglish)} yet. Click <strong>+ Add Scripture</strong> to create one.</div>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+  } else {
+    bodyHtml = filtered.length
+      ? `<div class="dash-books">${filtered.map(b => renderBookTileHtml(b, { showCategory: true })).join('')}</div>`
+      : `<div class="muted" style="padding:18px;text-align:center;border:1px dashed var(--border);border-radius:var(--radius-md)">No scriptures match these filters. <button class="btn btn-xs" id="btnShelfResetFilters" style="margin-left:8px">Reset Filters</button></div>`;
+  }
+
+  root.innerHTML = `
+    <div class="shelf-controls-head">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0;font-size:14px">Scripture Bookshelf (${filtered.length}${filtered.length !== allBooks.length ? ` / ${allBooks.length}` : ''})</h3>
+        <span class="muted" style="font-size:12px">${visibleCatsInFilter.length} category group(s)</span>
+      </div>
+      <div class="shelf-toolbar">
+        <input type="search" id="shelfSearchInput" class="shelf-search" placeholder="Search books, Sanskrit, category..." value="${esc(hs.query)}" />
+        <select id="shelfSortSelect" class="shelf-select" title="Sort books">
+          <option value="category" ${hs.sort === 'category' ? 'selected' : ''}>Sort: Category Order</option>
+          <option value="title" ${hs.sort === 'title' ? 'selected' : ''}>Sort: Title (A–Z)</option>
+          <option value="needs_work" ${hs.sort === 'needs_work' ? 'selected' : ''}>Sort: Needs Work First</option>
+          <option value="units_desc" ${hs.sort === 'units_desc' ? 'selected' : ''}>Sort: Most Content</option>
+        </select>
+        <div class="seg" role="group" aria-label="Bookshelf view">
+          <button type="button" data-shelf-view="grouped" class="${hs.view === 'grouped' ? 'active' : ''}">By Category</button>
+          <button type="button" data-shelf-view="grid" class="${hs.view === 'grid' ? 'active' : ''}">All Grid</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shelf-filter-bar">
+      <div class="shelf-filter-row">
+        <span class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;margin-right:2px">Realm:</span>
+        <button type="button" class="shelf-chip ${hs.realm === 'all' ? 'active' : ''}" data-shelf-realm="all">All Realms <span class="chip-count">${allBooks.length}</span></button>
+        <button type="button" class="shelf-chip ${hs.realm === 'CORE_VEDANTA' ? 'active' : ''}" data-shelf-realm="CORE_VEDANTA">Core Vedanta <span class="chip-count">${allBooks.filter(b => b.realm === 'CORE_VEDANTA').length}</span></button>
+        <button type="button" class="shelf-chip ${hs.realm === 'SACRED_HERITAGE' ? 'active' : ''}" data-shelf-realm="SACRED_HERITAGE">Sacred Heritage <span class="chip-count">${allBooks.filter(b => b.realm === 'SACRED_HERITAGE').length}</span></button>
+        <span class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;margin-left:8px;margin-right:2px">Filter:</span>
+        <button type="button" class="shelf-chip ${hs.status === 'all' ? 'active' : ''}" data-shelf-status="all">All</button>
+        <button type="button" class="shelf-chip ${hs.status === 'SHLOKA_STUDY' ? 'active' : ''}" data-shelf-status="SHLOKA_STUDY">Shloka</button>
+        <button type="button" class="shelf-chip ${hs.status === 'DIRECT_READING' ? 'active' : ''}" data-shelf-status="DIRECT_READING">Direct Reading</button>
+        <button type="button" class="shelf-chip ${hs.status === 'RITUAL_VIDHI' ? 'active' : ''}" data-shelf-status="RITUAL_VIDHI">Ritual Vidhi</button>
+        <button type="button" class="shelf-chip ${hs.status === 'needs_work' ? 'active' : ''}" data-shelf-status="needs_work">Needs Work <span class="chip-count">${allBooks.filter(isShelfBookNeedingWork).length}</span></button>
+        <button type="button" class="shelf-chip ${hs.status === 'missing_cover' ? 'active' : ''}" data-shelf-status="missing_cover">Missing Cover <span class="chip-count">${allBooks.filter(b => !b.coverUrl).length}</span></button>
+      </div>
+      <div class="shelf-filter-row">
+        <span class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;margin-right:2px">Category:</span>
+        <button type="button" class="shelf-chip ${hs.category === 'all' ? 'active' : ''}" data-shelf-cat="all">All Categories <span class="chip-count">${allBooks.filter(b => hs.realm === 'all' || b.realm === hs.realm).length}</span></button>
+        ${visibleCatsInFilter.map(cat => `
+          <button type="button" class="shelf-chip ${hs.category === cat.code ? 'active' : ''}" data-shelf-cat="${esc(cat.code)}">
+            ${esc(displayTitleForCategory(cat))}
+            <span class="chip-count">${cat.scriptureCount}</span>
+          </button>
+        `).join('')}
+        ${emptyCatCount > 0 ? `<button type="button" class="shelf-chip ${hs.showEmptyCats ? 'active' : ''}" id="btnToggleEmptyCats" title="Show or hide categories that currently have 0 books">${hs.showEmptyCats ? 'Hide' : '+'} ${emptyCatCount} Empty</button>` : ''}
+      </div>
+    </div>
+
+    ${bodyHtml}
+  `;
+
+  const searchInp = $('shelfSearchInput');
+  if (searchInp) {
+    searchInp.oninput = e => {
+      const pos = e.target.selectionStart;
+      state.homeShelf.query = e.target.value;
+      renderHomeBookshelf(d, rootId);
+      const nextInp = $('shelfSearchInput');
+      if (nextInp) {
+        nextInp.focus();
+        try { nextInp.setSelectionRange(pos, pos); } catch {}
+      }
+    };
+  }
+  $('shelfSortSelect')?.addEventListener('change', e => {
+    state.homeShelf.sort = e.target.value;
+    renderHomeBookshelf(d, rootId);
+  });
+  root.querySelectorAll('[data-shelf-view]').forEach(btn => {
+    btn.onclick = () => { state.homeShelf.view = btn.dataset.shelfView; renderHomeBookshelf(d, rootId); };
+  });
+  root.querySelectorAll('[data-shelf-realm]').forEach(btn => {
+    btn.onclick = () => {
+      state.homeShelf.realm = btn.dataset.shelfRealm;
+      if (state.homeShelf.category !== 'all') {
+        const catObj = categories.find(c => c.code === state.homeShelf.category);
+        if (catObj && state.homeShelf.realm !== 'all' && catObj.realm !== state.homeShelf.realm) {
+          state.homeShelf.category = 'all';
+        }
+      }
+      renderHomeBookshelf(d, rootId);
+    };
+  });
+  root.querySelectorAll('[data-shelf-status]').forEach(btn => {
+    btn.onclick = () => { state.homeShelf.status = btn.dataset.shelfStatus; renderHomeBookshelf(d, rootId); };
+  });
+  root.querySelectorAll('[data-shelf-cat]').forEach(btn => {
+    btn.onclick = () => { state.homeShelf.category = btn.dataset.shelfCat; renderHomeBookshelf(d, rootId); };
+  });
+  $('btnToggleEmptyCats')?.addEventListener('click', () => {
+    state.homeShelf.showEmptyCats = !state.homeShelf.showEmptyCats;
+    renderHomeBookshelf(d, rootId);
+  });
+  $('btnShelfResetFilters')?.addEventListener('click', () => {
+    state.homeShelf = { ...state.homeShelf, realm: 'all', category: 'all', status: 'all', query: '' };
+    renderHomeBookshelf(d, rootId);
+  });
+  root.querySelectorAll('[data-shelf-add-cat]').forEach(btn => {
+    btn.onclick = () => openNewScriptureModal(btn.dataset.shelfAddCat);
+  });
+  root.querySelectorAll('[data-shelf-edit-cat]').forEach(btn => {
+    btn.onclick = () => { switchTab('scriptures'); openCategoryForm(btn.dataset.shelfEditCat); };
+  });
+  root.querySelectorAll('[data-dash-sc]').forEach(n => {
+    n.onclick = async () => { switchTab('scriptures'); await openScripture(n.dataset.dashSc); };
+  });
+}
+
+// ---- Library Workspace (Categorized Scripture Bookshelf) ----
+async function renderLibraryWorkspace() {
+  state.selection = { type: 'library', id: 'bookshelf' };
+  state.activeRecord = null;
+  recordNav({ tab: 'scriptures', type: 'home' });
+  updateAiContext();
+  $('emptyState').classList.add('hidden');
+  const el = $('editorContent'); el.classList.remove('hidden');
+
+  try {
+    const rawD = await api('/api/dashboard');
+    if (!state.tree) state.tree = await api('/api/tree').catch(() => state.tree);
+    const d = enrichDashboardWithTree(rawD);
+    const c = d.summary?.counts || {};
+    const books = d.bookshelf || [];
+    const vedantaCount = books.filter(b => b.realm === 'CORE_VEDANTA').length;
+    const heritageCount = books.filter(b => b.realm === 'SACRED_HERITAGE').length;
+    const needsWorkCount = books.filter(isShelfBookNeedingWork).length;
+    const missingCoverCount = books.filter(b => !b.coverUrl).length;
+    const emptyCount = d.emptyScripturesCount || 0;
+    const totalUnits = (c.verses || 0) + (c.reading_blocks || 0) + (c.vidhi_steps || 0);
+
+    el.innerHTML = `
+      <div class="dash-wrap">
+        <div class="dash-hero">
+          <div>
+            <div class="editor-breadcrumb">Library · Core Vedanta &amp; Sacred Heritage</div>
+            <h1 class="dash-hero-title">Scripture Library (${books.length})</h1>
+            <p class="dash-hero-sub">${d.categories.length} Categories · ${c.chapters || 0} Chapters · ${totalUnits.toLocaleString()} Content Units (Verses, Blocks &amp; Vidhi Steps)</p>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-primary" id="libNewSc">+ New Scripture</button>
+            <button class="btn btn-sm" id="libNewCat">+ New Category</button>
+            <button class="btn btn-sm btn-ai" id="libAiOutlines">${ico('sparkles', 13)} AI Outlines</button>
+            <button class="btn btn-sm" id="libOpenCovers">${ico('image', 13)} Covers (${missingCoverCount} Missing)</button>
+            <button class="btn btn-sm" id="libOpenHealth">${ico('check-circle', 13)} Audit</button>
+          </div>
+        </div>
+
+        <div class="dash-stats">
+          <div class="stat-card">
+            <div class="stat-label">Core Vedanta</div>
+            <div class="stat-val">${vedantaCount} <span class="muted" style="font-size:13px">Books</span></div>
+            <div class="stat-sub">Upanishads, Gita, Brahma Sutras, Prakarana</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Sacred Heritage</div>
+            <div class="stat-val">${heritageCount} <span class="muted" style="font-size:13px">Books</span></div>
+            <div class="stat-sub">Puranas, Kathā, Stotras, Vedas &amp; Vidhi</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Empty / Needs Chapters</div>
+            <div class="stat-val" style="color:${emptyCount ? 'var(--warn)' : 'var(--ok)'}">${emptyCount}</div>
+            <div class="stat-sub">${c.chapters || 0} chapters authored total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Readiness Gaps</div>
+            <div class="stat-val" style="color:${needsWorkCount ? 'var(--warn)' : 'var(--ok)'}">${needsWorkCount}</div>
+            <div class="stat-sub">${missingCoverCount} missing cover · incomplete EN/NE/HI</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0" id="libraryBookshelfRoot"></div>
+      </div>
+    `;
+
+    renderHomeBookshelf(d, 'libraryBookshelfRoot');
+
+    $('libNewSc').onclick = () => openNewScriptureModal();
+    $('libNewCat').onclick = () => openCategoryForm(null);
+    $('libAiOutlines').onclick = async () => {
+      const targetId = d.emptyScriptures?.[0]?.id || books[0]?.id;
+      if (!targetId) return toast('Create a scripture first.', 'err');
+      await openScripture(targetId);
+      openAiChapterOutlinesModal(state.activeRecord || { id: targetId });
+    };
+    $('libOpenCovers').onclick = async () => {
+      state.assetFolder = missingCoverCount ? 'missing' : 'covers';
+      switchTab('assets');
+      await loadAssetsManager();
+    };
+    $('libOpenHealth').onclick = () => openAuditModal();
+  } catch (err) {
+    el.innerHTML = `<div class="card" style="color:var(--danger)">Failed to load Library: ${esc(err.message)}</div>`;
+  }
+}
+
 // ---- Home Dashboard ----
 async function renderHomeDashboard() {
   state.selection = null;
@@ -6191,14 +7142,23 @@ async function renderHomeDashboard() {
   const el = $('editorContent'); el.classList.remove('hidden');
 
   try {
-    const d = await api('/api/dashboard');
+    const rawD = await api('/api/dashboard');
+    if (!state.tree) state.tree = await api('/api/tree').catch(() => state.tree);
+    const d = enrichDashboardWithTree(rawD);
     const c = d.summary?.counts || {}, cov = d.coverage || {};
     const totalUnits = (c.verses || 0) + (c.reading_blocks || 0) + (c.vidhi_steps || 0);
     const missingCovers = d.assets?.missingCovers || [], pendingPush = d.assets?.pendingPushCount || 0;
+    const recentWork = getRecentWorkList();
+    const emptyScs = d.emptyScriptures || [];
+    const lastPub = d.summary?.meta?.lastPublishedVersion;
 
     const todos = [];
     for (const m of missingCovers) todos.push({ label: `<strong>${esc(m.titleEnglish)}</strong> is missing a book cover`, btnText: 'Upload Cover', action: `data-dash-cover="${esc(m.id)}"` });
     if (pendingPush > 0) todos.push({ label: `<strong>${pendingPush}</strong> media asset(s) waiting to push to GitHub`, btnText: 'Push Assets', action: 'data-dash-push="1"' });
+    for (const es of emptyScs.slice(0, 3)) {
+      const msg = es.totalChapters === 0 ? 'has 0 chapters' : `has ${es.totalChapters} ch, 0 content units`;
+      todos.push({ label: `<strong>${esc(es.titleEnglish)}</strong> ${msg}`, btnText: 'Open', action: `data-dash-sc="${esc(es.id)}"` });
+    }
     for (const m of (d.missingMetadata || []).slice(0, 4)) todos.push({ label: `<strong>${esc(m.titleEnglish)}</strong> missing ${[!m.hasNeMeta ? 'Nepali' : '', !m.hasHiMeta ? 'Hindi' : ''].filter(Boolean).join(' & ')} metadata`, btnText: 'Open', action: `data-dash-sc="${esc(m.id)}"` });
     if (d.audit?.errorCount > 0) todos.push({ label: `<span style="color:var(--danger)"><strong>${d.audit.errorCount}</strong> structural error(s) in Health Check</span>`, btnText: 'Inspect', action: 'data-dash-audit="1"' });
 
@@ -6210,12 +7170,13 @@ async function renderHomeDashboard() {
             <p class="dash-hero-sub">
               ${d.summary?.categoriesCount || 0} Categories · ${c.scriptures || 0} Scriptures · ${totalUnits.toLocaleString()} Content Units ·
               ${d.audit?.errorCount === 0 ? '<span style="color:var(--ok);font-weight:600">Database Healthy</span>' : `<span style="color:var(--danger);font-weight:600">${d.audit.errorCount} Error(s)</span>`}
+              ${lastPub ? ` · <span>Live <strong>v${esc(lastPub)}</strong></span>` : ''}
             </p>
           </div>
           <div style="display:flex;gap:7px;flex-wrap:wrap">
-            <button class="btn btn-sm btn-primary" id="dashNewSc">+ New Scripture</button>
+            <button class="btn btn-sm btn-primary" id="dashOpenLibrary">${ico('book-open', 13)} Browse Library (${c.scriptures || 0})</button>
+            <button class="btn btn-sm" id="dashNewSc">+ New Scripture</button>
             <button class="btn btn-sm" id="dashNewCat">+ Category</button>
-            <button class="btn btn-sm" id="dashAssets">${ico('image', 13)} Media</button>
             <button class="btn btn-sm dev-only" id="dashSchema">${ico('database', 13)} Schema &amp; Tables</button>
             <button class="btn btn-sm btn-ai" id="dashAi">${ico('sparkles', 13)} Ask AI</button>
             <button class="btn btn-sm" id="dashPrompts">${ico('code', 13)} Prompts Guide</button>
@@ -6227,7 +7188,7 @@ async function renderHomeDashboard() {
           <div class="stat-card">
             <div class="stat-label">Library</div>
             <div class="stat-val">${c.scriptures || 0} <span class="muted" style="font-size:13px">Scriptures</span></div>
-            <div class="stat-sub">${d.summary?.categoriesCount || 0} Categories · ${c.chapters || 0} Chapters</div>
+            <div class="stat-sub">${d.summary?.categoriesCount || 0} Categories · ${c.chapters || 0} Chapters${d.emptyScripturesCount ? ` · <span style="color:var(--warn)">${d.emptyScripturesCount} Empty</span>` : ''}</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Content Units</div>
@@ -6235,17 +7196,18 @@ async function renderHomeDashboard() {
             <div class="stat-sub">${c.verses || 0} Verses · ${c.reading_blocks || 0} Blocks · ${c.vidhi_steps || 0} Vidhi</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Verse Translations</div>
+            <div class="stat-label">Verse &amp; Word Coverage</div>
             <div class="lang-meter">
-              <div class="lang-meter-row"><span style="width:22px">EN</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.en?.pct || 0}%"></div></div><span>${cov.en?.pct || 0}%</span></div>
-              <div class="lang-meter-row"><span style="width:22px">NE</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.ne?.pct || 0}%"></div></div><span>${cov.ne?.pct || 0}%</span></div>
-              <div class="lang-meter-row"><span style="width:22px">HI</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.hi?.pct || 0}%"></div></div><span>${cov.hi?.pct || 0}%</span></div>
+              <div class="lang-meter-row"><span style="width:28px">EN</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.en?.pct || 0}%"></div></div><span>${cov.en?.pct || 0}%</span></div>
+              <div class="lang-meter-row"><span style="width:28px">NE</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.ne?.pct || 0}%"></div></div><span>${cov.ne?.pct || 0}%</span></div>
+              <div class="lang-meter-row"><span style="width:28px">HI</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.hi?.pct || 0}%"></div></div><span>${cov.hi?.pct || 0}%</span></div>
+              <div class="lang-meter-row"><span style="width:28px" title="Padaccheda Word-by-Word">Word</span><div class="lang-meter-track"><div class="lang-meter-fill" style="width:${cov.words?.pct || 0}%;background:var(--ai)"></div></div><span>${cov.words?.pct || 0}%</span></div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Media &amp; Illustrations</div>
+            <div class="stat-label">Media &amp; Backups</div>
             <div class="stat-val">${d.assets?.total || 0} <span class="muted" style="font-size:13px">Assets</span></div>
-            <div class="stat-sub">${d.assets?.covers || 0} Covers · ${d.assets?.audio || 0} Audio · ${pendingPush} Pending</div>
+            <div class="stat-sub">${d.assets?.covers || 0} Covers · ${d.assets?.audio || 0} Audio · ${pendingPush} Pending · ${d.summary?.backupsCount || 0} Backups</div>
           </div>
         </div>
 
@@ -6263,10 +7225,11 @@ async function renderHomeDashboard() {
 
           <div class="card" style="margin:0">
             <div class="editor-header" style="margin-bottom:10px;padding-bottom:8px">
-              <h3 style="margin:0;font-size:14px">Collections &amp; Tools</h3>
+              <h3 style="margin:0;font-size:14px">Workspaces &amp; Collections</h3>
               <span class="muted">Click to open</span>
             </div>
             <div class="coll-strip">
+              <div class="coll-pill-card" data-dash-tab="library"><span>Library Shelf</span><span class="tree-badge">${c.scriptures || 0}</span></div>
               <div class="coll-pill-card" data-dash-tab="dictionary"><span>Dictionary</span><span class="tree-badge">${c.dictionary || 0}</span></div>
               <div class="coll-pill-card" data-dash-tab="concepts"><span>Concepts</span><span class="tree-badge">${c.concepts || 0}</span></div>
               <div class="coll-pill-card" data-dash-tab="faqs"><span>FAQs</span><span class="tree-badge">${c.faqs || 0}</span></div>
@@ -6274,34 +7237,58 @@ async function renderHomeDashboard() {
               <div class="coll-pill-card" data-dash-tab="calendar_events"><span>Calendar</span><span class="tree-badge">${c.calendar_events || 0}</span></div>
               <div class="coll-pill-card" data-dash-tab="assets"><span>Media</span><span class="tree-badge">${d.assets?.total || 0}</span></div>
               <div class="coll-pill-card" id="dashOpenHealth"><span>Health Check</span><span class="tree-badge">${d.audit?.warningCount || 0}</span></div>
-              <div class="coll-pill-card" id="dashToggleDev"><span>${state.prefs.devMode ? 'Database Map' : 'Developer View'}</span><span class="tree-badge">${state.prefs.devMode ? 'Dev' : 'Off'}</span></div>
             </div>
           </div>
         </div>
 
-        <div class="card" style="margin:0">
-          <div class="editor-header" style="margin-bottom:10px;padding-bottom:8px">
-            <h3 style="margin:0;font-size:14px">Scripture Bookshelf (${d.bookshelf.length})</h3>
-            <span class="muted">Click any book to edit chapters &amp; translations</span>
+        <div class="dash-two-col">
+          <div class="card" style="margin:0">
+            <div class="editor-header" style="margin-bottom:10px;padding-bottom:8px">
+              <h3 style="margin:0;font-size:14px">Continue Working</h3>
+              <span class="muted">${recentWork.length ? 'Recent edits' : 'Quick jump'}</span>
+            </div>
+            ${recentWork.length
+              ? recentWork.map((rw, idx) => `
+                  <div class="recent-row" data-recent-idx="${idx}">
+                    <span><strong>${esc(rw.label)}</strong> <span class="muted" style="margin-left:6px">${esc(rw.sub)}</span></span>
+                    <span class="tree-badge">Open →</span>
+                  </div>
+                `).join('')
+              : `<div class="muted" style="font-size:12.5px">Open any scripture, chapter, verse, or concept and your recent items will appear here for 1-click resume.</div>`
+            }
           </div>
-          <div class="dash-books">
-            ${d.bookshelf.map(b => `
-              <div class="book-tile" data-dash-sc="${esc(b.id)}">
-                <div class="book-tile-cover">
-                  ${b.coverUrl ? `<img src="${esc(b.coverUrl)}" loading="lazy" alt="${esc(b.titleEnglish)}" />` : `<span class="devanagari" style="font-size:24px;color:var(--accent)">${esc(b.badgeSymbol || 'ॐ')}</span>`}
-                </div>
-                <div class="book-tile-title">${esc(displayTitleForScripture(b))}</div>
-                <div class="book-tile-meta">${b.totalChapters} Ch · ${b.totalUnits} Units</div>
-              </div>
-            `).join('')}
+
+          <div class="card" style="margin:0">
+            <div class="editor-header" style="margin-bottom:10px;padding-bottom:8px">
+              <h3 style="margin:0;font-size:14px">Studio Quick Actions</h3>
+              <span class="muted">${d.incompleteUnitsCount ? `${d.incompleteUnitsCount} book(s) incomplete` : 'All translations complete'}</span>
+            </div>
+            <div class="quick-workflow-grid">
+              <button type="button" class="quick-wf-btn" id="dashQuickFilterNeeds">
+                <strong>${ico('book-open', 12)} Library Shelf (Needs Work)</strong>
+                <span>Jump to categorized shelf filtered by gaps</span>
+              </button>
+              <button type="button" class="quick-wf-btn" id="dashQuickAiOutlines">
+                <strong>${ico('sparkles', 12)} AI Chapter Outlines</strong>
+                <span>${emptyScs.length ? `Generate chapters for ${emptyScs.length} empty book(s)` : 'Plan chapter structure with AI'}</span>
+              </button>
+              <button type="button" class="quick-wf-btn" id="dashQuickCalendar">
+                <strong>${ico('calendar', 12)} Panchang &amp; Festivals</strong>
+                <span>${c.calendar_events || 0} sacred dates &amp; reminders</span>
+              </button>
+              <button type="button" class="quick-wf-btn" id="dashQuickSync">
+                <strong>${ico('cloud', 12)} Sync &amp; Snapshot</strong>
+                <span>${d.summary?.backupsCount || 0} local backups · Publish live</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
     `;
 
+    $('dashOpenLibrary').onclick = async () => { switchTab('scriptures'); renderSidebar(); await renderLibraryWorkspace(); };
     $('dashNewSc').onclick = () => openNewScriptureModal();
     $('dashNewCat').onclick = () => openCategoryForm(null);
-    $('dashAssets').onclick = async () => { switchTab('assets'); await loadAssetsManager(); };
     $('dashSchema')?.addEventListener('click', () => openDatabaseTab());
     $('dashAi').onclick = () => { savePrefs({ aiPaneOpen: true }); $('aiPromptInput')?.focus(); };
     $('dashPrompts')?.addEventListener('click', () => openAiPromptsModal());
@@ -6315,13 +7302,40 @@ async function renderHomeDashboard() {
     });
     $('dashSync').onclick = () => openSyncModal();
     $('dashOpenHealth').onclick = () => openAuditModal();
-    $('dashToggleDev').onclick = () => { if (!state.prefs.devMode) toggleDevMode(true); openDatabaseTab(); };
+
+    $('dashQuickFilterNeeds')?.addEventListener('click', async () => {
+      state.homeShelf.status = 'needs_work';
+      switchTab('scriptures');
+      renderSidebar();
+      await renderLibraryWorkspace();
+    });
+    $('dashQuickAiOutlines')?.addEventListener('click', async () => {
+      const targetId = emptyScs[0]?.id || d.bookshelf?.[0]?.id;
+      if (!targetId) return toast('Create a scripture first.', 'err');
+      switchTab('scriptures');
+      await openScripture(targetId);
+      openAiChapterOutlinesModal(state.activeRecord || { id: targetId });
+    });
+    $('dashQuickCalendar')?.addEventListener('click', async () => {
+      switchTab('calendar_events');
+      await loadGenericList('calendar_events');
+      renderCalendarDataTable();
+    });
+    $('dashQuickSync')?.addEventListener('click', () => openSyncModal());
+
+    el.querySelectorAll('[data-recent-idx]').forEach(row => {
+      row.onclick = async () => {
+        const item = recentWork[Number(row.dataset.recentIdx)];
+        if (item?.entry) await restoreNavEntry(item.entry);
+      };
+    });
 
     el.querySelectorAll('[data-dash-sc]').forEach(n => { n.onclick = async () => { switchTab('scriptures'); await openScripture(n.dataset.dashSc); }; });
     el.querySelectorAll('[data-dash-tab]').forEach(n => {
       n.onclick = async () => {
         const t = n.dataset.dashTab;
-        if (t === 'assets') { switchTab('assets'); await loadAssetsManager(); }
+        if (t === 'library') { switchTab('scriptures'); renderSidebar(); await renderLibraryWorkspace(); }
+        else if (t === 'assets') { switchTab('assets'); await loadAssetsManager(); }
         else if (t === 'calendar_events') { switchTab('calendar_events'); await loadGenericList('calendar_events'); renderCalendarDataTable(); }
         else { switchTab('knowledge'); await openKnowledgeCollection(t); }
       };

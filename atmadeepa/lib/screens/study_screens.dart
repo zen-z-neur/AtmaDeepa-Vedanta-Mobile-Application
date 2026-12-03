@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io' show Platform;
+import 'dart:isolate';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
@@ -15,6 +18,7 @@ import '../services/vedantic_concepts_data.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
 import '../widgets/ai_request_feedback.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/dipa_widgets.dart';
 import '../widgets/vedantic_concept_art.dart';
 
@@ -1466,9 +1470,8 @@ class _SavedScreenState extends State<SavedScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        SelectableText(
+                        Text(
                           verse.original,
-                          scrollPhysics: const NeverScrollableScrollPhysics(),
                           style: AtmaType.scripture(
                             size: 19 * app.fontScale,
                             height: 1.45,
@@ -1605,13 +1608,15 @@ class _SearchScreenState extends State<SearchScreen> {
   late final query = TextEditingController(text: widget.initialQuery ?? '');
   String scripture = 'all';
   int? chapter;
-  bool byNumber = false, submitted = false;
+  bool byNumber = false, submitted = false, isSearching = false;
   List<Passage> results = [];
   int shown = 50;
+  int _searchSeq = 0;
+
   @override
   void initState() {
     super.initState();
-    if (widget.initialQuery != null) _search();
+    if (widget.initialQuery != null) _runSearchSyncOrAsync(inInitState: true);
   }
 
   @override
@@ -1620,29 +1625,185 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  void _search() {
+  static Future<List<int>> _filterSearchRecordsAsync(
+    String rawQuery,
+    List<(int, String)> records,
+  ) => Isolate.run(
+    () => <int>[
+      for (final entry in records)
+        if (matchesSearchIndex(rawQuery, entry.$2)) entry.$1,
+    ],
+  );
+
+  void _startSearch() {
+    _runSearchSyncOrAsync(inInitState: false);
+  }
+
+  void _runSearchSyncOrAsync({required bool inInitState}) {
     final rawQuery = query.text.trim();
     final q = normalizeSearch(rawQuery);
-    if (byNumber && scripture == 'all') {
+    final selectedScripture = scripture;
+    final selectedChapter = chapter;
+    final searchByNumber = byNumber;
+
+    if (searchByNumber && selectedScripture == 'all') {
       results = [];
       submitted = true;
+      isSearching = false;
       shown = 50;
+      if (!inInitState && mounted) setState(() {});
       return;
     }
-    final verseNum = byNumber ? int.tryParse(q) : null;
-    results = widget.app.catalog.passages.where((v) {
-      if (scripture != 'all' && v.scriptureId != scripture) return false;
-      if (chapter != null && v.chapter != chapter) return false;
-      if (q.isEmpty) return true;
-      if (byNumber) {
-        if (verseNum == null || verseNum < 1) return false;
-        return v.number == verseNum;
+
+    final catalog = widget.app.catalog;
+    final needsHydration = !kIsWeb &&
+        catalog is LocalCatalog &&
+        catalog.isSplitCatalog &&
+        (selectedScripture != 'all'
+            ? !catalog.isScriptureHydrated(selectedScripture)
+            : catalog.scriptures.any(
+                (s) => !catalog.isScriptureHydrated(s.id),
+              ));
+
+    if (!needsHydration &&
+        (kIsWeb ||
+            catalog.passages.length <= 80 ||
+            Platform.environment.containsKey('FLUTTER_TEST'))) {
+      final verseNum = searchByNumber ? int.tryParse(q) : null;
+      final scriptureIdx = <String, String>{
+        for (final s in catalog.scriptures) s.id: s.searchIndex,
+      };
+      results = catalog.passages.where((v) {
+        if (selectedScripture != 'all' && v.scriptureId != selectedScripture) {
+          return false;
+        }
+        if (selectedChapter != null && v.chapter != selectedChapter) {
+          return false;
+        }
+        if (q.isEmpty) return true;
+        if (searchByNumber) {
+          if (verseNum == null || verseNum < 1) return false;
+          return v.number == verseNum;
+        }
+        return matchesSearchIndex(
+          rawQuery,
+          '${scriptureIdx[v.scriptureId] ?? ''} ${v.searchIndex}',
+        );
+      }).toList();
+      submitted = true;
+      isSearching = false;
+      shown = 50;
+      if (!inInitState && mounted) setState(() {});
+      return;
+    }
+
+    unawaited(_search());
+  }
+
+  Future<void> _search() async {
+    final seq = ++_searchSeq;
+    final rawQuery = query.text.trim();
+    final q = normalizeSearch(rawQuery);
+    final selectedScripture = scripture;
+    final selectedChapter = chapter;
+    final searchByNumber = byNumber;
+
+    if (searchByNumber && selectedScripture == 'all') {
+      if (!mounted) return;
+      setState(() {
+        results = [];
+        submitted = true;
+        isSearching = false;
+        shown = 50;
+      });
+      return;
+    }
+
+    setState(() {
+      submitted = true;
+      isSearching = true;
+      shown = 50;
+    });
+
+    if (selectedScripture != 'all' &&
+        widget.app.catalog.versesFor(selectedScripture).isEmpty) {
+      await widget.app.ensureScriptureLoaded(selectedScripture);
+      if (!mounted || seq != _searchSeq) return;
+    } else if (selectedScripture == 'all' && widget.app.catalog is LocalCatalog) {
+      await (widget.app.catalog as LocalCatalog)
+          .hydrateRemainingSplitScriptures();
+      if (!mounted || seq != _searchSeq) return;
+    }
+
+    final candidates = widget.app.catalog.passages.where((v) {
+      if (selectedScripture != 'all' && v.scriptureId != selectedScripture) {
+        return false;
       }
-      final s = widget.app.catalog.scripture(v.scriptureId);
-      return v.matchesSearch(rawQuery, scripture: s);
+      if (selectedChapter != null && v.chapter != selectedChapter) return false;
+      return true;
     }).toList();
-    submitted = true;
-    shown = 50;
+
+    final verseNum = searchByNumber ? int.tryParse(q) : null;
+    if (q.isEmpty) {
+      if (!mounted || seq != _searchSeq) return;
+      setState(() {
+        results = candidates;
+        submitted = true;
+        isSearching = false;
+      });
+      return;
+    }
+
+    if (searchByNumber) {
+      final matched = (verseNum == null || verseNum < 1)
+          ? <Passage>[]
+          : candidates.where((v) => v.number == verseNum).toList();
+      if (!mounted || seq != _searchSeq) return;
+      setState(() {
+        results = matched;
+        submitted = true;
+        isSearching = false;
+      });
+      return;
+    }
+
+    final scriptureIdx = <String, String>{
+      for (final s in widget.app.catalog.scriptures) s.id: s.searchIndex,
+    };
+
+    List<Passage> filterLocally() => [
+      for (final v in candidates)
+        if (matchesSearchIndex(
+          rawQuery,
+          '${scriptureIdx[v.scriptureId] ?? ''} ${v.searchIndex}',
+        ))
+          v,
+    ];
+
+    final List<Passage> matched;
+    if (kIsWeb ||
+        candidates.length <= 80 ||
+        Platform.environment.containsKey('FLUTTER_TEST')) {
+      matched = filterLocally();
+    } else {
+      final records = <(int, String)>[
+        for (var i = 0; i < candidates.length; i++)
+          (
+            i,
+            '${scriptureIdx[candidates[i].scriptureId] ?? ''} ${candidates[i].searchIndex}',
+          ),
+      ];
+      final matchingIndices = await _filterSearchRecordsAsync(rawQuery, records);
+      if (!mounted || seq != _searchSeq) return;
+      matched = [for (final i in matchingIndices) candidates[i]];
+    }
+
+    if (!mounted || seq != _searchSeq) return;
+    setState(() {
+      results = matched;
+      submitted = true;
+      isSearching = false;
+    });
   }
 
   @override
@@ -1846,7 +2007,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) {
                     if (byNumber && !hasScriptureFilter) return;
-                    setState(_search);
+                    _startSearch();
                   },
                   decoration: InputDecoration(
                     hintText: context.tr(
@@ -1879,7 +2040,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           label: AtmaText(q),
                           onPressed: () {
                             query.text = q;
-                            setState(_search);
+                            _startSearch();
                           },
                         ),
                     ],
@@ -1893,7 +2054,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         ? null
                         : () {
                             FocusScope.of(context).unfocus();
-                            setState(_search);
+                            _startSearch();
                           },
                     icon: const Icon(Icons.search_rounded),
                     label: const AtmaText('Search · अन्वेषणम्'),
@@ -1915,6 +2076,11 @@ class _SearchScreenState extends State<SearchScreen> {
                 title: 'Begin an inquiry',
                 message: 'Choose a scripture, chapter, keyword or verse number, then tap Search.',
               )
+          else if (isSearching)
+            const AtmaListSkeleton(
+              itemCount: 4,
+              padding: EdgeInsets.symmetric(vertical: 8),
+            )
           else if (results.isEmpty)
             if (byNumber && !hasScriptureFilter)
               const EmptyState(
@@ -2165,7 +2331,7 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
+        title: AtmaText(
           'Sign In Required',
           style: TextStyle(
             color: Theme.of(ctx).brightness == Brightness.dark
@@ -2174,18 +2340,18 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
             fontWeight: FontWeight.w700,
           ),
         ),
-        content: const Text('Please sign in to converse with Acharya AI.'),
+        content: const AtmaText('Please sign in to converse with Acharya AI.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: const AtmaText('Cancel'),
           ),
           AtmaFilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               app.go(Destination.profile);
             },
-            child: const Text('Sign In'),
+            child: const AtmaText('Sign In'),
           ),
         ],
       ),

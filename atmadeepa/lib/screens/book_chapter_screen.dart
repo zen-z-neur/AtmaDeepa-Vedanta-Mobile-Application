@@ -13,6 +13,7 @@ import '../content_catalog.dart';
 import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/atma_loading_indicator.dart';
 import '../widgets/ai_verse_study.dart';
 import '../widgets/book_markup_view.dart';
 import '../widgets/dipa_widgets.dart';
@@ -556,7 +557,9 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
               bottom: false,
               child: chapters.isEmpty
                   ? (app.isScriptureLoading(scripture.id)
-                        ? const Center(child: CircularProgressIndicator())
+                        ? const SingleChildScrollView(
+                            child: AtmaChapterSkeleton(),
+                          )
                         : const EmptyState(
                             icon: Icons.auto_stories_outlined,
                             title: 'Chapter text coming soon',
@@ -567,7 +570,7 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
                       controller: _pageController,
                       itemCount: chapters.length,
                       physics: const PageScrollPhysics(
-                        parent: BouncingScrollPhysics(),
+                        parent: ClampingScrollPhysics(),
                       ),
                       onPageChanged: (newIndex) {
                         if (newIndex < 0 || newIndex >= chapters.length) return;
@@ -1226,7 +1229,7 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
         child: CustomScrollView(
           key: PageStorageKey<String>('book_storage_$noteId'),
           controller: _scrollController,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(400),
+          scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
           physics: AtmaScrollPhysics.elastic,
           slivers: [
             SliverPadding(
@@ -1290,13 +1293,7 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (app.catalog
-                                  .chapterShlokasFor(
-                                    scripture.id,
-                                    chapter.number,
-                                    languageCode: langCode,
-                                  )
-                                  .isNotEmpty)
+                              if (chapterShlokas.isNotEmpty)
                                 IconButton(
                                   key: ValueKey(
                                     'book_listen_shlokas_ch${chapter.number}',
@@ -1426,108 +1423,160 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                   ),
                 ),
               ),
+            if (isLoading && bodySegments.isEmpty && blocks.isEmpty)
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(18, 12, 18, 48),
+                sliver: SliverToBoxAdapter(child: AtmaChapterSkeleton()),
+              )
+            else if (bodySegments.isEmpty && blocks.isEmpty)
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(18, 12, 18, 48),
+                sliver: SliverToBoxAdapter(
+                  child: EmptyState(
+                    icon: Icons.auto_stories_outlined,
+                    title: 'Chapter text coming soon',
+                    message:
+                        'The reading text for this chapter has not been added yet.',
+                  ),
+                ),
+              )
+            else ...[
+              () {
+                final resolvedSegments = <(BookContentSegment, Passage?)>[
+                  for (final seg in bodySegments)
+                    (
+                      seg,
+                      (seg.kind == BookSegmentKind.shloka ||
+                              seg.kind == BookSegmentKind.mantra)
+                          ? passageForShloka(seg.text)
+                          : null,
+                    ),
+                ];
+                final resolvedBlocks = <(ReadingBlock, Passage?)>[
+                  for (final block in blocks)
+                    () {
+                      final shlokaSourceText =
+                          (block.blockType == 'EMBEDDED_SHLOKA' ||
+                              block.blockType == 'PHALASHRUTI')
+                          ? (block.sanskritText.trim().isNotEmpty
+                                ? block.sanskritText
+                                : block.textFor(langCode))
+                          : block.sanskritText;
+                      final blockVerse = shlokaSourceText.trim().isNotEmpty
+                          ? passageForShloka(shlokaSourceText)
+                          : null;
+                      return (block, blockVerse);
+                    }(),
+                ];
+                Widget buildSegmentWidget(BookContentSegment seg, Passage? verse) {
+                  final isVerse =
+                      seg.kind == BookSegmentKind.shloka ||
+                      seg.kind == BookSegmentKind.mantra;
+                  final Widget child;
+                  if (isVerse) {
+                    child = AnimatedBuilder(
+                      animation: Listenable.merge([
+                        app.speechService,
+                        app,
+                      ]),
+                      builder: (context, _) {
+                        final isPlaying =
+                            verse != null &&
+                            app.isChanting &&
+                            app.activeChantingVerseId == verse.id;
+                        final isProcessing =
+                            verse != null &&
+                            app.isChantProcessing &&
+                            app.activeChantingVerseId == verse.id;
+                        return BookSegmentWidget(
+                          segment: seg,
+                          fontScale: app.fontScale,
+                          sanskritFont: app.sanskritFont,
+                          isPlaying: isPlaying,
+                          isProcessing: isProcessing,
+                          onPlay: verse != null
+                              ? () => playShloka(verse)
+                              : null,
+                        );
+                      },
+                    );
+                  } else {
+                    child = BookSegmentWidget(
+                      segment: seg,
+                      fontScale: app.fontScale,
+                      sanskritFont: app.sanskritFont,
+                    );
+                  }
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: isVerse ? 20 : 16),
+                    child: child,
+                  );
+                }
+                return SliverMainAxisGroup(
+                  slivers: [
+                    if (resolvedSegments.isNotEmpty)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                        sliver: resolvedSegments.length <= 16
+                            ? SliverToBoxAdapter(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final entry in resolvedSegments)
+                                      buildSegmentWidget(entry.$1, entry.$2),
+                                  ],
+                                ),
+                              )
+                            : SliverList.builder(
+                                itemCount: resolvedSegments.length,
+                                itemBuilder: (context, index) {
+                                  final (seg, verse) = resolvedSegments[index];
+                                  return buildSegmentWidget(seg, verse);
+                                },
+                              ),
+                      ),
+                    if (resolvedBlocks.isNotEmpty)
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(18, 0, 18, 0),
+                        sliver: SliverList.builder(
+                          itemCount: resolvedBlocks.length,
+                          itemBuilder: (context, index) {
+                            final (block, blockVerse) = resolvedBlocks[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: _BookReadingBlock(
+                                block: block,
+                                langCode: langCode,
+                                fontScale: app.fontScale,
+                                sanskritFont: app.sanskritFont,
+                                speechListenable: Listenable.merge([
+                                  app.speechService,
+                                  app,
+                                ]),
+                                shlokaVerse: blockVerse,
+                                isVersePlaying: (verse) =>
+                                    app.isChanting &&
+                                    app.activeChantingVerseId == verse.id,
+                                isVerseProcessing: (verse) =>
+                                    app.isChantProcessing &&
+                                    app.activeChantingVerseId == verse.id,
+                                onPlayVerse: playShloka,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              }(),
+            ],
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 132),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (isLoading && bodySegments.isEmpty && blocks.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 56),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (bodySegments.isEmpty && blocks.isEmpty)
-                      const EmptyState(
-                        icon: Icons.auto_stories_outlined,
-                        title: 'Chapter text coming soon',
-                        message: 'The reading text for this chapter has not been added yet.',
-                      )
-                    else ...[
-                      for (final seg in bodySegments) ...[
-                        if (seg.kind == BookSegmentKind.shloka ||
-                            seg.kind == BookSegmentKind.mantra)
-                          () {
-                            // Resolve the verse ONCE per build so speechService
-                            // rebuilds inside AnimatedBuilder never re-consume
-                            // usedShlokaIndexes.
-                            final verse = passageForShloka(seg.text);
-                            return AnimatedBuilder(
-                              animation: Listenable.merge([
-                                app.speechService,
-                                app,
-                              ]),
-                              builder: (context, _) {
-                                final isPlaying =
-                                    verse != null &&
-                                    app.isChanting &&
-                                    app.activeChantingVerseId == verse.id;
-                                final isProcessing =
-                                    verse != null &&
-                                    app.isChantProcessing &&
-                                    app.activeChantingVerseId == verse.id;
-                                return BookSegmentWidget(
-                                  segment: seg,
-                                  fontScale: app.fontScale,
-                                  sanskritFont: app.sanskritFont,
-                                  isPlaying: isPlaying,
-                                  isProcessing: isProcessing,
-                                  onPlay: verse != null
-                                      ? () => playShloka(verse)
-                                      : null,
-                                );
-                              },
-                            );
-                          }()
-                        else
-                          BookSegmentWidget(
-                            segment: seg,
-                            fontScale: app.fontScale,
-                            sanskritFont: app.sanskritFont,
-                          ),
-                        SizedBox(
-                          height:
-                              (seg.kind == BookSegmentKind.shloka ||
-                                  seg.kind == BookSegmentKind.mantra)
-                              ? 20
-                              : 16,
-                        ),
-                      ],
-                      for (final block in blocks) ...[
-                        () {
-                          final shlokaSourceText =
-                              (block.blockType == 'EMBEDDED_SHLOKA' ||
-                                  block.blockType == 'PHALASHRUTI')
-                              ? (block.sanskritText.trim().isNotEmpty
-                                    ? block.sanskritText
-                                    : block.textFor(langCode))
-                              : block.sanskritText;
-                          final blockVerse = shlokaSourceText.trim().isNotEmpty
-                              ? passageForShloka(shlokaSourceText)
-                              : null;
-                          return _BookReadingBlock(
-                            block: block,
-                            langCode: langCode,
-                            fontScale: app.fontScale,
-                            sanskritFont: app.sanskritFont,
-                            speechListenable: Listenable.merge([
-                              app.speechService,
-                              app,
-                            ]),
-                            shlokaVerse: blockVerse,
-                            isVersePlaying: (verse) =>
-                                app.isChanting &&
-                                app.activeChantingVerseId == verse.id,
-                            isVerseProcessing: (verse) =>
-                                app.isChantProcessing &&
-                                app.activeChantingVerseId == verse.id,
-                            onPlayVerse: playShloka,
-                          );
-                        }(),
-                        const SizedBox(height: 16),
-                      ],
-                    ],
-                    const SizedBox(height: 12),
                     Center(
                       child: Text(
                         '॥ ॐ ॥',

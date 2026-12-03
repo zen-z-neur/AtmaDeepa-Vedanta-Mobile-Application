@@ -145,8 +145,7 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
       saved,
       widget.app.database,
     );
-    widget.app.notifyContentUpdated();
-    await widget.app.refreshNotificationSchedule();
+    await widget.app.onUserCalendarEventsChanged();
     if (mounted) setState(() {});
   }
 
@@ -558,8 +557,7 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                     u.id,
                     widget.app.database,
                   );
-                  widget.app.notifyContentUpdated();
-                  await widget.app.refreshNotificationSchedule();
+                  await widget.app.onUserCalendarEventsChanged();
                   if (mounted) setState(() {});
                 },
               ),

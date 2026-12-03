@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T15:38:03.255Z",
-  "totalRequiredBytes": 75757172,
+  "generatedAt": "2026-12-03T16:06:25.913Z",
+  "totalRequiredBytes": 70249887,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 242085,
-      "sha256": "36291e4019eed19cde9f12943885fab64e96fc8f4fb5f7708b74f9d1bd46ffab"
+      "bytes": 242116,
+      "sha256": "8bc22f9e37697b67c350fb537283ab1055695c691a0433a270e3ee9e0d00df8f"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -169,8 +169,8 @@
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4711322,
-      "sha256": "f3eeb48aab0977a3bcba1272dc1960f252f5a3d67797760ffa97433cef87e36b"
+      "bytes": 4711359,
+      "sha256": "b69d89cde8fd06b3d6548cdf9258dcc5496f7d01c588296ad5b8f76d56ed66c5"
     },
     {
       "key": "assets/covers/aitareya.jpg",
@@ -179,22 +179,10 @@
       "sha256": "6d38dfccca8b6b18b4dbc8a224755ef865a40e3a1982a72953906f5bdbc1c413"
     },
     {
-      "key": "assets/covers/aitareya.png",
-      "cloudPath": "covers/aitareya.png",
-      "bytes": 206900,
-      "sha256": "ca3b9fd817b7cab4303ba8bc817e61bea865717fb30cc837345a2e99433b3607"
-    },
-    {
       "key": "assets/covers/aparokshanubhuti.jpg",
       "cloudPath": "covers/aparokshanubhuti.jpg",
       "bytes": 756514,
       "sha256": "fcbef0c6bb469c5c38da4c60ab779c3798134120f202a22563e4cef262b44460"
-    },
-    {
-      "key": "assets/covers/aparokshanubhuti.png",
-      "cloudPath": "covers/aparokshanubhuti.png",
-      "bytes": 208226,
-      "sha256": "ec98e769306b142a9ce9a240ad023e534f98d13b15276f8396dbad2c915adb39"
     },
     {
       "key": "assets/covers/ashtavakra_gita.webp",
@@ -209,22 +197,10 @@
       "sha256": "b427dc940ddce89459ea0ffe477b213160cc3fbce66b45bd4d29ecfd58aa56f1"
     },
     {
-      "key": "assets/covers/atmabodha.png",
-      "cloudPath": "covers/atmabodha.png",
-      "bytes": 201548,
-      "sha256": "ec52ec9aba299df2d240ab5fdf6c581aba7a97a1c4e7195b3338fa330f7c8710"
-    },
-    {
       "key": "assets/covers/avadhuta_gita.jpg",
       "cloudPath": "covers/avadhuta_gita.jpg",
       "bytes": 1171019,
       "sha256": "ff11c5dea4e29c14807fd81fee478f9701d7170ca5a8da22be51f65cbdc560f6"
-    },
-    {
-      "key": "assets/covers/avadhuta_gita.png",
-      "cloudPath": "covers/avadhuta_gita.png",
-      "bytes": 202059,
-      "sha256": "4d62af1634aed91627a8eb4134b2b610cf619d0059261acaf20d2b86e16707b2"
     },
     {
       "key": "assets/covers/bhaja_govindam.jpg",
@@ -233,22 +209,10 @@
       "sha256": "13a5070b9b4db9ea55875ccfe5985754b5fa986c9620f76752b9751b980dd117"
     },
     {
-      "key": "assets/covers/bhaja_govindam.png",
-      "cloudPath": "covers/bhaja_govindam.png",
-      "bytes": 203490,
-      "sha256": "5a743e6efd0096cf2bd94fedd68261259f3dd7c462fa7a203adf59d97b2b6013"
-    },
-    {
       "key": "assets/covers/brahma_sutras.jpg",
       "cloudPath": "covers/brahma_sutras.jpg",
       "bytes": 1201306,
       "sha256": "0d93eb03e8edf9c12722decef8d5ff116197eae15460fa8c7ee1bfdf0c27f0bd"
-    },
-    {
-      "key": "assets/covers/brahma_sutras.png",
-      "cloudPath": "covers/brahma_sutras.png",
-      "bytes": 198942,
-      "sha256": "79eadbf5de17e77c0c2e13e0ba67a17daf1d670d5277d05fc19c414cc5bd6188"
     },
     {
       "key": "assets/covers/brihadaranyaka.jpg",
@@ -257,22 +221,10 @@
       "sha256": "bb95f40bd26743f10b66aff7457a2dd6af17cb39c6a8cd8f8e7f2706242af917"
     },
     {
-      "key": "assets/covers/brihadaranyaka.png",
-      "cloudPath": "covers/brihadaranyaka.png",
-      "bytes": 203687,
-      "sha256": "3bb83b6c369a9ff78192907eb780dfb5e33dfcd3609b45bbb35d59d4540b1e46"
-    },
-    {
       "key": "assets/covers/category_gita.jpg",
       "cloudPath": "covers/category_gita.jpg",
       "bytes": 801552,
       "sha256": "6708ed5283c6cf0959df316bb2cb1e9d82fe37c3ace716c7ef87b2f08e52bfab"
-    },
-    {
-      "key": "assets/covers/category_gita.png",
-      "cloudPath": "covers/category_gita.png",
-      "bytes": 204061,
-      "sha256": "2490caff4249450a606ddb5a95040a741d2114b18cbe2566236663df5799252c"
     },
     {
       "key": "assets/covers/category_prakarana.jpg",
@@ -281,22 +233,10 @@
       "sha256": "e1404ff0c56dd6346d873000aedebd79023404ba23ce34ccd3e486e7b8824de0"
     },
     {
-      "key": "assets/covers/category_prakarana.png",
-      "cloudPath": "covers/category_prakarana.png",
-      "bytes": 205716,
-      "sha256": "d2f09d97f340d47bd677ae14d4321655b1f4ff8dcc5298b5964a7ef6557538be"
-    },
-    {
       "key": "assets/covers/category_sutras.jpg",
       "cloudPath": "covers/category_sutras.jpg",
       "bytes": 1201306,
       "sha256": "0d93eb03e8edf9c12722decef8d5ff116197eae15460fa8c7ee1bfdf0c27f0bd"
-    },
-    {
-      "key": "assets/covers/category_sutras.png",
-      "cloudPath": "covers/category_sutras.png",
-      "bytes": 205521,
-      "sha256": "7cec5fad06d21148ce86c4637dca3db443a5aa33384cf82e9d6feeb1660667ca"
     },
     {
       "key": "assets/covers/category_upanishads.jpg",
@@ -305,22 +245,10 @@
       "sha256": "968835e724a9e43fe5eed6d242eac048a6d815a2723cfb35bd740ea4a2a4ef73"
     },
     {
-      "key": "assets/covers/category_upanishads.png",
-      "cloudPath": "covers/category_upanishads.png",
-      "bytes": 205494,
-      "sha256": "79ad07f6b6023046fe606a5e7282f690ad66e8d63896b359f28f05cbca90c3a0"
-    },
-    {
       "key": "assets/covers/chandogya.jpg",
       "cloudPath": "covers/chandogya.jpg",
       "bytes": 1137433,
       "sha256": "6ca21c823c751f0e8b7f518af51f4d2f26d6321bf67dc465527f66e3c52ea15d"
-    },
-    {
-      "key": "assets/covers/chandogya.png",
-      "cloudPath": "covers/chandogya.png",
-      "bytes": 202237,
-      "sha256": "eb8e8fd48c4e7883134bc97af8f2248cca875a77e6e20c9598119fde0f5fda17"
     },
     {
       "key": "assets/covers/cover_default.jpg",
@@ -329,22 +257,10 @@
       "sha256": "3c70fddfd96f96aea9817c14c7abfafce9e54c285f127321ed015aa7c63634d8"
     },
     {
-      "key": "assets/covers/cover_default.png",
-      "cloudPath": "covers/cover_default.png",
-      "bytes": 203661,
-      "sha256": "2ba137dd9dde91e8b8e6ca0f11997abb3b497f04a16f7027d2159114ef9c1056"
-    },
-    {
       "key": "assets/covers/drik_drishya_viveka.jpg",
       "cloudPath": "covers/drik_drishya_viveka.jpg",
       "bytes": 934524,
       "sha256": "fbfe8f63a976c14fa20a73feb9f3b2b318e27e833a7b3475c4a6323e33dabf43"
-    },
-    {
-      "key": "assets/covers/drik_drishya_viveka.png",
-      "cloudPath": "covers/drik_drishya_viveka.png",
-      "bytes": 205362,
-      "sha256": "2bb22fcb51ffb35cd24774da49d354817a97fe34953e7e69de7c697fdaa104bb"
     },
     {
       "key": "assets/covers/gita.jpg",
@@ -353,22 +269,10 @@
       "sha256": "6708ed5283c6cf0959df316bb2cb1e9d82fe37c3ace716c7ef87b2f08e52bfab"
     },
     {
-      "key": "assets/covers/gita.png",
-      "cloudPath": "covers/gita.png",
-      "bytes": 205949,
-      "sha256": "b3a1bd33d8d3f5bf24454dac89bd254ba5d21df35d19522ca76e380b23843928"
-    },
-    {
       "key": "assets/covers/isha.jpg",
       "cloudPath": "covers/isha.jpg",
       "bytes": 279245,
       "sha256": "58c0cea43c2d3a6e796de3b89af38c1fe5c0fb77e85a54730242783fc9417b17"
-    },
-    {
-      "key": "assets/covers/isha.png",
-      "cloudPath": "covers/isha.png",
-      "bytes": 206052,
-      "sha256": "bad56b03150598ffbffe5d3be1a94f4f74212c25f819cfa0517fadf2e8a22fdd"
     },
     {
       "key": "assets/covers/kaivalya.jpg",
@@ -377,22 +281,10 @@
       "sha256": "aa67665d2dff519c9e74da414fdfb18d657b5fb49bd201a201466d091a96a015"
     },
     {
-      "key": "assets/covers/kaivalya.png",
-      "cloudPath": "covers/kaivalya.png",
-      "bytes": 207354,
-      "sha256": "5532f4642461e7b8d8e1c341cfba66665baa982c487ae84f936a5d9ef4075b55"
-    },
-    {
       "key": "assets/covers/katha.jpg",
       "cloudPath": "covers/katha.jpg",
       "bytes": 307756,
       "sha256": "10b14fa00e4132c245191bbdb4797684b008673f615da60875b785d6be4c22bb"
-    },
-    {
-      "key": "assets/covers/katha.png",
-      "cloudPath": "covers/katha.png",
-      "bytes": 201507,
-      "sha256": "db123004b84654c832e06424c7a020ca0ccd0d28780c4efee0958b8664977bc4"
     },
     {
       "key": "assets/covers/kena.jpg",
@@ -401,22 +293,10 @@
       "sha256": "58a7fcea7acbca7b5ed29d73fdb6aba7e579957392264fc33764c40d545b7a50"
     },
     {
-      "key": "assets/covers/kena.png",
-      "cloudPath": "covers/kena.png",
-      "bytes": 202711,
-      "sha256": "edc67205102dc3eb3a93442ab6698a31c04fdc6d0e20698e3b1126c47c6316ab"
-    },
-    {
       "key": "assets/covers/mandukya.jpg",
       "cloudPath": "covers/mandukya.jpg",
       "bytes": 257913,
       "sha256": "3c70fddfd96f96aea9817c14c7abfafce9e54c285f127321ed015aa7c63634d8"
-    },
-    {
-      "key": "assets/covers/mandukya.png",
-      "cloudPath": "covers/mandukya.png",
-      "bytes": 207006,
-      "sha256": "e062be7e7d127cf77b94d26bf63ff475ddd80a6f73e17f267c4185a3d82e78e2"
     },
     {
       "key": "assets/covers/mundaka.jpg",
@@ -425,34 +305,16 @@
       "sha256": "2856f9432c55c5af5e59b9036079dfd8bfa9dfb37fb400fa5c23b8f810d74a73"
     },
     {
-      "key": "assets/covers/mundaka.png",
-      "cloudPath": "covers/mundaka.png",
-      "bytes": 205700,
-      "sha256": "106e547f52bd458af10822c9a97695365a38aa0abb77472e4c45d58d412e4cd4"
-    },
-    {
       "key": "assets/covers/nirvana_shatkam.jpg",
       "cloudPath": "covers/nirvana_shatkam.jpg",
       "bytes": 923967,
       "sha256": "2cf530cdcbb11f7727d876364a128af8798deb32156f94eee4bccff3ffe56120"
     },
     {
-      "key": "assets/covers/nirvana_shatkam.png",
-      "cloudPath": "covers/nirvana_shatkam.png",
-      "bytes": 200562,
-      "sha256": "9cd09b35e4d7e607bdd1c3a5b61120b683e4b84fa9b5c0c66e577325be93afb9"
-    },
-    {
       "key": "assets/covers/prashna.jpg",
       "cloudPath": "covers/prashna.jpg",
       "bytes": 995550,
       "sha256": "9d295a636db1aae25ddbf4316a5255057be83b5da2b4c041252bad7ac8b00514"
-    },
-    {
-      "key": "assets/covers/prashna.png",
-      "cloudPath": "covers/prashna.png",
-      "bytes": 201489,
-      "sha256": "c1e4fade8b6947f62eb8b3159b891454806aa7bc56de6ce03d5a1d8fec9e0a3b"
     },
     {
       "key": "assets/covers/shree_swasthani_vrata_katha.webp",
@@ -467,12 +329,6 @@
       "sha256": "e2ec6d8c798ce6921e28627f62d0b6e3f3d4af193b63df82f6e0a1f741955abe"
     },
     {
-      "key": "assets/covers/shvetashvatara.png",
-      "cloudPath": "covers/shvetashvatara.png",
-      "bytes": 207237,
-      "sha256": "5819145b51aaa5b3fd2d72e1eb6762e48b9280b10837d3c75253dc6d174cc004"
-    },
-    {
       "key": "assets/covers/swasthani_brata_katha.webp",
       "cloudPath": "covers/swasthani_brata_katha.webp",
       "bytes": 107660,
@@ -485,34 +341,16 @@
       "sha256": "6d10d3f4971ad1a5ba505d6cfac0c3f44deee13c1fa997d3fb8d4d2a623416fe"
     },
     {
-      "key": "assets/covers/taittiriya.png",
-      "cloudPath": "covers/taittiriya.png",
-      "bytes": 203968,
-      "sha256": "3bc5a9c900e593dc636616a2de37d5ffd8b34282b19a68b428717e646d67d4cb"
-    },
-    {
       "key": "assets/covers/tattvabodha.jpg",
       "cloudPath": "covers/tattvabodha.jpg",
       "bytes": 941629,
       "sha256": "533dc5c66deba3f2b7ff460faca1af1eee960c5295bb67642a0005c5ba209cbf"
     },
     {
-      "key": "assets/covers/tattvabodha.png",
-      "cloudPath": "covers/tattvabodha.png",
-      "bytes": 200956,
-      "sha256": "89579f1680a7de3428006a218f7daef22a9678907a4983a28c06d16716ce3e64"
-    },
-    {
       "key": "assets/covers/vivekachudamani.jpg",
       "cloudPath": "covers/vivekachudamani.jpg",
       "bytes": 952804,
       "sha256": "1e8c2728c1a84bfcebf521d94491cb9bf595866ccdfaa880ea4a13ad886cd62d"
-    },
-    {
-      "key": "assets/covers/vivekachudamani.png",
-      "cloudPath": "covers/vivekachudamani.png",
-      "bytes": 199958,
-      "sha256": "584518baaa2c05969a4ce8eb2d1b2ecda19874e7781b2d91c37925e6839dd415"
     },
     {
       "key": "assets/concepts/Gemini_Generated_Image_p5jtdhp5jtdhp5jt.jpg",

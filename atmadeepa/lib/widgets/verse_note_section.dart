@@ -9,7 +9,7 @@ import '../ui_components.dart';
 import 'access_notice.dart';
 
 /// A private note & reflection section attached to the current verse or chapter.
-/// Persisted locally in both user preferences and the local Drift SQLite database.
+/// Persisted in the authenticated user's cloud data (Firestore), not on the local device.
 class VerseNoteSection extends StatefulWidget {
   const VerseNoteSection({
     super.key,
@@ -92,9 +92,15 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
     final saved = await widget.app.saveVerseNote(widget.noteId, text);
     HapticFeedback.lightImpact();
     if (mounted) {
-      setState(() => _isEditing = false);
       if (saved) {
+        setState(() => _isEditing = false);
         showMessage(context, text.isNotEmpty ? 'Note saved' : 'Note deleted');
+      } else {
+        showMessage(
+          context,
+          widget.app.syncService.lastMessage ??
+              'Could not save note to cloud. Please check your connection.',
+        );
       }
     }
   }
@@ -126,12 +132,20 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
     );
 
     if (confirmed == true && mounted) {
-      await widget.app.deleteVerseNote(widget.noteId);
-      _controller.clear();
+      final deleted = await widget.app.deleteVerseNote(widget.noteId);
       HapticFeedback.lightImpact();
       if (mounted) {
-        setState(() => _isEditing = false);
-        showMessage(context, 'Note deleted');
+        if (deleted) {
+          _controller.clear();
+          setState(() => _isEditing = false);
+          showMessage(context, 'Note deleted');
+        } else {
+          showMessage(
+            context,
+            widget.app.syncService.lastMessage ??
+                'Could not save note to cloud. Please check your connection.',
+          );
+        }
       }
     }
   }
@@ -220,7 +234,7 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'स्वाध्याय विचारः · Personal Reflection',
+                      'स्वाध्याय विचारः · ${context.tr('Personal Reflection')}',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: AtmaColors.muted(context),
@@ -360,8 +374,8 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                   color: AtmaColors.muted(context),
                 ),
                 const SizedBox(width: 5),
-                Text(
-                  'Private reflection stored on your device',
+                AtmaText(
+                  'Private reflection synced to your cloud account',
                   style: TextStyle(
                     fontSize: 11,
                     color: AtmaColors.muted(context),

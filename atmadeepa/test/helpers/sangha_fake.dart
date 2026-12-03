@@ -449,8 +449,12 @@ class TestSanghaRepository implements SanghaRepository {
     String postId,
     String replyId,
     String authorId,
-    String reason,
-  ) async {
+    String reason, {
+    String circleId = '',
+    String roomId = '',
+    String messageId = '',
+    String messagePreview = '',
+  }) async {
     check();
     final id = 'report_${++serial}';
     reports[id] = SanghaReport(
@@ -460,6 +464,10 @@ class TestSanghaRepository implements SanghaRepository {
       authorId: authorId,
       reason: reason,
       createdAt: DateTime.now().add(Duration(microseconds: ++clock)),
+      circleId: circleId,
+      roomId: roomId,
+      messageId: messageId,
+      messagePreview: messagePreview,
     );
     emit();
   }
@@ -479,12 +487,21 @@ class TestSanghaRepository implements SanghaRepository {
     String postId,
     String action, {
     String replyId = '',
+    String circleId = '',
+    String roomId = '',
+    String messageId = '',
   }) async {
     check();
     if (action == 'hide') {
-      replyId.isEmpty
-          ? await removePost(postId)
-          : await removeReply(postId, replyId);
+      if (circleId.isNotEmpty && messageId.isNotEmpty) {
+        await deleteCircleMessage(circleId, messageId);
+      } else if (roomId.isNotEmpty && messageId.isNotEmpty) {
+        await deleteRoomMessage(roomId, messageId);
+      } else if (replyId.isEmpty) {
+        await removePost(postId);
+      } else {
+        await removeReply(postId, replyId);
+      }
     } else {
       final p = posts[postId]!;
       posts[postId] = revise(

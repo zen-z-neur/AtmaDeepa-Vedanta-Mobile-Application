@@ -17,6 +17,7 @@ import '../widgets/inner_state_guidance_section.dart';
 import '../widgets/dipa_widgets.dart';
 import 'login_screen.dart';
 import '../widgets/ai_request_feedback.dart';
+import '../widgets/ai_safety_widgets.dart';
 import '../widgets/floated_voice_recording_sheet.dart';
 
 enum AcharyaMode { inquiry, innerGuidance }
@@ -1029,6 +1030,10 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     }
     final question = satsangInput.text.trim();
     if (question.isEmpty || app.satsangSending) return;
+    if (AcharyaService.containsCrisisSignal(question)) {
+      await _handleCrisisInput(question, isInner: false, verse: verse);
+      return;
+    }
     if (!app.aiReady) {
       if (!mounted) return;
       app.satsangFailure = AcharyaFailureKind.other;
@@ -1120,6 +1125,10 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     }
     final message = innerInput.text.trim();
     if (message.isEmpty || app.innerSending) return;
+    if (AcharyaService.containsCrisisSignal(message)) {
+      await _handleCrisisInput(message, isInner: true);
+      return;
+    }
     if (!app.aiReady) {
       if (!mounted) return;
       app.innerFailure = AcharyaFailureKind.other;
@@ -1187,6 +1196,64 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     if (!mounted) return;
     innerFocus.unfocus();
     FocusScope.of(context).unfocus();
+  }
+
+  Future<void> _handleCrisisInput(
+    String text, {
+    required bool isInner,
+    Passage? verse,
+  }) async {
+    final now = DateTime.now();
+    final timestamp = now.toIso8601String();
+    final supportText = AcharyaService.crisisSupportMessage(effectiveLanguage);
+    if (isInner) {
+      innerFocus.unfocus();
+      innerInput.clear();
+      app.innerStateConversation.addAll([
+        {
+          'id': 'inner_user_${now.microsecondsSinceEpoch}',
+          'isUser': true,
+          'text': text,
+          'topic': app.activeInnerStateTopicTitle ?? '',
+          'timestamp': timestamp,
+        },
+        {
+          'id': 'inner_crisis_${now.microsecondsSinceEpoch}',
+          'isUser': false,
+          'isCrisisSupport': true,
+          'authored': true,
+          'text': supportText,
+          'timestamp': timestamp,
+          'dipaOffered': 0,
+        },
+      ]);
+    } else {
+      satsangFocus.unfocus();
+      satsangInput.clear();
+      app.conversation.addAll([
+        {
+          'id': 'satsang_user_${now.microsecondsSinceEpoch}',
+          'isUser': true,
+          'text': text,
+          'timestamp': timestamp,
+          if (verse != null) 'verseId': verse.id,
+        },
+        {
+          'id': 'satsang_crisis_${now.microsecondsSinceEpoch}',
+          'isUser': false,
+          'isCrisisSupport': true,
+          'authored': true,
+          'text': supportText,
+          'timestamp': timestamp,
+          'dipaOffered': 0,
+        },
+      ]);
+    }
+    app.changed();
+    _scrollDown(isInner: isInner);
+    if (mounted) {
+      await showCrisisSupportDialog(context, effectiveLanguage);
+    }
   }
 
   void _addFaqExchange(Json faq, AppLanguage lang) {
@@ -1930,6 +1997,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     return Column(
       children: [
         _buildInnerStateTopicChips(context, isDark, titleColor),
+        const AiDisclaimerCaption(padding: EdgeInsets.fromLTRB(16, 4, 16, 2)),
         Expanded(
           child: Stack(
             children: [
@@ -2150,6 +2218,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     final isUser = message['isUser'] == true;
     final isFaq = message['authored'] == true;
     final msgId = 'msg_${message['timestamp'] ?? message.hashCode}';
+    final reportId = (message['id'] ?? msgId).toString();
+    final isReported = app.reportedAiResponseIds.contains(reportId);
     final isPlayingThis =
         app.speechService.isPlaying && app.speechService.activeVerseId == msgId;
 
@@ -2261,6 +2331,32 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                         );
                         showMessage(context, context.tr('Copied to clipboard'));
                       },
+                    ),
+                    const SizedBox(width: 2),
+                    IconButton(
+                      key: ValueKey('ai-report-satsang-$reportId'),
+                      icon: Icon(
+                        isReported ? Icons.flag_rounded : Icons.flag_outlined,
+                        size: 16,
+                        color: isReported
+                            ? Theme.of(context).colorScheme.primary
+                            : null,
+                      ),
+                      tooltip: context.tr(
+                        isReported ? 'Reported' : 'Report response',
+                      ),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(32, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () => showAiReportSheet(
+                        context,
+                        app,
+                        surface: 'satsang',
+                        messageId: reportId,
+                        responseExcerpt: (message['text'] ?? '').toString(),
+                      ),
                     ),
                   ],
                 ),
@@ -2673,6 +2769,11 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     required Color subtitleColor,
   }) {
     final isUser = message['isUser'] == true;
+    final isGreeting = message['isGreeting'] == true;
+    final reportId =
+        (message['id'] ?? 'inner_${message['timestamp'] ?? message.hashCode}')
+            .toString();
+    final isReported = app.reportedAiResponseIds.contains(reportId);
 
     return _PersistentMessageBubble(
       key: ValueKey(
@@ -2759,6 +2860,34 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                         showMessage(context, context.tr('Copied to clipboard'));
                       },
                     ),
+                    if (!isGreeting) ...[
+                      const SizedBox(width: 2),
+                      IconButton(
+                        key: ValueKey('ai-report-inner-$reportId'),
+                        icon: Icon(
+                          isReported ? Icons.flag_rounded : Icons.flag_outlined,
+                          size: 16,
+                          color: isReported
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
+                        ),
+                        tooltip: context.tr(
+                          isReported ? 'Reported' : 'Report response',
+                        ),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(32, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: EdgeInsets.zero,
+                        ),
+                        onPressed: () => showAiReportSheet(
+                          context,
+                          app,
+                          surface: 'inner_guidance',
+                          messageId: reportId,
+                          responseExcerpt: (message['text'] ?? '').toString(),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -2996,6 +3125,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                 _buildComposerSendButton(
                   hasText: hasText,
                   isSending: isSending,
+                  isCrisisInput:
+                      hasText &&
+                      AcharyaService.containsCrisisSignal(controller.text),
                   onSend: onSend,
                   onStop: () => _cancelInquiry(isInner: isInner),
                   key: ValueKey(
@@ -3019,6 +3151,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
   Widget _buildComposerSendButton({
     required bool hasText,
     required bool isSending,
+    bool isCrisisInput = false,
     required VoidCallback onSend,
     VoidCallback? onStop,
     Key? key,
@@ -3040,7 +3173,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     return AtmaFilledIconButton(
       key: key ?? const ValueKey('acharya-send-button'),
       tooltip: context.tr('Send inquiry'),
-      onPressed: (!app.aiReady || !hasText) ? null : onSend,
+      onPressed: ((!app.aiReady && !isCrisisInput) || !hasText) ? null : onSend,
       size: 40,
       icon: const Icon(Icons.send_rounded, size: 20),
     );

@@ -17,7 +17,11 @@ import 'package:atmadeepa/screens/profile_screen.dart';
 
 import 'package:atmadeepa/services/auth_service.dart';
 
+import 'package:atmadeepa/services/atma_calendar_repository.dart';
+
 import 'package:atmadeepa/services/cloud_sync_service.dart';
+
+import 'package:atmadeepa/services/sadhana_music.dart';
 
 import 'package:atmadeepa/widgets/seeker_avatar.dart';
 
@@ -1063,10 +1067,13 @@ void main() {
     });
 
     test(
-      'full cloud restore after app delete, reinstall, and re-login preserves dipas, milestones, streak, saved verses, sadhana, profile, and settings',
+      'full cloud restore after app delete, reinstall, and re-login preserves dipas, milestones, streak, saved verses, sadhana, calendar events, sound, profile, and settings',
       () async {
         final cloudStore = TestStore();
         final sharedIdentity = TestIdentity();
+        addTearDown(
+          () => AtmaCalendarRepository.instance.replaceUserEvents(const [], null),
+        );
 
         // ── Session 1: User signs up, practices, customizes profile & settings ──
         final auth1 = AuthService(identity: sharedIdentity);
@@ -1080,6 +1087,7 @@ void main() {
           age: '31',
           occupation: 'Developer',
         );
+        await auth1.updateProfile(avatarUrl: 'preset:lotus');
         final app1 = AppController(
           catalog,
           auth: auth1,
@@ -1087,7 +1095,7 @@ void main() {
         );
         await app1.triggerCloudSync();
 
-        // Earn Dipas, streak, milestones, saved verses, favorite scripture, note, sadhana
+        // Earn Dipas, streak, milestones, saved verses, favorite scripture, note, sadhana, chat
         app1.dipti.replenish(120, reason: 'Test offering');
         app1.dipti.recordStreakPresence();
         app1.dipti.recordVerseRead(verseId: 'bg_2_47', scriptureId: 'gita');
@@ -1095,11 +1103,46 @@ void main() {
         app1.favoriteScriptureIds.add('gita');
         app1.verseNotes['bg_2_47'] = 'Karmanye vadhikaraste';
         app1.positions['gita'] = 'bg_2_47';
+        app1.positionTimestamps['gita'] = 1796132000000;
         app1.recordSadhanaCompleted('pranayama_nadi');
+        app1.chatHistoryRecords.add({
+          'id': 'chat_1',
+          'timestamp': '2026-12-01T10:00:00.000Z',
+          'question': 'What is Atman?',
+          'answer': 'Pure awareness.',
+        });
 
-        // Customize app settings
+        // Personal Calendar Events
+        await AtmaCalendarRepository.instance.saveUserEvent(
+          const AtmaUserCalendarEvent(
+            id: 'ev_gita_parayana',
+            title: 'Gita Parayana',
+            notes: 'Chapter 2 daily',
+            eventType: 'PARAYANA',
+            startDate: '2026-12-05',
+            endDate: '2026-12-11',
+            linkedScriptureId: 'gita',
+            reminderEnabled: true,
+            earlyReminderDays: 2,
+          ),
+          null,
+        );
+        await AtmaCalendarRepository.instance.saveUserEvent(
+          const AtmaUserCalendarEvent(
+            id: 'ev_ekadashi_vrata',
+            title: 'Ekadashi Vrata',
+            eventType: 'VRATA',
+            startDate: '2026-12-15',
+            endDate: '2026-12-15',
+          ),
+          null,
+        );
+        await app1.onUserCalendarEventsChanged();
+
+        // Customize app, study, AI, notification & sound settings
         app1.setTheme(ThemeMode.dark);
         app1.setUiLanguage(AppLanguage.nepali);
+        app1.setReadingLanguage(AppLanguage.hindi);
         app1.setDateScript(AppDateScript.english);
         app1.setCulturalRegion(CulturalRegion.india);
         app1.setKeepAwake(true);
@@ -1107,12 +1150,32 @@ void main() {
         app1.setFontScale(1.25);
         app1.setGranthaVaaniShowMeaning(false);
         app1.setGranthaVaaniPauseSeconds(5);
+        app1.setAiAccessMode(AiAccessMode.customKey);
+        app1.language = 'Nepali';
+        app1.tanpuraEnabled = false;
+        app1.notificationSettings = app1.notificationSettings.copyWith(
+          enabled: false,
+          dawnMinute: 330,
+          quietStartHour: 22,
+        );
+        app1.setSadhanaSoundSettings(
+          const SadhanaSoundSettings(
+            track: SadhanaMusicTrack.moonlight,
+            music: false,
+            bells: true,
+            volume: 0.35,
+          ),
+        );
 
         await app1.triggerCloudSync();
         final expectedBalance = app1.dipti.balance;
+        final expectedHistoryCount = app1.dipti.history.length;
         final expectedBadges = Map<String, String>.from(app1.dipti.badgeDates);
         final expectedStreak = app1.dipti.streak.count;
         app1.dispose();
+
+        // Simulate local storage wipe upon app uninstall
+        await AtmaCalendarRepository.instance.replaceUserEvents(const [], null);
 
         // ── Session 2: App deleted & reinstalled (fresh AuthService, CloudSyncService, AppController) ──
         await sharedIdentity.signOut();
@@ -1130,20 +1193,33 @@ void main() {
         );
         app2.completeAuth(signInResult.user!);
         await app2.triggerCloudSync();
+        await Future<void>.delayed(Duration.zero);
 
         // Verify ALL user data restored from cloud
         expect(app2.dipti.balance, expectedBalance);
+        expect(app2.dipti.history.length, expectedHistoryCount);
         expect(app2.dipti.badgeDates, expectedBadges);
         expect(app2.dipti.streak.count, expectedStreak);
         expect(app2.savedIds, contains('bg_2_47'));
         expect(app2.favoriteScriptureIds, contains('gita'));
         expect(app2.verseNotes['bg_2_47'], 'Karmanye vadhikaraste');
         expect(app2.positions['gita'], 'bg_2_47');
+        expect(app2.positionTimestamps['gita'], 1796132000000);
         expect(app2.sadhanaPracticeCounts['pranayama_nadi'], 1);
+        expect(app2.chatHistoryRecords.length, 1);
+        expect(app2.chatHistoryRecords.first['id'], 'chat_1');
 
-        // Verify ALL settings restored from cloud
+        // Verify personal calendar events restored
+        expect(AtmaCalendarRepository.instance.userEvents.length, 2);
+        expect(
+          AtmaCalendarRepository.instance.userEvents.map((e) => e.id),
+          containsAll(['ev_gita_parayana', 'ev_ekadashi_vrata']),
+        );
+
+        // Verify ALL settings & sadhana sound restored from cloud
         expect(app2.themeMode, ThemeMode.dark);
         expect(app2.uiLanguage, AppLanguage.nepali);
+        expect(app2.readingLanguage, AppLanguage.hindi);
         expect(app2.dateScript, AppDateScript.english);
         expect(app2.culturalRegion, CulturalRegion.india);
         expect(app2.keepAwake, isTrue);
@@ -1151,14 +1227,212 @@ void main() {
         expect(app2.fontScale, 1.25);
         expect(app2.granthaVaaniShowMeaning, isFalse);
         expect(app2.granthaVaaniPauseSeconds, 5);
+        expect(app2.aiAccessMode, AiAccessMode.customKey);
+        expect(app2.language, 'Nepali');
+        expect(app2.tanpuraEnabled, isFalse);
+        expect(app2.notificationSettings.enabled, isFalse);
+        expect(app2.notificationSettings.dawnMinute, 330);
+        expect(app2.notificationSettings.quietStartHour, 22);
+        expect(app2.sadhanaSoundSettings.track, SadhanaMusicTrack.moonlight);
+        expect(app2.sadhanaSoundSettings.music, isFalse);
+        expect(app2.sadhanaSoundSettings.bells, isTrue);
+        expect(app2.sadhanaSoundSettings.volume, 0.35);
 
-        // Verify profile metadata restored from cloud
+        // Verify profile metadata & emblem restored from cloud
         expect(app2.auth.currentUser?.displayName, 'Kapil Rijal');
         expect(app2.auth.currentUser?.seekerTitle, 'Advaita Sadhaka');
         expect(app2.auth.currentUser?.spiritualIntent, 'Self-realization');
         expect(app2.auth.currentUser?.gender, 'male');
         expect(app2.auth.currentUser?.age, '31');
         expect(app2.auth.currentUser?.occupation, 'Developer');
+        expect(app2.auth.currentUser?.avatarUrl, 'preset:lotus');
+
+        // Delete one calendar event and sync so deletions also replicate
+        await AtmaCalendarRepository.instance.deleteUserEvent(
+          'ev_ekadashi_vrata',
+          null,
+        );
+        await app2.onUserCalendarEventsChanged();
+        await app2.triggerCloudSync(force: true);
+        app2.dispose();
+        await AtmaCalendarRepository.instance.replaceUserEvents(const [], null);
+
+        await sharedIdentity.signOut();
+        final auth3 = AuthService(identity: sharedIdentity);
+        final signIn3 = await auth3.signIn(
+          email: 'kapil@vedanta.org',
+          password: 'advaita_password',
+        );
+        final app3 = AppController(
+          catalog,
+          auth: auth3,
+          syncService: CloudSyncService(store: cloudStore),
+        );
+        app3.completeAuth(signIn3.user!);
+        await app3.triggerCloudSync();
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          AtmaCalendarRepository.instance.userEvents.map((e) => e.id).toList(),
+          ['ev_gita_parayana'],
+        );
+        app3.dispose();
+      },
+    );
+
+    test(
+      'concurrent triggerCloudSync and recordDailyAppOpen on fresh login never overwrite cloud dipas or milestones',
+      () async {
+        final cloudStore = TestStore();
+        final sharedIdentity = TestIdentity();
+
+        // Seed Session 1 in cloud with >1000 Dipas, streak, and milestones
+        final auth1 = AuthService(identity: sharedIdentity);
+        await auth1.signUp(
+          email: 'kapil_race@vedanta.org',
+          password: 'advaita_password',
+          displayName: 'Kapil Rijal',
+        );
+        final app1 = AppController(
+          catalog,
+          auth: auth1,
+          syncService: CloudSyncService(store: cloudStore),
+        );
+        await app1.triggerCloudSync();
+        app1.dipti.replenish(1100, reason: 'Akhanda Dipa');
+        app1.dipti.recordVerseRead(verseId: 'bg_2_47', scriptureId: 'gita');
+        app1.dipti.recordStreakPresence();
+        await app1.triggerCloudSync();
+        final expectedBalance = app1.dipti.balance;
+        final expectedBadges = Map<String, String>.from(app1.dipti.badgeDates);
+        expect(expectedBalance, greaterThan(1000));
+        expect(expectedBadges, isNotEmpty);
+        app1.dispose();
+
+        // Session 2: Fresh install login firing recordDailyAppOpen + multiple
+        // overlapping triggerCloudSync calls concurrently.
+        await sharedIdentity.signOut();
+        final auth2 = AuthService(identity: sharedIdentity);
+        final signIn = await auth2.signIn(
+          email: 'kapil_race@vedanta.org',
+          password: 'advaita_password',
+        );
+        expect(signIn.success, isTrue);
+
+        final app2 = AppController(
+          catalog,
+          auth: auth2,
+          syncService: CloudSyncService(store: cloudStore),
+        );
+        app2.completeAuth(signIn.user!);
+        await Future.wait([
+          app2.recordDailyAppOpen(),
+          app2.triggerCloudSync(force: true),
+          app2.triggerCloudSync(force: true),
+        ]);
+
+        // Must preserve >1000 Dipas and all badges both locally and in cloudStore
+        expect(app2.dipti.balance, expectedBalance);
+        expect(app2.dipti.badgeDates, expectedBadges);
+        final remoteDipa =
+            (cloudStore.records[signIn.user!.id]!['settings'] as Map)['dipa']
+                as Map;
+        expect(remoteDipa['balance'], expectedBalance);
+        expect(remoteDipa['practiceBadges'], expectedBadges);
+
+        app2.dispose();
+      },
+    );
+
+    test(
+      'verse and chapter notes save to cloud user data, not device prefs, and restore on fresh login',
+      () async {
+        final cloudStore = TestStore();
+        final sharedIdentity = TestIdentity();
+        Map<String, dynamic>? lastPrefsWritten;
+
+        final auth1 = AuthService(identity: sharedIdentity);
+        await auth1.signUp(
+          email: 'notes_seeker@vedanta.org',
+          password: 'advaita_password',
+          displayName: 'Notes Seeker',
+        );
+        final app1 = AppController(
+          catalog,
+          auth: auth1,
+          syncService: CloudSyncService(store: cloudStore),
+          writePreferences: (prefs) async {
+            lastPrefsWritten = prefs;
+          },
+        );
+
+        final savedVerse = await app1.saveVerseNote(
+          'gita_2_47',
+          'Action without attachment.',
+        );
+        expect(
+          savedVerse,
+          isTrue,
+          reason:
+              'syncStatus=${app1.syncService.status}, msg=${app1.syncService.lastMessage}',
+        );
+        final savedChapter = await app1.saveVerseNote(
+          'book:tattvabodha:ch1',
+          'Viveka and Vairagya reflection.',
+        );
+        expect(savedChapter, isTrue);
+
+        // Wait for debounced preference write
+        await Future<void>.delayed(const Duration(milliseconds: 220));
+        expect(lastPrefsWritten, isNotNull);
+        expect(lastPrefsWritten!.containsKey('notes'), isFalse);
+        final accountsMap = lastPrefsWritten!['privateAccounts'] as Map?;
+        final ownerMap = accountsMap?[auth1.currentUser!.id] as Map?;
+        expect(ownerMap?.containsKey('notes') ?? false, isFalse);
+
+        // Cloud store has both notes
+        final cloudNotes =
+            (cloudStore.records[auth1.currentUser!.id]!['settings']
+                    as Map)['verseNotes']
+                as Map;
+        expect(cloudNotes['gita_2_47'], 'Action without attachment.');
+        expect(
+          cloudNotes['book:tattvabodha:ch1'],
+          'Viveka and Vairagya reflection.',
+        );
+        app1.dispose();
+
+        // Fresh device login
+        await sharedIdentity.signOut();
+        final auth2 = AuthService(identity: sharedIdentity);
+        final signIn = await auth2.signIn(
+          email: 'notes_seeker@vedanta.org',
+          password: 'advaita_password',
+        );
+        expect(signIn.success, isTrue);
+
+        final app2 = AppController(
+          catalog,
+          auth: auth2,
+          syncService: CloudSyncService(store: cloudStore),
+        );
+        app2.completeAuth(signIn.user!);
+        await app2.triggerCloudSync(force: true);
+
+        expect(app2.getVerseNote('gita_2_47'), 'Action without attachment.');
+        expect(
+          app2.getVerseNote('book:tattvabodha:ch1'),
+          'Viveka and Vairagya reflection.',
+        );
+
+        // Delete chapter note and verify cloud deletion
+        final deleted = await app2.deleteVerseNote('book:tattvabodha:ch1');
+        expect(deleted, isTrue);
+        expect(app2.hasVerseNote('book:tattvabodha:ch1'), isFalse);
+        final updatedCloudNotes =
+            (cloudStore.records[signIn.user!.id]!['settings']
+                    as Map)['verseNotes']
+                as Map;
+        expect(updatedCloudNotes.containsKey('book:tattvabodha:ch1'), isFalse);
 
         app2.dispose();
       },

@@ -3,7 +3,7 @@ import 'dart:io' as io;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart' as material;
@@ -76,29 +76,9 @@ class GlassSceneBlur extends StatelessWidget {
   final GlassOverlayObserver observer;
   final Widget child;
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: observer.active,
+  Widget build(BuildContext context) => KeyedSubtree(
+    key: const ValueKey('background-overlay-blur'),
     child: child,
-    builder: (context, scene) => TweenAnimationBuilder<double>(
-      tween: Tween(
-        end:
-            observer.active.value &&
-                !MediaQuery.highContrastOf(context) &&
-                !MediaQuery.accessibleNavigationOf(context)
-            ? 3.5
-            : 0.0,
-      ),
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
-      builder: (context, blur, scene) => ImageFiltered(
-        key: const ValueKey('background-overlay-blur'),
-        enabled: blur > .01,
-        imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: scene,
-      ),
-      child: scene,
-    ),
   );
 }
 
@@ -1411,7 +1391,7 @@ class _AcharyaMedallion extends StatelessWidget {
         ],
       ),
       child: Image.asset(
-        'assets/branding/logo_mark_transparent.png',
+        'assets/branding/logo_mark_transparent.webp',
         key: const ValueKey('acharya-transparent-logo'),
         fit: BoxFit.contain,
         cacheWidth: (58 * MediaQuery.devicePixelRatioOf(context)).round(),
@@ -1557,8 +1537,8 @@ class BrandLogoArtwork extends StatelessWidget {
         : (size! * MediaQuery.devicePixelRatioOf(context)).round();
     return Image.asset(
       isDark
-          ? 'assets/branding/logo_round_dark.png'
-          : 'assets/branding/logo_round.png',
+          ? 'assets/branding/logo_round_dark_opt.png'
+          : 'assets/branding/logo_round_opt.png',
       key: imageKey,
       width: size,
       height: size,
@@ -1999,9 +1979,9 @@ class BookThumbnail extends StatelessWidget {
     final cWidth = (w * dpr).round();
     final cHeight = (h * dpr).round();
 
-    // 1. Check local device cache filesystem
+    // 1. Check local device cache filesystem (already existence-verified/memoized)
     final cached = CloudAssetManager.instance.getCachedFile(assetPath);
-    if (cached != null && cached.existsSync()) {
+    if (cached != null) {
       return Image.file(
         cached,
         key: ValueKey('file:${cached.path}#$rev'),
@@ -2031,29 +2011,32 @@ class BookThumbnail extends StatelessWidget {
       );
     }
 
-    // 3. Bundled or local workspace asset
-    final resolvedPath = BookCoverRegistry.resolveCoverPath(assetPath);
-    if (resolvedPath.isNotEmpty &&
-        BookCoverRegistry.isAssetAvailable(resolvedPath)) {
-      final diskFile = io.File(resolvedPath);
-      if (diskFile.existsSync()) {
-        return Image.file(
-          diskFile,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          cacheWidth: cWidth,
-          cacheHeight: cHeight,
-          gaplessPlayback: true,
-          errorBuilder: (context, error, stackTrace) =>
-              _buildPlaceholder(context, w, h),
-        );
+    // 3. Bundled or local workspace asset (debug/tests only; release reads cached cloud files)
+    final isDeclaredAvailable = BookCoverRegistry.isAssetAvailable(assetPath);
+    if (isDeclaredAvailable &&
+        !kIsWeb &&
+        (kDebugMode || io.Platform.environment.containsKey('FLUTTER_TEST'))) {
+      final resolvedPath = BookCoverRegistry.resolveCoverPath(assetPath);
+      if (resolvedPath.isNotEmpty) {
+        final diskFile = io.File(resolvedPath);
+        if (diskFile.existsSync()) {
+          return Image.file(
+            diskFile,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            cacheWidth: cWidth,
+            cacheHeight: cHeight,
+            gaplessPlayback: true,
+            errorBuilder: (context, error, stackTrace) =>
+                _buildPlaceholder(context, w, h),
+          );
+        }
       }
     }
-    if (!BookCoverRegistry.isAssetAvailable(assetPath) &&
-        !BookCoverRegistry.isAssetAvailable(resolvedPath)) {
-      if (!kIsWeb && io.Platform.environment.containsKey('FLUTTER_TEST')) {
-        return _buildPlaceholder(context, w, h);
-      }
+    if (!isDeclaredAvailable &&
+        !kIsWeb &&
+        io.Platform.environment.containsKey('FLUTTER_TEST')) {
+      return _buildPlaceholder(context, w, h);
     }
 
     // 4. Remote cloud asset fallback (cache to App Data in background)

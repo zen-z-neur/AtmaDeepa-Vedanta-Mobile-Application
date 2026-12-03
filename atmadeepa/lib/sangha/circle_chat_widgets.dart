@@ -74,6 +74,7 @@ class SanghaChatBubble extends StatelessWidget {
     this.onReply,
     this.onDelete,
     this.onReport,
+    this.onBlock,
     this.onRetry,
   });
 
@@ -84,6 +85,7 @@ class SanghaChatBubble extends StatelessWidget {
   final VoidCallback? onReply;
   final Future<void> Function()? onDelete;
   final Future<void> Function()? onReport;
+  final Future<void> Function()? onBlock;
   final VoidCallback? onRetry;
 
   Future<void> _openVerse(BuildContext context) async {
@@ -117,6 +119,8 @@ class SanghaChatBubble extends StatelessWidget {
       await onDelete!();
     } else if (value == 'report' && onReport != null) {
       await onReport!();
+    } else if (value == 'block' && onBlock != null) {
+      await onBlock!();
     }
   }
 
@@ -444,6 +448,17 @@ class SanghaChatBubble extends StatelessWidget {
                           const PopupMenuItem(
                             value: 'report',
                             child: AtmaText('Report message'),
+                          ),
+                        if (!mine && onBlock != null)
+                          PopupMenuItem(
+                            value: 'block',
+                            child: Text(
+                              context.tr('Block seeker'),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                       ],
                     ),

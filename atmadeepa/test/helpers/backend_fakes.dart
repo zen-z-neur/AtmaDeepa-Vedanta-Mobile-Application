@@ -142,11 +142,11 @@ class TestStore implements PrivateDataStore {
         ...Map<String, dynamic>.from(before['positions'] as Map? ?? {}),
         ...positions,
       },
-      'settings': {
-        ...Map<String, dynamic>.from(before['settings'] as Map? ?? {}),
-        if (!firstSync || (before['settings'] as Map? ?? {}).isEmpty)
-          ...settings,
-      },
+      'settings': mergePrivateSettings(
+        Map<String, dynamic>.from(before['settings'] as Map? ?? {}),
+        settings,
+        firstSync,
+      ),
     };
   }
 }

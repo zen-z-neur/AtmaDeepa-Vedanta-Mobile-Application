@@ -12,14 +12,18 @@ export '../content_catalog.dart'
         extractBookShlokas,
         parseBookMarkup;
 
+final RegExp _boldItalicBookPattern = RegExp(r'\*\*(.+?)\*\*|\*(.+?)\*');
+final RegExp _dialogueSpeakerPattern = RegExp(r'^([^:\n—]{2,40})(:|—)\s+');
+final RegExp _numberedListPattern = RegExp(r'^(\d+[.)])\s+(.*)$');
+final RegExp _bulletListPattern = RegExp(r'^[-•*]\s+(.*)$');
+
 /// Builds an [InlineSpan] supporting lightweight `**bold**` and `*italic*`
 /// emphasis inside book prose, dialogues, quotes, and notes.
 TextSpan buildFormattedBookSpan(String text, TextStyle baseStyle) {
-  final pattern = RegExp(r'\*\*(.+?)\*\*|\*(.+?)\*');
   final children = <InlineSpan>[];
   var cursor = 0;
 
-  for (final m in pattern.allMatches(text)) {
+  for (final m in _boldItalicBookPattern.allMatches(text)) {
     if (m.start > cursor) {
       children.add(
         TextSpan(text: text.substring(cursor, m.start), style: baseStyle),
@@ -513,7 +517,7 @@ class BookSegmentWidget extends StatelessWidget {
   }
 
   TextSpan _buildDialogueSpan(String raw, TextStyle baseStyle, Color accent) {
-    final speakerMatch = RegExp(r'^([^:\n—]{2,40})(:|—)\s+').firstMatch(raw);
+    final speakerMatch = _dialogueSpeakerPattern.firstMatch(raw);
     if (speakerMatch == null) {
       return buildFormattedBookSpan(raw, baseStyle);
     }
@@ -535,8 +539,8 @@ class BookSegmentWidget extends StatelessWidget {
   }
 
   Widget _buildListLine(String line, TextStyle baseStyle, Color accent) {
-    final numberedMatch = RegExp(r'^(\d+[.)])\s+(.*)$').firstMatch(line);
-    final bulletMatch = RegExp(r'^[-•*]\s+(.*)$').firstMatch(line);
+    final numberedMatch = _numberedListPattern.firstMatch(line);
+    final bulletMatch = _bulletListPattern.firstMatch(line);
     final marker = numberedMatch != null ? numberedMatch.group(1)! : '•';
     final body = numberedMatch != null
         ? numberedMatch.group(2)!

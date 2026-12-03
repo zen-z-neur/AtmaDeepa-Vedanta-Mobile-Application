@@ -167,7 +167,7 @@ class QuickReadViewState extends State<QuickReadView> {
       key: ValueKey('quick_read_page_view_${widget.scripture.id}'),
       controller: _chapterController,
       itemCount: widget.chapters.length,
-      physics: const PageScrollPhysics(parent: BouncingScrollPhysics()),
+      physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
       onPageChanged: (newIndex) {
         if (newIndex < 0 || newIndex >= widget.chapters.length) return;
         _currentChapterIndex = newIndex;

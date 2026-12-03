@@ -39,7 +39,6 @@ import 'screens/streak_screen.dart';
 import 'screens/study_screens.dart';
 import 'screens/sangha_screens.dart';
 import 'ui_components.dart';
-import 'widgets/atma_loading_indicator.dart';
 import 'widgets/dipa_reward_overlay.dart';
 import 'widgets/floating_chant_head.dart';
 
@@ -90,26 +89,35 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   PaintingBinding.instance.imageCache.maximumSize = 80;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 48 << 20;
-  await CloudAssetManager.instance.initialize();
-  await BookCoverRegistry.initialize();
+  // Launch independent startup initializers before awaiting UI preferences so
+  // the first splash frame paints immediately and overlaps background setup.
+  final assetsReady = CloudAssetManager.instance.initialize();
+  final coversReady = BookCoverRegistry.initialize();
+  final settingsReady = loadInitialUiSettings();
+  final firebaseReady =
+      Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)
+          .then<void>((_) {
+            unawaited(GeminiKeyPool.instance.syncFromFirestore());
+          })
+          .catchError((Object e) {
+            debugPrint('Firebase initialization notice: $e');
+          });
+  final startupReady = Future.wait<void>([
+    assetsReady,
+    coversReady,
+    firebaseReady,
+  ]).then((_) {});
   // Resolve the persisted appearance before the first Flutter frame. Otherwise
   // a returning Light/System user briefly sees the dark splash default before
   // the asynchronous settings read completes.
-  final initialSettings = await loadInitialUiSettings();
+  final initialSettings = await settingsReady;
   await syncNativeLaunchTheme(initialSettings.themeMode);
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    unawaited(GeminiKeyPool.instance.syncFromFirestore());
-  } catch (e) {
-    debugPrint('Firebase initialization notice: $e');
-  }
   runApp(
     AtmadipaApp(
       initialLanguage: initialSettings.language,
       initialThemeMode: initialSettings.themeMode,
       initialSettingsReady: true,
+      startupReady: startupReady,
     ),
   );
 }
@@ -122,12 +130,14 @@ class AtmadipaApp extends StatefulWidget {
     this.initialLanguage = AppLanguage.english,
     this.initialThemeMode = ThemeMode.light,
     this.initialSettingsReady = false,
+    this.startupReady,
   });
   final AppController? controller;
   final bool autoAdvanceSplash;
   final AppLanguage initialLanguage;
   final ThemeMode initialThemeMode;
   final bool initialSettingsReady;
+  final Future<void>? startupReady;
   @override
   State<AtmadipaApp> createState() => _AtmadipaAppState();
 }
@@ -156,8 +166,12 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       if (app != null && app!.connectivity.isMonitoring) {
         unawaited(
-          app!.connectivity.checkConnection(notifyWhileChecking: false).then((online) {
-            if (online && app!.auth.isAuthenticated) {
+          app!.connectivity.checkConnection(notifyWhileChecking: false).then((
+            online,
+          ) {
+            if (!online || app == null) return;
+            unawaited(app!.syncLiveUpdatesOnResume());
+            if (app!.auth.isAuthenticated) {
               unawaited(app!.triggerCloudSync(force: false));
             }
           }),
@@ -273,12 +287,17 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     if (!widget.initialSettingsReady) {
       unawaited(_loadStartupSettings());
     }
-    final loadFuture = loadApplication();
+    final loadFuture = loadApplication(startupReady: widget.startupReady);
     try {
       final loaded = await loadFuture;
       if (!mounted) {
         loaded.dispose();
         return;
+      }
+      // Start the first-launch network probe right away so it finishes during
+      // the remaining splash reveal instead of delaying after it.
+      if (loaded.isFirstTimeLaunch) {
+        unawaited(loaded.connectivity.checkConnection(notifyWhileChecking: false));
       }
       await _settingsReady.future.timeout(
         const Duration(seconds: 2),
@@ -470,9 +489,18 @@ class ApplicationShell extends StatefulWidget {
 }
 
 class _ApplicationShellState extends State<ApplicationShell> {
+  static const List<Destination> _dockTabs = [
+    Destination.home,
+    Destination.darshanam,
+    Destination.dictionary,
+    Destination.sangha,
+  ];
+
   AppController get app => widget.app;
   final PageStorageBucket _bucket = PageStorageBucket();
   final ValueNotifier<bool> _pageIsScrolling = ValueNotifier<bool>(false);
+  final Set<Destination> _visitedTabs = {Destination.home};
+  String _tabCacheOwner = '';
 
   @override
   void initState() {
@@ -509,7 +537,6 @@ class _ApplicationShellState extends State<ApplicationShell> {
   @override
   Widget build(BuildContext context) {
     final destination = app.route.destination;
-    final pageIsLoading = _pageIsLoading(app.route);
     final showNav =
         [
           Destination.home,
@@ -519,6 +546,17 @@ class _ApplicationShellState extends State<ApplicationShell> {
         ].contains(destination) &&
         !app.fullscreen &&
         MediaQuery.viewInsetsOf(context).bottom == 0;
+    final owner = app.auth.currentUser?.id ?? 'guest';
+    if (_tabCacheOwner != owner) {
+      _tabCacheOwner = owner;
+      _visitedTabs
+        ..clear()
+        ..add(Destination.home);
+    }
+    final isDockTab = _dockTabs.contains(destination);
+    if (isDockTab) {
+      _visitedTabs.add(destination);
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -541,13 +579,30 @@ class _ApplicationShellState extends State<ApplicationShell> {
             child: Stack(
               fit: StackFit.expand,
               children: [
+                for (final tab in _dockTabs)
+                  if (_visitedTabs.contains(tab))
+                    KeyedSubtree(
+                      key: ValueKey('dock_tab_${_tabCacheOwner}_${tab.name}'),
+                      child: Offstage(
+                        offstage: destination != tab,
+                        child: TickerMode(
+                          enabled: destination == tab,
+                          child: IgnorePointer(
+                            ignoring: destination != tab,
+                            child: RepaintBoundary(
+                              child: _page(AppRoute(tab)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 AnimatedSwitcher(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : const Duration(milliseconds: 200),
+                      : const Duration(milliseconds: 150),
                   reverseDuration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : const Duration(milliseconds: 180),
+                      : const Duration(milliseconds: 130),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
                   layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -561,12 +616,15 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     ),
                     child: RepaintBoundary(child: child),
                   ),
-                  child: KeyedSubtree(
-                    key: ValueKey(app.route),
-                    child: RepaintBoundary(child: _page(app.route)),
-                  ),
+                  child: isDockTab
+                      ? const SizedBox.shrink(
+                          key: ValueKey('dock_tab_overlay_empty'),
+                        )
+                      : KeyedSubtree(
+                          key: ValueKey(app.route),
+                          child: RepaintBoundary(child: _page(app.route)),
+                        ),
                 ),
-                if (pageIsLoading) const AtmaPageLoadingOverlay(),
               ],
             ),
           ),
@@ -587,18 +645,6 @@ class _ApplicationShellState extends State<ApplicationShell> {
             : null,
       ),
     );
-  }
-
-  bool _pageIsLoading(AppRoute route) {
-    if (app.isOffline) return false;
-    if (route.destination == Destination.scripture && route.id != null) {
-      return app.isScriptureLoading(route.id!);
-    }
-    if (route.destination == Destination.reader ||
-        route.destination == Destination.verseDetail) {
-      return app.isCurrentVerseLoading && !app.isVerseHydrated(app.currentId);
-    }
-    return false;
   }
 
   String? _chapterAiPrompt(String? routeId, AppController app) {
@@ -665,11 +711,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
             ? null
             : route.id,
         initialQuestion:
-            quizAiPrompt(
-              route.id,
-              app.uiLanguage,
-              catalog: app.catalog,
-            ) ??
+            quizAiPrompt(route.id, app.uiLanguage, catalog: app.catalog) ??
             _chapterAiPrompt(route.id, app),
         quizFollowUp: route.id?.startsWith('quiz:') == true,
         inquiryLanguage: route.id?.startsWith('quiz:') == true

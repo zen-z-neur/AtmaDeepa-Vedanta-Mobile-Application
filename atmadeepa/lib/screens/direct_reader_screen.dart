@@ -10,6 +10,7 @@ import '../app_theme.dart';
 import '../content_catalog.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/atma_loading_indicator.dart';
 
 /// Minimalist continuous-scroll reader for Direct-Reading texts (Kathas,
 /// Lok Kathas, prose Puranas/Itihasa) and step-by-step Ritual Vidhi guides.
@@ -57,8 +58,7 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
   void _checkScrollCompletion() {
     if (!mounted || !_scrollController.hasClients) return;
     final pos = _scrollController.position;
-    if (pos.maxScrollExtent <= 0 ||
-        pos.pixels >= pos.maxScrollExtent - 80) {
+    if (pos.maxScrollExtent <= 0 || pos.pixels >= pos.maxScrollExtent - 80) {
       final scripture = app.catalog.scriptures
           .where((s) => s.id == widget.scriptureId)
           .firstOrNull;
@@ -82,11 +82,7 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
       final key = '${scripture.id}:$activeChapterNum';
       if (_markedChapterKey == key) return;
       _markedChapterKey = key;
-      app.markDirectChapterRead(
-        scripture,
-        activeChapterNum,
-        unitCount: count,
-      );
+      app.markDirectChapterRead(scripture, activeChapterNum, unitCount: count);
     }
   }
 
@@ -97,7 +93,9 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
     if (_scrollController.hasClients) {
       _scrollController.jumpTo(0);
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkScrollCompletion());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _checkScrollCompletion(),
+    );
   }
 
   @override
@@ -236,9 +234,8 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
                   translate: false,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -347,9 +344,8 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
                         ),
                       ),
                       translate: false,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     if (activeChapter.summary.trim().isNotEmpty) ...[
                       const SizedBox(height: 6),
@@ -368,10 +364,7 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
                     const SizedBox(height: 18),
                   ],
                   if (isLoading && blocks.isEmpty && steps.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 48),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
+                    const AtmaChapterSkeleton()
                   else if (scripture.isRitualVidhi) ...[
                     if (steps.isEmpty)
                       const EmptyState(
@@ -394,8 +387,7 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
                       const EmptyState(
                         icon: Icons.auto_stories_outlined,
                         title: 'Story content coming soon',
-                        message:
-                            'Narrative blocks for this chapter are not available yet.',
+                        message: 'Narrative blocks for this chapter are not available yet.',
                       )
                     else
                       for (final block in blocks) ...[
@@ -449,9 +441,7 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
   String _subtitleLabel(Scripture s) {
     final parts = <String>[s.authenticityTier.label];
     if (s.isLocalized && s.regionOrigin != 'UNIVERSAL') {
-      parts.add(
-        s.regionOrigin[0] + s.regionOrigin.substring(1).toLowerCase(),
-      );
+      parts.add(s.regionOrigin[0] + s.regionOrigin.substring(1).toLowerCase());
     }
     return parts.join(' · ');
   }
@@ -727,10 +717,7 @@ class _ReadingBlockViewState extends State<_ReadingBlockView> {
               padding: const EdgeInsets.all(12),
               child: Text(
                 note,
-                style: TextStyle(
-                  fontSize: 14 * widget.fontScale,
-                  height: 1.6,
-                ),
+                style: TextStyle(fontSize: 14 * widget.fontScale, height: 1.6),
               ),
             ),
           ),
@@ -786,10 +773,7 @@ class _VidhiStepCardState extends State<_VidhiStepCard> {
             const SizedBox(height: 10),
             Text(
               instruction,
-              style: TextStyle(
-                fontSize: 15.5 * widget.fontScale,
-                height: 1.68,
-              ),
+              style: TextStyle(fontSize: 15.5 * widget.fontScale, height: 1.68),
             ),
           ],
           if (widget.step.mantraSanskrit.trim().isNotEmpty) ...[
@@ -931,9 +915,7 @@ class _OptionalChapterVedanticPerspectiveState
                         ),
                         const SizedBox(height: 2),
                         AtmaText(
-                          _expanded
-                              ? 'Inner Advaita & spiritual essence'
-                              : 'Tap to explore the deeper Vedantic perspective',
+                          _expanded ? 'Inner Advaita & spiritual essence' : 'Tap to explore the deeper Vedantic perspective',
                           style: TextStyle(
                             fontSize: 12,
                             color: AtmaColors.muted(context),

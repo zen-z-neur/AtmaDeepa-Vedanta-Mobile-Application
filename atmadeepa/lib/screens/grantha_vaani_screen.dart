@@ -14,6 +14,7 @@ import '../services/dipti_credit_service.dart';
 import '../services/grantha_vaani_player.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/book_markup_view.dart';
 import '../widgets/dipa_widgets.dart';
 import '../widgets/scripture_approach_bar.dart';
@@ -116,6 +117,27 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       _activeIndex - _initialReadyRadius,
       _activeIndex + _initialReadyRadius,
     );
+    if (_verses.isEmpty) {
+      unawaited(
+        app.ensureScriptureLoaded(_scriptureId).then((_) {
+          if (!mounted) return;
+          final hydratedVerses = _verses;
+          if (!_player.hasActiveSession && hydratedVerses.isNotEmpty) {
+            _syncInitialActiveIndex();
+            _player.configureVerses(
+              hydratedVerses,
+              _activeIndex,
+              scriptureId: _scriptureId,
+            );
+            _markRangeReadyImmediately(
+              _activeIndex - _initialReadyRadius,
+              _activeIndex + _initialReadyRadius,
+            );
+          }
+          setState(() {});
+        }),
+      );
+    }
     _player.onAutoAdvanceToIndex = _onPlayerAutoAdvance;
     _player.onSessionCompleted = (message) {
       _countdownTimer?.cancel();
@@ -933,13 +955,19 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
             ),
           ),
           body: (verses.isEmpty && chapters.isEmpty)
-              ? const Center(
-                  child: EmptyState(
-                    icon: Icons.headphones_rounded,
-                    title: 'No verses loaded yet',
-                    message: 'Please choose another scripture or try again.',
-                  ),
-                )
+              ? (app.isScriptureLoading(_scriptureId)
+                    ? const SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(16, 28, 16, 24),
+                        child: AtmaListSkeleton(itemCount: 4),
+                      )
+                    : const Center(
+                        child: EmptyState(
+                          icon: Icons.headphones_rounded,
+                          title: 'No verses loaded yet',
+                          message:
+                              'Please choose another scripture or try again.',
+                        ),
+                      ))
               : Column(
                   children: [
                     _buildScriptureHeaderBar(
@@ -1006,6 +1034,12 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     int? mainChapterCount,
   }) {
     if (chapterVerses.isEmpty) {
+      if (app.isScriptureLoading(_scriptureId)) {
+        return const SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 28, 16, 24),
+          child: AtmaListSkeleton(itemCount: 4),
+        );
+      }
       return const Center(
         child: EmptyState(
           icon: Icons.headphones_rounded,

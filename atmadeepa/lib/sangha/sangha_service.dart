@@ -147,8 +147,6 @@ class SanghaService extends ChangeNotifier {
               member = value;
               if (ready) {
                 _ensureRoomsSubscribed(generation);
-              } else if (_provisionFuture == null && auth.currentUser != null) {
-                unawaited(_autoProvision(generation));
               }
               _loadTimer?.cancel();
               loading = false;
@@ -222,19 +220,11 @@ class SanghaService extends ChangeNotifier {
         );
   }
 
-  Future<void> _autoProvision(int generation) async {
-    try {
-      await ensureMemberReady();
-    } catch (_) {
-      // Explicit actions surface errors via ensureMemberReady().
-    }
-    if (!_disposed && generation == _generation && ready) {
-      _ensureRoomsSubscribed(generation);
-    }
-  }
+  /// Explicitly accepts the Sangha community guidelines and provisions the member record.
+  Future<void> acceptGuidelinesAndJoin() => ensureMemberReady();
 
   /// Ensures the signed-in user has an initialized Sangha member record.
-  /// If not yet set up, provisions it using their profile name automatically.
+  /// Must only be invoked after explicit user acceptance of community guidelines.
   Future<void> ensureMemberReady() async {
     start();
     final owner = uid;
@@ -629,8 +619,9 @@ class SanghaService extends ChangeNotifier {
 
       Future<void> performSend() async {
         if (!ready) {
-          await ensureMemberReady();
-          if (stale()) return;
+          throw StateError(
+            'Accept the Sangha community guidelines before posting.',
+          );
         }
         if (!entry.isRoom && member?.joined.contains(entry.targetId) != true) {
           await _ensureCircleJoined(entry.targetId, generation);

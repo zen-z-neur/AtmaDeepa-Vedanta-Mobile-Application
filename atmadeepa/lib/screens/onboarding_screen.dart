@@ -327,7 +327,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Row(
                         children: [
                           Image.asset(
-                            'assets/branding/logo_mark_transparent.png',
+                            'assets/branding/logo_mark_transparent.webp',
                             width: 26,
                             height: 26,
                             fit: BoxFit.contain,
@@ -537,7 +537,7 @@ class _OnboardingPage extends StatelessWidget {
   Widget _emblemForPage(String id, Color accent) {
     return switch (id) {
       'intro' || 'ready' => Image.asset(
-        'assets/branding/logo_mark_transparent.png',
+        'assets/branding/logo_mark_transparent.webp',
         width: 56,
         height: 56,
         fit: BoxFit.contain,

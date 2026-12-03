@@ -896,12 +896,48 @@ class StudioStore {
 
   getDashboardStats() {
     const totalVerses = this.data.verses.length;
-    let enVerses = 0, neVerses = 0, hiVerses = 0;
+    let enVerses = 0, neVerses = 0, hiVerses = 0, wordsVerses = 0;
+    const verseStatsBySc = new Map();
     for (const v of this.data.verses) {
-      if ((v.asItIsMeaning || v.translations?.en?.meaning || '').trim()) enVerses++;
-      if ((v.translations?.ne?.meaning || '').trim()) neVerses++;
-      if ((v.translations?.hi?.meaning || '').trim()) hiVerses++;
+      const hasEn = Boolean((v.asItIsMeaning || v.translations?.en?.meaning || '').trim());
+      const hasNe = Boolean((v.translations?.ne?.meaning || '').trim());
+      const hasHi = Boolean((v.translations?.hi?.meaning || '').trim());
+      const hasWords = Array.isArray(v.wordBreakdown) && v.wordBreakdown.length > 0
+        || (Array.isArray(v.translations?.en?.words) && v.translations.en.words.length > 0);
+      if (hasEn) enVerses++;
+      if (hasNe) neVerses++;
+      if (hasHi) hiVerses++;
+      if (hasWords) wordsVerses++;
+
+      let st = verseStatsBySc.get(v.scriptureId);
+      if (!st) { st = { total: 0, en: 0, ne: 0, hi: 0, words: 0 }; verseStatsBySc.set(v.scriptureId, st); }
+      st.total++;
+      if (hasEn) st.en++;
+      if (hasNe) st.ne++;
+      if (hasHi) st.hi++;
+      if (hasWords) st.words++;
     }
+
+    const blockStatsBySc = new Map();
+    for (const b of this.data.reading_blocks) {
+      let st = blockStatsBySc.get(b.scriptureId);
+      if (!st) { st = { total: 0, en: 0, ne: 0, hi: 0 }; blockStatsBySc.set(b.scriptureId, st); }
+      st.total++;
+      if ((b.contentTranslations?.en || b.primaryText || '').trim()) st.en++;
+      if ((b.contentTranslations?.ne || '').trim()) st.ne++;
+      if ((b.contentTranslations?.hi || '').trim()) st.hi++;
+    }
+
+    const stepStatsBySc = new Map();
+    for (const sItem of this.data.vidhi_steps) {
+      let st = stepStatsBySc.get(sItem.scriptureId);
+      if (!st) { st = { total: 0, en: 0, ne: 0, hi: 0 }; stepStatsBySc.set(sItem.scriptureId, st); }
+      st.total++;
+      if ((sItem.titleTranslations?.en || sItem.instructionTranslations?.en || '').trim()) st.en++;
+      if ((sItem.titleTranslations?.ne || sItem.instructionTranslations?.ne || '').trim()) st.ne++;
+      if ((sItem.titleTranslations?.hi || sItem.instructionTranslations?.hi || '').trim()) st.hi++;
+    }
+
     const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
 
     const coverFiles = new Set(fs.existsSync(CLOUD_COVERS_DIR) ? fs.readdirSync(CLOUD_COVERS_DIR) : []);
@@ -911,11 +947,28 @@ class StudioStore {
       }
       return null;
     };
+    const hasLocalBanner = id => {
+      for (const f of coverFiles) {
+        if (f.startsWith(`${id}_banner.`)) return true;
+      }
+      return false;
+    };
+
+    const catByCode = new Map();
+    for (const cat of this.data.categories) catByCode.set(cat.code, cat);
 
     const missingMetadata = [];
+    const emptyScriptures = [];
+    const incompleteUnitsScriptures = [];
+    const catStats = new Map();
+
     const bookshelf = [...this.data.scriptures]
       .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
       .map(s => {
+        const catCode = normalizeCategory(s.category);
+        const catObj = catByCode.get(catCode);
+        const realm = s.realm || catObj?.realm || defaultRealmForCategory(catCode);
+        const engine = s.contentEngine || 'SHLOKA_STUDY';
         const titles = s.titles || {};
         const trNe = s.translations?.ne || {};
         const trHi = s.translations?.hi || {};
@@ -924,21 +977,83 @@ class StudioStore {
         if (!hasNeMeta || !hasHiMeta) {
           missingMetadata.push({ id: s.id, titleEnglish: s.titleEnglish, hasNeMeta, hasHiMeta });
         }
+
+        const unitStats = engine === 'DIRECT_READING'
+          ? (blockStatsBySc.get(s.id) || { total: 0, en: 0, ne: 0, hi: 0 })
+          : engine === 'RITUAL_VIDHI'
+            ? (stepStatsBySc.get(s.id) || { total: 0, en: 0, ne: 0, hi: 0 })
+            : (verseStatsBySc.get(s.id) || { total: 0, en: 0, ne: 0, hi: 0, words: 0 });
+        const enPct = pct(unitStats.en, unitStats.total);
+        const nePct = pct(unitStats.ne, unitStats.total);
+        const hiPct = pct(unitStats.hi, unitStats.total);
+        const avgPct = unitStats.total > 0 ? Math.round((enPct + nePct + hiPct) / 3) : 0;
+        const wordsPct = engine === 'SHLOKA_STUDY' ? pct(unitStats.words || 0, unitStats.total) : null;
+
+        const totalChapters = s.totalChapters || 0;
+        const totalUnits = s.totalUnits ?? s.totalVerses ?? unitStats.total ?? 0;
+        const coverUrl = findLocalCover(s.id);
+        const hasBanner = Boolean(hasLocalBanner(s.id) || (s.bannerImageUrl || '').trim());
+
+        if (totalChapters === 0 || totalUnits === 0) {
+          emptyScriptures.push({ id: s.id, titleEnglish: s.titleEnglish, totalChapters, totalUnits, contentEngine: engine });
+        } else if (avgPct < 100) {
+          incompleteUnitsScriptures.push({ id: s.id, titleEnglish: s.titleEnglish, totalUnits, enPct, nePct, hiPct, avgPct });
+        }
+
+        const cs = catStats.get(catCode) || { count: 0, units: 0 };
+        cs.count++;
+        cs.units += totalUnits;
+        catStats.set(catCode, cs);
+
         return {
           id: s.id,
           titleEnglish: s.titleEnglish,
           titleSanskrit: s.titleSanskrit,
           titles: s.titles || {},
-          category: s.category,
-          contentEngine: s.contentEngine || 'SHLOKA_STUDY',
-          totalChapters: s.totalChapters || 0,
-          totalUnits: s.totalUnits ?? s.totalVerses ?? 0,
+          category: catCode,
+          categoryTitle: catObj?.titleEnglish || catCode,
+          categoryTitles: catObj?.titles || {},
+          categorySortOrder: catObj?.sortOrder ?? 999,
+          realm,
+          contentEngine: engine,
+          authenticityTier: s.authenticityTier || 'CANONICAL_SHASTRIC',
+          regionOrigin: s.regionOrigin || 'UNIVERSAL',
+          sortOrder: s.sortOrder ?? 999,
+          totalChapters,
+          totalUnits,
           badgeSymbol: s.badgeSymbol || 'ॐ',
-          coverUrl: findLocalCover(s.id),
+          coverUrl,
+          hasBanner,
           hasNeMeta,
           hasHiMeta,
+          langCoverage: { total: unitStats.total, enPct, nePct, hiPct, avgPct, wordsPct },
         };
       });
+
+    const categories = [...this.data.categories]
+      .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+      .map(cat => ({
+        code: cat.code,
+        realm: cat.realm || defaultRealmForCategory(cat.code),
+        titleEnglish: cat.titleEnglish,
+        titleSanskrit: cat.titleSanskrit || '',
+        titles: cat.titles || {},
+        sortOrder: cat.sortOrder ?? 999,
+        scriptureCount: catStats.get(cat.code)?.count || 0,
+        unitCount: catStats.get(cat.code)?.units || 0,
+      }));
+
+    const calendarHighlight = [...(this.data.calendar_events || [])]
+      .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+      .slice(0, 4)
+      .map(ev => ({
+        id: ev.id,
+        title: ev.titleTranslations?.en || ev.titleEnglish || ev.id,
+        subtitle: ev.subtitleTranslations?.en || '',
+        category: ev.category || '',
+        dateType: ev.dateType || '',
+        dateAd: ev.dateAd || ev.gregorianDate || '',
+      }));
 
     return {
       summary: this.getSummary(),
@@ -947,9 +1062,15 @@ class StudioStore {
         en: { count: enVerses, pct: pct(enVerses, totalVerses) },
         ne: { count: neVerses, pct: pct(neVerses, totalVerses) },
         hi: { count: hiVerses, pct: pct(hiVerses, totalVerses) },
+        words: { count: wordsVerses, pct: pct(wordsVerses, totalVerses) },
       },
+      categories,
       missingMetadataCount: missingMetadata.length,
       missingMetadata: missingMetadata.slice(0, 10),
+      emptyScriptures: emptyScriptures.slice(0, 8),
+      emptyScripturesCount: emptyScriptures.length,
+      incompleteUnitsCount: incompleteUnitsScriptures.length,
+      calendarHighlight,
       bookshelf,
     };
   }

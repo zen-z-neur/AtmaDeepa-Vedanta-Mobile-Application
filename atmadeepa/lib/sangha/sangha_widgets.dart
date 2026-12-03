@@ -60,8 +60,10 @@ Future<bool> ensureSanghaMember(BuildContext context, AppController app) async {
   }
   if (!context.mounted || app.sangha.loading) return false;
   if (!app.sangha.ready) {
+    final accepted = await showSanghaGuidelinesAcceptanceSheet(context);
+    if (accepted != true || !context.mounted) return false;
     try {
-      await app.sangha.ensureMemberReady();
+      await app.sangha.acceptGuidelinesAndJoin();
     } catch (e) {
       if (context.mounted) showMessage(context, SanghaService.message(e));
       return false;
@@ -107,15 +109,16 @@ class _MemberWaitState extends State<_MemberWait> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    content: const Row(
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(strokeWidth: 2),
+        const AtmaText('Opening Sangha…'),
+        const SizedBox(height: 14),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: const LinearProgressIndicator(minHeight: 3),
         ),
-        SizedBox(width: 18),
-        Expanded(child: AtmaText('Opening Sangha…')),
       ],
     ),
     actions: [
@@ -126,6 +129,26 @@ class _MemberWaitState extends State<_MemberWait> {
     ],
   );
 }
+
+/// Shared Community Guidelines & Terms items displayed in Sangha gates and info sheets.
+const List<(String, String)> kSanghaGuidelineItems = [
+  (
+    'Speak with care',
+    'Be kind and respectful to all seekers. Harassment, hate speech, abuse, or explicit content is strictly prohibited.',
+  ),
+  (
+    'Keep the source clear',
+    'Name the scripture when quoting. Community reflections are not personal medical, psychological, or legal advice.',
+  ),
+  (
+    'Protect privacy',
+    'Do not share private contact details, passwords, or spam and commercial promotions.',
+  ),
+  (
+    'Moderation & safety',
+    'You can report objectionable messages or block any seeker to immediately hide their content. Moderators review reports and may remove content or suspend access.',
+  ),
+];
 
 void showSanghaGuidelines(BuildContext context) => showGlassBottomSheet<void>(
   context: context,
@@ -142,11 +165,7 @@ void showSanghaGuidelines(BuildContext context) => showGlassBottomSheet<void>(
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 16),
-          for (final item in const [
-            ('Speak with care', 'Be kind and respectful to all seekers.'),
-            ('Keep the source clear', 'Name the scripture when quoting.'),
-            ('Protect privacy', 'Do not share private details or spam.'),
-          ]) ...[
+          for (final item in kSanghaGuidelineItems) ...[
             AtmaText(
               item.$1,
               style: const TextStyle(fontWeight: FontWeight.w700),
@@ -164,6 +183,347 @@ void showSanghaGuidelines(BuildContext context) => showGlassBottomSheet<void>(
     ),
   ),
 );
+
+/// Mandatory acceptance sheet presented before a seeker can create or view Sangha UGC.
+Future<bool> showSanghaGuidelinesAcceptanceSheet(BuildContext context) async {
+  var accepted = false;
+  final result = await showGlassBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheetContext, setSheetState) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+          ),
+          child: Padding(
+            key: const ValueKey('sangha-guidelines-gate-sheet'),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.shield_outlined,
+                      color: AtmaColors.accent(sheetContext),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AtmaText(
+                        'Community guidelines & terms',
+                        style: Theme.of(sheetContext).textTheme.titleLarge,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                AtmaText(
+                  'Please review and accept these guidelines before joining or viewing Sangha discussions.',
+                  style: TextStyle(color: AtmaColors.muted(sheetContext)),
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final item in kSanghaGuidelineItems) ...[
+                          AtmaText(
+                            item.$1,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          AtmaText(item.$2),
+                          const SizedBox(height: 10),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const Divider(height: 16),
+                CheckboxListTile(
+                  key: const ValueKey('sangha-guidelines-checkbox'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: accepted,
+                  onChanged: (v) => setSheetState(() => accepted = v == true),
+                  title: const AtmaText(
+                    'I have read and agree to the Sangha Community Guidelines and Terms of Use.',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheet, false),
+                        child: const AtmaText('Decline'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AtmaFilledButton(
+                        key: const ValueKey('sangha-guidelines-accept'),
+                        onPressed: accepted
+                            ? () => Navigator.pop(sheet, true)
+                            : null,
+                        child: const AtmaText('Accept & Join'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  return result == true;
+}
+
+/// Full-screen Community Guidelines gate shown before a signed-in user views Sangha UGC.
+class SanghaGuidelinesGateView extends StatefulWidget {
+  const SanghaGuidelinesGateView({
+    super.key,
+    required this.app,
+    this.onBack,
+  });
+
+  final AppController app;
+  final VoidCallback? onBack;
+
+  @override
+  State<SanghaGuidelinesGateView> createState() =>
+      _SanghaGuidelinesGateViewState();
+}
+
+class _SanghaGuidelinesGateViewState extends State<SanghaGuidelinesGateView> {
+  bool _accepted = false;
+  bool _busy = false;
+
+  Future<void> _submit() async {
+    if (!_accepted || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.app.sangha.acceptGuidelinesAndJoin();
+    } catch (e) {
+      if (mounted) showMessage(context, SanghaService.message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    key: const ValueKey('sangha-guidelines-gate'),
+    appBar: PageHeader(
+      title: 'Sangha',
+      onBack: widget.onBack,
+      logo: widget.onBack == null,
+    ),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+            child: GlassCard(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.shield_outlined,
+                          color: AtmaColors.accent(context),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: AtmaText(
+                            'Community guidelines & terms',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    AtmaText(
+                      'Before viewing or sharing in Sangha, please agree to uphold a respectful, safe space for all seekers.',
+                      style: TextStyle(color: AtmaColors.muted(context)),
+                    ),
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final item in kSanghaGuidelineItems) ...[
+                              AtmaText(
+                                item.$1,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              AtmaText(item.$2),
+                              const SizedBox(height: 10),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 16),
+                    CheckboxListTile(
+                      key: const ValueKey('sangha-gate-checkbox'),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _accepted,
+                      onChanged: _busy
+                          ? null
+                          : (v) => setState(() => _accepted = v == true),
+                      title: const AtmaText(
+                        'I have read and agree to the Sangha Community Guidelines and Terms of Use.',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    AtmaFilledButton(
+                      key: const ValueKey('sangha-gate-accept'),
+                      onPressed: (_accepted && !_busy) ? _submit : null,
+                      child: AtmaText(
+                        _busy ? 'Joining…' : 'Accept & Enter Sangha',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Shared report sheet for discussions, replies, seekers, circle chats, and private rooms.
+Future<void> showSanghaReportSheet(
+  BuildContext context,
+  AppController app, {
+  required String authorId,
+  String postId = '',
+  String replyId = '',
+  String circleId = '',
+  String roomId = '',
+  String messageId = '',
+  String messagePreview = '',
+  bool user = false,
+}) async {
+  if (!await ensureSanghaMember(context, app) || !context.mounted) return;
+  final isChat = messageId.isNotEmpty;
+  final reasons = user
+      ? const [
+          'User conduct',
+          'Unkind or abusive',
+          'Harassment or hate',
+          'Spam or promotion',
+          'Personal information',
+        ]
+      : const [
+          'Unkind or abusive',
+          'Harassment or hate',
+          'Unsafe advice',
+          'Off-topic',
+          'Spam or promotion',
+          'Misleading attribution',
+          'Personal information',
+        ];
+  final reason = await showGlassBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AtmaText(
+              user
+                  ? 'Report seeker'
+                  : isChat
+                  ? 'Report message'
+                  : 'Report contribution',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 10),
+            for (final item in reasons)
+              ListTile(
+                key: ValueKey('sangha-report-reason-$item'),
+                contentPadding: EdgeInsets.zero,
+                title: AtmaText(item),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.pop(sheet, item),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (reason == null || !context.mounted) return;
+  try {
+    await app.sangha.repository.report(
+      app.sangha.uid!,
+      postId,
+      replyId,
+      authorId,
+      reason,
+      circleId: circleId,
+      roomId: roomId,
+      messageId: messageId,
+      messagePreview: messagePreview,
+    );
+    if (context.mounted) showMessage(context, 'Report sent for review');
+  } catch (e) {
+    if (context.mounted) showMessage(context, SanghaService.message(e));
+  }
+}
+
+/// Confirms and blocks a seeker so all their discussions, replies, and chat messages are hidden.
+Future<bool> confirmAndBlockSanghaSeeker(
+  BuildContext context,
+  AppController app, {
+  required String targetUid,
+  String displayName = '',
+}) async {
+  if (!await ensureSanghaMember(context, app) || !context.mounted) return false;
+  if (targetUid == app.sangha.uid) return false;
+  final confirmed = await showSanghaConfirmDialog(
+    context,
+    title: displayName.trim().isEmpty
+        ? 'Block this seeker?'
+        : 'Block ${displayName.trim()}?',
+    message:
+        'Their discussions, replies, and chat messages will be hidden for you. You can unblock them from Sangha options.',
+    confirmLabel: 'Block',
+    destructive: true,
+  );
+  if (!confirmed || !context.mounted) return false;
+  try {
+    await app.sangha.changeList('blocked', targetUid, true);
+    if (context.mounted) {
+      showMessage(context, 'Seeker blocked. Their messages are now hidden.');
+    }
+    return true;
+  } catch (e) {
+    if (context.mounted) showMessage(context, SanghaService.message(e));
+    return false;
+  }
+}
 
 Future<bool> showSanghaConfirmDialog(
   BuildContext context, {

@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' show Random;
 
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show FieldValue, FirebaseFirestore;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,6 +30,7 @@ import 'services/notification_service.dart';
 import 'services/notification_background_service.dart';
 import 'services/grantha_vaani_player.dart';
 import 'services/sadhana_experience_repository.dart';
+import 'services/sadhana_music.dart';
 import 'services/sanskrit_speech_service.dart';
 import 'services/speech_recognition_service.dart';
 import 'database/database.dart' show AppDatabase;
@@ -367,14 +371,6 @@ class AppController extends ChangeNotifier {
         (k, v) => MapEntry(k.toString(), (v as num).toInt()),
       ),
     );
-    verseNotes.addAll(
-      Map<String, String>.from(
-        (ownerData['notes'] as Map?)?.map(
-              (k, v) => MapEntry(k.toString(), v.toString()),
-            ) ??
-            {},
-      ),
-    );
     final rawChatHistory =
         ownerData['chatHistoryRecords'] as List? ??
         p['chatHistoryRecords'] as List? ??
@@ -385,6 +381,14 @@ class AppController extends ChangeNotifier {
       }
     }
     _loadSadhanaLog(ownerData['sadhanaLog'] ?? p['sadhanaLog']);
+    if (ownerData['userCalendarEvents'] is Map) {
+      final restoredEvents = _parseUserCalendarEvents(
+        ownerData['userCalendarEvents'],
+      );
+      unawaited(
+        AtmaCalendarRepository.instance.replaceUserEvents(restoredEvents, null),
+      );
+    }
     lastScriptureId = p['lastScripture'] as String? ?? 'tattvabodha';
     if (catalog.passages.isNotEmpty) {
       if (catalog.versesFor(lastScriptureId).isEmpty) {
@@ -433,6 +437,11 @@ class AppController extends ChangeNotifier {
     vagdhenuVoice = VagdhenuVoice.normalizeId(p['vagdhenuVoice'] as String?);
     useVagdhenuCloudflareUrl = p['useVagdhenuCloudflareUrl'] as bool? ?? true;
     tanpuraEnabled = p['tanpuraEnabled'] as bool? ?? true;
+    if (p['sadhanaSound'] is Map) {
+      sadhanaSoundSettings = SadhanaSoundSettings.fromJson(
+        Map<String, dynamic>.from(p['sadhanaSound'] as Map),
+      );
+    }
     granthaVaaniShowMeaning = p['granthaVaaniShowMeaning'] as bool? ?? true;
     granthaVaaniPauseSeconds =
         ((p['granthaVaaniPauseSeconds'] as num?)?.toInt() ?? 2).clamp(1, 10);
@@ -705,9 +714,7 @@ class AppController extends ChangeNotifier {
       _switchPrivateOwner(owner);
       if (owner != 'guest') {
         unawaited(recordDailyAppOpen());
-        if (connectivity.isOnline) {
-          unawaited(triggerCloudSync(force: true));
-        }
+        unawaited(triggerCloudSync(force: true));
       }
       changed();
     }
@@ -840,6 +847,7 @@ class AppController extends ChangeNotifier {
   void _onConnectivityForStreak() {
     if (_disposed || !connectivity.isOnline) return;
     if (_startupSyncStarted) {
+      _checkedScriptureDeltas.clear();
       unawaited(syncDatabaseScriptures());
       if (contentSync.status == ScriptureSyncStatus.offline ||
           (contentSync.status == ScriptureSyncStatus.error &&
@@ -879,6 +887,17 @@ class AppController extends ChangeNotifier {
       return;
     }
     if (connectivity.isOnline) sangha.start();
+    // Wait for cloud hydration before recording today's streak locally on a
+    // fresh install so we never overwrite a cloud streak/wallet before reading it.
+    if (connectivity.isOnline && !syncService.hasConfirmedOwner(_dataOwner)) {
+      await triggerCloudSync(force: false);
+      if (_disposed ||
+          !auth.isAuthenticated ||
+          _dataOwner == 'guest' ||
+          !syncService.hasConfirmedOwner(_dataOwner)) {
+        return;
+      }
+    }
     final syncKey = '$_dataOwner:${dipti.sankalpa.todayKey}';
     if (dipti.streak.visitedToday || _lastDailyOpenSyncKey == syncKey) {
       return;
@@ -943,8 +962,8 @@ class AppController extends ChangeNotifier {
       'favoriteScriptures': favoriteScriptureIds.toList(),
       'positions': Map<String, String>.from(positions),
       'positionTimestamps': Map<String, int>.from(positionTimestamps),
-      'notes': Map<String, String>.from(verseNotes),
       'sadhanaLog': _serializeSadhanaLog(),
+      'userCalendarEvents': _serializedUserCalendarEvents(),
       'dipti': dipti.toJson(),
       'chatHistoryRecords': List<Json>.from(chatHistoryRecords),
     };
@@ -960,6 +979,13 @@ class AppController extends ChangeNotifier {
     final next = owner == 'guest'
         ? <String, dynamic>{}
         : _privateAccounts[owner] as Map? ?? {};
+    final nextEvents = _parseUserCalendarEvents(next['userCalendarEvents']);
+    if (AtmaCalendarRepository.instance.userEvents.isNotEmpty ||
+        next.containsKey('userCalendarEvents')) {
+      unawaited(
+        AtmaCalendarRepository.instance.replaceUserEvents(nextEvents, database),
+      );
+    }
     savedIds
       ..clear()
       ..addAll(List<String>.from(next['saved'] as List? ?? []));
@@ -976,16 +1002,7 @@ class AppController extends ChangeNotifier {
           (k, v) => MapEntry(k.toString(), (v as num).toInt()),
         ),
       );
-    verseNotes
-      ..clear()
-      ..addAll(
-        Map<String, String>.from(
-          (next['notes'] as Map?)?.map(
-                (k, v) => MapEntry(k.toString(), v.toString()),
-              ) ??
-              {},
-        ),
-      );
+    verseNotes.clear();
     chatHistoryRecords
       ..clear()
       ..addAll(
@@ -1020,6 +1037,33 @@ class AppController extends ChangeNotifier {
       vagdhenuVoice = VagdhenuVoice.defaultId,
       pace = 'Quick';
   bool tanpuraEnabled = true;
+  SadhanaSoundSettings sadhanaSoundSettings = const SadhanaSoundSettings();
+
+  void setSadhanaSoundSettings(SadhanaSoundSettings next) {
+    sadhanaSoundSettings = next;
+    changed();
+  }
+
+  Map<String, dynamic> _serializedUserCalendarEvents() => {
+    for (final ev in AtmaCalendarRepository.instance.userEvents)
+      ev.id: ev.toJson(),
+  };
+
+  List<AtmaUserCalendarEvent> _parseUserCalendarEvents(dynamic raw) {
+    if (raw is! Map) return const [];
+    final parsed = <AtmaUserCalendarEvent>[];
+    for (final value in raw.values) {
+      final event = AtmaUserCalendarEvent.fromJson(value);
+      if (event != null) parsed.add(event);
+    }
+    return parsed;
+  }
+
+  Future<void> onUserCalendarEventsChanged() async {
+    changed();
+    await refreshNotificationSchedule();
+  }
+
   bool useVagdhenuCloudflareUrl = true;
 
   String get effectiveVagdhenuBaseUrl => useVagdhenuCloudflareUrl
@@ -1059,12 +1103,10 @@ class AppController extends ChangeNotifier {
           granthaVaaniPlayer.activePassage != null);
   bool get isChanting =>
       speechService.isPlaying ||
-      (granthaVaaniPlayer.isListening &&
-          !granthaVaaniPlayer.isProcessingVoice);
+      (granthaVaaniPlayer.isListening && !granthaVaaniPlayer.isProcessingVoice);
   bool get isChantProcessing =>
       speechService.isProcessing ||
-      (granthaVaaniPlayer.isListening &&
-          granthaVaaniPlayer.isProcessingVoice);
+      (granthaVaaniPlayer.isListening && granthaVaaniPlayer.isProcessingVoice);
   bool get isChantPaused =>
       speechService.isPaused || granthaVaaniPlayer.isPaused;
   bool get hasActiveChantSession =>
@@ -1104,7 +1146,9 @@ class AppController extends ChangeNotifier {
       return granthaVaaniPlayer.activePassage;
     }
     final activeId = activeChantingVerseId;
-    if (activeId == null) return _chantHeadPinned ? _activeChantingPassage : null;
+    if (activeId == null) {
+      return _chantHeadPinned ? _activeChantingPassage : null;
+    }
     if (_activeChantingPassage?.id == activeId) return _activeChantingPassage;
     return catalog.findPassage(activeId) ??
         (_chantHeadPinned ? _activeChantingPassage : null);
@@ -1697,6 +1741,63 @@ class AppController extends ChangeNotifier {
     );
   }
 
+  /// Tracks AI response IDs flagged by the seeker during the current session.
+  final Set<String> reportedAiResponseIds = {};
+
+  /// Optional test hook invoked when an AI response is reported.
+  Future<void> Function(Map<String, dynamic> report)? onAiReportSubmit;
+
+  /// Records a seeker's report on an AI-generated response to Firestore (`aiReports`)
+  /// when authenticated, or invokes [onAiReportSubmit] in tests.
+  Future<void> reportAiResponse({
+    required String surface,
+    required String messageId,
+    required String reason,
+    String responseExcerpt = '',
+    String? model,
+  }) async {
+    final trimmedId = messageId.trim();
+    if (trimmedId.isNotEmpty) {
+      reportedAiResponseIds.add(trimmedId);
+      notifyListeners();
+    }
+    final excerpt = responseExcerpt.trim();
+    final clippedExcerpt = excerpt.length > 500
+        ? excerpt.substring(0, 500)
+        : excerpt;
+    final payload = <String, dynamic>{
+      'surface': surface,
+      'messageId': trimmedId.isEmpty ? 'unknown' : trimmedId,
+      'reason': reason,
+      'responseExcerpt': clippedExcerpt,
+      'model': (model ?? this.model).trim(),
+      'status': 'open',
+    };
+    if (onAiReportSubmit != null) {
+      await onAiReportSubmit!(payload);
+      return;
+    }
+    final uid = auth.currentUser?.id;
+    if (Firebase.apps.isNotEmpty &&
+        auth.isAuthenticated &&
+        uid != null &&
+        uid.isNotEmpty) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('aiReports')
+            .doc()
+            .set({
+              ...payload,
+              'reporterId': uid,
+              'createdAt': FieldValue.serverTimestamp(),
+            })
+            .timeout(const Duration(seconds: 12));
+      } catch (e) {
+        debugPrint('AI report upload deferred: $e');
+      }
+    }
+  }
+
   Future<String> aiKeyFor(String provider) async {
     try {
       return (await aiKeyStore.read(provider)) ?? '';
@@ -2148,6 +2249,8 @@ class AppController extends ChangeNotifier {
   List<AppRoute> get routes => List.unmodifiable(_routes);
   NavDirection navDirection = NavDirection.forward;
   int navigationEpoch = 0;
+  int? pendingReaderChapterNumber;
+  String? pendingReaderScriptureId;
   int verseTransitionDirection = 0;
   bool readerDrawerOpen = false;
   VoidCallback? closeReaderDrawer;
@@ -2161,9 +2264,9 @@ class AppController extends ChangeNotifier {
       Passage({
         'id': currentId,
         'scriptureId': lastScriptureId,
-        'chapter': 1,
-        'number': 1,
-        'original': '',
+        'chapterNumber': 1,
+        'verseNumber': 1,
+        'sanskritVerse': '',
       });
   Passage? get currentOrNull =>
       _verseRamCache[currentId] ?? catalog.findPassage(currentId);
@@ -2690,7 +2793,7 @@ class AppController extends ChangeNotifier {
     if (stage == StartupStage.ready) {
       triggerStartupSync();
     }
-    if (auth.isAuthenticated && connectivity.isOnline) {
+    if (auth.isAuthenticated) {
       unawaited(triggerCloudSync(force: true));
     }
     changed();
@@ -2741,7 +2844,7 @@ class AppController extends ChangeNotifier {
     if (stage == StartupStage.ready) {
       triggerStartupSync();
     }
-    if (auth.isAuthenticated && connectivity.isOnline) {
+    if (auth.isAuthenticated) {
       unawaited(triggerCloudSync(force: true));
     }
     changed();
@@ -2803,13 +2906,19 @@ class AppController extends ChangeNotifier {
         );
       }
       unawaited(
-        AtmaCalendarRepository.instance.initialize(database).then((_) {
-          return AtmaCalendarRepository.instance.syncFromFirestore(database);
-        }).then((updated) {
-          if (updated) notifyListeners();
-        }).catchError((Object e) {
-          debugPrint('Calendar init/sync notice: $e');
-        }),
+        AtmaCalendarRepository.instance
+            .initialize(database)
+            .then((_) {
+              return AtmaCalendarRepository.instance.syncFromFirestore(
+                database,
+              );
+            })
+            .then((updated) {
+              if (updated) notifyListeners();
+            })
+            .catchError((Object e) {
+              debugPrint('Calendar init/sync notice: $e');
+            }),
       );
       notifyListeners();
     } catch (e) {
@@ -2830,7 +2939,7 @@ class AppController extends ChangeNotifier {
     if (auth.isAuthenticated) {
       await triggerCloudSync().timeout(
         const Duration(seconds: 10),
-        onTimeout: () {},
+        onTimeout: () => SyncResult.error('Sign-out sync timed out.'),
       );
     }
     await auth.signOut();
@@ -2847,9 +2956,17 @@ class AppController extends ChangeNotifier {
     changed();
   }
 
-  Future<void> triggerCloudSync({bool force = true}) async {
-    if (!auth.isAuthenticated) return;
+  Future<SyncResult> triggerCloudSync({bool force = true}) async {
+    if (!auth.isAuthenticated || _disposed) {
+      return SyncResult.guest();
+    }
     _privateSyncTimer?.cancel();
+    if (database != null && !AtmaCalendarRepository.instance.isInitialized) {
+      await AtmaCalendarRepository.instance.initialize(database);
+      if (!auth.isAuthenticated || _disposed) {
+        return SyncResult.guest();
+      }
+    }
     if (_dataOwner != auth.currentUser!.id) {
       _switchPrivateOwner(auth.currentUser!.id);
     }
@@ -2857,24 +2974,48 @@ class AppController extends ChangeNotifier {
       ...savedIds,
       ...favoriteScriptureIds.map((id) => '$_favoritePrefix$id'),
     };
-    final before = combinedIds();
-    final beforePositions = Map<String, String>.from(positions);
-    final beforeSettings = _buildSettingsSnapshot();
-    final snapshotSignature = jsonEncode([
+    var before = combinedIds();
+    var beforePositions = Map<String, String>.from(positions);
+    var beforeSettings = _buildSettingsSnapshot();
+    var hadConfirmedOwner = syncService.hasConfirmedOwner(_dataOwner);
+    var snapshotSignature = jsonEncode([
       before.toList()..sort(),
       beforePositions,
       beforeSettings,
     ]);
     if (!force &&
+        !syncService.isSyncing &&
         _lastSyncSnapshot == snapshotSignature &&
         syncService.status == SyncStatus.synced) {
-      return;
+      return SyncResult.success(
+        count: before.length + beforePositions.length,
+        at: syncService.lastSyncedAt ?? DateTime.now(),
+      );
     }
-    await syncService.syncUserData(
+    final result = await syncService.syncUserData(
       auth: auth,
       savedIds: before,
       positions: beforePositions,
       settingsSnapshot: beforeSettings,
+      captureLatest: () {
+        if (_dataOwner != auth.currentUser!.id && auth.isAuthenticated) {
+          _switchPrivateOwner(auth.currentUser!.id);
+        }
+        hadConfirmedOwner = syncService.hasConfirmedOwner(_dataOwner);
+        before = combinedIds();
+        beforePositions = Map<String, String>.from(positions);
+        beforeSettings = _buildSettingsSnapshot();
+        snapshotSignature = jsonEncode([
+          before.toList()..sort(),
+          beforePositions,
+          beforeSettings,
+        ]);
+        return (
+          savedIds: before,
+          positions: beforePositions,
+          settingsSnapshot: beforeSettings,
+        );
+      },
       onMergeCloudBookmarks: (merged) {
         _applyingCloud = true;
         final now = combinedIds();
@@ -2907,6 +3048,9 @@ class AppController extends ChangeNotifier {
         _applyingCloud = true;
         final currentSettings = _buildSettingsSnapshot();
         for (final entry in currentSettings.entries) {
+          if (!hadConfirmedOwner && entry.key == 'dipa') {
+            continue;
+          }
           if (jsonEncode(entry.value) !=
               jsonEncode(beforeSettings[entry.key])) {
             cloud[entry.key] = entry.value;
@@ -2980,26 +3124,29 @@ class AppController extends ChangeNotifier {
           };
         }
         String? cloudDisplayName;
-        if (cloud['preferences'] is Map) {
-          final prefsMap = Map<String, dynamic>.from(
-            cloud['preferences'] as Map,
-          );
-          final cloudTheme = prefsMap['theme'];
-          if (cloudTheme is String) {
-            themeMode =
-                ThemeMode.values
-                    .where((t) => t.name == cloudTheme)
-                    .firstOrNull ??
-                themeMode;
-          }
-          final cloudUiLang = prefsMap['uiLanguage'];
-          if (cloudUiLang is String) {
-            uiLanguage =
-                AppLanguage.values
-                    .where((l) => l.code == cloudUiLang)
-                    .firstOrNull ??
-                uiLanguage;
-          }
+        final prefsMap = cloud['preferences'] is Map
+            ? Map<String, dynamic>.from(cloud['preferences'] as Map)
+            : <String, dynamic>{};
+        final cloudTheme = prefsMap['theme'] ?? cloud['theme'];
+        if (cloudTheme is String) {
+          themeMode =
+              ThemeMode.values.where((t) => t.name == cloudTheme).firstOrNull ??
+              themeMode;
+        }
+        final cloudUiLang = prefsMap['uiLanguage'] ?? cloud['uiLanguage'];
+        if (cloudUiLang is String) {
+          uiLanguage =
+              AppLanguage.values
+                  .where((l) => l.code == cloudUiLang)
+                  .firstOrNull ??
+              uiLanguage;
+        }
+        final cloudKeepAwake = prefsMap['keepAwake'] ?? cloud['keepAwake'];
+        if (cloudKeepAwake is bool) {
+          keepAwake = cloudKeepAwake;
+          unawaited(WakelockPlus.toggle(enable: keepAwake).catchError((_) {}));
+        }
+        if (prefsMap.isNotEmpty) {
           final cloudDateScript = prefsMap['dateScript'];
           if (cloudDateScript is String) {
             dateScript =
@@ -3011,10 +3158,6 @@ class AppController extends ChangeNotifier {
           final cloudRegion = prefsMap['culturalRegion'];
           if (cloudRegion is String && cloudRegion.isNotEmpty) {
             culturalRegion = CulturalRegion.fromCode(cloudRegion);
-          }
-          if (prefsMap['keepAwake'] is bool) {
-            keepAwake = prefsMap['keepAwake'] as bool;
-            unawaited(WakelockPlus.toggle(enable: keepAwake).catchError((_) {}));
           }
           if (prefsMap['autoOfferDipa'] is bool) {
             autoOfferDipa = prefsMap['autoOfferDipa'] as bool;
@@ -3060,6 +3203,12 @@ class AppController extends ChangeNotifier {
             notificationSettings = NotificationSettings.fromJson(
               Map<String, dynamic>.from(prefsMap['notifications'] as Map),
             );
+          }
+          if (prefsMap['sadhanaSound'] is Map) {
+            sadhanaSoundSettings = SadhanaSoundSettings.fromJson(
+              Map<String, dynamic>.from(prefsMap['sadhanaSound'] as Map),
+            );
+            unawaited(SadhanaSoundStore().save(sadhanaSoundSettings));
           }
           final rawName = prefsMap['displayName'];
           if (rawName is String &&
@@ -3143,7 +3292,33 @@ class AppController extends ChangeNotifier {
         if (cloud['verseNotes'] is Map) {
           verseNotes
             ..clear()
-            ..addAll(Map<String, String>.from(cloud['verseNotes'] as Map));
+            ..addEntries(
+              (cloud['verseNotes'] as Map).entries
+                  .where(
+                    (e) =>
+                        e.value is String &&
+                        (e.value as String).trim().isNotEmpty,
+                  )
+                  .map((e) => MapEntry(e.key.toString(), e.value as String)),
+            );
+        }
+        if (cloud['userCalendarEvents'] is Map) {
+          final cloudEvents = _parseUserCalendarEvents(
+            cloud['userCalendarEvents'],
+          );
+          unawaited(
+            AtmaCalendarRepository.instance
+                .replaceUserEvents(cloudEvents, database)
+                .then((_) {
+                  if (!_disposed) {
+                    notifyListeners();
+                    unawaited(refreshNotificationSchedule());
+                  }
+                })
+                .catchError((Object e) {
+                  debugPrint('Apply cloud calendar events notice: $e');
+                }),
+          );
         }
         if (cloud['sadhanaLog'] is Map) {
           sadhanaPracticeCounts.clear();
@@ -3161,28 +3336,21 @@ class AppController extends ChangeNotifier {
         }
         if (cloud['dipa'] is Map) {
           dipti.loadFromJson(Map<String, dynamic>.from(cloud['dipa'] as Map));
-          if (auth.isAuthenticated &&
-              _dataOwner != 'guest' &&
-              connectivity.isOnline) {
-            dipti.recordStreakPresence();
-          }
         }
         changed();
         _applyingCloud = false;
         dipti.recordReflectionCount(verseNotes.length);
         dipti.syncSadhanaCompletions(totalSadhanaCompletions);
-        if (jsonEncode(cloud['dipa']) != jsonEncode(dipti.toJson())) {
-          _schedulePrivateSync();
-        }
       },
     );
-    if (syncService.status == SyncStatus.synced) {
+    if (result.success) {
       connectivity.setOnline();
       _syncPracticeWhenReady();
       _lastSyncSnapshot = snapshotSignature;
-    } else if (syncService.status == SyncStatus.offline) {
+    } else if (result.status == SyncStatus.offline) {
       unawaited(connectivity.checkConnection());
     }
+    return result;
   }
 
   /// All account-portable user data and settings synced to Cloud Firestore so
@@ -3206,6 +3374,7 @@ class AppController extends ChangeNotifier {
       'pace': pace,
       'dipa': dipti.toJson(),
       'verseNotes': Map<String, String>.from(verseNotes),
+      'userCalendarEvents': _serializedUserCalendarEvents(),
       if (sadhanaPracticeCounts.isNotEmpty ||
           sadhanaLastPracticedDay.isNotEmpty)
         'sadhanaLog': _serializeSadhanaLog(),
@@ -3220,6 +3389,7 @@ class AppController extends ChangeNotifier {
         'lastScripture': lastScriptureId,
         'positionTimestamps': Map<String, int>.from(positionTimestamps),
         'notifications': notificationSettings.toJson(),
+        'sadhanaSound': sadhanaSoundSettings.toJson(),
         'aiLanguage': language,
         'aiAccessMode': aiAccessMode.id,
         if (user?.displayName != null &&
@@ -3369,8 +3539,10 @@ class AppController extends ChangeNotifier {
             ? remembered!.id
             : verses.first.id;
       } else {
+        final openEpoch = navigationEpoch;
         unawaited(
           ensureScriptureLoaded(scriptureId).then((_) {
+            if (_disposed || navigationEpoch != openEpoch) return;
             final loaded = catalog.versesFor(scriptureId);
             if (loaded.isNotEmpty && lastScriptureId == scriptureId) {
               final remembered = catalog.findPassage(
@@ -3424,10 +3596,7 @@ class AppController extends ChangeNotifier {
 
   /// Opens Grantha Vaani scoped to the embedded shlokas in a Book-type
   /// chapter so they can be chanted sequentially one by one.
-  void openBookGranthaVaani({
-    required String scriptureId,
-    int? chapterNumber,
-  }) {
+  void openBookGranthaVaani({required String scriptureId, int? chapterNumber}) {
     final targetCh =
         chapterNumber ??
         (activeDirectScriptureId == scriptureId
@@ -3585,9 +3754,7 @@ class AppController extends ChangeNotifier {
     final sc = catalog.scriptures.where((s) => s.id == scriptureId).firstOrNull;
     final ch = catalog.chapterFor(scriptureId, chapterNumber);
     if (sc != null &&
-        (ch != null
-            ? ch.isBookChapterFor(sc)
-            : sc.isDirectReading)) {
+        (ch != null ? ch.isBookChapterFor(sc) : sc.isDirectReading)) {
       openBookChapter(scriptureId, chapterNumber: chapterNumber);
       return;
     }
@@ -3628,27 +3795,53 @@ class AppController extends ChangeNotifier {
     }
 
     // SHLOKA_STUDY chapter
-    final chVerses = ch?.verses ??
+    final chVerses =
+        ch?.verses ??
         catalog
             .versesFor(scriptureId)
             .where((v) => v.chapter == chapterNumber)
             .toList();
     if (chVerses.isNotEmpty) {
+      pendingReaderScriptureId = null;
+      pendingReaderChapterNumber = null;
       openPassage(chVerses.first.id);
       return;
     }
-    // If chapter has no verses loaded yet, load and route cleanly
+    // Navigate immediately and show content-shaped skeletons while hydrating.
+    lastScriptureId = scriptureId;
+    pendingReaderScriptureId = scriptureId;
+    pendingReaderChapterNumber = chapterNumber;
+    if ((catalog.findPassage(currentId)?.scriptureId ?? '') != scriptureId) {
+      currentId = '';
+    }
+    go(Destination.reader);
+    final openEpoch = navigationEpoch;
     unawaited(
       ensureScriptureLoaded(scriptureId).then((_) {
+        if (_disposed ||
+            navigationEpoch != openEpoch ||
+            route.destination != Destination.reader ||
+            lastScriptureId != scriptureId) {
+          return;
+        }
+        pendingReaderScriptureId = null;
+        pendingReaderChapterNumber = null;
         final reloadedCh = catalog.chapterFor(scriptureId, chapterNumber);
-        if (reloadedCh != null && reloadedCh.verses.isNotEmpty) {
-          openPassage(reloadedCh.verses.first.id);
-        } else if (reloadedCh != null &&
-            (reloadedCh.hasBodyText ||
-                catalog
-                    .readingBlocksForChapter(scriptureId, chapterNumber)
-                    .isNotEmpty)) {
+        final reloadedVerses =
+            reloadedCh?.verses ??
+            catalog
+                .versesFor(scriptureId)
+                .where((v) => v.chapter == chapterNumber)
+                .toList();
+        if (reloadedCh != null && reloadedCh.isBookChapterFor(sc)) {
           openBookChapter(scriptureId, chapterNumber: chapterNumber);
+        } else if (reloadedCh != null &&
+            reloadedCh.effectiveEngineFor(sc) == ContentEngine.ritualVidhi) {
+          openDirectScripture(scriptureId, chapterNumber: chapterNumber);
+        } else if (reloadedVerses.isNotEmpty) {
+          selectVerseInPlace(reloadedVerses.first.id);
+        } else {
+          changed();
         }
       }),
     );
@@ -3661,6 +3854,8 @@ class AppController extends ChangeNotifier {
       final pos = positions[id] ?? '';
       final rememberedVerse = catalog.findPassage(pos);
       if (rememberedVerse != null && rememberedVerse.scriptureId == id) {
+        pendingReaderScriptureId = null;
+        pendingReaderChapterNumber = null;
         openPassage(rememberedVerse.id);
         return;
       }
@@ -3684,21 +3879,61 @@ class AppController extends ChangeNotifier {
     }
     final verses = catalog.versesFor(id);
     if (verses.isEmpty) {
+      final savedPos = positions[id] ?? '';
+      lastScriptureId = id;
+      pendingReaderScriptureId = id;
+      pendingReaderChapterNumber = int.tryParse(savedPos);
+      currentId = savedPos;
+      go(Destination.reader);
+      final openEpoch = navigationEpoch;
       unawaited(
         ensureScriptureLoaded(id).then((_) {
+          if (_disposed ||
+              navigationEpoch != openEpoch ||
+              route.destination != Destination.reader ||
+              lastScriptureId != id) {
+            return;
+          }
+          pendingReaderScriptureId = null;
+          pendingReaderChapterNumber = null;
+          final remembered = catalog.findPassage(positions[id] ?? '');
+          if (remembered != null && remembered.scriptureId == id) {
+            selectVerseInPlace(remembered.id);
+            return;
+          }
           final loadedChapters = catalog.chaptersFor(id);
           if (loadedChapters.isNotEmpty) {
-            openChapter(id, loadedChapters.first.number);
-            return;
+            final savedChapter = int.tryParse(positions[id] ?? '');
+            final targetChapter =
+                savedChapter ?? loadedChapters.first.number;
+            final reloadedCh = catalog.chapterFor(id, targetChapter);
+            final targetVerses =
+                reloadedCh?.verses ??
+                catalog
+                    .versesFor(id)
+                    .where((v) => v.chapter == targetChapter)
+                    .toList();
+            if (sc != null && reloadedCh != null && reloadedCh.isBookChapterFor(sc)) {
+              openBookChapter(id, chapterNumber: targetChapter);
+              return;
+            }
+            if (targetVerses.isNotEmpty) {
+              selectVerseInPlace(targetVerses.first.id);
+              return;
+            }
           }
           final loaded = catalog.versesFor(id);
           if (loaded.isNotEmpty) {
-            openPassage(loaded.first.id);
+            selectVerseInPlace(loaded.first.id);
+          } else {
+            changed();
           }
         }),
       );
       return;
     }
+    pendingReaderScriptureId = null;
+    pendingReaderChapterNumber = null;
     final remembered = catalog.findPassage(positions[id] ?? '');
     openPassage(remembered?.id ?? verses.first.id);
   }
@@ -3780,12 +4015,41 @@ class AppController extends ChangeNotifier {
     openPassage(passage.id);
   }
 
+  DateTime? _lastResumeLiveSyncAt;
+
+  /// Refreshes Studio asset and live text deltas into App Data when the app
+  /// returns to the foreground online (throttled to avoid rapid switches).
+  Future<void> syncLiveUpdatesOnResume() async {
+    if (_disposed || connectivity.isOffline) return;
+    final now = DateTime.now();
+    if (_lastResumeLiveSyncAt != null &&
+        now.difference(_lastResumeLiveSyncAt!) < const Duration(seconds: 45)) {
+      return;
+    }
+    _lastResumeLiveSyncAt = now;
+    _checkedScriptureDeltas.clear();
+    await syncDatabaseScriptures();
+    if (_disposed || catalog is! LocalCatalog) return;
+    final activeId = activeDirectScriptureId ?? lastScriptureId;
+    if (activeId.isNotEmpty && _checkedScriptureDeltas.add(activeId)) {
+      final ok = await databaseContent.syncScriptureUpdates(
+        activeId,
+        catalog as LocalCatalog,
+        onUpdated: changed,
+      );
+      if (!ok) _checkedScriptureDeltas.remove(activeId);
+    }
+  }
+
   Future<void> syncDatabaseScriptures() async {
     if (connectivity.isOffline) return;
+    AssetSyncResult assetResult = const AssetSyncResult();
     final tasks = <Future<void>>[
-      CloudAssetManager.instance.syncAssetsFromManifest(
-        onAssetsChanged: notifyListeners,
-      ),
+      CloudAssetManager.instance
+          .syncAssetsFromManifest(onAssetsChanged: notifyListeners)
+          .then((result) {
+            assetResult = result;
+          }),
     ];
     if (catalog is LocalCatalog) {
       tasks.add(
@@ -3797,6 +4061,27 @@ class AppController extends ChangeNotifier {
       );
     }
     await Future.wait(tasks);
+    if (_disposed || catalog is! LocalCatalog) return;
+
+    final localCatalog = catalog as LocalCatalog;
+    if (assetResult.changedKeys.isNotEmpty) {
+      const prefix = 'assets/content/scriptures/';
+      const suffix = '.json.gz';
+      final updatedSplitIds = <String>[
+        for (final key in assetResult.changedKeys)
+          if (key.startsWith(prefix) && key.endsWith(suffix))
+            key.substring(prefix.length, key.length - suffix.length),
+      ];
+      if (updatedSplitIds.isNotEmpty) {
+        localCatalog.invalidateSplitScriptures(updatedSplitIds);
+        final activeId = activeDirectScriptureId ?? lastScriptureId;
+        if (updatedSplitIds.contains(activeId)) {
+          _checkedScriptureDeltas.remove(activeId);
+          await ensureScriptureLoaded(activeId);
+        }
+        notifyListeners();
+      }
+    }
   }
 
   final Map<String, Future<void>> _scriptureFetches = {};
@@ -3890,59 +4175,65 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> ensureScriptureLoaded(String scriptureId) async {
-    if (catalog is LocalCatalog) {
-      final localCatalog = catalog as LocalCatalog;
-      if (!localCatalog.isScriptureHydrated(scriptureId)) {
-        final hydrated = await localCatalog.ensureScriptureHydrated(scriptureId);
-        if (hydrated) changed();
+    final existing = _scriptureFetches[scriptureId];
+    if (existing != null) return existing;
+
+    Future<void> run() async {
+      if (catalog is LocalCatalog) {
+        final localCatalog = catalog as LocalCatalog;
+        if (!localCatalog.isScriptureHydrated(scriptureId)) {
+          final hydrated = await localCatalog.ensureScriptureHydrated(
+            scriptureId,
+            downloadIfMissing: connectivity.isOnline,
+          );
+          if (hydrated) changed();
+        }
       }
-    }
-    final sc = catalog.scriptures.where((s) => s.id == scriptureId).firstOrNull;
-    final expectedChapters = sc?.totalChapters ?? 0;
-    final loadedChapters = catalog.chaptersFor(scriptureId).length;
-    final hasAllExpectedChapters =
-        expectedChapters <= 0 || loadedChapters >= expectedChapters;
-    final hasAnyUnits =
-        catalog.versesFor(scriptureId).isNotEmpty ||
-        catalog.readingBlocksFor(scriptureId).isNotEmpty ||
-        catalog.vidhiStepsFor(scriptureId).isNotEmpty;
-    if (hasAnyUnits && hasAllExpectedChapters) {
-      if (catalog is LocalCatalog &&
-          connectivity.isOnline &&
-          _checkedScriptureDeltas.add(scriptureId)) {
-        unawaited(
-          databaseContent
-              .syncScriptureUpdates(
-                scriptureId,
-                catalog as LocalCatalog,
-                onUpdated: changed,
-              )
-              .then((ok) {
-                if (!ok) _checkedScriptureDeltas.remove(scriptureId);
-              }),
+      final sc =
+          catalog.scriptures.where((s) => s.id == scriptureId).firstOrNull;
+      final expectedChapters = sc?.totalChapters ?? 0;
+      final loadedChapters = catalog.chaptersFor(scriptureId).length;
+      final hasAllExpectedChapters =
+          expectedChapters <= 0 || loadedChapters >= expectedChapters;
+      final hasAnyUnits =
+          catalog.versesFor(scriptureId).isNotEmpty ||
+          catalog.readingBlocksFor(scriptureId).isNotEmpty ||
+          catalog.vidhiStepsFor(scriptureId).isNotEmpty;
+      if (hasAnyUnits && hasAllExpectedChapters) {
+        if (catalog is LocalCatalog &&
+            connectivity.isOnline &&
+            _checkedScriptureDeltas.add(scriptureId)) {
+          unawaited(
+            databaseContent
+                .syncScriptureUpdates(
+                  scriptureId,
+                  catalog as LocalCatalog,
+                  onUpdated: changed,
+                )
+                .then((ok) {
+                  if (!ok) _checkedScriptureDeltas.remove(scriptureId);
+                }),
+          );
+        }
+        return;
+      }
+      if (catalog is LocalCatalog) {
+        await databaseContent.fetchScripturePassages(
+          scriptureId,
+          catalog as LocalCatalog,
+          onUpdated: changed,
+          offlineOnly: connectivity.isOffline,
         );
       }
-      return;
     }
-    if (catalog is LocalCatalog) {
-      final existing = _scriptureFetches[scriptureId];
-      if (existing != null) return existing;
-      final offline = connectivity.isOffline;
-      final request = databaseContent
-          .fetchScripturePassages(
-            scriptureId,
-            catalog as LocalCatalog,
-            onUpdated: changed,
-            offlineOnly: offline,
-          )
-          .whenComplete(() {
-            _scriptureFetches.remove(scriptureId);
-            changed();
-          });
-      _scriptureFetches[scriptureId] = request;
+
+    final future = run().whenComplete(() {
+      _scriptureFetches.remove(scriptureId);
       changed();
-      await request;
-    }
+    });
+    _scriptureFetches[scriptureId] = future;
+    changed();
+    await future;
   }
 
   void openWord(String wordId) => go(Destination.wordDetail, id: wordId);
@@ -3997,27 +4288,41 @@ class AppController extends ChangeNotifier {
     }
     final trimmed = note.trim();
     if (trimmed.isEmpty) {
-      await deleteVerseNote(verseId);
-      return true;
+      return deleteVerseNote(verseId);
     }
+    final previous = verseNotes[verseId];
     verseNotes[verseId] = trimmed;
     dipti.recordReflectionCount(verseNotes.length);
     dipti.recordReflectionWritten(verseId);
     changed();
-    if (connectivity.isOnline) {
-      await triggerCloudSync();
+    final result = await triggerCloudSync(force: true);
+    if (!result.success) {
+      if (previous == null) {
+        verseNotes.remove(verseId);
+      } else {
+        verseNotes[verseId] = previous;
+      }
+      dipti.recordReflectionCount(verseNotes.length);
+      changed();
+      return false;
     }
     return true;
   }
 
-  Future<void> deleteVerseNote(String verseId) async {
-    if (!auth.isAuthenticated) return;
-    verseNotes.remove(verseId);
+  Future<bool> deleteVerseNote(String verseId) async {
+    if (!auth.isAuthenticated) return false;
+    final previous = verseNotes.remove(verseId);
+    if (previous == null) return true;
     dipti.recordReflectionCount(verseNotes.length);
     changed();
-    if (connectivity.isOnline) {
-      await triggerCloudSync();
+    final result = await triggerCloudSync(force: true);
+    if (!result.success) {
+      verseNotes[verseId] = previous;
+      dipti.recordReflectionCount(verseNotes.length);
+      changed();
+      return false;
     }
+    return true;
   }
 
   void _loadSadhanaLog(dynamic raw) {
@@ -4228,7 +4533,6 @@ class AppController extends ChangeNotifier {
       'favoriteScriptures': favoriteScriptureIds.toList(),
       'positions': Map<String, String>.from(positions),
       'positionTimestamps': Map<String, int>.from(positionTimestamps),
-      'notes': Map<String, String>.from(verseNotes),
       'sadhanaLog': _serializeSadhanaLog(),
       'dipti': dipti.toJson(),
       'chatHistoryRecords': List<Json>.from(chatHistoryRecords),
@@ -4260,8 +4564,8 @@ class AppController extends ChangeNotifier {
       'favoriteScriptures': favoriteScriptureIds.toList(),
       'positions': Map<String, String>.from(positions),
       'positionTimestamps': Map<String, int>.from(positionTimestamps),
-      'notes': Map<String, String>.from(verseNotes),
       'sadhanaLog': _serializeSadhanaLog(),
+      'userCalendarEvents': _serializedUserCalendarEvents(),
       'chatHistoryRecords': List<Json>.from(chatHistoryRecords),
       'dipti': dipti.toJson(),
     },
@@ -4276,6 +4580,7 @@ class AppController extends ChangeNotifier {
     'vagdhenuBaseUrl': vagdhenuBaseUrl,
     'useVagdhenuCloudflareUrl': useVagdhenuCloudflareUrl,
     'tanpuraEnabled': tanpuraEnabled,
+    'sadhanaSound': sadhanaSoundSettings.toJson(),
     'granthaVaaniShowMeaning': granthaVaaniShowMeaning,
     'granthaVaaniPauseSeconds': granthaVaaniPauseSeconds,
     'heritageFilters': heritageFilters.toJson(),
@@ -4344,10 +4649,7 @@ class AppController extends ChangeNotifier {
       }
       unawaited(
         databaseContent
-            .reconcileWithAuthoritativeCatalog(
-              next,
-              releaseVersion: appliedVer,
-            )
+            .reconcileWithAuthoritativeCatalog(next, releaseVersion: appliedVer)
             .catchError((Object e) {
               debugPrint('Live cache reconcile notice: $e');
             }),
@@ -4400,23 +4702,42 @@ class AppController extends ChangeNotifier {
   }
 }
 
-Future<AppController> loadApplication() async {
+Future<AppController> loadApplication({Future<void>? startupReady}) async {
   final preferences = SharedPreferencesAsync();
   final releaseService = ContentReleaseService();
-  final catalog = await releaseService.load();
   final databaseContent = DatabaseContentService(prefs: preferences);
 
   final auth = AuthService(prefs: preferences);
-  await auth.init();
   final syncService = CloudSyncService(prefs: preferences);
-  await syncService.init();
+  String? rawPreferences;
+
+  // Read preferences and cloud sync state immediately while waiting on any
+  // remaining native startup initializers (assets/covers/Firebase).
+  await Future.wait([
+    ?startupReady,
+    syncService.init(),
+    preferences
+        .getString('atmadipa_ui_preferences_v2')
+        .then((raw) {
+          rawPreferences = raw;
+        })
+        .catchError((Object error) {
+          debugPrint('Initial app preferences load notice: $error');
+        }),
+  ]);
+
+  final results = await Future.wait<Object?>([
+    releaseService.load(),
+    auth.init().then<Object?>((_) => null),
+  ]);
+  final catalog = results[0] as ContentCatalog;
+
   final connectivity = ConnectivityService();
   connectivity.startMonitoring();
 
   Json data = {};
   try {
-    final raw = await preferences.getString('atmadipa_ui_preferences_v2');
-    if (raw != null) data = jsonDecode(raw) as Json;
+    if (rawPreferences != null) data = jsonDecode(rawPreferences!) as Json;
   } catch (_) {
     /* Recover with readable defaults if local settings are corrupt. */
   }
@@ -4440,7 +4761,8 @@ Future<AppController> loadApplication() async {
         preferences.setString('atmadipa_ui_preferences_v2', jsonEncode(value)),
   );
   await app.restoreAiKey();
+  // Defer timezone & platform notification channel setup so it never holds splash.
+  unawaited(app.initNotifications());
   if (app.keepAwake) app.setKeepAwake(true);
-  await app.initNotifications();
   return app;
 }

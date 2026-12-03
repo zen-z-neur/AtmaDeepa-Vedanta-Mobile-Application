@@ -223,6 +223,9 @@ class SadhanaSoundSettings {
   final bool bells;
   final double volume;
 
+  bool get isDefault =>
+      track == SadhanaMusicTrack.defaultTrack && music && bells && volume == .65;
+
   Map<String, Object> toJson() => {
     'track': track.id,
     'music': music,
@@ -242,7 +245,10 @@ class SadhanaSoundSettings {
 
 /// Device-local sound preferences. A failed write never interrupts a sitting.
 class SadhanaSoundStore {
-  late final _preferences = SharedPreferencesAsync();
+  SadhanaSoundStore([this._injectedPreferences]);
+  final SharedPreferencesAsync? _injectedPreferences;
+  late final SharedPreferencesAsync _preferences =
+      _injectedPreferences ?? SharedPreferencesAsync();
   Future<void> _pending = Future.value();
   static const _key = 'sadhana.sound.v2';
   Future<SadhanaSoundSettings> load() async {

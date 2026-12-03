@@ -10,6 +10,7 @@ import '../services/sadhana_experience_repository.dart';
 import '../services/sadhana_practices_data.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/sadhana_atmosphere.dart';
 import 'login_screen.dart';
 
@@ -383,14 +384,9 @@ class _SadhanaExperiencesPreviewSectionState
               }
               if (snapshot.connectionState == ConnectionState.waiting &&
                   active.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 22),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: SadhanaPalette.gold,
-                    ),
-                  ),
+                return const AtmaFeedCardSkeleton(
+                  itemCount: 2,
+                  padding: EdgeInsets.symmetric(vertical: 12),
                 );
               }
               if (preview.isEmpty) {
@@ -758,14 +754,9 @@ class _SadhanaAllExperiencesScreenState
                             onRetry: () => setState(_connect),
                           ),
                         if (waitingInitial)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 28),
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: SadhanaPalette.gold,
-                              ),
-                            ),
+                          const AtmaFeedCardSkeleton(
+                            itemCount: 3,
+                            padding: EdgeInsets.symmetric(vertical: 12),
                           )
                         else if (items.isEmpty && issue == null)
                           const _EmptyExperiencesCard(),

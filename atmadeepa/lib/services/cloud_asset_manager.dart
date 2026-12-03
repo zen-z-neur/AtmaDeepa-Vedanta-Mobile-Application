@@ -21,12 +21,14 @@ class AssetSyncResult {
     this.updated = 0,
     this.deleted = 0,
     this.unchanged = 0,
+    this.changedKeys = const <String>{},
   });
 
   final int added;
   final int updated;
   final int deleted;
   final int unchanged;
+  final Set<String> changedKeys;
 
   bool get hasChanges => added > 0 || updated > 0 || deleted > 0;
 }
@@ -57,9 +59,9 @@ class CloudDownloadProgress {
       '${downloadedMb.toStringAsFixed(2)} MB / ${totalMb.toStringAsFixed(2)} MB';
 }
 
-/// CloudAssetManager manages streaming, caching, and serving heavy assets
-/// (compressed scripture corpora, covers, concept art, inner states, and audio)
-/// from GitHub cloud storage into the device's App Data directory.
+/// CloudAssetManager streams and caches scripture data and optional media from
+/// GitHub cloud storage into the device's App Data directory. Scripture is the
+/// only first-entry download; covers, artwork, and audio load when requested.
 ///
 /// Only lightweight icons, fonts, and essential UI elements stay inside the APK
 /// bundle, while all heavy data lives in App Data and works 100% offline once
@@ -94,6 +96,7 @@ class CloudAssetManager {
   bool _initialized = false;
   final Map<String, Future<File?>> _activeDownloads = {};
   final Map<String, File> _fileMemo = {};
+  final Set<String> _missingMemo = {};
   final Map<String, int> _negativeCooldownMs = {};
 
   /// Monotonically incremented whenever delta sync adds, updates, or deletes
@@ -195,8 +198,22 @@ class CloudAssetManager {
   /// Additional Sadhana tracks cached into App Data on demand when selected
   static const List<String> onDemandAudioAssets = kOnDemandCloudAssets;
 
-  /// All required assets fetched during PreparingSanctuaryScreen
+  /// Full library inventory used by explicit full-library prefetch operations.
+  /// Normal first launch fetches only [startupAssets].
   static const List<String> allAssets = kRequiredCloudAssets;
+
+  /// Only the compressed split catalog index + initial text block first entry.
+  /// Remaining scriptures, images, quiz references, and music load lazily or
+  /// in the background so the app opens fast.
+  static const List<String> startupAssets = [
+    splitCatalogIndexAssetKey,
+    'assets/content/scriptures/tattvabodha.json.gz',
+  ];
+
+  static const Map<String, int> _fallbackByteSizes = {
+    splitCatalogIndexAssetKey: 242085,
+    'assets/content/scriptures/tattvabodha.json.gz': 64243,
+  };
 
   static final Set<String> knownAssetKeys = {
     ...allAssets,
@@ -205,7 +222,14 @@ class CloudAssetManager {
     splitSearchIndexAssetKey,
   };
 
+  static int _expectedBytesFor(String asset) =>
+      kCloudAssetByteSizes[asset] ?? _fallbackByteSizes[asset] ?? 0;
+
   int get totalRequiredBytes => kTotalRequiredCloudBytes;
+  int get totalStartupBytes => startupAssets.fold<int>(
+    0,
+    (total, asset) => total + _expectedBytesFor(asset),
+  );
 
   bool _isCached = false;
   bool? isAssetsCachedOverride;
@@ -231,6 +255,11 @@ class CloudAssetManager {
         hasCachedFile('assets/content/ui_fixture.json');
   }
 
+  bool get isStartupContentCached {
+    if (isAssetsCachedOverride != null) return isAssetsCachedOverride!;
+    return hasScriptureCorpusCached;
+  }
+
   bool checkAllAssetsOnDisk() {
     if (kIsWeb) return true;
     for (final asset in allAssets) {
@@ -245,7 +274,8 @@ class CloudAssetManager {
     }
     final key = instance.normalizeKey(pathOrUrl);
     return knownAssetKeys.contains(key) ||
-        (key.startsWith('assets/content/scriptures/') && key.endsWith('.json.gz'));
+        (key.startsWith('assets/content/scriptures/') &&
+            key.endsWith('.json.gz'));
   }
 
   @visibleForTesting
@@ -263,6 +293,7 @@ class CloudAssetManager {
     _activeDownloads.clear();
     _activeManifestSync = null;
     _fileMemo.clear();
+    _missingMemo.clear();
     _negativeCooldownMs.clear();
   }
 
@@ -277,6 +308,7 @@ class CloudAssetManager {
     if (customCacheDirPath != null) {
       if (_cacheDirPath != customCacheDirPath) {
         _fileMemo.clear();
+        _missingMemo.clear();
         _isCached = false;
       }
       _cacheDirPath = customCacheDirPath;
@@ -284,16 +316,16 @@ class CloudAssetManager {
       try {
         final docs = await getApplicationDocumentsDirectory();
         final dir = Directory(p.join(docs.path, 'atmadeepa_assets'));
-        if (!dir.existsSync()) {
-          dir.createSync(recursive: true);
+        if (!await dir.exists()) {
+          await dir.create(recursive: true);
         }
         _cacheDirPath = dir.path;
       } catch (e) {
         final tempDir = Directory(
           p.join(Directory.systemTemp.path, 'atmadeepa_assets'),
         );
-        if (!tempDir.existsSync()) {
-          tempDir.createSync(recursive: true);
+        if (!await tempDir.exists()) {
+          await tempDir.create(recursive: true);
         }
         _cacheDirPath = tempDir.path;
       }
@@ -306,13 +338,11 @@ class CloudAssetManager {
         try {
           await _prefs!.setBool(cachePrefKey, false);
         } catch (_) {}
-      } else if (!_isCached) {
-        _isCached = checkAllAssetsOnDisk();
-        if (_isCached) {
-          try {
-            await _prefs!.setBool(cachePrefKey, true);
-          } catch (_) {}
-        }
+      } else if (!_isCached && checkAllAssetsOnDisk()) {
+        _isCached = true;
+        try {
+          await _prefs!.setBool(cachePrefKey, true);
+        } catch (_) {}
       }
     } catch (_) {}
     _initialized = true;
@@ -385,7 +415,10 @@ class CloudAssetManager {
     }
 
     // 2. Local workspace fallback (for flutter test & dev workspace runs)
-    if (!ignoreWorkspaceFiles) {
+    if (!ignoreWorkspaceFiles &&
+        (_cacheDirPath == null ||
+            kDebugMode ||
+            Platform.environment.containsKey('FLUTTER_TEST'))) {
       final cloudRel = _cloudRelativePath(key);
       for (final candidate in <String>[
         'cloud_data/$cloudRel',
@@ -425,6 +458,9 @@ class CloudAssetManager {
       }
       _fileMemo.remove(key);
     }
+    if (_missingMemo.contains(key)) {
+      return null;
+    }
 
     final exact = _lookupKeyOnDisk(key);
     if (exact != null) {
@@ -449,6 +485,7 @@ class CloudAssetManager {
       }
     }
 
+    _missingMemo.add(key);
     return null;
   }
 
@@ -553,6 +590,14 @@ class CloudAssetManager {
 
       if (downloaded != null && downloaded.existsSync()) {
         _fileMemo[key] = downloaded;
+        _missingMemo.remove(key);
+        final dotIdx = key.lastIndexOf('.');
+        if (dotIdx > key.lastIndexOf('/')) {
+          final stem = key.substring(0, dotIdx);
+          for (final ext in _imageExtensions) {
+            _missingMemo.remove('$stem$ext');
+          }
+        }
         _negativeCooldownMs.remove(key);
         if (forceRefresh) {
           try {
@@ -561,12 +606,6 @@ class CloudAssetManager {
         }
         if (notifyRevision && (!wasAlreadyCached || forceRefresh)) {
           assetRevision.value++;
-        }
-        if (checkAllAssetsOnDisk()) {
-          _isCached = true;
-          try {
-            await _prefs?.setBool(cachePrefKey, true);
-          } catch (_) {}
         }
       } else {
         _negativeCooldownMs[key] =
@@ -689,10 +728,11 @@ class CloudAssetManager {
     return downloadAsset(key);
   }
 
-  /// Prefetches all required cloud assets (scripture corpus, quiz references,
-  /// covers, concepts, inner states, and core audio) into App Data with
-  /// real-time byte-accurate progress reporting.
+  /// Prefetches required cloud assets into App Data with real-time progress.
+  /// By default this preserves the full-library behavior; startup can pass its
+  /// smaller scripture-only set so optional media never delays page access.
   Future<bool> prefetchAllAssets({
+    List<String>? assets,
     void Function(int completed, int total, String assetName)? onProgress,
     void Function(CloudDownloadProgress progress)? onByteProgress,
   }) async {
@@ -702,23 +742,24 @@ class CloudAssetManager {
     }
     try {
       if (!_initialized) await initialize();
-      final totalFiles = allAssets.length;
+      final selectedAssets = assets ?? allAssets;
+      final totalFiles = selectedAssets.length;
       var completedFiles = 0;
-      var totalBytes = kTotalRequiredCloudBytes;
+      var totalBytes = assets == null ? kTotalRequiredCloudBytes : 0;
       if (totalBytes <= 0) {
-        totalBytes = allAssets.fold<int>(
+        totalBytes = selectedAssets.fold<int>(
           0,
-          (sum, asset) => sum + (kCloudAssetByteSizes[asset] ?? 0),
+          (sum, asset) => sum + _expectedBytesFor(asset),
         );
       }
 
       var downloadedBytes = 0;
       final missing = <String>[];
-      for (final asset in allAssets) {
+      for (final asset in selectedAssets) {
         final existing = getCachedFile(asset);
         if (existing != null) {
           completedFiles++;
-          final expected = kCloudAssetByteSizes[asset] ?? 0;
+          final expected = _expectedBytesFor(asset);
           final actual = existing.lengthSync();
           downloadedBytes += expected > 0 ? math.min(actual, expected) : actual;
         } else {
@@ -746,70 +787,77 @@ class CloudAssetManager {
 
       if (missing.isEmpty) {
         downloadedBytes = totalBytes;
-        _isCached = true;
+        _isCached = checkAllAssetsOnDisk();
         emit('Your sanctuary is ready', force: true);
-        try {
-          await _prefs?.setBool(cachePrefKey, true);
-        } catch (_) {}
+        if (_isCached) {
+          try {
+            await _prefs?.setBool(cachePrefKey, true);
+          } catch (_) {}
+        }
         return true;
       }
 
       var lastEmitMs = DateTime.now().millisecondsSinceEpoch;
-      const chunkSize = 3;
-      for (var i = 0; i < missing.length; i += chunkSize) {
-        final chunk = missing.sublist(
-          i,
-          (i + chunkSize > missing.length) ? missing.length : i + chunkSize,
-        );
-        await Future.wait(
-          chunk.map((asset) async {
-            final label = asset
-                .split('/')
-                .last
-                .split('.')
-                .first
-                .replaceAll('_', ' ');
-            var streamedForFile = 0;
-            try {
-              final file = await downloadAsset(
-                asset,
-                onBytesReceived: (delta) {
-                  streamedForFile += delta;
-                  downloadedBytes += delta;
-                  final nowMs = DateTime.now().millisecondsSinceEpoch;
-                  if (nowMs - lastEmitMs >= 60) {
-                    lastEmitMs = nowMs;
-                    emit(label);
-                  }
-                },
-              );
-              if (file != null && file.existsSync()) {
-                completedFiles++;
-                final expected = kCloudAssetByteSizes[asset] ?? 0;
-                if (streamedForFile == 0) {
-                  downloadedBytes += expected > 0
-                      ? expected
-                      : file.lengthSync();
-                } else if (expected > 0 && streamedForFile < expected) {
-                  // Align completed file with manifest total if HTTP compressed
-                  downloadedBytes += (expected - streamedForFile);
+      var nextIdx = 0;
+      const workerCount = 6;
+      Future<void> worker() async {
+        while (nextIdx < missing.length) {
+          final asset = missing[nextIdx++];
+          final label = asset
+              .split('/')
+              .last
+              .split('.')
+              .first
+              .replaceAll('_', ' ');
+          var streamedForFile = 0;
+          try {
+            final file = await downloadAsset(
+              asset,
+              onBytesReceived: (delta) {
+                streamedForFile += delta;
+                downloadedBytes += delta;
+                final nowMs = DateTime.now().millisecondsSinceEpoch;
+                if (nowMs - lastEmitMs >= 60) {
+                  lastEmitMs = nowMs;
+                  emit(label);
                 }
+              },
+            );
+            if (file != null && file.existsSync()) {
+              completedFiles++;
+              final expected = _expectedBytesFor(asset);
+              if (streamedForFile == 0) {
+                downloadedBytes += expected > 0
+                    ? expected
+                    : file.lengthSync();
+              } else if (expected > 0 && streamedForFile < expected) {
+                // Align completed file with manifest total if HTTP compressed
+                downloadedBytes += (expected - streamedForFile);
               }
-            } catch (_) {}
-            lastEmitMs = DateTime.now().millisecondsSinceEpoch;
-            emit(label, force: true);
-          }),
-        );
+            }
+          } catch (_) {}
+          lastEmitMs = DateTime.now().millisecondsSinceEpoch;
+          emit(label, force: true);
+        }
       }
 
-      final allOnDisk = checkAllAssetsOnDisk();
+      final activeWorkers = missing.length < workerCount
+          ? missing.length
+          : workerCount;
+      await Future.wait([
+        for (var i = 0; i < activeWorkers; i++) worker(),
+      ]);
+
+      final allOnDisk = selectedAssets.every(hasCachedFile);
       if (allOnDisk) {
         downloadedBytes = totalBytes;
-        _isCached = true;
+        _isCached = checkAllAssetsOnDisk();
         emit('Your sanctuary is ready', force: true);
-        try {
-          await _prefs?.setBool(cachePrefKey, true);
-        } catch (_) {}
+        if (_isCached) {
+          try {
+            await _prefs?.setBool(cachePrefKey, true);
+          } catch (_) {}
+        }
         return true;
       }
       return false;
@@ -840,6 +888,20 @@ class CloudAssetManager {
     ).whenComplete(() => _activeManifestSync = null);
   }
 
+  static Future<Map<String, String>> _hashFilesAsync(
+    List<({String key, String path, String remoteSha})> items,
+  ) => Isolate.run(() {
+    final out = <String, String>{};
+    for (final item in items) {
+      try {
+        out[item.key] = sha256
+            .convert(File(item.path).readAsBytesSync())
+            .toString();
+      } catch (_) {}
+    }
+    return out;
+  });
+
   Future<AssetSyncResult> _runManifestDeltaSync({
     String? cacheBuster,
     required bool includeContentBundles,
@@ -854,9 +916,8 @@ class CloudAssetManager {
 
       final bust =
           cacheBuster ?? DateTime.now().millisecondsSinceEpoch.toString();
-      final manifestUri = Uri.parse(
-        '$githubRawBaseUrl/manifest.json',
-      ).replace(queryParameters: {'v': bust});
+      final manifestUri = Uri.parse('$githubRawBaseUrl/manifest.json')
+          .replace(queryParameters: {'v': bust});
 
       final response = await _client
           .get(manifestUri, headers: const {'Cache-Control': 'no-cache'})
@@ -894,7 +955,10 @@ class CloudAssetManager {
           continue;
         }
         final key = normalizeKey(rawKey);
-        if (!includeContentBundles && key.startsWith('assets/content/')) {
+        // Always allow delta sync of media assets plus lightweight split/quiz
+        // bundles; only skip the monolithic 4.7MB ui_fixture unless requested.
+        if (!includeContentBundles &&
+            key == scriptureCorpusAssetKey) {
           continue;
         }
         remoteMap[key] = sha;
@@ -902,32 +966,41 @@ class CloudAssetManager {
 
       final toAdd = <MapEntry<String, String>>[];
       final toUpdate = <MapEntry<String, String>>[];
+      final needsHashing = <({String key, String remoteSha, String path})>[];
       var unchanged = 0;
       var indexDirty = false;
 
       for (final entry in remoteMap.entries) {
         final key = entry.key;
         final remoteSha = entry.value;
-        var localSha = localIndex[key];
-        final exactOnDisk = _existingNonEmptyFile(p.join(cacheDir, key));
+        final localSha = localIndex[key];
+        final exactPath = p.join(cacheDir, key);
+        final exactOnDisk = _existingNonEmptyFile(exactPath);
 
         if (exactOnDisk == null) {
           toAdd.add(entry);
+        } else if (localSha == null) {
+          needsHashing.add((
+            key: key,
+            remoteSha: remoteSha,
+            path: exactOnDisk.path,
+          ));
+        } else if (localSha != remoteSha) {
+          toUpdate.add(entry);
         } else {
-          if (localSha == null) {
-            try {
-              localSha = sha256
-                  .convert(exactOnDisk.readAsBytesSync())
-                  .toString();
-            } catch (_) {}
-          }
-          if (localSha != remoteSha) {
-            toUpdate.add(entry);
+          unchanged++;
+        }
+      }
+
+      if (needsHashing.isNotEmpty) {
+        final hashed = await _hashFilesAsync(needsHashing);
+        for (final item in needsHashing) {
+          final localSha = hashed[item.key];
+          if (localSha != item.remoteSha) {
+            toUpdate.add(MapEntry(item.key, item.remoteSha));
           } else {
-            if (localIndex[key] != remoteSha) {
-              localIndex[key] = remoteSha;
-              indexDirty = true;
-            }
+            localIndex[item.key] = item.remoteSha;
+            indexDirty = true;
             unchanged++;
           }
         }
@@ -939,7 +1012,11 @@ class CloudAssetManager {
             (k) =>
                 k.startsWith('assets/covers/') ||
                 k.startsWith('assets/concepts/') ||
-                k.startsWith('assets/inner_states/'),
+                k.startsWith('assets/inner_states/') ||
+                k.startsWith('assets/audio/') ||
+                k.startsWith('assets/branding/') ||
+                k.startsWith('assets/illustrations/') ||
+                (includeContentBundles && k.startsWith('assets/content/')),
           )
           .toList();
 
@@ -957,41 +1034,48 @@ class CloudAssetManager {
       var added = 0;
       var updated = 0;
       var failedDownloads = 0;
+      final changedKeys = <String>{};
       final queue = <({String key, String sha, bool isUpdate})>[
         for (final e in toAdd) (key: e.key, sha: e.value, isUpdate: false),
         for (final e in toUpdate) (key: e.key, sha: e.value, isUpdate: true),
       ];
 
-      const concurrency = 3;
-      for (var i = 0; i < queue.length; i += concurrency) {
-        final chunk = queue.sublist(
-          i,
-          (i + concurrency > queue.length) ? queue.length : i + concurrency,
-        );
-        await Future.wait(
-          chunk.map((item) async {
-            final shortSha = item.sha.length >= 8
-                ? item.sha.substring(0, 8)
-                : item.sha;
-            final file = await downloadAsset(
-              item.key,
-              forceRefresh: item.isUpdate,
-              notifyRevision: false,
-              cacheBuster: shortSha,
-            );
-            if (file != null && file.existsSync()) {
-              localIndex[item.key] = item.sha;
-              indexDirty = true;
-              if (item.isUpdate) {
-                updated++;
-              } else {
-                added++;
-              }
+      var queueIdx = 0;
+      const concurrency = 6;
+      Future<void> syncWorker() async {
+        while (queueIdx < queue.length) {
+          final item = queue[queueIdx++];
+          final shortSha = item.sha.length >= 8
+              ? item.sha.substring(0, 8)
+              : item.sha;
+          final file = await downloadAsset(
+            item.key,
+            forceRefresh: item.isUpdate,
+            notifyRevision: false,
+            cacheBuster: shortSha,
+          );
+          if (file != null && file.existsSync()) {
+            localIndex[item.key] = item.sha;
+            indexDirty = true;
+            changedKeys.add(item.key);
+            if (item.isUpdate) {
+              updated++;
             } else {
-              failedDownloads++;
+              added++;
             }
-          }),
-        );
+          } else {
+            failedDownloads++;
+          }
+        }
+      }
+
+      final activeWorkers = queue.length < concurrency
+          ? queue.length
+          : concurrency;
+      if (activeWorkers > 0) {
+        await Future.wait([
+          for (var i = 0; i < activeWorkers; i++) syncWorker(),
+        ]);
       }
 
       // Only remove stale assets after all queued additions/updates succeeded so
@@ -1005,6 +1089,8 @@ class CloudAssetManager {
               FileImage(file).evict();
               file.deleteSync();
               _fileMemo.remove(staleKey);
+              _missingMemo.add(staleKey);
+              changedKeys.add(staleKey);
               deleted++;
             } catch (_) {}
           }
@@ -1030,12 +1116,15 @@ class CloudAssetManager {
         updated: updated,
         deleted: deleted,
         unchanged: unchanged,
+        changedKeys: Set<String>.unmodifiable(changedKeys),
       );
       if (result.hasChanges) {
-        try {
-          PaintingBinding.instance.imageCache.clear();
-          PaintingBinding.instance.imageCache.clearLiveImages();
-        } catch (_) {}
+        if (updated > 0 || deleted > 0) {
+          try {
+            PaintingBinding.instance.imageCache.clear();
+            PaintingBinding.instance.imageCache.clearLiveImages();
+          } catch (_) {}
+        }
         assetRevision.value++;
         onAssetsChanged?.call();
       }
@@ -1116,6 +1205,13 @@ class CloudAssetManager {
           cacheWidth: effectiveCacheWidth,
           cacheHeight: effectiveCacheHeight,
           gaplessPlayback: true,
+          loadingBuilder: (context, child, progress) {
+            if (progress == null) return child;
+            if (placeholderBuilder != null) {
+              return placeholderBuilder(context);
+            }
+            return SizedBox(width: width, height: height);
+          },
           excludeFromSemantics: true,
           errorBuilder: (context, error, stackTrace) {
             if (errorBuilder != null) {

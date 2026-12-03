@@ -329,10 +329,33 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
 
   File _backupFileFor(File target) => File('${target.path}.bak');
 
+  static Future<({LocalCatalog catalog, String version, DateTime? syncedAt})>
+  _readAndDecodeCachedReleaseAsync(String filePath) => Isolate.run(() {
+    final source = File(filePath).readAsStringSync();
+    return _decodeCachedRelease(source);
+  });
+
+  static Future<Json?> _readBundleFileIfValidAsync(
+    String filePath,
+    String? expectedSha,
+    List<String> collections,
+  ) => Isolate.run(() {
+    final bytes = File(filePath).readAsBytesSync();
+    if (expectedSha != null && expectedSha.isNotEmpty) {
+      final actualSha = sha256.convert(bytes).toString();
+      if (actualSha != expectedSha) return null;
+    }
+    final decodedJson = filePath.endsWith('.gz')
+        ? utf8.decode(gzip.decode(bytes))
+        : utf8.decode(bytes);
+    final parsed = jsonDecode(decodedJson) as Json;
+    return _cloneCorpusMap(parsed, collections);
+  });
+
   Future<({LocalCatalog catalog, String version, DateTime? syncedAt})?>
   _tryReadVerifiedCacheFile(
     File file,
-    LocalCatalog bundled, {
+    Future<LocalCatalog> Function()? loadBundled, {
     bool purgeIfObsolete = false,
   }) async {
     if (!await file.exists()) return null;
@@ -340,18 +363,23 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       if (await file.length() > 50 * 1024 * 1024) {
         throw const FormatException('Oversized cache.');
       }
-      final source = await file.readAsString();
-      final cached = await Isolate.run(() => _decodeCachedRelease(source));
+      final filePath = file.path;
+      final cached = await _readAndDecodeCachedReleaseAsync(filePath);
       if (cached.catalog.passages.isNotEmpty ||
-          cached.catalog.scriptures.isNotEmpty ||
-          bundled.passages.isEmpty) {
+          cached.catalog.scriptures.isNotEmpty) {
         return cached;
       }
-      if (purgeIfObsolete) {
-        debugPrint(
-          'Cached release is empty while bundled has ${bundled.passages.length}; purging obsolete cache.',
-        );
-        unawaited(file.delete().catchError((_) => file));
+      if (loadBundled != null) {
+        final bundled = await loadBundled();
+        if (bundled.passages.isEmpty) {
+          return cached;
+        }
+        if (purgeIfObsolete) {
+          debugPrint(
+            'Cached release is empty while bundled has ${bundled.passages.length}; purging obsolete cache.',
+          );
+          unawaited(file.delete().catchError((_) => file));
+        }
       }
       return null;
     } catch (error) {
@@ -394,11 +422,14 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       return _bundledCatalog();
     }
     try {
-      final bundled = await _bundledCatalog();
+      LocalCatalog? cachedBundled;
+      Future<LocalCatalog> getBundled() async =>
+          cachedBundled ??= await _bundledCatalog();
+
       final file = _target = await _cacheFile();
       final primary = await _tryReadVerifiedCacheFile(
         file,
-        bundled,
+        getBundled,
         purgeIfObsolete: true,
       );
       if (primary != null) {
@@ -413,7 +444,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       final backupFile = _backupFileFor(file);
       final backup = await _tryReadVerifiedCacheFile(
         backupFile,
-        bundled,
+        getBundled,
         purgeIfObsolete: true,
       );
       if (backup != null) {
@@ -428,7 +459,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
         );
         return backup.catalog;
       }
-      return bundled;
+      return await getBundled();
     } catch (error) {
       debugPrint('Offline content cache unavailable: $error');
     }
@@ -953,18 +984,11 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       if (cachedFile == null || !cachedFile.existsSync()) return null;
       final filePath = cachedFile.path;
       final expectedSha = targetManifest['bundleSha256'] as String?;
-      final corpus = await Isolate.run(() {
-        final bytes = File(filePath).readAsBytesSync();
-        if (expectedSha != null && expectedSha.isNotEmpty) {
-          final actualSha = sha256.convert(bytes).toString();
-          if (actualSha != expectedSha) return null;
-        }
-        final decodedJson = filePath.endsWith('.gz')
-            ? utf8.decode(gzip.decode(bytes))
-            : utf8.decode(bytes);
-        final parsed = jsonDecode(decodedJson) as Json;
-        return _cloneCorpusMap(parsed, collections);
-      });
+      final corpus = await _readBundleFileIfValidAsync(
+        filePath,
+        expectedSha,
+        collections,
+      );
       if (corpus == null) return null;
       final catalog = verifiedCatalog(targetManifest, corpus);
       downloadedRecords = totalRecords;

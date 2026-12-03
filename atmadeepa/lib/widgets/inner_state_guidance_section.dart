@@ -788,7 +788,7 @@ const List<InnerStateItem> kInnerStates = [
       ),
     ],
     starterPromptsEn: [
-      'How does dropping doership (Kartritva) heal burnout?',
+      'How does dropping doership (Kartritva) ease burnout?',
       'How can I remain active in life without becoming spiritually exhausted?',
     ],
     starterPromptsHi: [

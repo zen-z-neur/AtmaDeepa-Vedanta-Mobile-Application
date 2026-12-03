@@ -105,12 +105,12 @@ flutter:
 
   assets:
     - assets/audio/sadhana/meditation_bell.mp3
-    - assets/illustrations/sadhana_posture.png
+    - assets/illustrations/sadhana_posture.webp
     - assets/illustrations/meditating_silhouette.png
     - assets/illustrations/sacred_lotus.png
-    - assets/branding/logo_round.png
-    - assets/branding/logo_round_dark.png
-    - assets/branding/logo_mark_transparent.png
+    - assets/branding/logo_round_opt.png
+    - assets/branding/logo_round_dark_opt.png
+    - assets/branding/logo_mark_transparent.webp
     - assets/branding/splash_background.jpg
     - assets/branding/dipa_flame.gif
     - assets/branding/dipa_lamp.png

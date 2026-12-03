@@ -1244,10 +1244,8 @@ class _SadhanaIntroViewState extends State<_SadhanaIntroView> {
                           if (verse != null &&
                               verse.original.trim().isNotEmpty) ...[
                             const SizedBox(height: 10),
-                            SelectableText(
+                            Text(
                               verse.original.trim(),
-                              scrollPhysics:
-                                  const NeverScrollableScrollPhysics(),
                               style: AtmaType.scripture(
                                 size: 17,
                                 weight: FontWeight.w500,

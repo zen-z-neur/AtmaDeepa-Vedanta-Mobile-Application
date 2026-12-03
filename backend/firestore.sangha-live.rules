@@ -6,10 +6,10 @@ rules_version = '2';
 //
 // Collection: content_releases/{version}/{collection}/{id}
 //   Public read-only immutable scripture/reference snapshots when status == 'published'.
-//   Allowed subcollections: scriptures, chapters, verses, reading_blocks, vidhi_steps, dictionary, concepts, faqs, canon, delta.
+//   Allowed subcollections: scriptures, chapters, verses, reading_blocks, vidhi_steps, calendar_events, dictionary, concepts, faqs, canon, delta.
 //
-// Collections: scriptures/{id}, chapters/{id}, verses/{id}, reading_blocks/{id}, vidhi_steps/{id}
-//   Public read-only live scripture catalog collections synced by the mobile client (write: false; Admin SDK only).
+// Collections: scriptures/{id}, chapters/{id}, verses/{id}, reading_blocks/{id}, vidhi_steps/{id}, calendar_events/{id}
+//   Public read-only live scripture/reference catalog collections synced by the mobile client (write: false; Admin SDK only).
 //
 // Collection: users/{uid} (owner-only private profile & legacy fields)
 //   Subcollections:
@@ -68,7 +68,7 @@ service cloud.firestore {
       allow get: if resource.data.status == 'published';
       allow list, write: if false;
       match /{collection}/{id} {
-        allow get, list: if collection in ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'dictionary', 'concepts', 'faqs', 'canon', 'delta']
+        allow get, list: if collection in ['scriptures', 'chapters', 'verses', 'reading_blocks', 'vidhi_steps', 'calendar_events', 'dictionary', 'concepts', 'faqs', 'canon', 'delta']
           && get(/databases/$(database)/documents/content_releases/$(version)).data.status == 'published';
         allow write: if false;
       }
@@ -101,6 +101,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /calendar_events/{id} {
+      allow get, list: if true;
+      allow write: if false;
+    }
+
     match /users/{uid} {
       allow get, create, update, delete: if owner(uid);
       allow list: if false;
@@ -111,7 +116,7 @@ service cloud.firestore {
           && request.resource.data.badgeId == badgeId
           && request.resource.data.earnedDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && getAfter(/databases/$(database)/documents/users/$(uid)/userData/sync).data.settings.dipa.practiceBadges[badgeId] == request.resource.data.earnedDay
-          && request.resource.data.path in ['shloka', 'scripture', 'reflection', 'quiz', 'sankalpa', 'chanting', 'acharya', 'innerGuidance', 'streak', 'parayana']
+          && request.resource.data.path in ['shloka', 'scripture', 'reflection', 'quiz', 'sankalpa', 'chanting', 'acharya', 'innerGuidance', 'sadhana', 'streak', 'parayana']
           && request.resource.data.target is int && request.resource.data.target > 0
           && request.resource.data.reward is int && request.resource.data.reward > 0;
         allow update: if owner(uid) && request.resource.data == resource.data;
@@ -146,7 +151,7 @@ service cloud.firestore {
         && request.resource.data.userId == uid
         && request.resource.data.bookmarks is list && request.resource.data.bookmarks.size() <= 5000
         && request.resource.data.positions is map && request.resource.data.positions.size() <= 500
-        && request.resource.data.settings is map && request.resource.data.settings.size() <= 30
+        && request.resource.data.settings is map && request.resource.data.settings.size() <= 50
         && request.resource.data.revision is int
         && request.resource.data.revision == (resource == null ? 1 : resource.data.get('revision', 0) + 1)
         && request.resource.data.updatedAt == request.time;
@@ -385,9 +390,10 @@ service cloud.firestore {
             && !(request.auth.uid in get(/databases/$(database)/documents/sanghaMembers/$(r().members.removeAll([request.auth.uid])[0])).data.blocked)))
           && validRoomMessage(request.resource.data);
         allow update: if false;
-        allow delete: if canChat() && !r().closed
+        allow delete: if (canChat() && !r().closed
           && (resource.data.uid == request.auth.uid
-            || (r().kind == 'circle' && r().get('adminId', r().members[0]) == request.auth.uid));
+            || (r().kind == 'circle' && r().get('adminId', r().members[0]) == request.auth.uid)))
+          || moderator();
       }
     }
 
@@ -433,7 +439,7 @@ service cloud.firestore {
           && request.auth.uid in get(roomPath).data.members);
       }
       function badge(id) {
-        return id in ['shloka_1', 'shloka_3', 'shloka_5', 'shloka_10', 'shloka_18', 'shloka_27', 'shloka_54', 'shloka_108', 'shloka_216', 'shloka_500', 'shloka_700', 'shloka_1008', 'shloka_2000', 'scripture_2', 'scripture_3', 'scripture_5', 'scripture_8', 'scripture_12', 'scripture_18', 'reflection_1', 'reflection_3', 'reflection_7', 'reflection_18', 'reflection_36', 'reflection_54', 'reflection_108', 'reflection_250', 'quiz_3', 'quiz_7', 'quiz_15', 'quiz_30', 'quiz_60', 'quiz_108', 'quiz_180', 'quiz_365', 'sankalpa_1', 'sankalpa_3', 'sankalpa_7', 'sankalpa_18', 'sankalpa_30', 'sankalpa_54', 'sankalpa_108', 'sankalpa_365', 'streak_7', 'streak_10', 'streak_18', 'streak_30', 'streak_60', 'streak_90', 'streak_108', 'streak_180', 'streak_365', 'streak_730', 'streak_1000', 'parayana_nirvana_shatkam', 'parayana_mandukya', 'parayana_aitareya', 'parayana_mundaka', 'parayana_atmabodha', 'parayana_katha', 'parayana_vivekachudamani', 'parayana_gita'];
+        return id in ['shloka_1', 'shloka_3', 'shloka_5', 'shloka_10', 'shloka_18', 'shloka_27', 'shloka_54', 'shloka_108', 'shloka_216', 'shloka_500', 'shloka_700', 'shloka_1008', 'shloka_2000', 'scripture_2', 'scripture_3', 'scripture_5', 'scripture_8', 'scripture_12', 'scripture_18', 'reflection_1', 'reflection_3', 'reflection_7', 'reflection_18', 'reflection_36', 'reflection_54', 'reflection_108', 'reflection_250', 'quiz_3', 'quiz_7', 'quiz_15', 'quiz_30', 'quiz_60', 'quiz_108', 'quiz_180', 'quiz_365', 'sankalpa_1', 'sankalpa_3', 'sankalpa_7', 'sankalpa_18', 'sankalpa_30', 'sankalpa_54', 'sankalpa_108', 'sankalpa_365', 'chanting_1', 'chanting_3', 'chanting_7', 'chanting_18', 'chanting_36', 'chanting_54', 'chanting_108', 'chanting_216', 'chanting_500', 'acharya_1', 'acharya_3', 'acharya_7', 'acharya_18', 'acharya_36', 'acharya_54', 'acharya_108', 'acharya_216', 'acharya_depth_3', 'acharya_depth_5', 'acharya_depth_8', 'acharya_depth_12', 'innerGuidance_1', 'innerGuidance_3', 'innerGuidance_7', 'innerGuidance_18', 'innerGuidance_36', 'innerGuidance_54', 'innerGuidance_108', 'inner_practice_1', 'inner_practice_3', 'inner_practice_5', 'inner_practice_9', 'sadhana_1', 'sadhana_3', 'sadhana_7', 'sadhana_18', 'sadhana_36', 'sadhana_54', 'sadhana_108', 'sadhana_216', 'sadhana_365', 'streak_7', 'streak_10', 'streak_18', 'streak_30', 'streak_60', 'streak_90', 'streak_108', 'streak_180', 'streak_365', 'streak_730', 'streak_1000', 'parayana_nirvana_shatkam', 'parayana_mandukya', 'parayana_aitareya', 'parayana_mundaka', 'parayana_atmabodha', 'parayana_katha', 'parayana_vivekachudamani', 'parayana_gita'];
       }
       function wallet() {
         return get(/databases/$(database)/documents/users/$(uid)/userData/sync).data.settings.dipa;
@@ -453,7 +459,7 @@ service cloud.firestore {
         let cards = d.get('shared', {});
         let before = resource == null ? {} : resource.data.get('shared', {});
         let key = d.get('sharedKey', '');
-        return cards is map && cards.size() <= 64
+        return cards is map && cards.size() <= 105
           && (cards == before || (
             (badge(key) || key in ['weekly', 'monthly'])
             && cards.diff(before).affectedKeys().hasOnly([key])
@@ -465,7 +471,7 @@ service cloud.firestore {
           && d.streak is int && d.streak >= 0 && d.streak <= d.best
           && d.best is int && d.best <= 100000
           && d.lastDay is string && (d.lastDay == '' || d.lastDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
-          && d.badges is int && d.badges >= 0 && d.badges <= 62
+          && d.badges is int && d.badges >= 0 && d.badges <= 103
           && (d.badges == 0 ? d.latest == '' : badge(d.latest))
           && d.best == wallet().streakV2.best
           && (d.streak == wallet().streakV2.count || d.streak == 0)
@@ -671,21 +677,64 @@ service cloud.firestore {
 
     match /sanghaReports/{reportId} {
       function targetAuthor() {
-        return request.resource.data.replyId == ''
-          ? get(/databases/$(database)/documents/sanghaPosts/$(request.resource.data.postId)).data.authorId
-          : get(/databases/$(database)/documents/sanghaPosts/$(request.resource.data.postId)/replies/$(request.resource.data.replyId)).data.authorId;
+        let d = request.resource.data;
+        return d.get('messageId', '') != ''
+          ? (d.get('circleId', '') != ''
+              ? get(/databases/$(database)/documents/sanghaCircleChats/$(d.circleId)/messages/$(d.messageId)).data.uid
+              : get(/databases/$(database)/documents/sanghaMembers/_community/rooms/$(d.roomId)/messages/$(d.messageId)).data.uid)
+          : (d.replyId == ''
+              ? get(/databases/$(database)/documents/sanghaPosts/$(d.postId)).data.authorId
+              : get(/databases/$(database)/documents/sanghaPosts/$(d.postId)/replies/$(d.replyId)).data.authorId);
+      }
+      function validReportTarget() {
+        let d = request.resource.data;
+        let msgId = d.get('messageId', '');
+        let cId = d.get('circleId', '');
+        let rId = d.get('roomId', '');
+        return msgId == ''
+          ? (cId == '' && rId == '')
+          : (d.postId == '' && d.replyId == ''
+              && ((cId != '' && rId == '' && circle(cId))
+                  || (rId != '' && cId == ''
+                      && request.auth.uid in get(/databases/$(database)/documents/sanghaMembers/_community/rooms/$(rId)).data.members)));
       }
       allow get: if moderator();
       allow list: if moderator() && request.query.limit <= 50;
       allow create: if participating()
-        && request.resource.data.keys().hasOnly(['reporterId', 'postId', 'replyId', 'authorId', 'reason', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['reporterId', 'postId', 'replyId', 'authorId', 'reason', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['reporterId', 'postId', 'replyId', 'authorId', 'reason', 'status', 'createdAt', 'circleId', 'roomId', 'messageId', 'messagePreview'])
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.postId is string && request.resource.data.postId.size() <= 160
         && request.resource.data.replyId is string && request.resource.data.replyId.size() <= 160
+        && request.resource.data.get('circleId', '') is string && request.resource.data.get('circleId', '').size() <= 80
+        && request.resource.data.get('roomId', '') is string && request.resource.data.get('roomId', '').size() <= 80
+        && request.resource.data.get('messageId', '') is string && request.resource.data.get('messageId', '').size() <= 160
+        && request.resource.data.get('messagePreview', '') is string && request.resource.data.get('messagePreview', '').size() <= 400
+        && validReportTarget()
         && request.resource.data.authorId == targetAuthor()
         && request.resource.data.reason in ['Unkind or abusive', 'Spam or promotion', 'Misleading attribution', 'Personal information', 'User conduct', 'Harassment or hate', 'Unsafe advice', 'Off-topic']
         && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time
         && cooldown('lastReportAt', 10, 'lastReportId', reportId);
+      allow update: if moderator()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'resolved' && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /aiReports/{reportId} {
+      allow get: if moderator();
+      allow list: if moderator() && request.query.limit <= 50;
+      allow create: if seeker()
+        && request.resource.data.keys().hasAll(['reporterId', 'surface', 'messageId', 'reason', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['reporterId', 'surface', 'messageId', 'reason', 'responseExcerpt', 'model', 'status', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.surface in ['satsang', 'inner_guidance', 'verse_study', 'chapter_study']
+        && request.resource.data.messageId is string && request.resource.data.messageId.size() >= 1 && request.resource.data.messageId.size() <= 160
+        && request.resource.data.reason in ['Offensive or harmful', 'Inaccurate scripture or quote', 'Unsafe or inappropriate advice', 'Hallucination or off-topic', 'Other']
+        && request.resource.data.get('responseExcerpt', '') is string && request.resource.data.get('responseExcerpt', '').size() <= 600
+        && request.resource.data.get('model', '') is string && request.resource.data.get('model', '').size() <= 120
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
       allow update: if moderator()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status == 'resolved' && request.resource.data.updatedAt == request.time;

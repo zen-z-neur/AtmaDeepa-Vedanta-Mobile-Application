@@ -140,6 +140,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('dock-destination-4')));
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('sangha-guidelines-gate')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('sangha-gate-checkbox')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('sangha-gate-accept')));
+      await tester.pumpAndSettle();
       expect(app.route.destination, Destination.sangha);
       expect(
         find.byKey(const ValueKey('sangha-tab-discussions')),
@@ -642,6 +650,12 @@ void main() {
 
   testWidgets('circle invitations render a scannable QR pass', (tester) async {
     final (app, repo) = await signedApp();
+    await repo.savePublicIdentity(
+      app.auth.currentUser!.id,
+      'Ananya Sharma',
+      'preset:om',
+    );
+    app.sangha.start();
     app.go(Destination.sanghaCircle, id: 'gita');
     await tester.pumpWidget(AtmadipaApp(controller: app));
     await tester.pumpAndSettle();
@@ -838,6 +852,7 @@ void main() {
     (tester) async {
       final (app, repo) = await signedApp();
       final uid = app.auth.currentUser!.id;
+      await repo.savePublicIdentity(uid, 'Ananya Sharma', 'preset:om');
       await repo.saveNickname(
         'friend2',
         'Karuna',

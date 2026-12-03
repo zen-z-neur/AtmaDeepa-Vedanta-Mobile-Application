@@ -151,7 +151,7 @@ service cloud.firestore {
         && request.resource.data.userId == uid
         && request.resource.data.bookmarks is list && request.resource.data.bookmarks.size() <= 5000
         && request.resource.data.positions is map && request.resource.data.positions.size() <= 500
-        && request.resource.data.settings is map && request.resource.data.settings.size() <= 30
+        && request.resource.data.settings is map && request.resource.data.settings.size() <= 50
         && request.resource.data.revision is int
         && request.resource.data.revision == (resource == null ? 1 : resource.data.get('revision', 0) + 1)
         && request.resource.data.updatedAt == request.time;
@@ -390,9 +390,10 @@ service cloud.firestore {
             && !(request.auth.uid in get(/databases/$(database)/documents/sanghaMembers/$(r().members.removeAll([request.auth.uid])[0])).data.blocked)))
           && validRoomMessage(request.resource.data);
         allow update: if false;
-        allow delete: if canChat() && !r().closed
+        allow delete: if (canChat() && !r().closed
           && (resource.data.uid == request.auth.uid
-            || (r().kind == 'circle' && r().get('adminId', r().members[0]) == request.auth.uid));
+            || (r().kind == 'circle' && r().get('adminId', r().members[0]) == request.auth.uid)))
+          || moderator();
       }
     }
 
@@ -676,21 +677,64 @@ service cloud.firestore {
 
     match /sanghaReports/{reportId} {
       function targetAuthor() {
-        return request.resource.data.replyId == ''
-          ? get(/databases/$(database)/documents/sanghaPosts/$(request.resource.data.postId)).data.authorId
-          : get(/databases/$(database)/documents/sanghaPosts/$(request.resource.data.postId)/replies/$(request.resource.data.replyId)).data.authorId;
+        let d = request.resource.data;
+        return d.get('messageId', '') != ''
+          ? (d.get('circleId', '') != ''
+              ? get(/databases/$(database)/documents/sanghaCircleChats/$(d.circleId)/messages/$(d.messageId)).data.uid
+              : get(/databases/$(database)/documents/sanghaMembers/_community/rooms/$(d.roomId)/messages/$(d.messageId)).data.uid)
+          : (d.replyId == ''
+              ? get(/databases/$(database)/documents/sanghaPosts/$(d.postId)).data.authorId
+              : get(/databases/$(database)/documents/sanghaPosts/$(d.postId)/replies/$(d.replyId)).data.authorId);
+      }
+      function validReportTarget() {
+        let d = request.resource.data;
+        let msgId = d.get('messageId', '');
+        let cId = d.get('circleId', '');
+        let rId = d.get('roomId', '');
+        return msgId == ''
+          ? (cId == '' && rId == '')
+          : (d.postId == '' && d.replyId == ''
+              && ((cId != '' && rId == '' && circle(cId))
+                  || (rId != '' && cId == ''
+                      && request.auth.uid in get(/databases/$(database)/documents/sanghaMembers/_community/rooms/$(rId)).data.members)));
       }
       allow get: if moderator();
       allow list: if moderator() && request.query.limit <= 50;
       allow create: if participating()
-        && request.resource.data.keys().hasOnly(['reporterId', 'postId', 'replyId', 'authorId', 'reason', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['reporterId', 'postId', 'replyId', 'authorId', 'reason', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['reporterId', 'postId', 'replyId', 'authorId', 'reason', 'status', 'createdAt', 'circleId', 'roomId', 'messageId', 'messagePreview'])
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.postId is string && request.resource.data.postId.size() <= 160
         && request.resource.data.replyId is string && request.resource.data.replyId.size() <= 160
+        && request.resource.data.get('circleId', '') is string && request.resource.data.get('circleId', '').size() <= 80
+        && request.resource.data.get('roomId', '') is string && request.resource.data.get('roomId', '').size() <= 80
+        && request.resource.data.get('messageId', '') is string && request.resource.data.get('messageId', '').size() <= 160
+        && request.resource.data.get('messagePreview', '') is string && request.resource.data.get('messagePreview', '').size() <= 400
+        && validReportTarget()
         && request.resource.data.authorId == targetAuthor()
         && request.resource.data.reason in ['Unkind or abusive', 'Spam or promotion', 'Misleading attribution', 'Personal information', 'User conduct', 'Harassment or hate', 'Unsafe advice', 'Off-topic']
         && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time
         && cooldown('lastReportAt', 10, 'lastReportId', reportId);
+      allow update: if moderator()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'resolved' && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /aiReports/{reportId} {
+      allow get: if moderator();
+      allow list: if moderator() && request.query.limit <= 50;
+      allow create: if seeker()
+        && request.resource.data.keys().hasAll(['reporterId', 'surface', 'messageId', 'reason', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['reporterId', 'surface', 'messageId', 'reason', 'responseExcerpt', 'model', 'status', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.surface in ['satsang', 'inner_guidance', 'verse_study', 'chapter_study']
+        && request.resource.data.messageId is string && request.resource.data.messageId.size() >= 1 && request.resource.data.messageId.size() <= 160
+        && request.resource.data.reason in ['Offensive or harmful', 'Inaccurate scripture or quote', 'Unsafe or inappropriate advice', 'Hallucination or off-topic', 'Other']
+        && request.resource.data.get('responseExcerpt', '') is string && request.resource.data.get('responseExcerpt', '').size() <= 600
+        && request.resource.data.get('model', '') is string && request.resource.data.get('model', '').size() <= 120
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
       allow update: if moderator()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status == 'resolved' && request.resource.data.updatedAt == request.time;

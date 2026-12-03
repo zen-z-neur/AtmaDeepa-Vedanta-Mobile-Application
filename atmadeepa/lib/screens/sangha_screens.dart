@@ -12,6 +12,7 @@ import '../sangha/circle_chat_widgets.dart';
 import '../sangha/sangha_models.dart';
 import '../sangha/circle_practice_view.dart';
 import '../sangha/private_rooms.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/practice_badges.dart';
 import '../sangha/sangha_repository.dart';
 import '../sangha/sangha_service.dart';
@@ -129,6 +130,10 @@ class _SanghaScreenState extends State<SanghaScreen>
   }
 
   Future<void> _open(SanghaCircle circle) async {
+    if (app.auth.isAuthenticated && app.sangha.ready && !app.isOffline) {
+      app.go(Destination.sanghaCircle, id: circle.id);
+      return;
+    }
     if (await ensureSanghaMember(context, app)) {
       app.go(Destination.sanghaCircle, id: circle.id);
     }
@@ -321,6 +326,16 @@ class _SanghaScreenState extends State<SanghaScreen>
           actionLabel: 'Sign in',
           onAction: _signIn,
         );
+      }
+      if (!app.sangha.ready && app.sangha.loading) {
+        return const _SanghaAccessScaffold(
+          icon: Icons.groups_2_outlined,
+          title: 'Opening Sangha…',
+          loading: true,
+        );
+      }
+      if (!app.sangha.ready && app.sangha.error == null) {
+        return SanghaGuidelinesGateView(app: app);
       }
 
       final member = app.sangha.member;
@@ -1311,11 +1326,9 @@ class _SanghaDiscussionFeedState extends State<SanghaDiscussionFeed>
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     candidates.isEmpty &&
                     issue == null)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                  const AtmaFeedCardSkeleton(
+                    itemCount: 3,
+                    padding: EdgeInsets.symmetric(vertical: 8),
                   ),
                 if (snapshot.hasData && candidates.isEmpty && issue == null)
                   _Empty(
@@ -1530,9 +1543,11 @@ class _SanghaCircleScreenState extends State<SanghaCircleScreen>
       setState(() => chatError = validation);
       return;
     }
-    if (app.sangha.uid == null) {
+    if (app.sangha.uid == null || !app.sangha.ready) {
       final ok = await ensureSanghaMember(context, app);
-      if (!ok || !mounted || app.sangha.uid == null) return;
+      if (!ok || !mounted || app.sangha.uid == null || !app.sangha.ready) {
+        return;
+      }
     }
     final quoteText = quotedMessage == null
         ? ''
@@ -1864,11 +1879,9 @@ class _SanghaCircleScreenState extends State<SanghaCircleScreen>
                   if (stream != null &&
                       snapshot.connectionState == ConnectionState.waiting &&
                       visible.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
+                    const AtmaFeedCardSkeleton(
+                      itemCount: 3,
+                      padding: EdgeInsets.symmetric(vertical: 8),
                     ),
                   if (snapshot.hasData && visible.isEmpty && issue == null)
                     _Empty(
@@ -1901,6 +1914,8 @@ class _SanghaCircleScreenState extends State<SanghaCircleScreen>
                       );
                   final mine = owner != null && msg.uid == owner;
                   final canDelete = mine || app.sangha.moderator;
+                  final canModerateMessage =
+                      !mine && !msg.isSending && !msg.isFailed;
                   final bubble = SanghaChatBubble(
                     key: ValueKey('circle-chat-${msg.id}'),
                     app: app,
@@ -1912,6 +1927,24 @@ class _SanghaCircleScreenState extends State<SanghaCircleScreen>
                       _rememberDraft();
                     },
                     onDelete: canDelete ? () => _deleteChatMessage(msg) : null,
+                    onReport: canModerateMessage
+                        ? () => showSanghaReportSheet(
+                            context,
+                            app,
+                            authorId: msg.uid,
+                            circleId: widget.circleId,
+                            messageId: msg.id,
+                            messagePreview: msg.body,
+                          )
+                        : null,
+                    onBlock: canModerateMessage
+                        ? () => confirmAndBlockSanghaSeeker(
+                            context,
+                            app,
+                            targetUid: msg.uid,
+                            displayName: msg.nickname,
+                          )
+                        : null,
                     onRetry: msg.isFailed
                         ? () => app.sangha.retryChatMessage(_chatKey, msg.id)
                         : null,
@@ -1971,6 +2004,12 @@ class _SanghaCircleScreenState extends State<SanghaCircleScreen>
     return ListenableBuilder(
       listenable: app.sangha,
       builder: (context, _) {
+        if (app.auth.isAuthenticated &&
+            !app.sangha.loading &&
+            !app.sangha.ready &&
+            app.sangha.error == null) {
+          return SanghaGuidelinesGateView(app: app, onBack: app.back);
+        }
         final joined =
             app.sangha.member?.joined.contains(widget.circleId) == true;
         return Scaffold(
@@ -2779,17 +2818,27 @@ class _SanghaThreadScreenState extends State<SanghaThreadScreen> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: app.sangha,
-    builder: (context, _) => StreamBuilder<SanghaPost?>(
-      key: ValueKey('thread-$owner-$generation'),
-      stream: postStream,
-      builder: (context, snapshot) {
-        final post = snapshot.data;
-        final issue =
-            error ??
-            (snapshot.hasError ? SanghaService.message(snapshot.error!) : null);
-        final saved = app.sangha.member?.saved.contains(widget.postId) == true;
-        final hidden = post != null && !app.sangha.visible(post.authorId);
-        return Scaffold(
+    builder: (context, _) {
+      if (app.auth.isAuthenticated &&
+          !app.sangha.loading &&
+          !app.sangha.ready &&
+          app.sangha.error == null) {
+        return SanghaGuidelinesGateView(app: app, onBack: app.back);
+      }
+      return StreamBuilder<SanghaPost?>(
+        key: ValueKey('thread-$owner-$generation'),
+        stream: postStream,
+        builder: (context, snapshot) {
+          final post = snapshot.data;
+          final issue =
+              error ??
+              (snapshot.hasError
+                  ? SanghaService.message(snapshot.error!)
+                  : null);
+          final saved =
+              app.sangha.member?.saved.contains(widget.postId) == true;
+          final hidden = post != null && !app.sangha.visible(post.authorId);
+          return Scaffold(
           appBar: PageHeader(
             title: 'Discussion',
             onBack: app.back,
@@ -3053,7 +3102,9 @@ class _SanghaThreadScreenState extends State<SanghaThreadScreen> {
                   ),
                 )
               : snapshot.connectionState == ConnectionState.waiting
-              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SingleChildScrollView(
+                  child: AtmaFeedCardSkeleton(itemCount: 2),
+                )
               : post == null
               ? const _Empty(
                   'Discussion unavailable',
@@ -3358,8 +3409,9 @@ class _SanghaThreadScreenState extends State<SanghaThreadScreen> {
                         if (repliesSnapshot.connectionState ==
                                 ConnectionState.waiting &&
                             replies.isEmpty)
-                          const Center(
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                          const AtmaListSkeleton(
+                            itemCount: 3,
+                            padding: EdgeInsets.symmetric(vertical: 8),
                           ),
                         if (repliesSnapshot.hasData &&
                             replies.isEmpty &&
@@ -3540,8 +3592,9 @@ class _SanghaThreadScreenState extends State<SanghaThreadScreen> {
                   },
                 ),
         );
-      },
-    ),
+        },
+      );
+    },
   );
 }
 
@@ -4284,66 +4337,14 @@ Future<void> _report(
   String replyId,
   String authorId, {
   bool user = false,
-}) async {
-  if (!await ensureSanghaMember(context, app) || !context.mounted) return;
-  final reason = await showGlassBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheet) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AtmaText(
-              user ? 'Report seeker' : 'Report contribution',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 10),
-            for (final reason
-                in user
-                    ? const [
-                        'User conduct',
-                        'Unkind or abusive',
-                        'Harassment or hate',
-                        'Spam or promotion',
-                        'Personal information',
-                      ]
-                    : const [
-                        'Unkind or abusive',
-                        'Harassment or hate',
-                        'Unsafe advice',
-                        'Off-topic',
-                        'Spam or promotion',
-                        'Misleading attribution',
-                        'Personal information',
-                      ])
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: AtmaText(reason),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.pop(sheet, reason),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-  if (reason != null && context.mounted) {
-    await _action(
-      context,
-      () => app.sangha.repository.report(
-        app.sangha.uid!,
-        postId,
-        replyId,
-        authorId,
-        reason,
-      ),
-      success: 'Report sent for review',
-    );
-  }
-}
+}) => showSanghaReportSheet(
+  context,
+  app,
+  postId: postId,
+  replyId: replyId,
+  authorId: authorId,
+  user: user,
+);
 
 Future<void> _blockedSeekers(BuildContext context, AppController app) async {
   if (!await ensureSanghaMember(context, app) || !context.mounted) return;
@@ -4534,7 +4535,10 @@ class _SanghaSavedScreenState extends State<SanghaSavedScreen> {
               },
             ),
           if (snapshot.connectionState == ConnectionState.waiting)
-            const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            const AtmaFeedCardSkeleton(
+              itemCount: 3,
+              padding: EdgeInsets.zero,
+            ),
           if (snapshot.hasData &&
               snapshot.data!
                   .where(
@@ -4618,7 +4622,24 @@ class _SanghaModerationScreenState extends State<SanghaModerationScreen> {
                               uid: report.authorId,
                               fallback: 'Seeker',
                             ),
-                            if (report.replyId.isNotEmpty) ...[
+                            if (report.isChatMessage) ...[
+                              const SizedBox(height: 8),
+                              AtmaText(
+                                report.roomId.isNotEmpty
+                                    ? 'Reported private room message'
+                                    : 'Reported circle chat message',
+                              ),
+                              if (report.messagePreview.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                AtmaText(
+                                  report.messagePreview,
+                                  translate: false,
+                                  style: TextStyle(
+                                    color: AtmaColors.muted(context),
+                                  ),
+                                ),
+                              ],
+                            ] else if (report.replyId.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               const AtmaText('Reported reply'),
                               _ReportedReply(
@@ -4631,19 +4652,24 @@ class _SanghaModerationScreenState extends State<SanghaModerationScreen> {
                             Wrap(
                               spacing: 8,
                               children: [
-                                TextButton(
-                                  onPressed: () => widget.app.go(
-                                    Destination.sanghaThread,
-                                    id: report.postId,
+                                if (report.postId.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => widget.app.go(
+                                      Destination.sanghaThread,
+                                      id: report.postId,
+                                    ),
+                                    child: const AtmaText('Read discussion'),
                                   ),
-                                  child: const AtmaText('Read discussion'),
-                                ),
                                 TextButton(
                                   onPressed: () async {
                                     if (await _confirm(
                                           context,
-                                          'Remove this contribution?',
-                                          'Its text will be removed. Replies remain visible for context.',
+                                          report.isChatMessage
+                                              ? 'Remove this message?'
+                                              : 'Remove this contribution?',
+                                          report.isChatMessage
+                                              ? 'This message will be permanently deleted from the chat.'
+                                              : 'Its text will be removed. Replies remain visible for context.',
                                         ) &&
                                         context.mounted) {
                                       await _action(context, () async {
@@ -4652,6 +4678,9 @@ class _SanghaModerationScreenState extends State<SanghaModerationScreen> {
                                               report.postId,
                                               'hide',
                                               replyId: report.replyId,
+                                              circleId: report.circleId,
+                                              roomId: report.roomId,
+                                              messageId: report.messageId,
                                             );
                                         await widget.app.sangha.repository
                                             .dismissReport(report.id);
@@ -4758,10 +4787,12 @@ class _SanghaAccessScaffold extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (loading)
-                const SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                SizedBox(
+                  width: 140,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: const LinearProgressIndicator(minHeight: 3),
+                  ),
                 )
               else
                 Icon(icon, size: 46, color: AtmaColors.muted(context)),

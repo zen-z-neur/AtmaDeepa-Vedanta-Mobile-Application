@@ -121,6 +121,24 @@ Map<String, dynamic> mergePrivateSettings(
         throw StateError('Note storage limit reached.');
       }
       result['verseNotes'] = notes;
+    } else if (entry.key == 'userCalendarEvents') {
+      final events = Map<String, dynamic>.from(
+        remote['userCalendarEvents'] as Map? ?? {},
+      );
+      if (entry.value is Map) {
+        for (final edit in (entry.value as Map).entries) {
+          final eventId = edit.key.toString();
+          if (edit.value == null) {
+            events.remove(eventId);
+          } else if (edit.value is Map) {
+            events[eventId] = Map<String, dynamic>.from(edit.value as Map);
+          }
+        }
+      }
+      if (events.length > 200) {
+        throw StateError('Calendar event storage limit reached.');
+      }
+      result['userCalendarEvents'] = events;
     } else if (entry.key == 'sadhanaLog') {
       final mergedLog = Map<String, dynamic>.from(
         remote['sadhanaLog'] as Map? ?? {},
@@ -243,9 +261,99 @@ class FirestorePrivateDataStore implements PrivateDataStore {
         .doc(uid)
         .collection('userData')
         .doc('sync');
+
+    // On first sync from a fresh install, check if the cloud wallet in
+    // userData/sync is missing or looks reset to default (48 Dipas, no badges,
+    // no history) while immutable receipts exist in milestones/dipaTransactions.
+    Map<String, dynamic>? recoveredDipa;
+    if (firstSync) {
+      try {
+        final preSnap = await ref.get();
+        final preDipa =
+            (preSnap.data()?['settings'] as Map?)?['dipa'] as Map?;
+        final preBal = (preDipa?['balance'] as num?)?.toInt();
+        final preBadges = preDipa?['practiceBadges'] as Map?;
+        final preHistory = preDipa?['history'] as List?;
+        final looksWiped =
+            preDipa == null ||
+            ((preBal == null || preBal == 48) &&
+                (preBadges == null || preBadges.isEmpty) &&
+                (preHistory == null || preHistory.isEmpty));
+        if (looksWiped) {
+          final txPage = await db
+              .collection('users')
+              .doc(uid)
+              .collection('dipaTransactions')
+              .orderBy('timestamp', descending: true)
+              .limit(50)
+              .get();
+          final milestonePage = await db
+              .collection('users')
+              .doc(uid)
+              .collection('milestones')
+              .get();
+          if (txPage.docs.isNotEmpty || milestonePage.docs.isNotEmpty) {
+            final recoveredHistory = txPage.docs
+                .map((d) => Map<String, dynamic>.from(d.data()))
+                .toList();
+            final recoveredBal = recoveredHistory.isNotEmpty
+                ? (recoveredHistory.first['balanceAfter'] as num?)?.toInt()
+                : null;
+            final recoveredBadges = <String, String>{};
+            for (final m in milestonePage.docs) {
+              final data = m.data();
+              final id = data['badgeId'] as String? ?? m.id;
+              final day = data['earnedDay'] as String?;
+              if (day != null && day.isNotEmpty) {
+                recoveredBadges[id] = day;
+              }
+            }
+            final txIds = recoveredHistory
+                .map((t) => t['id'])
+                .whereType<String>()
+                .toSet();
+            final claimed = recoveredBadges.keys
+                .where((id) => txIds.contains('milestone_$id') || preDipa == null)
+                .toList()
+              ..sort();
+            final purchasedIds = recoveredHistory
+                .map((t) => t['id'])
+                .whereType<String>()
+                .where((id) => id.startsWith('gpay_'))
+                .toList()
+              ..sort();
+            recoveredDipa = <String, dynamic>{
+              if (preDipa != null) ...Map<String, dynamic>.from(preDipa),
+              'balance': ?recoveredBal,
+              if (recoveredBadges.isNotEmpty) 'practiceBadges': recoveredBadges,
+              if (claimed.isNotEmpty) 'claimedMilestones': claimed,
+              if (recoveredHistory.isNotEmpty) 'history': recoveredHistory,
+              if (purchasedIds.isNotEmpty) 'processedPurchaseIds': purchasedIds,
+            };
+          }
+        }
+      } catch (e) {
+        debugPrint('CloudSyncService receipt recovery check: $e');
+      }
+    }
+
     return db.runTransaction((tx) async {
       final snapshot = await tx.get(ref);
       final remote = snapshot.data() ?? <String, dynamic>{};
+      if (recoveredDipa != null) {
+        final existingSettings = Map<String, dynamic>.from(
+          remote['settings'] as Map? ?? {},
+        );
+        final existingDipa = existingSettings['dipa'] as Map?;
+        final existingBadges = existingDipa?['practiceBadges'] as Map?;
+        final existingHistory = existingDipa?['history'] as List?;
+        if (existingDipa == null ||
+            ((existingBadges == null || existingBadges.isEmpty) &&
+                (existingHistory == null || existingHistory.isEmpty))) {
+          existingSettings['dipa'] = recoveredDipa;
+          remote['settings'] = existingSettings;
+        }
+      }
       if ((remote['settings'] as Map? ?? {})['dipa'] == null) {
         final legacy = await tx.get(db.collection('users').doc(uid));
         final data = legacy.data();
@@ -388,12 +496,20 @@ class CloudSyncService extends ChangeNotifier {
   DateTime? get lastSyncedAt => _lastSyncedAt;
   String? get lastMessage => _lastMessage;
   bool get isSyncing => _status == SyncStatus.syncing;
+  bool hasConfirmedOwner(String uid) => _confirmedOwners.contains(uid);
   Future<void> init() async {}
   Future<SyncResult> syncUserData({
     required AuthService auth,
     required Set<String> savedIds,
     required Map<String, String> positions,
     required Map<String, dynamic> settingsSnapshot,
+    ({
+      Set<String> savedIds,
+      Map<String, String> positions,
+      Map<String, dynamic> settingsSnapshot,
+    })
+    Function()?
+    captureLatest,
     void Function(Set<String>)? onMergeCloudBookmarks,
     void Function(Map<String, String>)? onMergeCloudPositions,
     void Function(Map<String, dynamic>)? onMergeCloudSettings,
@@ -410,12 +526,13 @@ class CloudSyncService extends ChangeNotifier {
             );
             return;
           }
+          final latest = captureLatest?.call();
           completer.complete(
             await _sync(
               auth,
-              savedIds,
-              positions,
-              settingsSnapshot,
+              latest?.savedIds ?? savedIds,
+              latest?.positions ?? positions,
+              latest?.settingsSnapshot ?? settingsSnapshot,
               onMergeCloudBookmarks,
               onMergeCloudPositions,
               onMergeCloudSettings,
@@ -480,7 +597,7 @@ class CloudSyncService extends ChangeNotifier {
         );
         _settingBaselines[uid] = Map<String, dynamic>.from(
           state['settings'] as Map? ?? {},
-        );
+        )..remove('verseNotes');
         if (raw != null) _confirmedOwners.add(uid);
       }
       final dirtyPositions = Map<String, String>.fromEntries(
@@ -502,10 +619,34 @@ class CloudSyncService extends ChangeNotifier {
       );
       if (settings.containsKey('verseNotes') ||
           _settingBaselines[uid]!.containsKey('verseNotes')) {
-        dirtySettings['verseNotes'] = {
+        final noteEdits = <String, dynamic>{
           for (final id in {...localNotes.keys, ...baselineNotes.keys})
             if (localNotes[id] != baselineNotes[id]) id: localNotes[id],
         };
+        if (noteEdits.isNotEmpty) {
+          dirtySettings['verseNotes'] = noteEdits;
+        } else {
+          dirtySettings.remove('verseNotes');
+        }
+      }
+      final localEvents = Map<String, dynamic>.from(
+        settings['userCalendarEvents'] as Map? ?? {},
+      );
+      final baselineEvents = Map<String, dynamic>.from(
+        _settingBaselines[uid]!['userCalendarEvents'] as Map? ?? {},
+      );
+      if (settings.containsKey('userCalendarEvents') ||
+          _settingBaselines[uid]!.containsKey('userCalendarEvents')) {
+        final eventEdits = <String, dynamic>{
+          for (final id in {...localEvents.keys, ...baselineEvents.keys})
+            if (!_deepEquals(localEvents[id], baselineEvents[id]))
+              id: localEvents[id],
+        };
+        if (eventEdits.isNotEmpty) {
+          dirtySettings['userCalendarEvents'] = eventEdits;
+        } else {
+          dirtySettings.remove('userCalendarEvents');
+        }
       }
       if (dirtySettings.containsKey('dipa')) {
         dirtySettings['_walletBaseline'] = _settingBaselines[uid]!['dipa'];
@@ -532,10 +673,13 @@ class CloudSyncService extends ChangeNotifier {
         payload['settings'] as Map,
       );
       _confirmedOwners.add(uid);
+      final persistedSettings = Map<String, dynamic>.from(
+        _settingBaselines[uid]!,
+      )..remove('verseNotes');
       final raw = jsonEncode({
         'bookmarks': merged.toList(),
         'positions': _positionBaselines[uid],
-        'settings': _settingBaselines[uid],
+        'settings': persistedSettings,
       });
       _memory[key] = raw;
       if (prefs != null) {
@@ -610,6 +754,10 @@ class CloudSyncService extends ChangeNotifier {
 
   void reset() {
     _generation++;
+    _baselines.clear();
+    _positionBaselines.clear();
+    _settingBaselines.clear();
+    _confirmedOwners.clear();
     _status = SyncStatus.idle;
     _lastSyncedAt = null;
     _lastMessage = null;

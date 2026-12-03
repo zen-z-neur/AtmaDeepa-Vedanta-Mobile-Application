@@ -400,9 +400,23 @@ class SanghaReport {
     required this.authorId,
     required this.reason,
     required this.createdAt,
+    this.circleId = '',
+    this.roomId = '',
+    this.messageId = '',
+    this.messagePreview = '',
   });
-  final String id, postId, replyId, authorId, reason;
+  final String id,
+      postId,
+      replyId,
+      authorId,
+      reason,
+      circleId,
+      roomId,
+      messageId,
+      messagePreview;
   final DateTime createdAt;
+
+  bool get isChatMessage => messageId.isNotEmpty;
 }
 
 class SanghaActivity {

@@ -1,6 +1,12 @@
 'use strict';
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash-lite';
+const DEFAULT_SAFETY_SETTINGS = [
+  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+];
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 function validateInput(body) {
@@ -55,9 +61,15 @@ function createAiHandler({ pool, generate, verifyIdToken, consumeQuota, timeoutM
               model: DEFAULT_GEMINI_MODEL,
               contents: input.contents,
               config: { systemInstruction: input.instruction, maxOutputTokens: 3072,
+                safetySettings: DEFAULT_SAFETY_SETTINGS,
                 thinkingConfig: { thinkingLevel: 'low' }, abortSignal: controller.signal,
                 httpOptions: { timeout: Math.max(1, deadline - now()), retryOptions: { attempts: 1 } } },
             });
+            const blockReason = response?.promptFeedback?.blockReason;
+            const finishReason = response?.candidates?.[0]?.finishReason;
+            if (blockReason || ['SAFETY', 'PROHIBITED_CONTENT', 'SPII'].includes(finishReason)) {
+              throw fail(422, 'This response was filtered for safety. Please rephrase your question or reach out for support if you are in distress.');
+            }
             const text = typeof response?.text === 'string' ? response.text.trim() : '';
             if (!text) throw fail(502, 'Empty AI response.');
             pool.markSuccess(key);
@@ -67,6 +79,7 @@ function createAiHandler({ pool, generate, verifyIdToken, consumeQuota, timeoutM
             const status = Number(error.status || error.statusCode || 502);
             pool.markError(key);
             // A bad key must not disable the other healthy keys. Never return provider errors/keys.
+            if (status === 422) throw error;
             if (![401, 403, 429, 500, 502, 503, 504].includes(status)) throw fail(502, 'The AI provider could not complete the request.');
             pool.markRateLimited(key, status === 401 || status === 403 ? 300 : 60);
             lastStatus = status === 429 ? 429 : 503;

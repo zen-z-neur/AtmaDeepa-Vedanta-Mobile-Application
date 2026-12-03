@@ -62,6 +62,23 @@ test('provider errors are sanitized and empty responses never return success', a
   const empty = setup({ generate: async () => ({ text: ' ' }) });
   const result = response(); await empty.handler(request({ prompt: 'x' }), result); assert.equal(result.statusCode, 503);
 });
+test('AI attaches explicit safetySettings and rejects safety-blocked outputs without failing over keys', async () => {
+  let calls = 0;
+  let capturedSettings;
+  const { handler } = setup({
+    generate: async (_key, input) => {
+      calls++;
+      capturedSettings = input.config.safetySettings;
+      return { candidates: [{ finishReason: 'SAFETY' }], text: '' };
+    },
+  });
+  const res = response();
+  await handler(request({ prompt: 'harmful prompt' }), res);
+  assert.equal(res.statusCode, 422);
+  assert.equal(calls, 1);
+  assert.equal(capturedSettings.length, 4);
+  assert.ok(capturedSettings.every(s => s.threshold === 'BLOCK_MEDIUM_AND_ABOVE'));
+});
 test('duplicate keys do not multiply retries', () => {
   assert.equal(new KeyPoolManager(['a', ' a ', '', null]).keyCount, 1);
 });

@@ -12,6 +12,7 @@ import '../quiz/quiz_copy.dart';
 import '../quiz/quiz_question.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/dipa_widgets.dart';
 import 'login_screen.dart';
 
@@ -41,6 +42,7 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _startedOwner = _owner;
+    unawaited(QuizReferences.load());
     // The shell is building this route now; notify only after its first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !app.isLimitedAccessMode && quiz.questions.isEmpty) {
@@ -133,7 +135,10 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
               child: quiz.isExpired || staleOwner
                   ? _newDay()
                   : quiz.questions.isEmpty
-                  ? const SizedBox.shrink()
+                  ? const SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(24, 25, 24, 32),
+                      child: AtmaQuizSkeleton(padding: EdgeInsets.zero),
+                    )
                   : SingleChildScrollView(
                       key: PageStorageKey(
                         'quiz-scroll:$_owner:${quiz.activeDay ?? quiz.today}',

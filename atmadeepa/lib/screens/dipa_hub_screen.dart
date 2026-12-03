@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../widgets/access_notice.dart';
 import '../widgets/account_required.dart';
+import '../widgets/atma_skeletons.dart';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
@@ -1351,11 +1352,9 @@ class _RecentHistorySection extends StatelessWidget {
                             }
                             if (snapshot.connectionState ==
                                 ConnectionState.waiting) {
-                              return const SizedBox(
-                                height: 80,
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
+                              return const AtmaListSkeleton(
+                                itemCount: 3,
+                                padding: EdgeInsets.symmetric(vertical: 8),
                               );
                             }
                             final items = <String, DiptiTransaction>{

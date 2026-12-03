@@ -135,23 +135,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([app, app.auth, app.connectivity]),
-      builder: (context, _) {
-        final activeVerse = _getActiveVerse(app.catalog);
-        final isRandom = _randomVerse != null;
-        final restricted = app.isLimitedAccessMode;
-
-        return Scaffold(
-          appBar: PageHeader(
-            title: _homeCopy(
-              context,
-              english: 'Atmadeepa',
-              hindi: 'आत्मदीपः',
-              nepali: 'आत्मदीपः',
-            ),
-            actions: [
-              Row(
+    return Scaffold(
+      appBar: PageHeader(
+        title: _homeCopy(
+          context,
+          english: 'Atmadeepa',
+          hindi: 'आत्मदीपः',
+          nepali: 'आत्मदीपः',
+        ),
+        actions: [
+          ListenableBuilder(
+            listenable: Listenable.merge([app, app.auth, app.connectivity]),
+            builder: (context, _) {
+              final restricted = app.isLimitedAccessMode;
+              return Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -188,72 +185,105 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 2),
                   _TopProfileAvatarButton(app: app),
                 ],
-              ),
-              const SizedBox(width: 4),
-            ],
+              );
+            },
           ),
-          body: ContentList(
-            pageStorageKey: const PageStorageKey('home-scroll'),
-            controller: _scrollController,
-            cacheExtent: 1500,
-            padding: const EdgeInsets.fromLTRB(18, 6, 18, 130),
-            children: [
-              // 0. Minimal Scripture Update Banner (only shown when update is available)
-              _ScriptureUpdateAvailableBanner(app: app),
-              // 1. Warm Vedic Greeting & Rhythm Card
-              _SeekerGreetingBanner(app: app),
-              if (restricted) ...[
-                const SizedBox(height: 6),
-                AccessRestrictionBanner(app: app),
-              ],
-              // 1b. Sacred Scripture Occasion / Season Spotlight (DB-driven)
-              _HomeScriptureOccasionBanner(app: app),
-              const SizedBox(height: 14),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: ContentList(
+        pageStorageKey: const PageStorageKey('home-scroll'),
+        controller: _scrollController,
+        cacheExtent: 1500,
+        padding: const EdgeInsets.fromLTRB(18, 6, 18, 130),
+        children: [
+          // 0. Minimal Scripture Update Banner (only shown when update is available)
+          _ScriptureUpdateAvailableBanner(app: app),
+          // 1. Warm Vedic Greeting & Rhythm Card + Restricted Access Banner
+          ListenableBuilder(
+            listenable: Listenable.merge([app, app.auth, app.connectivity]),
+            builder: (context, _) {
+              final restricted = app.isLimitedAccessMode;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SeekerGreetingBanner(app: app),
+                  if (restricted) ...[
+                    const SizedBox(height: 6),
+                    AccessRestrictionBanner(app: app),
+                  ],
+                ],
+              );
+            },
+          ),
+          // 1b. Sacred Scripture Occasion / Season Spotlight (DB-driven)
+          ListenableBuilder(
+            listenable: app,
+            builder: (context, _) => _HomeScriptureOccasionBanner(app: app),
+          ),
+          const SizedBox(height: 14),
 
-              // 2. Today's Sadhana (Shloka of the Day Hero)
-              _KeepAliveSection(
-                child: _TodaysSadhanaCard(
-                  app: app,
-                  verse: activeVerse,
-                  isRandom: isRandom,
-                  onRandomPressed: _onRandomShloka,
-                  onResetPressed: _onResetToToday,
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // 3. Continue Reading (Pick up where you left off)
-              _KeepAliveSection(child: _ResumeCard(app: app)),
-              const SizedBox(height: 10),
-
-              // A daily practice near the reading entrance, before the longer discoveries.
-              HomeSadhanaSection(
+          // 2. Today's Sadhana (Shloka of the Day Hero)
+          _KeepAliveSection(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([app, app.connectivity]),
+              builder: (context, _) => _TodaysSadhanaCard(
                 app: app,
-                practice: _getActivePractice(),
-                isRandom: _randomPractice != null,
-                onShuffle: _onRandomPractice,
-                onResetToToday: _onResetPracticeToToday,
+                verse: _getActiveVerse(app.catalog),
+                isRandom: _randomVerse != null,
+                onRandomPressed: _onRandomShloka,
+                onResetPressed: _onResetToToday,
               ),
-
-              // 4. "What is Present?" — Vedantic Inner State & Guidance
-              InnerStateWheelSection(app: app),
-              const SizedBox(height: 10),
-
-              // 5. Sacred Scriptures Bookshelf (Horizontal Carousel)
-              _KeepAliveSection(child: _SacredBookshelfSection(app: app)),
-              const SizedBox(height: 10),
-
-              // 6. Classical Analogy of the Day (Vedanta Nyaya)
-              _AnalogyOfTheDayCard(app: app),
-              const SizedBox(height: 10),
-
-              // 8. Library entrance and everyday study shortcuts.
-              HomeExploreSection(app: app),
-              const SizedBox(height: 16),
-            ],
+            ),
           ),
-        );
-      },
+          const SizedBox(height: 14),
+
+          // 3. Continue Reading (Pick up where you left off)
+          _KeepAliveSection(
+            child: ListenableBuilder(
+              listenable: app,
+              builder: (context, _) => _ResumeCard(app: app),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // A daily practice near the reading entrance, before the longer discoveries.
+          ListenableBuilder(
+            listenable: Listenable.merge([app, app.auth, app.connectivity]),
+            builder: (context, _) => HomeSadhanaSection(
+              app: app,
+              practice: _getActivePractice(),
+              isRandom: _randomPractice != null,
+              onShuffle: _onRandomPractice,
+              onResetToToday: _onResetPracticeToToday,
+            ),
+          ),
+
+          // 4. "What is Present?" — Vedantic Inner State & Guidance
+          InnerStateWheelSection(app: app),
+          const SizedBox(height: 10),
+
+          // 5. Sacred Scriptures Bookshelf (Horizontal Carousel)
+          _KeepAliveSection(
+            child: ListenableBuilder(
+              listenable: app,
+              builder: (context, _) => _SacredBookshelfSection(app: app),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // 6. Classical Analogy of the Day (Vedanta Nyaya)
+          _AnalogyOfTheDayCard(app: app),
+          const SizedBox(height: 10),
+
+          // 8. Library entrance and everyday study shortcuts.
+          ListenableBuilder(
+            listenable: Listenable.merge([app, app.auth, app.connectivity]),
+            builder: (context, _) => HomeExploreSection(app: app),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
     );
   }
 }
@@ -605,28 +635,33 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                 ),
               ),
               const SizedBox(height: 6),
-              // Line 4: Time and Calendar pill together in one clean line
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
+              // Line 4: Time and Calendar pill together, wrapping cleanly at large text scales
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 4,
                 children: [
-                  Icon(
-                    Icons.access_time_rounded,
-                    size: 13,
-                    color: AtmaColors.headingContrast(context)
-                        .withValues(alpha: 0.8),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.access_time_rounded,
+                        size: 13,
+                        color: AtmaColors.headingContrast(context)
+                            .withValues(alpha: 0.8),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        formatted.timeStr,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
+                          color: textColor,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    formatted.timeStr,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                      color: textColor,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
                   InkWell(
                     key: const ValueKey('home-open-calendar'),
                     onTap: () => widget.app.go(Destination.calendar),
@@ -1281,10 +1316,9 @@ class _TodaysSadhanaCard extends StatelessWidget {
                   ),
 
                   // ── Sanskrit verse only ──
-                  SelectableText(
+                  Text(
                     verse.original,
                     textAlign: TextAlign.center,
-                    scrollPhysics: const NeverScrollableScrollPhysics(),
                     style: AtmaType.scripture(
                       size: 18.5,
                       weight: FontWeight.w600,

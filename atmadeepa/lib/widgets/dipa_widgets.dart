@@ -1272,7 +1272,7 @@ class _DipaOfferingsSheet extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
             child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

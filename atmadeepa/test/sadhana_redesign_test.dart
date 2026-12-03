@@ -186,7 +186,7 @@ void main() {
         find.byKey(const ValueKey('sadhana-tile-adhyaropa_apavada')),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(SelectableText), findsOneWidget);
+      expect(find.byType(SelectableText), findsNothing);
       await tester.ensureVisible(
         find.byKey(const ValueKey('sadhana-start-guided-btn')),
       );

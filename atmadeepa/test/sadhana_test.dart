@@ -430,7 +430,7 @@ void main() {
           find.byKey(const ValueKey('sadhana-start-guided-btn')),
           findsOneWidget,
         );
-        expect(find.byType(SelectableText), findsOneWidget);
+        expect(find.byType(SelectableText), findsNothing);
       },
     );
 

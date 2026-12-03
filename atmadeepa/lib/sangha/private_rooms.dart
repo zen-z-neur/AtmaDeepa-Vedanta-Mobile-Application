@@ -6,6 +6,7 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../content_catalog.dart';
 import '../ui_components.dart';
+import '../widgets/atma_skeletons.dart';
 import 'circle_chat_widgets.dart';
 import 'circle_practice_view.dart';
 import 'sangha_models.dart';
@@ -566,19 +567,17 @@ class _FriendsTabViewState extends State<FriendsTabView> {
                 dense: true,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                      AtmaText(
+                        'Preparing Sangha profile…',
+                        style: TextStyle(color: muted),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: AtmaText(
-                          'Preparing Sangha profile…',
-                          style: TextStyle(color: muted),
-                        ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: const LinearProgressIndicator(minHeight: 3),
                       ),
                     ],
                   ),
@@ -863,9 +862,11 @@ class _PrivateCircleChatScreenState extends State<PrivateCircleChatScreen>
       setState(() => _chatError = validation);
       return;
     }
-    if (app.sangha.uid == null) {
+    if (app.sangha.uid == null || !app.sangha.ready) {
       final ok = await ensureSanghaMember(context, app);
-      if (!ok || !mounted || app.sangha.uid == null) return;
+      if (!ok || !mounted || app.sangha.uid == null || !app.sangha.ready) {
+        return;
+      }
     }
     final quoteText = _quotedMessage == null
         ? ''
@@ -1073,8 +1074,8 @@ class _PrivateCircleChatScreenState extends State<PrivateCircleChatScreen>
                     );
                   }
                   if (!snapshot.hasData && messages.isEmpty) {
-                    return const Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                    return const SingleChildScrollView(
+                      child: AtmaFeedCardSkeleton(itemCount: 3),
                     );
                   }
                   if (messages.isEmpty) {
@@ -1136,6 +1137,8 @@ class _PrivateCircleChatScreenState extends State<PrivateCircleChatScreen>
                       final mine = uid != null && msg.uid == uid;
                       final canDelete =
                           !room.closed && (mine || (room.isCircle && isAdmin));
+                      final canModerateMessage =
+                          !mine && !msg.isSending && !msg.isFailed;
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1155,6 +1158,24 @@ class _PrivateCircleChatScreenState extends State<PrivateCircleChatScreen>
                                   },
                             onDelete: canDelete
                                 ? () => _deleteMessage(room, msg)
+                                : null,
+                            onReport: canModerateMessage
+                                ? () => showSanghaReportSheet(
+                                    context,
+                                    app,
+                                    authorId: msg.uid,
+                                    roomId: room.id,
+                                    messageId: msg.id,
+                                    messagePreview: msg.body,
+                                  )
+                                : null,
+                            onBlock: canModerateMessage
+                                ? () => confirmAndBlockSanghaSeeker(
+                                    context,
+                                    app,
+                                    targetUid: msg.uid,
+                                    displayName: msg.nickname,
+                                  )
                                 : null,
                             onRetry: msg.isFailed
                                 ? () => app.sangha.retryChatMessage(
@@ -1236,7 +1257,9 @@ class _PrivateCircleChatScreenState extends State<PrivateCircleChatScreen>
             onBack: () => Navigator.pop(context),
             logo: false,
           ),
-          body: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          body: const SingleChildScrollView(
+            child: AtmaFeedCardSkeleton(itemCount: 3),
+          ),
         );
       }
       if (room == null) {
@@ -1259,6 +1282,15 @@ class _PrivateCircleChatScreenState extends State<PrivateCircleChatScreen>
       }
 
       final uid = app.sangha.uid ?? '';
+      if (app.auth.isAuthenticated &&
+          !app.sangha.loading &&
+          !app.sangha.ready &&
+          app.sangha.error == null) {
+        return SanghaGuidelinesGateView(
+          app: app,
+          onBack: () => Navigator.pop(context),
+        );
+      }
       final isAdmin = room.isAdmin(uid);
       final peerUid = room.members.firstWhere(
         (id) => id != uid,
@@ -1597,9 +1629,9 @@ class _PrivateCircleManageSheetState extends State<_PrivateCircleManageSheet> {
         final room = snapshot.data;
         if (room == null) {
           return const SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              child: AtmaListSkeleton(itemCount: 3, padding: EdgeInsets.zero),
             ),
           );
         }

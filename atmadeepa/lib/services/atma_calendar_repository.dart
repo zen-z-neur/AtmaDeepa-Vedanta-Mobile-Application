@@ -697,6 +697,50 @@ class AtmaUserCalendarEvent {
         earlyReminderDays: row.earlyReminderDays,
       );
 
+  static AtmaUserCalendarEvent? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final id = raw['id']?.toString().trim() ?? '';
+    final title = raw['title']?.toString().trim() ?? '';
+    final startDate = raw['startDate']?.toString().trim() ?? '';
+    final endDate = raw['endDate']?.toString().trim() ?? '';
+    if (id.isEmpty ||
+        title.isEmpty ||
+        DateTime.tryParse(startDate) == null ||
+        DateTime.tryParse(endDate) == null) {
+      return null;
+    }
+    final linked = raw['linkedScriptureId']?.toString().trim();
+    return AtmaUserCalendarEvent(
+      id: id,
+      title: title,
+      notes: raw['notes']?.toString() ?? '',
+      eventType: (raw['eventType']?.toString().trim().isNotEmpty ?? false)
+          ? raw['eventType'].toString().trim()
+          : 'PARAYANA',
+      startDate: startDate,
+      endDate: endDate,
+      linkedScriptureId: (linked == null || linked.isEmpty) ? null : linked,
+      reminderEnabled: raw['reminderEnabled'] is bool
+          ? raw['reminderEnabled'] as bool
+          : true,
+      earlyReminderDays: ((raw['earlyReminderDays'] as num?)?.toInt() ?? 1)
+          .clamp(0, 30),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'notes': notes,
+    'eventType': eventType,
+    'startDate': startDate,
+    'endDate': endDate,
+    if (linkedScriptureId != null && linkedScriptureId!.isNotEmpty)
+      'linkedScriptureId': linkedScriptureId,
+    'reminderEnabled': reminderEnabled,
+    'earlyReminderDays': earlyReminderDays,
+  };
+
   UserCalendarEventsCompanion toDriftCompanion() =>
       UserCalendarEventsCompanion.insert(
         id: id,
@@ -756,6 +800,8 @@ class AtmaCalendarRepository {
   }
 
   List<AtmaUserCalendarEvent> get userEvents => List.unmodifiable(_userEvents);
+
+  bool get isInitialized => _initialized;
 
   /// Loads persisted events & user personal events from Drift (seeding defaults on first launch
   /// and merging any newly curated default occasions cleanly).
@@ -824,6 +870,39 @@ class AtmaCalendarRepository {
         await db.deleteUserCalendarEvent(id);
       } catch (e) {
         debugPrint('Delete user calendar event notice: $e');
+      }
+    }
+  }
+
+  /// Replaces the active user calendar events from synced account state.
+  Future<void> replaceUserEvents(
+    List<AtmaUserCalendarEvent> events,
+    AppDatabase? db,
+  ) async {
+    final deduped = <String, AtmaUserCalendarEvent>{};
+    for (final ev in events) {
+      deduped[ev.id] = ev;
+    }
+    final nextList = deduped.values.toList()
+      ..sort((a, b) => a.startDate.compareTo(b.startDate));
+    final previousIds = _userEvents.map((e) => e.id).toSet();
+    final nextIds = nextList.map((e) => e.id).toSet();
+    _userEvents = nextList;
+    _initialized = true;
+    if (db != null) {
+      for (final removedId in previousIds.difference(nextIds)) {
+        try {
+          await db.deleteUserCalendarEvent(removedId);
+        } catch (e) {
+          debugPrint('Delete user calendar event notice: $e');
+        }
+      }
+      for (final ev in nextList) {
+        try {
+          await db.upsertUserCalendarEvent(ev.toDriftCompanion());
+        } catch (e) {
+          debugPrint('Save user calendar event notice: $e');
+        }
       }
     }
   }

@@ -546,7 +546,11 @@ void main() {
       expect(find.text('Scripture update ready'), findsOneWidget);
       await tester.tap(find.text('Apply update'));
       await tester.pump();
+      expect(find.text('Applying scripture update'), findsOneWidget);
+      expect(find.text('Updating your offline library...'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Scriptures are up to date'), findsOneWidget);
+      expect(find.text('Scripture edition updated and ready.'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();

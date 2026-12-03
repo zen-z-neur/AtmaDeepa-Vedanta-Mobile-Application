@@ -6,13 +6,11 @@ import 'app_localizations.dart';
 
 /// Shared scroll motion for the application.
 ///
-/// The always-scrollable parent lets even a short page gently stretch and
-/// return at its boundary, while [AtmaScrollBehavior] keeps Android's glow
-/// indicator out of the glass interface.
+/// Anchors pages at the top and bottom with [ClampingScrollPhysics] while
+/// using a subtle [StretchingOverscrollIndicator] for an elegant, standard
+/// Android feel.
 abstract final class AtmaScrollPhysics {
-  static const elastic = BouncingScrollPhysics(
-    parent: AlwaysScrollableScrollPhysics(),
-  );
+  static const elastic = ClampingScrollPhysics();
 }
 
 class AtmaScrollBehavior extends MaterialScrollBehavior {
@@ -27,7 +25,10 @@ class AtmaScrollBehavior extends MaterialScrollBehavior {
     BuildContext context,
     Widget child,
     ScrollableDetails details,
-  ) => child;
+  ) => StretchingOverscrollIndicator(
+    axisDirection: details.direction,
+    child: child,
+  );
 }
 
 /// Stable section accents shared by scripture, vocabulary and inquiry pages.

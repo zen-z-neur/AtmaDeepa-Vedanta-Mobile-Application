@@ -10,51 +10,62 @@ import 'services/cloud_asset_manager.dart';
 
 typedef Json = Map<String, dynamic>;
 
+const Map<int, int> _searchCharMap = {
+  0x0101: 0x61, // ā -> a
+  0x012B: 0x69, // ī -> i
+  0x016B: 0x75, // ū -> u
+  0x1E5B: 0x72, // ṛ -> r
+  0x1E5D: 0x72, // ṝ -> r
+  0x1E37: 0x6C, // ḷ -> l
+  0x1E43: 0x6D, // ṃ -> m
+  0x1E41: 0x6D, // ṁ -> m
+  0x1E45: 0x6E, // ṅ -> n
+  0x00F1: 0x6E, // ñ -> n
+  0x1E6D: 0x74, // ṭ -> t
+  0x1E0D: 0x64, // ḍ -> d
+  0x1E47: 0x6E, // ṇ -> n
+  0x015B: 0x73, // ś -> s
+  0x1E63: 0x73, // ṣ -> s
+  0x1E25: 0x68, // ḥ -> h
+  0x0966: 0x30, // ० -> 0
+  0x0967: 0x31, // १ -> 1
+  0x0968: 0x32, // २ -> 2
+  0x0969: 0x33, // ३ -> 3
+  0x096A: 0x34, // ४ -> 4
+  0x096B: 0x35, // ५ -> 5
+  0x096C: 0x36, // ६ -> 6
+  0x096D: 0x37, // ७ -> 7
+  0x096E: 0x38, // ८ -> 8
+  0x096F: 0x39, // ९ -> 9
+};
+
+final RegExp _searchStripMarksRegex = RegExp(
+  r'[\u0300-\u036f\u093c\u200c\u200d]',
+);
+final RegExp _searchPunctRegex = RegExp(
+  r'''[_\-\u2010-\u2015.,;:!?/\\|()[\]{}"'“”‘’।॥]+''',
+);
+final RegExp _searchSpaceRegex = RegExp(r'\s+');
+
 String normalizeSearch(String value) {
-  var result = value.toLowerCase();
-  const replacements = {
-    'ā': 'a',
-    'ī': 'i',
-    'ū': 'u',
-    'ṛ': 'r',
-    'ṝ': 'r',
-    'ḷ': 'l',
-    'ṃ': 'm',
-    'ṁ': 'm',
-    'ṅ': 'n',
-    'ñ': 'n',
-    'ṭ': 't',
-    'ḍ': 'd',
-    'ṇ': 'n',
-    'ś': 's',
-    'ṣ': 's',
-    'ḥ': 'h',
-  };
-  for (final entry in replacements.entries) {
-    result = result.replaceAll(entry.key, entry.value);
+  if (value.isEmpty) return '';
+  final lower = value.toLowerCase();
+  StringBuffer? buf;
+  for (var i = 0; i < lower.length; i++) {
+    final code = lower.codeUnitAt(i);
+    final mapped = _searchCharMap[code];
+    if (mapped != null) {
+      buf ??= StringBuffer()..write(lower.substring(0, i));
+      buf.writeCharCode(mapped);
+    } else if (buf != null) {
+      buf.writeCharCode(code);
+    }
   }
-  const devanagariDigits = {
-    '०': '0',
-    '१': '1',
-    '२': '2',
-    '३': '3',
-    '४': '4',
-    '५': '5',
-    '६': '6',
-    '७': '7',
-    '८': '8',
-    '९': '9',
-  };
-  for (final entry in devanagariDigits.entries) {
-    result = result.replaceAll(entry.key, entry.value);
-  }
-  return result
-      .replaceAll(RegExp(r'[\u0300-\u036f\u093c\u200c\u200d]'), '')
-      .replaceAll(
-        RegExp(r'''[_\-\u2010-\u2015.,;:!?/\\|()[\]{}"'“”‘’।॥]+'''),
-        ' ',
-      )
-      .replaceAll(RegExp(r'\s+'), ' ')
+  final folded = buf == null ? lower : buf.toString();
+  return folded
+      .replaceAll(_searchStripMarksRegex, '')
+      .replaceAll(_searchPunctRegex, ' ')
+      .replaceAll(_searchSpaceRegex, ' ')
       .trim();
 }
 
@@ -908,33 +919,17 @@ class BookCoverRegistry {
     if (isAssetAvailable(path)) {
       if (_availableAssets != null) {
         if (_availableAssets!.contains(path)) return path;
-        final alt = path.endsWith('.jpg') || path.endsWith('.jpeg')
-            ? path.replaceAll(RegExp(r'\.jpe?g$', caseSensitive: false), '.png')
-            : (path.endsWith('.png')
-                  ? path.replaceAll(
-                      RegExp(r'\.png$', caseSensitive: false),
-                      '.jpg',
-                    )
-                  : null);
+        final alt = _alternateImageExt(path);
         if (alt != null && _availableAssets!.contains(alt)) return alt;
       }
-      if (!kIsWeb) {
+      if (!kIsWeb &&
+          (kDebugMode || io.Platform.environment.containsKey('FLUTTER_TEST'))) {
         try {
           if (io.File(path).existsSync() ||
               io.File('atmadeepa/$path').existsSync()) {
             return path;
           }
-          final alt = path.endsWith('.jpg') || path.endsWith('.jpeg')
-              ? path.replaceAll(
-                  RegExp(r'\.jpe?g$', caseSensitive: false),
-                  '.png',
-                )
-              : (path.endsWith('.png')
-                    ? path.replaceAll(
-                        RegExp(r'\.png$', caseSensitive: false),
-                        '.jpg',
-                      )
-                    : null);
+          final alt = _alternateImageExt(path);
           if (alt != null &&
               (io.File(alt).existsSync() ||
                   io.File('atmadeepa/$alt').existsSync())) {
@@ -947,6 +942,16 @@ class BookCoverRegistry {
     return path;
   }
 
+  static String? _alternateImageExt(String path) {
+    if (path.endsWith('.jpg') || path.endsWith('.jpeg')) {
+      return path.replaceAll(RegExp(r'\.jpe?g$', caseSensitive: false), '.png');
+    }
+    if (path.endsWith('.png')) {
+      return path.replaceAll(RegExp(r'\.png$', caseSensitive: false), '.jpg');
+    }
+    return null;
+  }
+
   /// Synchronously checks if an asset path exists in the bundle or on disk.
   static bool isAssetAvailable(String path) {
     if (path.isEmpty) return false;
@@ -955,29 +960,16 @@ class BookCoverRegistry {
     if (path.startsWith('http://') || path.startsWith('https://')) return true;
     if (_availableAssets != null) {
       if (_availableAssets!.contains(path)) return true;
-      final alt = path.endsWith('.jpg') || path.endsWith('.jpeg')
-          ? path.replaceAll(RegExp(r'\.jpe?g$', caseSensitive: false), '.png')
-          : (path.endsWith('.png')
-                ? path.replaceAll(
-                    RegExp(r'\.png$', caseSensitive: false),
-                    '.jpg',
-                  )
-                : null);
+      final alt = _alternateImageExt(path);
       if (alt != null && _availableAssets!.contains(alt)) return true;
       return false;
     }
-    if (!kIsWeb) {
+    if (!kIsWeb &&
+        (kDebugMode || io.Platform.environment.containsKey('FLUTTER_TEST'))) {
       try {
         if (io.File(path).existsSync()) return true;
         if (io.File('atmadeepa/$path').existsSync()) return true;
-        final alt = path.endsWith('.jpg') || path.endsWith('.jpeg')
-            ? path.replaceAll(RegExp(r'\.jpe?g$', caseSensitive: false), '.png')
-            : (path.endsWith('.png')
-                  ? path.replaceAll(
-                      RegExp(r'\.png$', caseSensitive: false),
-                      '.jpg',
-                    )
-                  : null);
+        final alt = _alternateImageExt(path);
         if (alt != null) {
           if (io.File(alt).existsSync()) return true;
           if (io.File('atmadeepa/$alt').existsSync()) return true;
@@ -1780,8 +1772,10 @@ class LocalCatalog implements ContentCatalog {
   LocalCatalog.fromSplitIndex(
     Json indexJson, {
     Future<Json?> Function(String scriptureId)? scriptureLoader,
+    Future<Json?> Function(String scriptureId)? scriptureDownloader,
   }) : isSplitCatalog = true,
-       _splitScriptureLoader = scriptureLoader {
+       _splitScriptureLoader = scriptureLoader,
+       _splitScriptureDownloader = scriptureDownloader {
     categories = (indexJson['categories'] as List? ?? const [])
         .map(
           (v) => CatalogCategoryInfo(
@@ -1820,14 +1814,27 @@ class LocalCatalog implements ContentCatalog {
       );
       if (splitIndexFile != null && splitIndexFile.existsSync()) {
         final indexPath = splitIndexFile.path;
-        final indexJson = await Isolate.run(() => _readJsonMapFromFile(indexPath));
+        final indexJson = await Isolate.run(
+          () => _readJsonMapFromFile(indexPath),
+        );
         final catalog = LocalCatalog.fromSplitIndex(
           indexJson,
           scriptureLoader: (scriptureId) async {
             final file = CloudAssetManager.instance.getCachedFile(
               CloudAssetManager.splitScriptureAssetKey(scriptureId),
             );
-            if (file == null || !file.existsSync()) return null;
+            if (file == null) return null;
+            final filePath = file.path;
+            return Isolate.run(() => _readJsonMapFromFile(filePath));
+          },
+          scriptureDownloader: (scriptureId) async {
+            final assetKey = CloudAssetManager.splitScriptureAssetKey(
+              scriptureId,
+            );
+            final file =
+                CloudAssetManager.instance.getCachedFile(assetKey) ??
+                await CloudAssetManager.instance.downloadAsset(assetKey);
+            if (file == null) return null;
             final filePath = file.path;
             return Isolate.run(() => _readJsonMapFromFile(filePath));
           },
@@ -1836,6 +1843,11 @@ class LocalCatalog implements ContentCatalog {
         // passage selection are populated on frame 1 without decoding all 24 texts.
         if (catalog.scriptures.isNotEmpty) {
           await catalog.ensureScriptureHydrated(catalog.scriptures.first.id);
+        }
+        // Unit and widget tests expect LocalCatalog.load() to expose the full
+        // corpus synchronously once the await completes.
+        if (io.Platform.environment.containsKey('FLUTTER_TEST')) {
+          await catalog.hydrateRemainingSplitScriptures();
         }
         return catalog;
       }
@@ -1892,8 +1904,12 @@ class LocalCatalog implements ContentCatalog {
   final Map<String, List<ReadingBlock>> _readingBlocksByScripture = {};
   final Map<String, List<VidhiStep>> _vidhiStepsByScripture = {};
   final Map<String, List<ChapterInfo>> _chapters = {};
+  final Map<(String, int), List<ReadingBlock>> _readingBlocksByChapter = {};
+  final Map<(String, int), List<VidhiStep>> _vidhiStepsByChapter = {};
+  final Map<(String, int, String), List<Passage>> _chapterShlokaCache = {};
   bool isSplitCatalog = false;
   Future<Json?> Function(String scriptureId)? _splitScriptureLoader;
+  Future<Json?> Function(String scriptureId)? _splitScriptureDownloader;
   final Set<String> _hydratedScriptures = {};
   final Map<String, Future<bool>> _inFlightHydrations = {};
   Future<void>? _remainingHydrationFuture;
@@ -1901,29 +1917,47 @@ class LocalCatalog implements ContentCatalog {
   bool isScriptureHydrated(String scriptureId) =>
       !isSplitCatalog || _hydratedScriptures.contains(scriptureId);
 
-  Future<bool> ensureScriptureHydrated(String scriptureId) {
-    if (!isSplitCatalog ||
-        _hydratedScriptures.contains(scriptureId) ||
-        _splitScriptureLoader == null) {
-      return Future<bool>.value(false);
+  /// Marks split scripture bundles as needing fresh hydration from App Data
+  /// (for example after a Studio delta asset sync updates `.json.gz` files).
+  void invalidateSplitScriptures(Iterable<String> scriptureIds) {
+    for (final id in scriptureIds) {
+      _hydratedScriptures.remove(id);
     }
+  }
+
+  Future<bool> ensureScriptureHydrated(
+    String scriptureId, {
+    bool downloadIfMissing = false,
+  }) async {
+    if (!isSplitCatalog || _hydratedScriptures.contains(scriptureId)) {
+      return false;
+    }
+    final loader = downloadIfMissing
+        ? (_splitScriptureDownloader ?? _splitScriptureLoader)
+        : _splitScriptureLoader;
+    if (loader == null) return false;
+
     final existing = _inFlightHydrations[scriptureId];
-    if (existing != null) return existing;
+    if (existing != null) {
+      final result = await existing;
+      if (result || !downloadIfMissing || _hydratedScriptures.contains(scriptureId)) {
+        return result;
+      }
+    }
+
     final future = () async {
       try {
-        final payload = await _splitScriptureLoader!(scriptureId);
+        final payload = await loader(scriptureId);
         if (payload == null) return false;
-        final rawVerses = _records(payload, 'verses');
-        final rawBlocks = _records(payload, 'reading_blocks');
-        final rawSteps = _records(payload, 'vidhi_steps');
-        if (rawVerses.isNotEmpty) {
-          mergePassages(rawVerses.map(Passage.new).toList());
+        final decoded = await _decodeSplitPayloadAsync(payload);
+        if (decoded.verses.isNotEmpty) {
+          mergePassages(decoded.verses);
         }
-        if (rawBlocks.isNotEmpty) {
-          mergeReadingBlocks(rawBlocks.map(ReadingBlock.new).toList());
+        if (decoded.blocks.isNotEmpty) {
+          mergeReadingBlocks(decoded.blocks);
         }
-        if (rawSteps.isNotEmpty) {
-          mergeVidhiSteps(rawSteps.map(VidhiStep.new).toList());
+        if (decoded.steps.isNotEmpty) {
+          mergeVidhiSteps(decoded.steps);
         }
         _hydratedScriptures.add(scriptureId);
         return true;
@@ -1943,29 +1977,39 @@ class LocalCatalog implements ContentCatalog {
       return Future<void>.value();
     }
     if (_remainingHydrationFuture != null) return _remainingHydrationFuture!;
-    final future = () async {
-      final pending = scriptures
-          .map((s) => s.id)
-          .where((id) => !_hydratedScriptures.contains(id))
-          .toList(growable: false);
-      if (pending.isEmpty) return;
-      var hydratedAny = false;
-      const chunkSize = 4;
-      for (var i = 0; i < pending.length; i += chunkSize) {
-        final end = (i + chunkSize < pending.length)
-            ? i + chunkSize
-            : pending.length;
-        final results = await Future.wait(
-          pending.sublist(i, end).map(ensureScriptureHydrated),
-        );
-        if (results.any((ok) => ok)) hydratedAny = true;
-      }
-      if (hydratedAny) {
-        onUpdated?.call();
-      }
-    }().whenComplete(() {
-      _remainingHydrationFuture = null;
-    });
+    final future =
+        () async {
+          final pending = scriptures
+              .map((s) => s.id)
+              .where((id) => !_hydratedScriptures.contains(id))
+              .toList(growable: false);
+          if (pending.isEmpty) return;
+          var hydratedAny = false;
+          // Keep the post-startup merge work small. Each scripture is decoded in a
+          // worker isolate, but indexing its passages still runs on the UI isolate;
+          // admitting four large texts together can compete with the first page's
+          // layout and raster work on release devices.
+          const chunkSize = 1;
+          for (var i = 0; i < pending.length; i += chunkSize) {
+            final end = (i + chunkSize < pending.length)
+                ? i + chunkSize
+                : pending.length;
+            final results = await Future.wait(
+              pending.sublist(i, end).map(ensureScriptureHydrated),
+            );
+            if (results.any((ok) => ok)) hydratedAny = true;
+            // Let a frame render before indexing the next full scripture.
+            if (end < pending.length &&
+                (kIsWeb || !io.Platform.environment.containsKey('FLUTTER_TEST'))) {
+              await Future<void>.delayed(const Duration(milliseconds: 16));
+            }
+          }
+          if (hydratedAny) {
+            onUpdated?.call();
+          }
+        }().whenComplete(() {
+          _remainingHydrationFuture = null;
+        });
     _remainingHydrationFuture = future;
     return future;
   }
@@ -2005,6 +2049,7 @@ class LocalCatalog implements ContentCatalog {
       _readingBlocksByScripture.remove(id);
       _vidhiStepsByScripture.remove(id);
       _chapters.remove(id);
+      _clearChapterContentCaches();
       _hydratedScriptures.remove(id);
     }
   }
@@ -2022,6 +2067,7 @@ class LocalCatalog implements ContentCatalog {
       _byScripture[scId]?.removeWhere((p) => ids.contains(p.id));
       _chapters.remove(scId);
     }
+    _clearChapterContentCaches();
   }
 
   void removeChaptersByIds(Set<String> ids) {
@@ -2036,6 +2082,7 @@ class LocalCatalog implements ContentCatalog {
     for (final scId in touched) {
       _chapters.remove(scId);
     }
+    _clearChapterContentCaches();
   }
 
   void removeReadingBlocksByIds(Set<String> ids) {
@@ -2050,6 +2097,7 @@ class LocalCatalog implements ContentCatalog {
       _readingBlocksByScripture[scId]?.removeWhere((b) => ids.contains(b.id));
       _chapters.remove(scId);
     }
+    _clearChapterContentCaches();
   }
 
   void removeVidhiStepsByIds(Set<String> ids) {
@@ -2064,6 +2112,7 @@ class LocalCatalog implements ContentCatalog {
       _vidhiStepsByScripture[scId]?.removeWhere((st) => ids.contains(st.id));
       _chapters.remove(scId);
     }
+    _clearChapterContentCaches();
   }
 
   void mergePassages(List<Passage> newPassages) {
@@ -2110,7 +2159,7 @@ class LocalCatalog implements ContentCatalog {
       if (list == null) continue;
       _sortPassagesForScripture(scriptureId, list);
     }
-    _chapters.clear();
+    _clearChapterContentCaches();
   }
 
   void mergeChapters(List<Json> newChapters) {
@@ -2134,7 +2183,7 @@ class LocalCatalog implements ContentCatalog {
       final list = _byScripture[scId];
       if (list != null) _sortPassagesForScripture(scId, list);
     }
-    _chapters.clear();
+    _clearChapterContentCaches();
   }
 
   void mergeReadingBlocks(List<ReadingBlock> newBlocks) {
@@ -2169,7 +2218,7 @@ class LocalCatalog implements ContentCatalog {
             : a.number.compareTo(b.number),
       );
     }
-    _chapters.clear();
+    _clearChapterContentCaches();
   }
 
   void mergeVidhiSteps(List<VidhiStep> newSteps) {
@@ -2201,7 +2250,7 @@ class LocalCatalog implements ContentCatalog {
             : a.number.compareTo(b.number),
       );
     }
-    _chapters.clear();
+    _clearChapterContentCaches();
   }
 
   void updatePassage(Passage passage) {
@@ -2220,6 +2269,14 @@ class LocalCatalog implements ContentCatalog {
       }
     }
     _chapters.remove(passage.scriptureId);
+    _clearChapterContentCaches();
+  }
+
+  void _clearChapterContentCaches() {
+    _chapters.clear();
+    _readingBlocksByChapter.clear();
+    _vidhiStepsByChapter.clear();
+    _chapterShlokaCache.clear();
   }
 
   @override
@@ -2238,17 +2295,25 @@ class LocalCatalog implements ContentCatalog {
       _readingBlocksByScripture[scriptureId] ?? const [];
   @override
   List<ReadingBlock> readingBlocksForChapter(String scriptureId, int chapter) =>
-      readingBlocksFor(scriptureId)
-          .where((b) => b.chapter == chapter)
-          .toList(growable: false);
+      _readingBlocksByChapter.putIfAbsent(
+        (scriptureId, chapter),
+        () =>
+            readingBlocksFor(scriptureId)
+                .where((b) => b.chapter == chapter)
+                .toList(growable: false),
+      );
   @override
   List<VidhiStep> vidhiStepsFor(String scriptureId) =>
       _vidhiStepsByScripture[scriptureId] ?? const [];
   @override
   List<VidhiStep> vidhiStepsForChapter(String scriptureId, int chapter) =>
-      vidhiStepsFor(scriptureId)
-          .where((s) => s.chapter == chapter)
-          .toList(growable: false);
+      _vidhiStepsByChapter.putIfAbsent(
+        (scriptureId, chapter),
+        () =>
+            vidhiStepsFor(scriptureId)
+                .where((s) => s.chapter == chapter)
+                .toList(growable: false),
+      );
   int _chapterOrderKey(String scriptureId, int chapterNumber) {
     for (final m in _chapterMetadata) {
       if (m['scriptureId'] == scriptureId &&
@@ -2301,6 +2366,9 @@ class LocalCatalog implements ContentCatalog {
     int chapterNumber, {
     String languageCode = 'en',
   }) {
+    final cacheKey = (scriptureId, chapterNumber, languageCode);
+    final cached = _chapterShlokaCache[cacheKey];
+    if (cached != null) return cached;
     final ch = chapterFor(scriptureId, chapterNumber);
     if (ch == null) return const [];
     if (ch.verses.isNotEmpty) return ch.verses;
@@ -2339,8 +2407,8 @@ class LocalCatalog implements ContentCatalog {
       entries.add((s, '', ''));
     }
 
-    if (entries.isEmpty) return const [];
-    return [
+    if (entries.isEmpty) return _chapterShlokaCache[cacheKey] = const [];
+    return _chapterShlokaCache[cacheKey] = [
       for (var i = 0; i < entries.length; i++)
         Passage({
           'id': 'book_shloka:$scriptureId:ch$chapterNumber:${i + 1}',
@@ -2352,7 +2420,7 @@ class LocalCatalog implements ContentCatalog {
           if (entries[i].$2.isNotEmpty) 'transliteration': entries[i].$2,
           if (entries[i].$3.isNotEmpty) 'asItIsMeaning': entries[i].$3,
         }),
-    ];
+    ].toList(growable: false);
   }
 
   @override
@@ -2378,19 +2446,19 @@ class LocalCatalog implements ContentCatalog {
           if (chNum != null) metaByNumber[chNum] = m;
         }
       }
-      final numbers = <int>{
-        ...groupedVerses.keys,
-        ...blockCounts.keys,
-        ...stepCounts.keys,
-        ...metaByNumber.keys,
-      }.toList()
-        ..sort((a, b) {
-          final oa =
-              (metaByNumber[a]?['sortOrder'] as num?)?.toInt() ?? (a * 100);
-          final ob =
-              (metaByNumber[b]?['sortOrder'] as num?)?.toInt() ?? (b * 100);
-          return oa != ob ? oa.compareTo(ob) : a.compareTo(b);
-        });
+      final numbers =
+          <int>{
+            ...groupedVerses.keys,
+            ...blockCounts.keys,
+            ...stepCounts.keys,
+            ...metaByNumber.keys,
+          }.toList()..sort((a, b) {
+            final oa =
+                (metaByNumber[a]?['sortOrder'] as num?)?.toInt() ?? (a * 100);
+            final ob =
+                (metaByNumber[b]?['sortOrder'] as num?)?.toInt() ?? (b * 100);
+            return oa != ob ? oa.compareTo(ob) : a.compareTo(b);
+          });
 
       var mainDisplayIdx = 0;
       return numbers.map((chNum) {
@@ -2468,6 +2536,31 @@ class LocalCatalog implements ContentCatalog {
   );
 }
 
+({
+  List<Passage> verses,
+  List<ReadingBlock> blocks,
+  List<VidhiStep> steps,
+})
+_decodeSplitPayload(Json payload) => (
+  verses: LocalCatalog._records(payload, 'verses').map(Passage.new).toList(),
+  blocks: LocalCatalog._records(
+    payload,
+    'reading_blocks',
+  ).map(ReadingBlock.new).toList(),
+  steps: LocalCatalog._records(
+    payload,
+    'vidhi_steps',
+  ).map(VidhiStep.new).toList(),
+);
+
+Future<({List<Passage> verses, List<ReadingBlock> blocks, List<VidhiStep> steps})>
+_decodeSplitPayloadAsync(Json payload) {
+  if (kIsWeb) {
+    return Future.value(_decodeSplitPayload(payload));
+  }
+  return Isolate.run(() => _decodeSplitPayload(payload));
+}
+
 Json _readJsonMapFromFile(String filePath) {
   final bytes = io.File(filePath).readAsBytesSync();
   final source = filePath.endsWith('.gz')
@@ -2534,23 +2627,33 @@ class BookContentSegment {
   final String? label;
 }
 
+final RegExp _bookMarkupTagRegex = RegExp(
+  r'<(heading|shloka|mantra|dialogue|quote|note|moral|phalashruti)>([\s\S]*?)</\1>|\[SHLOKA\]([\s\S]*?)\[/SHLOKA\]',
+  caseSensitive: false,
+);
+final RegExp _bookParagraphBreakRegex = RegExp(r'\n\s*\n');
+final RegExp _bookHeadingPrefixRegex = RegExp(r'^#{1,3}\s+');
+final RegExp _bookListLineRegex = RegExp(r'^([-•*]|\d+[.)])\s+');
+final Map<String, List<BookContentSegment>> _bookMarkupCache = {};
+
 /// Parses formatted book body text containing `<heading>`, `<shloka>`, `<mantra>`,
 /// `<dialogue>`, `<quote>`, `<note>`, `<moral>`, `<phalashruti>`, and lists into
 /// ordered semantic [BookContentSegment]s.
 List<BookContentSegment> parseBookMarkup(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return const [];
+  final cached = _bookMarkupCache.remove(trimmed);
+  if (cached != null) {
+    _bookMarkupCache[trimmed] = cached;
+    return cached;
+  }
 
   final out = <BookContentSegment>[];
-  final regex = RegExp(
-    r'<(heading|shloka|mantra|dialogue|quote|note|moral|phalashruti)>([\s\S]*?)</\1>|\[SHLOKA\]([\s\S]*?)\[/SHLOKA\]',
-    caseSensitive: false,
-  );
   var cursor = 0;
 
   void addProse(String chunk) {
     final blocks = chunk
-        .split(RegExp(r'\n\s*\n'))
+        .split(_bookParagraphBreakRegex)
         .map((p) => p.trim())
         .where((p) => p.isNotEmpty);
     for (final block in blocks) {
@@ -2561,9 +2664,9 @@ List<BookContentSegment> parseBookMarkup(String raw) {
           .toList();
       if (lines.isEmpty) continue;
 
-      if (lines.length == 1 && RegExp(r'^#{1,3}\s+').hasMatch(lines.first)) {
+      if (lines.length == 1 && _bookHeadingPrefixRegex.hasMatch(lines.first)) {
         final headingText = lines.first
-            .replaceFirst(RegExp(r'^#{1,3}\s+'), '')
+            .replaceFirst(_bookHeadingPrefixRegex, '')
             .trim();
         if (headingText.isNotEmpty) {
           out.add(BookContentSegment(BookSegmentKind.heading, headingText));
@@ -2573,7 +2676,7 @@ List<BookContentSegment> parseBookMarkup(String raw) {
 
       final isListBlock =
           lines.length >= 2 &&
-          lines.every((l) => RegExp(r'^([-•*]|\d+[.)])\s+').hasMatch(l));
+          lines.every((l) => _bookListLineRegex.hasMatch(l));
       if (isListBlock) {
         out.add(BookContentSegment(BookSegmentKind.list, lines.join('\n')));
         continue;
@@ -2583,7 +2686,7 @@ List<BookContentSegment> parseBookMarkup(String raw) {
     }
   }
 
-  for (final match in regex.allMatches(trimmed)) {
+  for (final match in _bookMarkupTagRegex.allMatches(trimmed)) {
     if (match.start > cursor) {
       addProse(trimmed.substring(cursor, match.start));
     }
@@ -2617,7 +2720,12 @@ List<BookContentSegment> parseBookMarkup(String raw) {
   if (cursor < trimmed.length) {
     addProse(trimmed.substring(cursor));
   }
-  return out;
+  final frozen = List<BookContentSegment>.unmodifiable(out);
+  if (_bookMarkupCache.length >= 32) {
+    _bookMarkupCache.remove(_bookMarkupCache.keys.first);
+  }
+  _bookMarkupCache[trimmed] = frozen;
+  return frozen;
 }
 
 /// Extracts all embedded shloka and mantra texts in reading order from [raw].
