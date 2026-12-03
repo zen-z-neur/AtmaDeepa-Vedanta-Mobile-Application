@@ -14,7 +14,7 @@ This folder holds all large media, scripture corpora, and audio assets externali
 - `manifest.json` — Byte sizes and SHA-256 checksums for all cloud assets
 
 ## Totals
-- Required first-launch download: **64.34 MB** (72 files)
+- Required first-launch download: **23.19 MB** (42 files)
 - On-demand Sadhana music: **29.31 MB** (11 files)
 
 ## Publishing to GitHub
