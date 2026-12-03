@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T23:09:36.116Z",
-  "totalRequiredBytes": 30535359,
+  "generatedAt": "2026-12-03T23:16:10.914Z",
+  "totalRequiredBytes": 30685483,
   "totalOnDemandBytes": 33637001,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 294621,
-      "sha256": "c900dda9e64bd492fb112acc8aa36ec385e6cfcfac38b656f3d114bfc9e05e08"
+      "bytes": 294711,
+      "sha256": "585acc12503ee9b8588c61e4a1511181ebfc29fafaad93dd130335155f654f1c"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -139,8 +139,8 @@
     {
       "key": "assets/content/scriptures/patanjali_yoga_sutras.json.gz",
       "cloudPath": "content/scriptures/patanjali_yoga_sutras.json.gz",
-      "bytes": 1577,
-      "sha256": "b552061c59d3072ed8dc960d57d08795a30025da224491217676b161fb0699eb"
+      "bytes": 69632,
+      "sha256": "0aefc2cb0eacdac538e6abd044f7ba6342e946960df0464c013926f3ac70382b"
     },
     {
       "key": "assets/content/scriptures/prashna.json.gz",
@@ -181,14 +181,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 820859,
-      "sha256": "e1b5114915c6bdefce61fd403e5e97f7c816f895ca8ee7f409e45d4ded6bd356"
+      "bytes": 834516,
+      "sha256": "0af17a20f19f4be7e1be614545208909348e6e3af4bc4b968139d93bf8c670a3"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4764345,
-      "sha256": "d7c6565d6ec5132619ff21c459a91394e9a5df9945d3d4e9ff462937fd6fddb2"
+      "bytes": 4832667,
+      "sha256": "da01d18c0443d3bca69c8881ec439a8452d50d1ee591940ebbda8e0a1a3b354a"
     },
     {
       "key": "assets/covers/aitareya.webp",
