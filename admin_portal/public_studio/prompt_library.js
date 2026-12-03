@@ -8,8 +8,9 @@
 (function attachPromptLibrary(global) {
   const PROMPT_CATEGORIES = [
     { id: 'all', label: 'All Prompts' },
+    { id: 'agent', label: 'AI Agent Pipelines' },
     { id: 'scriptures', label: 'Scriptures & Chapters' },
-    { id: 'verses', label: 'Verses & Translations' },
+    { id: 'verses', label: 'Verses & Padaccheda' },
     { id: 'dictionary', label: 'Dictionary & Vocab' },
     { id: 'knowledge', label: 'Concepts, FAQs & Canon' },
     { id: 'calendar', label: 'Calendar & Categories' },
@@ -19,6 +20,78 @@
   ];
 
   const STANDARD_PROMPTS = [
+    // ---- 0. AUTONOMOUS AI AGENT PIPELINES ----
+    {
+      id: 'agent_full_shloka_scripture',
+      category: 'agent',
+      title: 'Autonomous Full Shloka Scripture (Metadata → Outlines → All Verses)',
+      length: 'Pipeline',
+      mode: 'agent',
+      contextRec: 'AI Agent Tab · Parallel Batches',
+      does: 'Stage 1 creates EN/NE/HI/SA scripture metadata, Stage 2 builds all authentic chapter outlines, and Stage 3 generates every shloka with IAST, Anvaya, Padaccheda word-by-word, meanings, and commentaries in parallel batches.',
+      prompt: 'Generate the complete scripture "Narada Bhakti Sutra" under Prakarana Granthas (SHLOKA_STUDY): first create full EN/NE/HI/SA metadata, then generate all authentic chapter outlines, and then generate all sutras in parallel batches with Sanskrit Devanagari, IAST, Anvaya, complete Padaccheda word-by-word breakdown, meaning, Vedantic commentary, and contemplation in English, Nepali, and Hindi.',
+    },
+    {
+      id: 'agent_full_book_katha',
+      category: 'agent',
+      title: 'Autonomous Full Book / Kathā Scripture (DIRECT_READING)',
+      length: 'Pipeline',
+      mode: 'agent',
+      contextRec: 'AI Agent Tab · Parallel Batches',
+      does: 'Stage 1 creates book metadata (DIRECT_READING), Stage 2 plans all chapter outlines + optional invocation/phalashruti, and Stage 3 writes rich formatted chapter bodies (<heading>, <shloka>, <dialogue>, <note>) across EN, NE, and HI in parallel.',
+      prompt: 'Create a complete DIRECT_READING sacred book titled "Devi Mahatmya Sacred Narrative" under Puranas & Mahatmyas: first create complete multilingual metadata, then create all 13 chapter outlines plus Mangalacharana and Phalashruti, and then generate full chapter prose bodies across English, Nepali, and Hindi in parallel batches.',
+    },
+    {
+      id: 'agent_full_vidhi_guide',
+      category: 'agent',
+      title: 'Autonomous Complete Ritual / Sadhana Vidhi Guide (RITUAL_VIDHI)',
+      length: 'Pipeline',
+      mode: 'agent',
+      contextRec: 'AI Agent Tab · Parallel Batches',
+      does: 'Builds an end-to-end ritual/puja guide: Metadata → Section Outlines → Ordered Vidhi Steps (Samagri, Sankalpa, Mantras, Puja Steps, Aarti, Visarjana) in EN, NE, HI, and Sanskrit.',
+      prompt: 'Create a complete RITUAL_VIDHI scripture titled "Nitya Sandhya & Gayatri Sadhana Vidhi" under Agama, Tantra & Puja: create full multilingual metadata, plan 3 chapters (Preparation & Samagri, Core Gayatri Vidhi, Concluding Shanti Patha), and generate all vidhi steps in parallel batches with Sanskrit mantras, IAST, instructions, and inner Vedantic symbolism.',
+    },
+    {
+      id: 'agent_complete_existing_sc',
+      category: 'agent',
+      title: 'Complete an Existing Scripture (Outlines + Fill Missing Verses + Padaccheda)',
+      length: 'Pipeline',
+      mode: 'agent',
+      contextRec: 'AI Agent Tab · Existing Scripture',
+      does: 'For any already-created scripture: enriches missing metadata, adds missing chapter outlines, fills all empty/missing verses in parallel batches, and ensures every shloka has full Padaccheda word-by-word breakdowns.',
+      prompt: 'For the existing scripture "Kaivalya Upanishad" (kaivalya): verify/enrich metadata in EN, NE, and HI, fill all missing verses across all chapters in parallel batches with full translations and commentary, and generate complete Padaccheda word-by-word breakdowns for every verse.',
+    },
+    {
+      id: 'agent_batch_padaccheda',
+      category: 'agent',
+      title: 'Batch Padaccheda Word-by-Word Generator for Entire Scripture',
+      length: 'Pipeline',
+      mode: 'agent',
+      contextRec: 'AI Agent Tab · Existing Scripture',
+      does: 'Scans every verse of an existing scripture missing word-by-word analysis and runs parallel Sanskrit sandhi-vigraha (padaccheda) workers populating Sanskrit, IAST, Grammar, EN, NE, and HI meanings.',
+      prompt: 'Generate complete Sanskrit Padaccheda word-by-word breakdowns (sandhi-resolved Devanagari, IAST, grammatical role, and English, Nepali, and Hindi meanings) for all verses missing wordBreakdown in Isha Upanishad (isha) using parallel batches.',
+    },
+    {
+      id: 'agent_batch_translate_sc',
+      category: 'agent',
+      title: 'Parallel Translate Missing Nepali & Hindi Across Entire Scripture',
+      length: 'Pipeline',
+      mode: 'agent',
+      contextRec: 'AI Agent Tab · Existing Scripture',
+      does: 'Preserves authentic Sanskrit and English text while running parallel translation workers across all chapters to fill missing Nepali and Hindi meanings, commentaries, anvayas, and word meanings.',
+      prompt: 'Translate all missing Nepali (Devanagari) and Hindi (Devanagari) meanings, commentaries, contemplation questions, and word meanings across all chapters of Katha Upanishad (katha) while preserving existing Sanskrit and English intact.',
+    },
+    {
+      id: 'agent_bulk_knowledge',
+      category: 'agent',
+      title: 'Parallel Bulk Author Knowledge Collection (Dictionary / Concepts / FAQs)',
+      length: 'Pipeline',
+      mode: 'agent',
+      contextRec: 'AI Agent Tab · Bulk Collection',
+      does: 'Runs deduplicated parallel batches to author 20–50 new bilingual Knowledge records (or translate all existing missing NE/HI entries) with automatic local backups.',
+      prompt: 'Bulk generate 24 essential Advaita Vedanta dictionary terms covering Pancha Kosha, Avastha Traya, Pramanas, and Sadhana Chatushtaya across English, Nepali, and Hindi in parallel batches without duplicating existing entries.',
+    },
+
     // ---- 1. SCRIPTURES & CHAPTERS ----
     {
       id: 'sc_new_shloka_book',
@@ -68,7 +141,7 @@
       mode: 'prompt',
       contextRec: 'Any',
       does: 'Uses DIRECT_READING engine (`reading_blocks`) for prose stories/Puranas/Kathas across English, Nepali, and Hindi narrative translations.',
-      prompt: 'Create reading_blocks for Chapter 1 of swasthani_vrata_katha (blocks 1 to 10) matching DIRECT_READING engine, with authentic Nepali primary narrative, embedded Sanskrit shlokas where appropriate, English & Hindi translations, and concise Advaita/devotional reflection.',
+      prompt: 'Create reading_blocks for Chapter 1 of your DIRECT_READING scripture (blocks 1 to 10), with authentic primary narrative, embedded Sanskrit shlokas where appropriate, English, Nepali & Hindi translations, and concise spiritual reflection.',
     },
     {
       id: 'sc_vidhi_steps',
@@ -302,7 +375,7 @@
       mode: 'source',
       sourceTarget: 'verses',
       sourceMode: 'preserve_upsert',
-      contextRec: 'From Source Text tab',
+      contextRec: 'AI Agent → From Source / .txt',
       does: 'Preserves your exact pasted Devanagari verses character-for-character and auto-generates IAST, Anvaya, word breakdowns, and EN/NE/HI translations.',
       prompt: `ॐ सह नाववतु । सह नौ भुनक्तु । सह वीर्यं करवावहै ।\nतेजस्वि नावधीतमस्तु मा विद्विषावहै ॥ १ ॥\n\nॐ शान्तिः शान्तिः शान्तिः ॥ २ ॥`,
     },
@@ -314,7 +387,7 @@
       mode: 'source',
       sourceTarget: 'dictionary',
       sourceMode: 'preserve_upsert',
-      contextRec: 'From Source Text → Dictionary Terms',
+      contextRec: 'AI Agent → From Source / .txt (Dictionary)',
       does: 'Parses plain Sanskrit words or notes (even 20–50 lines — auto-chunked!) into complete EN/NE/HI Dictionary records without duplicates.',
       prompt: `साक्षी (Sakshi) - Silent witness awareness\nतटस्थ (Tatastha) - Detached observer\nजीवन्मुक्त (Jivanmukta) - Liberated while embodied\nप्रज्ञा (Prajna) - Direct non-dual wisdom`,
     },
@@ -326,7 +399,7 @@
       mode: 'source',
       sourceTarget: 'chapter_body',
       sourceMode: 'translate_or_clean',
-      contextRec: 'From Source Text → Book Chapter Body',
+      contextRec: 'AI Agent → From Source / .txt (Chapter Body)',
       does: 'Preserves pasted Nepali/Hindi story prose verbatim inside `chapterBody`, wraps headings/shlokas in Studio tags, and translates cleanly.',
       prompt: 'Paste your authentic Katha paragraphs or discourse text here, select the Scripture & Chapter #, and AI will format & translate into selected languages while keeping source text intact.',
     },
@@ -339,6 +412,7 @@
       setAiMode,
       applyPromptToAi,
       runPromptNow,
+      sendToAgent,
       toast,
       esc,
     } = ctx;
@@ -349,14 +423,14 @@
     let activeCat = 'all';
     let searchQ = '';
 
-    openModal('Standard AI Prompts & Command Guide', `
+    openModal('AI Agent Prompts & Pipeline Guide', `
       <div class="prompt-lib-wrap">
         <div class="prompt-lib-top">
           <div class="prompt-lib-intro">
-            Every prompt format below works directly with AtmaDeepa Studio's AI compiler — individual edits, bulk batch plans, Sanskrit Dictionary vocabulary, Knowledge, Calendar, Source Imports, and safe Undo-able bulk deletes.
+            Every prompt below works with AtmaDeepa Studio's <strong>AI Agent</strong> — autonomous multi-stage scripture pipelines, parallel verse &amp; Padaccheda batches, Knowledge/Calendar bulk jobs, Source Imports, and Undo-safe audits/edits.
           </div>
           <div class="prompt-lib-search-row">
-            <input type="text" id="promptLibSearch" placeholder="Filter prompts by operation, table, or keyword (e.g. dictionary, delete, atmabodha, translate)..." />
+            <input type="text" id="promptLibSearch" placeholder="Filter prompts by pipeline, operation, table, or keyword (e.g. padaccheda, full scripture, dictionary, translate)..." />
           </div>
           <div class="prompt-lib-cats" id="promptLibCats">
             ${PROMPT_CATEGORIES.map(c => `<button type="button" class="seg-btn ${c.id === activeCat ? 'active' : ''}" data-pcat="${esc(c.id)}">${esc(c.label)}</button>`).join('')}
@@ -409,8 +483,12 @@
           <pre class="prompt-card-code">${esc(item.prompt)}</pre>
           <div class="prompt-card-actions">
             <button type="button" class="btn btn-xs" data-pact="copy" data-pid="${esc(item.id)}">Copy</button>
-            <button type="button" class="btn btn-xs btn-ai" data-pact="use" data-pid="${esc(item.id)}">${item.mode === 'source' ? 'Load in Source Tab' : 'Use in AI Box'}</button>
-            ${item.mode === 'prompt' ? `<button type="button" class="btn btn-xs btn-ai solid" data-pact="run" data-pid="${esc(item.id)}">Run &amp; Preview</button>` : ''}
+            ${item.mode === 'agent'
+              ? `<button type="button" class="btn btn-xs btn-ai" data-pact="agent_use" data-pid="${esc(item.id)}">Load in AI Agent</button>
+                 <button type="button" class="btn btn-xs btn-ai solid" data-pact="agent_plan" data-pid="${esc(item.id)}">Plan in AI Agent</button>`
+              : `<button type="button" class="btn btn-xs btn-ai" data-pact="use" data-pid="${esc(item.id)}">${item.mode === 'source' ? 'Load in Source Tab' : 'Use in AI Drawer'}</button>
+                 ${item.mode === 'prompt' ? `<button type="button" class="btn btn-xs btn-ai solid" data-pact="run" data-pid="${esc(item.id)}">Run &amp; Preview</button>` : ''}`
+            }
           </div>
         </div>
       `).join('');
@@ -426,12 +504,16 @@
               await navigator.clipboard.writeText(item.prompt);
               toast?.('Prompt copied to clipboard!', 'ok');
             } catch {
-              toast?.('Prompt ready — click "Use in AI Box" to insert directly.', 'ok');
+              toast?.('Prompt ready — click "Load" to insert directly.', 'ok');
             }
             return;
           }
 
           closeModal?.();
+          if (act === 'agent_use' || act === 'agent_plan') {
+            await sendToAgent?.(item.prompt, { autoPlan: act === 'agent_plan' });
+            return;
+          }
           if (item.mode === 'source') {
             setAiMode?.('source', { target: item.sourceTarget, updateMode: item.sourceMode, text: item.prompt });
             toast?.('Loaded template into From Source Text tab!', 'ok');

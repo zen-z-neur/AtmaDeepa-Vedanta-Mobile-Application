@@ -113,7 +113,7 @@ void main() {
         ),
       );
       final image = tester.widget<Image>(find.byType(Image));
-      expect(logoAsset(image).assetName, 'assets/branding/logo_round.png');
+      expect(logoAsset(image).assetName, 'assets/branding/logo_round_opt.png');
       await tester.runAsync(() async {
         await precacheImage(
           image.image,
@@ -155,7 +155,7 @@ void main() {
           context,
         );
         await precacheImage(
-          const AssetImage('assets/branding/logo_round.png'),
+          const AssetImage('assets/branding/logo_round_opt.png'),
           context,
         );
       });
@@ -169,7 +169,7 @@ void main() {
             find.byKey(const ValueKey('splash-shared-artwork')),
           ),
         ).assetName,
-        'assets/branding/logo_round.png',
+        'assets/branding/logo_round_opt.png',
       );
       expect(
         tester.getSize(find.byKey(const ValueKey('splash-shared-artwork'))),
@@ -179,39 +179,28 @@ void main() {
         tester.getCenter(find.byKey(const ValueKey('splash-shared-artwork'))),
         initialCenter,
       );
-      final glowFinder = find.byKey(const ValueKey('splash-concentric-glow'));
-      expect(
-        (tester.widget<CustomPaint>(glowFinder).painter as dynamic).growth,
-        0,
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(
-        (tester.widget<CustomPaint>(glowFinder).painter as dynamic).growth,
-        greaterThan(0),
-      );
-      await tester.pump(
-        (SplashScreen.revealDuration * .22) - const Duration(milliseconds: 100),
-      );
+      final auraFinder = find.byKey(const ValueKey('splash-lamp-aura'));
+      expect(auraFinder, findsOneWidget);
+      expect(tester.getCenter(auraFinder), initialCenter);
+      await tester.pump(SplashScreen.revealDuration * .18);
       expect(tester.getCenter(logo), initialCenter);
-      expect(
-        (tester.widget<CustomPaint>(glowFinder).painter as dynamic).growth,
-        closeTo(1, .001),
-      );
       var previousY = initialCenter.dy;
       for (var frame = 0; frame < 30; frame++) {
-        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pump(const Duration(milliseconds: 50));
         final center = tester.getCenter(logo);
         expect(center.dx, closeTo(size.width / 2, .01));
         expect(center.dy, lessThanOrEqualTo(previousY + .01));
         previousY = center.dy;
       }
       expect(previousY, lessThan(initialCenter.dy - 20));
+      expect(find.byKey(const ValueKey('splash-wordmark')), findsOneWidget);
+      expect(find.text('असतो मा सद्गमय'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
 
-  testWidgets('settings gate holds the glowing logo, then moves glow with it', (
+  testWidgets('settings gate holds centered logo, then moves aura with it', (
     tester,
   ) async {
     const size = Size(390, 844);
@@ -230,25 +219,38 @@ void main() {
       ),
     );
     final logo = find.byKey(const ValueKey('splash-logo'));
-    final wash = find.byKey(const ValueKey('splash-moving-wash'));
+    final aura = find.byKey(const ValueKey('splash-lamp-aura'));
     final initialCenter = tester.getCenter(logo);
-    expect(tester.getCenter(wash), initialCenter);
+    expect(tester.getCenter(aura), initialCenter);
 
     await tester.pump(const Duration(milliseconds: 700));
     expect(tester.getCenter(logo), initialCenter);
-    expect(tester.getCenter(wash), initialCenter);
+    expect(tester.getCenter(aura), initialCenter);
     await tester.pump(const Duration(seconds: 2));
     expect(tester.getCenter(logo), initialCenter);
-    expect(tester.getCenter(wash), initialCenter);
+    expect(tester.getCenter(aura), initialCenter);
     expect(completed, isFalse);
 
     settings.complete();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 850));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
     expect(tester.getCenter(logo).dy, lessThan(initialCenter.dy));
-    expect(tester.getCenter(wash), tester.getCenter(logo));
+    expect(tester.getCenter(aura), tester.getCenter(logo));
     await tester.pump(const Duration(seconds: 2));
     expect(completed, isTrue);
-    expect(tester.getCenter(wash), tester.getCenter(logo));
+    expect(tester.getCenter(aura), tester.getCenter(logo));
+  });
+
+  test('Cinzel bold display font is bundled with its OFL license', () {
+    expect(
+      File('assets/fonts/Cinzel-Variable.ttf').lengthSync(),
+      greaterThan(100000),
+    );
+    expect(File('assets/fonts/OFL-Cinzel.txt').existsSync(), isTrue);
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('family: Cinzel'),
+    );
   });
 }

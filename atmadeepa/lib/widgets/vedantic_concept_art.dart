@@ -23,7 +23,7 @@ class VedanticConceptArt extends StatelessWidget {
   final BoxFit fit;
 
   static String assetPathFor(String conceptId) {
-    return 'assets/concepts/concept_$conceptId.jpg';
+    return 'assets/concepts/concept_$conceptId.webp';
   }
 
   @override

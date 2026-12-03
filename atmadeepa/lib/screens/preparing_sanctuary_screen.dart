@@ -192,12 +192,15 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final canvasBg = isDark ? AtmaColors.canvasDark : AtmaColors.canvasLight;
     final primaryInk = isDark
-        ? AtmaColors.textPrimaryDark
-        : AtmaColors.textPrimaryLight;
+        ? const Color(0xFFF4EDE6)
+        : const Color(0xFF1C1613);
     final secondaryText = isDark
-        ? AtmaColors.textSecondaryDark
-        : AtmaColors.textSecondaryLight;
+        ? const Color(0xFFA89C93)
+        : const Color(0xFF6B5E56);
     final accent = AtmaColors.accent(context);
+    final hairline = isDark
+        ? AtmaColors.outlineDark.withValues(alpha: 0.45)
+        : AtmaColors.outlineLight.withValues(alpha: 0.85);
     final canContinueOffline =
         widget.app.catalog.passages.isNotEmpty ||
         CloudAssetManager.instance.hasScriptureCorpusCached;
@@ -218,50 +221,34 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: const BoxConstraints(maxWidth: 400),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Sacred Breathing Lamp Artwork
+                    // Calm grounded mark with whisper-quiet opacity breath
                     AnimatedBuilder(
                       animation: _pulseAnimation,
                       builder: (context, child) {
-                        final pulseVal = _pulseAnimation.value;
-                        return Container(
-                          width: 120,
-                          height: 120,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: accent.withValues(
-                                  alpha: 0.18 + (0.22 * pulseVal),
-                                ),
-                                blurRadius: 28 + (16 * pulseVal),
-                                spreadRadius: 4 + (6 * pulseVal),
-                              ),
-                            ],
-                          ),
-                          child: Transform.scale(
-                            scale: 0.96 + (0.08 * pulseVal),
-                            child: const BrandLogoArtwork(size: 88),
-                          ),
-                        );
+                        final opacity =
+                            0.88 + (0.12 * _pulseAnimation.value);
+                        return Opacity(opacity: opacity, child: child);
                       },
+                      child: const ClipOval(
+                        child: BrandLogoArtwork(size: 80),
+                      ),
                     ),
 
-                    const SizedBox(height: 36),
+                    const SizedBox(height: 32),
 
-                    // Sanskrit Invocation
+                    // Quiet Sanskrit invocation
                     Text(
                       'तपोवनं सज्जीक्रियते',
-                      style: TextStyle(
-                        fontSize: 16,
-                        letterSpacing: 1.8,
-                        fontWeight: FontWeight.w600,
+                      style: AtmaType.scripture(
+                        size: 15,
+                        height: 1.5,
                         color: accent.withValues(alpha: 0.9),
+                        weight: FontWeight.w500,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -273,21 +260,17 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                       _isDone
                           ? context.tr('Your sanctuary is ready')
                           : context.tr('Preparing your sanctuary...'),
-                      style:
-                          Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.4,
-                            color: primaryInk,
-                          ) ??
-                          TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: primaryInk,
-                          ),
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.3,
+                        height: 1.25,
+                        color: primaryInk,
+                      ),
                       textAlign: TextAlign.center,
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
 
                     // Contemplative Subtitle
                     Text(
@@ -297,8 +280,8 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                               'Storing scriptures and art for offline contemplation...',
                             ),
                       style: TextStyle(
-                        fontSize: 14,
-                        height: 1.5,
+                        fontSize: 13.5,
+                        height: 1.55,
                         color: secondaryText,
                       ),
                       textAlign: TextAlign.center,
@@ -306,43 +289,23 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
 
                     const SizedBox(height: 36),
 
-                    // Progress Bar Container + Live MB Readout
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    // Refined hairline progress bar + tabular MB readout
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Column(
                         children: [
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(2),
                             child: SizedBox(
-                              height: 8,
+                              height: 2.5,
                               child: Stack(
                                 children: [
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(0xFF281C16)
-                                          : const Color(0xFFE9DFD6),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                  ),
+                                  Container(color: hairline),
                                   FractionallySizedBox(
                                     widthFactor: _isDone
                                         ? 1.0
                                         : _progress.clamp(0.0, 1.0),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            AtmaColors.primaryCta,
-                                            accent,
-                                          ],
-                                          begin: Alignment.centerLeft,
-                                          end: Alignment.centerRight,
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                    ),
+                                    child: Container(color: accent),
                                   ),
                                 ],
                               ),
@@ -353,9 +316,9 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                             _formatMbProgress(),
                             key: const ValueKey('sanctuary-mb-progress'),
                             style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.2,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 0.3,
                               color: secondaryText,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -369,7 +332,7 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
 
                     // Offline Fallback / Error Controls
                     if (_hasError && !_isDone) ...[
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 24),
                       Text(
                         canContinueOffline
                             ? context.tr(
@@ -381,7 +344,7 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
-                          height: 1.4,
+                          height: 1.5,
                           color: secondaryText,
                         ),
                       ),
@@ -397,15 +360,13 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                                 widget.app.completeSanctuaryPreparation();
                               },
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(
-                                  color: accent.withValues(alpha: 0.5),
-                                ),
+                                side: BorderSide(color: hairline, width: 1),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 18,
                                   vertical: 12,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                               child: Text(
@@ -417,21 +378,10 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 14),
+                            const SizedBox(width: 12),
                           ],
-                          ElevatedButton(
+                          AtmaFilledButton(
                             onPressed: _retryPrefetch,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AtmaColors.primaryCta,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 12,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
                             child: Text(
                               context.tr('Retry'),
                               style: const TextStyle(

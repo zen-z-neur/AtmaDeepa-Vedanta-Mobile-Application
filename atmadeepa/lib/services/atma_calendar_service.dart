@@ -194,8 +194,8 @@ class LunarDayInfo {
   /// Exact astronomical Kathmandu sunrise in minutes from midnight NPT (UTC+5:45)
   final int sunriseNptMinutes;
 
-  /// Approximate time (minutes from midnight NPT, 0..1439) when current tithi ends
-  /// if it transitions before midnight NPT; null if it continues into tomorrow.
+  /// Approximate time (minutes from midnight NPT) when current tithi ends.
+  /// Values >= 1440 indicate the tithi continues into tomorrow (subtract 1440).
   final int? tithiEndNptMinutes;
 
   static String formatMinutesNpt(int minutes, {bool devanagari = false}) {
@@ -769,7 +769,7 @@ class AtmaCalendarService {
     if (ratePerDay > 5.0 && ratePerDay < 20.0) {
       final hoursToEnd = (degRemaining / ratePerDay) * 24.0;
       final endMin = sr.sunriseNptMinutes + (hoursToEnd * 60.0).round();
-      if (endMin > sr.sunriseNptMinutes && endMin < 1440) {
+      if (endMin > sr.sunriseNptMinutes) {
         tithiEndNptMinutes = endMin;
       }
     }

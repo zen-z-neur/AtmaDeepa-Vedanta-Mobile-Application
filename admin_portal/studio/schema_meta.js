@@ -270,14 +270,26 @@ function buildAssetFolderSummary() {
 }
 
 function resolveCoverMap() {
-  const dir = path.join(CLOUD_DATA_DIR, 'covers');
+  const dirs = [
+    { rel: 'covers', abs: path.join(CLOUD_DATA_DIR, 'covers') },
+    { rel: 'Scriptures', abs: path.join(CLOUD_DATA_DIR, 'Scriptures') },
+  ];
+  const extRank = { '.webp': 3, '.jpg': 2, '.jpeg': 2, '.png': 1 };
   const map = new Map();
-  if (!fs.existsSync(dir)) return map;
-  for (const fname of fs.readdirSync(dir)) {
-    const ext = path.extname(fname);
-    const stem = path.basename(fname, ext);
-    if (!map.has(stem) || ext === '.jpg') {
-      map.set(stem, `/cloud_data/covers/${fname}`);
+  const bestRank = new Map();
+  for (const d of dirs) {
+    if (!fs.existsSync(d.abs)) continue;
+    for (const fname of fs.readdirSync(d.abs)) {
+      const ext = path.extname(fname).toLowerCase();
+      const rank = extRank[ext] || 0;
+      if (!rank) continue;
+      const stem = path.basename(fname, path.extname(fname));
+      const folderBonus = d.rel === 'covers' ? 10 : 0;
+      const score = folderBonus + rank;
+      if (!map.has(stem) || score > (bestRank.get(stem) || 0)) {
+        map.set(stem, `/cloud_data/${d.rel}/${fname}`);
+        bestRank.set(stem, score);
+      }
     }
   }
   return map;

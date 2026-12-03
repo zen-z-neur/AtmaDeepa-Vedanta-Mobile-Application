@@ -1148,11 +1148,11 @@ async function listAssets(store, { folder = 'all', q = '' } = {}) {
       if (ignoreExts.has(ext) || base.startsWith('.')) continue;
       const stat = fs.statSync(path.join(CLOUD_DATA_DIR, rel));
       const stem = path.basename(rel, ext);
-      if (dir === 'covers') coverIds.add(stem);
+      if (dir === 'covers' || dir === 'Scriptures') coverIds.add(stem);
       foldersCount[dir] = (foldersCount[dir] || 0) + 1;
       foldersCount.all++;
 
-      const linkedSc = dir === 'covers' ? scriptureById.get(stem) : null;
+      const linkedSc = (dir === 'covers' || dir === 'Scriptures') ? scriptureById.get(stem) : null;
       const isImage = IMAGE_EXTS.has(ext);
       allAssets.push({
         relPath: rel,

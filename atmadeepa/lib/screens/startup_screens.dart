@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,16 @@ import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../ui_components.dart';
+
+/// Editorial warm ink colors calibrated for the warm parchment / obsidian
+/// startup surfaces (avoids harsh pure #000000 / #FFFFFF contrast).
+Color _warmInk(bool isDark) =>
+    isDark ? const Color(0xFFF4EDE6) : const Color(0xFF1C1613);
+
+Color _warmMuted(bool isDark) =>
+    isDark ? const Color(0xFFA89C93) : const Color(0xFF6B5E56);
+
+const _luxuryEaseOut = Cubic(0.16, 1.0, 0.3, 1.0);
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
@@ -19,24 +30,25 @@ class SplashScreen extends StatefulWidget {
 
   final AppController? app;
 
-  // An external timeline permits deterministic visual review of the handoff.
-  // Normal launches always use the internal continuous animation.
+  /// Optional external timeline for deterministic visual testing.
   final Animation<double>? revealAnimation;
   final Future<void>? settingsReady;
   final VoidCallback? onRevealComplete;
 
   static const revealDuration = Duration(milliseconds: 2400);
-  static const displayDuration = Duration(milliseconds: 3000);
+  static const displayDuration = Duration(milliseconds: 2850);
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _entrance;
-  late final AnimationController _ambient;
   bool _retrying = false;
+  bool _hapticTriggered = false;
+
+  Animation<double> get _timeline => widget.revealAnimation ?? _entrance;
 
   @override
   void initState() {
@@ -45,30 +57,37 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: SplashScreen.revealDuration,
     );
+    _entrance.addListener(_onTimelineTick);
     _entrance.addStatusListener((status) {
       if (status == AnimationStatus.completed && _entrance.value >= 1) {
         widget.onRevealComplete?.call();
       }
     });
-    if (widget.revealAnimation == null) {
-      if (widget.settingsReady == null) {
-        _entrance.forward();
-      } else {
-        _revealAfterSettings();
-      }
+    if (widget.revealAnimation != null) {
+      widget.revealAnimation!.addListener(_onTimelineTick);
+    } else if (widget.settingsReady == null) {
+      _entrance.forward();
+    } else {
+      _revealAfterSettings();
     }
-    _ambient = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 6200),
-    );
+  }
+
+  void _onTimelineTick() {
+    if (!mounted) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    if (!_hapticTriggered && _timeline.value >= 0.82) {
+      _hapticTriggered = true;
+      HapticFeedback.selectionClick();
+    }
   }
 
   Future<void> _revealAfterSettings() async {
-    // Keep the mark centered while its light grows and settings are fetched.
+    // Hold the mark at the exact physical center while preferences load so the
+    // Android 12 native launch handoff stays seamless.
     await _entrance.animateTo(
-      .22,
-      duration: SplashScreen.revealDuration * .22,
-      curve: Curves.easeInOutCubic,
+      .18,
+      duration: SplashScreen.revealDuration * .18,
+      curve: Curves.easeOutCubic,
     );
     await widget.settingsReady;
     if (mounted && !MediaQuery.disableAnimationsOf(context)) {
@@ -80,20 +99,18 @@ class _SplashScreenState extends State<SplashScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
-      _ambient.stop();
       if (widget.revealAnimation == null) {
         _entrance.stop();
         _entrance.value = 1;
       }
-    } else if (!_ambient.isAnimating) {
-      _ambient.repeat();
     }
   }
 
   @override
   void dispose() {
+    _entrance.removeListener(_onTimelineTick);
+    widget.revealAnimation?.removeListener(_onTimelineTick);
     _entrance.dispose();
-    _ambient.dispose();
     super.dispose();
   }
 
@@ -101,13 +118,10 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final canvasBg = isDark ? AtmaColors.canvasDark : AtmaColors.canvasLight;
-    final primaryInk = isDark
-        ? AtmaColors.textPrimaryDark
-        : AtmaColors.textPrimaryLight;
-    final secondaryText = isDark
-        ? AtmaColors.textSecondaryDark
-        : AtmaColors.textSecondaryLight;
-    final turmericCta = AtmaColors.accent(context);
+    final primaryInk = _warmInk(isDark);
+    final mutedInk = _warmMuted(isDark);
+    final accent = AtmaColors.accent(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
@@ -122,365 +136,294 @@ class _SplashScreenState extends State<SplashScreen>
         backgroundColor: canvasBg,
         body: LayoutBuilder(
           builder: (context, constraints) {
-            final compact = constraints.maxHeight < 720;
+            final compact = constraints.maxHeight < 700;
             // Shared visible artwork size. Android's native splash uses the
             // same 160dp mark inside its required transparent icon canvas.
             const logoSize = 160.0;
-            final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
             return Stack(
               fit: StackFit.expand,
               children: [
+                // Main centered mark + sculpted Cinzel English wordmark
                 AnimatedBuilder(
-                  animation: widget.revealAnimation ?? _entrance,
-                  builder: (context, child) => Opacity(
-                    // The handoff frame has the same plain canvas as Android.
-                    opacity: reduceMotion
-                        ? 1
-                        : const Interval(
-                            0,
-                            .30,
-                            curve: Curves.easeInOutCubic,
-                          ).transform(
-                            (widget.revealAnimation ?? _entrance).value,
-                          ),
-                    child: child,
-                  ),
-                  child: RepaintBoundary(
-                    child: Stack(
+                  animation: _timeline,
+                  builder: (context, _) {
+                    final progress = reduceMotion ? 1.0 : _timeline.value;
+                    final logoMove = const Interval(
+                      .18,
+                      .54,
+                      curve: _luxuryEaseOut,
+                    ).transform(progress);
+                    final auraGrowth = const Interval(
+                      .02,
+                      .34,
+                      curve: Curves.easeOutCubic,
+                    ).transform(progress);
+                    final rippleProgress = const Interval(
+                      .08,
+                      .58,
+                      curve: _luxuryEaseOut,
+                    ).transform(progress);
+                    final logoBreathWave = reduceMotion
+                        ? 0.0
+                        : math.sin(
+                            const Interval(
+                                  .18,
+                                  .64,
+                                  curve: Curves.easeInOutSine,
+                                ).transform(progress) *
+                                math.pi,
+                          );
+                    final logoScale = 1.0 + (0.045 * logoBreathWave);
+                    final wordmarkProgress = const Interval(
+                      .26,
+                      .78,
+                      curve: Curves.linear,
+                    ).transform(progress);
+                    final sheenProgress = const Interval(
+                      .52,
+                      .94,
+                      curve: Curves.easeInOutSine,
+                    ).transform(progress);
+                    final threadProgress = const Interval(
+                      .54,
+                      .92,
+                      curve: _luxuryEaseOut,
+                    ).transform(progress);
+                    final mantraProgress = const Interval(
+                      .68,
+                      .96,
+                      curve: Curves.easeOutCubic,
+                    ).transform(progress);
+                    final mantraBlur = reduceMotion
+                        ? 0.0
+                        : 2.6 * (1.0 - mantraProgress);
+
+                    final mottoText = Text(
+                      'असतो मा सद्गमय',
+                      key: const ValueKey('splash-sanskrit-motto'),
+                      textAlign: TextAlign.center,
+                      style: AtmaType.scripture(
+                        size: compact ? 13.5 : 14.5,
+                        height: 1.5,
+                        color: mutedInk.withValues(alpha: 0.78),
+                        weight: FontWeight.w500,
+                      ),
+                    );
+
+                    return Stack(
                       fit: StackFit.expand,
                       children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: AtmaColors.backgroundGradient(context),
+                        CustomMultiChildLayout(
+                          delegate: _SplashLayout(
+                            movement: logoMove,
+                            safePadding: MediaQuery.paddingOf(context),
+                            gap: compact ? 20 : 26,
                           ),
-                        ),
-                        AtmaTwinkleField(
-                          animation: _ambient,
-                          reduceMotion: reduceMotion,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                AnimatedBuilder(
-                  animation: widget.revealAnimation ?? _entrance,
-                  builder: (context, child) {
-                    final progress = reduceMotion
-                        ? 1.0
-                        : (widget.revealAnimation ?? _entrance).value;
-                    final logoMove = const Interval(
-                      .25,
-                      .70,
-                      curve: Curves.easeInOutCubic,
-                    ).transform(progress);
-                    return CustomMultiChildLayout(
-                      delegate: _SplashLayout(
-                        movement: logoMove,
-                        safePadding: MediaQuery.paddingOf(context),
-                        gap: compact ? 21 : 28,
-                      ),
-                      children: [
-                        LayoutId(
-                          id: _SplashPart.glow,
-                          child: _MovingSplashGlow(
-                            animation: _ambient,
-                            reduceMotion: reduceMotion,
-                            growth: const Interval(
-                              0,
-                              .22,
-                              curve: Curves.easeInOutCubic,
-                            ).transform(progress),
-                          ),
-                        ),
-                        LayoutId(
-                          id: _SplashPart.logo,
-                          child: RepaintBoundary(
-                            child: SizedBox.square(
-                              key: const ValueKey('splash-logo'),
-                              dimension: logoSize + 58,
-                              child: _LuminousAtmaDipaMark(
-                                ambientAnimation: _ambient,
-                                logoSize: logoSize,
-                                reduceMotion: reduceMotion,
-                                glow: const Interval(
-                                  0,
-                                  .22,
-                                  curve: Curves.easeInOutCubic,
-                                ).transform(progress),
+                          children: [
+                            LayoutId(
+                              id: _SplashPart.aura,
+                              child: _SubtleLampAura(
+                                growth: auraGrowth,
+                                ripple: rippleProgress,
+                                isDark: isDark,
+                                accentColor: accent,
                               ),
                             ),
-                          ),
-                        ),
-                        LayoutId(
-                          id: _SplashPart.copy,
-                          child: RepaintBoundary(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _SplashReveal(
-                                    progress: progress,
-                                    begin: .56,
-                                    end: .70,
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        context.appLanguage ==
-                                                AppLanguage.english
-                                            ? 'ĀtmaDīpa — Vedānta Darśana'
-                                            : 'आत्मदीप - वेदान्त दर्शन',
-                                        maxLines: 1,
-                                        textAlign: TextAlign.center,
-                                        style: AtmaType.forText(
-                                          context.appLanguage ==
-                                                  AppLanguage.english
-                                              ? 'ĀtmaDīpa'
-                                              : 'आत्मदीप',
-                                          TextStyle(
-                                            fontSize: compact ? 24 : 28,
-                                            height: 1.4,
-                                            color: primaryInk,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                            LayoutId(
+                              id: _SplashPart.logo,
+                              child: RepaintBoundary(
+                                child: Transform.scale(
+                                  scale: logoScale,
+                                  child: SizedBox.square(
+                                    key: const ValueKey('splash-logo'),
+                                    dimension: logoSize,
+                                    child: ClipOval(
+                                      clipBehavior: Clip.antiAlias,
+                                      child: BrandLogoArtwork(
+                                        imageKey: const ValueKey(
+                                          'splash-shared-artwork',
+                                        ),
+                                        size: logoSize,
+                                        semanticLabel: context.tr(
+                                          'ĀtmaDīpa Aum and diya logo',
                                         ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  _SplashReveal(
-                                    progress: progress,
-                                    begin: .62,
-                                    end: .76,
-                                    child: Text(
-                                      switch (context.appLanguage) {
-                                        AppLanguage.english =>
-                                          'ĀtmaDīpa • The Light of the Self',
-                                        AppLanguage.hindi =>
-                                          'आत्मदीप • आत्मा का प्रकाश',
-                                        AppLanguage.nepali =>
-                                          'आत्मदीप • आत्माको प्रकाश',
-                                      },
-                                      textAlign: TextAlign.center,
-                                      style: AtmaType.forText(
-                                        context.appLanguage ==
-                                                AppLanguage.english
-                                            ? 'A'
-                                            : 'आ',
-                                        TextStyle(
-                                          fontSize: compact ? 14 : 16,
-                                          height: 1.4,
-                                          fontWeight: FontWeight.w600,
-                                          letterSpacing:
-                                              context.appLanguage ==
-                                                  AppLanguage.english
-                                              ? .8
-                                              : 0,
-                                          color: turmericCta,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(height: compact ? 22 : 30),
-                                  _SplashReveal(
-                                    progress: progress,
-                                    begin: .68,
-                                    end: .80,
-                                    rise: 8,
-                                    child: Container(
-                                      width: 46,
-                                      height: 1,
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            Colors.transparent,
-                                            turmericCta,
-                                            Colors.transparent,
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(height: compact ? 20 : 25),
-                                  _SplashReveal(
-                                    progress: progress,
-                                    begin: .74,
-                                    end: .88,
-                                    child: Text(
-                                      'ॐ असतो मा सद्गमय ।\nतमसो मा ज्योतिर्गमय ।\nमृत्योर्माऽमृतं गमय ॥',
-                                      textAlign: TextAlign.center,
-                                      style: AtmaType.scripture(
-                                        size: compact ? 16 : 18,
-                                        height: 1.72,
-                                        color: primaryInk,
-                                      ).copyWith(fontWeight: FontWeight.w600),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _SplashReveal(
-                                    progress: progress,
-                                    begin: .80,
-                                    end: .94,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                      ),
-                                      child: Text(
-                                        switch (context.appLanguage) {
-                                          AppLanguage.hindi => 'असत्य से मुझे सत्य की ओर ले चलो,\nअन्धकार से मुझे प्रकाश की ओर ले चलो,\nमृत्यु से मुझे अमरता की ओर ले चलो।',
-                                          AppLanguage.nepali => 'असत्यबाट मलाई सत्यतर्फ लैजानुहोस्,\nअन्धकारबाट मलाई प्रकाशतर्फ लैजानुहोस्,\nमृत्युबाट मलाई अमरतातर्फ लैजानुहोस्।',
-                                          AppLanguage.english => 'Lead me from the unreal to the Real,\nfrom darkness to Light, from mortality to Immortality.',
-                                        },
-                                        textAlign: TextAlign.center,
-                                        style: AtmaType.forText(
-                                          context.appLanguage ==
-                                                  AppLanguage.english
-                                              ? 'A'
-                                              : 'आ',
-                                          TextStyle(
-                                            fontSize: compact
-                                                ? (context.appLanguage ==
-                                                          AppLanguage.english
-                                                      ? 12
-                                                      : 13.5)
-                                                : (context.appLanguage ==
-                                                          AppLanguage.english
-                                                      ? 13.5
-                                                      : 15),
-                                            height: 1.6,
-                                            color: secondaryText.withValues(
-                                              alpha: .85,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 17),
-                                  _SplashReveal(
-                                    progress: progress,
-                                    begin: .94,
-                                    end: 1,
-                                    rise: 6,
-                                    child: _AsyncPreparationIndicator(
+                                ),
+                              ),
+                            ),
+                            LayoutId(
+                              id: _SplashPart.wordmark,
+                              child: RepaintBoundary(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _AtmaDipaWordmarkReveal(
+                                      progress: wordmarkProgress,
+                                      sheenProgress: sheenProgress,
                                       reduceMotion: reduceMotion,
+                                      compact: compact,
+                                      isDark: isDark,
+                                      inkColor: primaryInk,
+                                      accentColor: accent,
                                     ),
+                                    const SizedBox(height: 12),
+                                    _SacredLightThread(
+                                      progress: threadProgress,
+                                      accentColor: accent,
+                                      isDark: isDark,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        // Quiet Sanskrit invocation resting at the bottom edge
+                        if (widget.app?.firstLaunchOfflineBlocked != true)
+                          Positioned(
+                            left: 24,
+                            right: 24,
+                            bottom:
+                                MediaQuery.paddingOf(context).bottom +
+                                (compact ? 22 : 34),
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: mantraProgress,
+                                child: Transform.translate(
+                                  offset: Offset(
+                                    0,
+                                    reduceMotion
+                                        ? 0
+                                        : 6 * (1 - mantraProgress),
                                   ),
-                                ],
+                                  child: mantraBlur > 0.12
+                                      ? ImageFiltered(
+                                          imageFilter: ui.ImageFilter.blur(
+                                            sigmaX: mantraBlur,
+                                            sigmaY: mantraBlur,
+                                          ),
+                                          child: mottoText,
+                                        )
+                                      : mottoText,
+                                ),
                               ),
                             ),
                           ),
-                        ),
                       ],
                     );
                   },
                 ),
+
+                // First-launch offline gate (clean hairline card)
                 if (widget.app?.firstLaunchOfflineBlocked == true)
                   Positioned(
-                    left: 20,
-                    right: 20,
+                    left: 24,
+                    right: 24,
                     bottom: 24,
                     child: SafeArea(
                       top: false,
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 420),
-                          child: Material(
-                            color: isDark
-                                ? AtmaColors.surfaceDark.withValues(alpha: 0.96)
-                                : AtmaColors.surfaceLight.withValues(
-                                    alpha: 0.96,
-                                  ),
-                            elevation: 6,
-                            borderRadius: BorderRadius.circular(20),
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                18,
-                                16,
-                                18,
-                                16,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AtmaColors.surfaceDark
+                                  : AtmaColors.surfaceLight,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: AtmaColors.line(context),
+                                width: 1,
                               ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.wifi_off_rounded,
-                                    color: turmericCta,
-                                    size: 28,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.wifi_off_rounded,
+                                  color: accent,
+                                  size: 24,
+                                ),
+                                const SizedBox(height: 10),
+                                AtmaText(
+                                  switch (context.appLanguage) {
+                                    AppLanguage.english =>
+                                      'Internet Required for First Setup',
+                                    AppLanguage.hindi =>
+                                      'प्रथम सेटअप के लिए इंटरनेट आवश्यक है',
+                                    AppLanguage.nepali =>
+                                      'पहिलो सेटअपका लागि इन्टरनेट आवश्यक छ',
+                                  },
+                                  translate: false,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: primaryInk,
                                   ),
-                                  const SizedBox(height: 8),
-                                  AtmaText(
-                                    switch (context.appLanguage) {
-                                      AppLanguage.english =>
-                                        'Internet Required for First Setup',
-                                      AppLanguage.hindi =>
-                                        'प्रथम सेटअप के लिए इंटरनेट आवश्यक है',
-                                      AppLanguage.nepali =>
-                                        'पहिलो सेटअपका लागि इन्टरनेट आवश्यक छ',
-                                    },
-                                    translate: false,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: primaryInk,
-                                    ),
+                                ),
+                                const SizedBox(height: 6),
+                                AtmaText(
+                                  switch (context.appLanguage) {
+                                    AppLanguage.english =>
+                                      'Please connect to the internet to complete your first-time setup. After initial setup, scripture reading and guest mode work offline.',
+                                    AppLanguage.hindi =>
+                                      'प्रथम सेटअप पूरा करने के लिए इंटरनेट से जुड़ें। इसके बाद शास्त्र पठन और अतिथि मोड ऑफ़लाइन भी काम करेंगे।',
+                                    AppLanguage.nepali =>
+                                      'पहिलो सेटअप पूरा गर्न इन्टरनेटमा जोडिनुहोस्। त्यसपछि शास्त्र पठन र अतिथि मोड अफलाइनमा पनि चल्नेछन्।',
+                                  },
+                                  translate: false,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    height: 1.5,
+                                    color: mutedInk,
                                   ),
-                                  const SizedBox(height: 6),
-                                  AtmaText(
-                                    switch (context.appLanguage) {
-                                      AppLanguage.english => 'Please connect to the internet to complete your first-time setup. After initial setup, scripture reading and guest mode work offline.',
-                                      AppLanguage.hindi => 'प्रथम सेटअप पूरा करने के लिए इंटरनेट से जुड़ें। इसके बाद शास्त्र पठन और अतिथि मोड ऑफ़लाइन भी काम करेंगे।',
-                                      AppLanguage.nepali => 'पहिलो सेटअप पूरा गर्न इन्टरनेटमा जोडिनुहोस्। त्यसपछि शास्त्र पठन र अतिथि मोड अफलाइनमा पनि चल्नेछन्।',
-                                    },
-                                    translate: false,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 12.8,
-                                      height: 1.45,
-                                      color: secondaryText,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: FilledButton.icon(
-                                      onPressed: _retrying
-                                          ? null
-                                          : () async {
-                                              setState(() => _retrying = true);
-                                              await widget.app!
-                                                  .retryFirstLaunchConnection();
-                                              if (mounted) {
-                                                setState(
-                                                  () => _retrying = false,
-                                                );
-                                              }
-                                            },
-                                      icon: _retrying
-                                          ? const SizedBox(
-                                              width: 16,
-                                              height: 16,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Colors.white,
-                                              ),
-                                            )
-                                          : const Icon(
-                                              Icons.refresh_rounded,
-                                              size: 18,
+                                ),
+                                const SizedBox(height: 16),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 48,
+                                  child: AtmaFilledButton.icon(
+                                    onPressed: _retrying
+                                        ? null
+                                        : () async {
+                                            setState(() => _retrying = true);
+                                            await widget.app!
+                                                .retryFirstLaunchConnection();
+                                            if (mounted) {
+                                              setState(
+                                                () => _retrying = false,
+                                              );
+                                            }
+                                          },
+                                    icon: _retrying
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
                                             ),
-                                      label: AtmaText(switch (context
-                                          .appLanguage) {
-                                        AppLanguage.english =>
-                                          'Retry Connection',
-                                        AppLanguage.hindi => 'पुनः प्रयास करें',
-                                        AppLanguage.nepali =>
-                                          'पुनः प्रयास गर्नुहोस्',
-                                      }, translate: false),
-                                    ),
+                                          )
+                                        : const Icon(
+                                            Icons.refresh_rounded,
+                                            size: 18,
+                                          ),
+                                    label: AtmaText(switch (context
+                                        .appLanguage) {
+                                      AppLanguage.english => 'Retry Connection',
+                                      AppLanguage.hindi => 'पुनः प्रयास करें',
+                                      AppLanguage.nepali =>
+                                        'पुनः प्रयास गर्नुहोस्',
+                                    }, translate: false),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -496,57 +439,243 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-class _AsyncPreparationIndicator extends StatelessWidget {
-  const _AsyncPreparationIndicator({required this.reduceMotion});
+/// Sculpted, bold Cinzel serif wordmark reveal for ĀtmaDīpa (English-only).
+///
+/// Orchestrates four synchronized, restrained motions matching a sacred lamp:
+/// 1. Center-outward sacred symmetry stagger (unfolding from the middle out).
+/// 2. Soft focus-to-clarity blur dissolve (`ImageFilter.blur`: 6.5 → 0),
+///    paired with a masked baseline rise and gentle micro-scale settle.
+/// 3. Smooth monumental tracking contraction (`7.4 → 2.4`).
+/// 4. A single diagonal warm gold light sweep gliding across the bold strokes.
+class _AtmaDipaWordmarkReveal extends StatelessWidget {
+  const _AtmaDipaWordmarkReveal({
+    required this.progress,
+    required this.sheenProgress,
+    required this.reduceMotion,
+    required this.compact,
+    required this.isDark,
+    required this.inkColor,
+    required this.accentColor,
+  });
+
+  final double progress;
+  final double sheenProgress;
   final bool reduceMotion;
+  final bool compact;
+  final bool isDark;
+  final Color inkColor;
+  final Color accentColor;
+
+  static const _glyphs = <String>['Ā', 't', 'm', 'a', 'D', 'ī', 'p', 'a'];
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final label = switch (context.appLanguage) {
-      AppLanguage.hindi => 'आपकी वेदान्त पुस्तकालय तैयार हो रही है',
-      AppLanguage.nepali => 'तपाईंको वेदान्त पुस्तकालय तयार हुँदैछ',
-      AppLanguage.english => 'Preparing your Vedanta library',
-    };
+    final fontSize = compact ? 27.0 : 33.0;
+    final baseStyle = TextStyle(
+      fontFamily: 'Cinzel',
+      fontFamilyFallback: const ['Martel', 'Mulish', 'NotoSans'],
+      fontSize: fontSize,
+      fontWeight: FontWeight.w700,
+      fontVariations: const [FontVariation('wght', 700)],
+      height: 1.25,
+      color: inkColor,
+    );
+
+    if (reduceMotion) {
+      return Semantics(
+        label: 'ĀtmaDīpa',
+        child: Text(
+          'ĀtmaDīpa',
+          key: const ValueKey('splash-wordmark'),
+          textAlign: TextAlign.center,
+          style: baseStyle.copyWith(letterSpacing: 2.4),
+        ),
+      );
+    }
+
+    final easedOverall = _luxuryEaseOut.transform(progress.clamp(0.0, 1.0));
+    // Monumental tracking breathes inward from 9.0 → 2.4 as glyphs crystallize.
+    final spacing = 9.0 - (6.6 * easedOverall);
+    final luminousGold = isDark
+        ? const Color(0xFFF6CB8B)
+        : Color.lerp(accentColor, const Color(0xFFD9863B), 0.45)!;
+
     return Semantics(
-      label: label,
-      liveRegion: true,
-      child: Wrap(
-        key: const ValueKey('splash-loading-doughnut'),
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 11,
-        runSpacing: 6,
-        children: [
-          SizedBox.square(
-            dimension: 24,
-            child: CircularProgressIndicator(
-              value: reduceMotion ? .72 : null,
-              strokeWidth: 2.4,
-              strokeCap: StrokeCap.round,
-              color: AtmaColors.papaya,
-              backgroundColor: scheme.primary.withValues(alpha: .14),
+      label: 'ĀtmaDīpa',
+      excludeSemantics: true,
+      child: KeyedSubtree(
+        key: const ValueKey('splash-wordmark'),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < _glyphs.length; i++)
+                _SculptedGlyph(
+                  glyph: _glyphs[i],
+                  style: _glyphStyleForLightWave(
+                    baseStyle: baseStyle,
+                    inkColor: inkColor,
+                    luminousGold: luminousGold,
+                    index: i,
+                    total: _glyphs.length,
+                    sheenProgress: sheenProgress,
+                    isDark: isDark,
+                  ),
+                  progress: _centerOutwardProgress(progress, i, _glyphs.length),
+                  rightGap: i < _glyphs.length - 1 ? spacing : 0,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Traveling warm-gold light wave across each carved Cinzel glyph.
+  /// Avoids nested `ShaderMask` + `ImageFiltered` layers (which can drop glyphs
+  /// on some Android Impeller GPUs) while giving a richer flame-lit sheen.
+  static TextStyle _glyphStyleForLightWave({
+    required TextStyle baseStyle,
+    required Color inkColor,
+    required Color luminousGold,
+    required int index,
+    required int total,
+    required double sheenProgress,
+    required bool isDark,
+  }) {
+    if (sheenProgress <= 0 || sheenProgress >= 1) {
+      return baseStyle;
+    }
+    final glyphPos = total <= 1 ? 0.5 : index / (total - 1);
+    final waveCenter = -0.25 + (sheenProgress * 1.50);
+    final dist = (glyphPos - waveCenter).abs();
+    final intensity = (1.0 - (dist / 0.28)).clamp(0.0, 1.0);
+    final smoothWave = Curves.easeInOutSine.transform(intensity);
+    if (smoothWave <= 0.01) {
+      return baseStyle;
+    }
+    final tintedColor = Color.lerp(
+      inkColor,
+      luminousGold,
+      smoothWave * (isDark ? 0.85 : 0.72),
+    )!;
+    return baseStyle.copyWith(
+      color: tintedColor,
+      shadows: [
+        Shadow(
+          color: luminousGold.withValues(
+            alpha: smoothWave * (isDark ? 0.36 : 0.22),
+          ),
+          blurRadius: 10 * smoothWave,
+        ),
+      ],
+    );
+  }
+
+  /// Center-outward sacred symmetry stagger: the inner pair (`a`, `D`)
+  /// emerges first, followed symmetrically outward to the outer edges.
+  static double _centerOutwardProgress(double t, int index, int total) {
+    final center = (total - 1) / 2.0;
+    final distance = (index - center).abs() / center; // 0.14 .. 1.0
+    final start = distance * 0.34;
+    const span = 0.66;
+    final normalized = ((t - start) / span).clamp(0.0, 1.0);
+    return _luxuryEaseOut.transform(normalized);
+  }
+}
+
+class _SculptedGlyph extends StatelessWidget {
+  const _SculptedGlyph({
+    required this.glyph,
+    required this.style,
+    required this.progress,
+    required this.rightGap,
+  });
+
+  final String glyph;
+  final TextStyle style;
+  final double progress;
+  final double rightGap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = progress.clamp(0.0, 1.0);
+    final blurSigma = 7.5 * (1.0 - p);
+    final scale = 0.86 + (0.14 * p);
+
+    Widget letter = Text(glyph, style: style);
+    if (blurSigma > 0.12) {
+      letter = ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+        child: letter,
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(right: rightGap),
+      child: ClipRect(
+        clipBehavior: Clip.none,
+        child: Opacity(
+          opacity: p,
+          child: Transform.translate(
+            offset: Offset(0, 22 * (1 - p)),
+            child: Transform.scale(
+              scale: scale,
+              alignment: Alignment.bottomCenter,
+              child: letter,
             ),
           ),
-          Text(
-            label,
-            style: AtmaType.forText(
-              label,
-              TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: .15,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-enum _SplashPart { glow, logo, copy }
+/// Center-blooming ultra-fine 1px horizon line beneath the wordmark.
+class _SacredLightThread extends StatelessWidget {
+  const _SacredLightThread({
+    required this.progress,
+    required this.accentColor,
+    required this.isDark,
+  });
+
+  final double progress;
+  final Color accentColor;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = progress.clamp(0.0, 1.0);
+    final threadColor = isDark
+        ? Color.lerp(accentColor, const Color(0xFFF3C88B), 0.45)!
+        : accentColor;
+
+    return Opacity(
+      opacity: p * (isDark ? 0.65 : 0.55),
+      child: Transform.scale(
+        scaleX: p,
+        alignment: Alignment.center,
+        child: Container(
+          width: 72,
+          height: 1,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.transparent,
+                threadColor,
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _SplashPart { aura, logo, wordmark }
 
 class _SplashLayout extends MultiChildLayoutDelegate {
   _SplashLayout({
@@ -561,44 +690,44 @@ class _SplashLayout extends MultiChildLayoutDelegate {
 
   @override
   void performLayout(Size size) {
-    final wash = layoutChild(
-      _SplashPart.glow,
-      BoxConstraints.loose(
-        Size(math.max(size.width, 560), math.max(size.height, 560)),
-      ),
+    final aura = layoutChild(
+      _SplashPart.aura,
+      BoxConstraints.loose(const Size(300, 300)),
     );
     final mark = layoutChild(_SplashPart.logo, BoxConstraints.loose(size));
-    final safeHeight = size.height - safePadding.vertical - 36;
-    final copy = layoutChild(
-      _SplashPart.copy,
+    final wordmark = layoutChild(
+      _SplashPart.wordmark,
       BoxConstraints(
-        maxWidth: math.min(560, math.max(0, size.width - 48)),
-        maxHeight: math.max(0, safeHeight - mark.height - gap),
+        maxWidth: math.min(420, math.max(0, size.width - 48)),
+        maxHeight: 120,
       ),
     );
-    // Measure the final composition, but position the first frame independently
-    // at the physical screen center. Text wrapping and system insets must never
-    // shift the starting logo below the native launch logo.
-    final compositionHeight = mark.height + gap + copy.height;
-    final finalTop =
-        safePadding.top +
-        18 +
-        math.max(0, (safeHeight - compositionHeight) / 2);
+
+    // Measure the final optical composition, while always pinning frame 0 at
+    // the exact physical screen center so Android's native splash hands off
+    // with zero spatial jump.
+    final compositionHeight = mark.height + gap + wordmark.height;
+    final opticalCenterY = (size.height - compositionHeight) / 2 - 26;
+    final finalTop = math.max(safePadding.top + 24, opticalCenterY);
     final startTop = (size.height - mark.height) / 2;
     final targetTop = math.min(startTop, finalTop);
     final logoTop = startTop + (targetTop - startTop) * movement;
     final logoCenter = Offset(size.width / 2, logoTop + mark.height / 2);
+
     positionChild(
-      _SplashPart.glow,
-      logoCenter - Offset(wash.width / 2, wash.height / 2),
+      _SplashPart.aura,
+      logoCenter - Offset(aura.width / 2, aura.height / 2),
     );
     positionChild(
       _SplashPart.logo,
       Offset((size.width - mark.width) / 2, logoTop),
     );
     positionChild(
-      _SplashPart.copy,
-      Offset((size.width - copy.width) / 2, targetTop + mark.height + gap),
+      _SplashPart.wordmark,
+      Offset(
+        (size.width - wordmark.width) / 2,
+        targetTop + mark.height + gap,
+      ),
     );
   }
 
@@ -609,163 +738,68 @@ class _SplashLayout extends MultiChildLayoutDelegate {
       gap != oldDelegate.gap;
 }
 
-class _SplashReveal extends StatelessWidget {
-  const _SplashReveal({
-    required this.progress,
-    required this.begin,
-    required this.end,
-    required this.child,
-    this.rise = 14,
-  });
-
-  final double progress;
-  final double begin;
-  final double end;
-  final double rise;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final reveal = Curves.easeOutCubic.transform(
-      ((progress - begin) / (end - begin)).clamp(0.0, 1.0),
-    );
-    return Opacity(
-      opacity: reveal,
-      child: Transform.translate(
-        offset: Offset(0, rise * (1 - reveal)),
-        child: child,
-      ),
-    );
-  }
-}
-
-class _MovingSplashGlow extends StatelessWidget {
-  const _MovingSplashGlow({
-    required this.animation,
-    required this.reduceMotion,
+/// Restrained radial warmth + a single expanding golden hairline ripple when
+/// the lamp awakens.
+class _SubtleLampAura extends StatelessWidget {
+  const _SubtleLampAura({
     required this.growth,
+    required this.ripple,
+    required this.isDark,
+    required this.accentColor,
   });
 
-  final Animation<double> animation;
-  final bool reduceMotion;
   final double growth;
+  final double ripple;
+  final bool isDark;
+  final Color accentColor;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) {
-        final phase = reduceMotion ? 0.18 : animation.value;
-        final wave = (math.sin(phase * math.pi * 2) + 1) / 2;
-        // _SplashLayout positions this wash at the mark's exact center.
-        return SizedBox.square(
-          key: const ValueKey('splash-moving-wash'),
-          dimension: 560,
-          child: DecoratedBox(
+    final ringOpacity = ripple <= 0 || ripple >= 1
+        ? 0.0
+        : (1.0 - ripple) * (isDark ? 0.36 : 0.28);
+    final ringDiameter = 160.0 + (56.0 * ripple);
+    final ringColor = isDark
+        ? Color.lerp(accentColor, const Color(0xFFF6CB8B), 0.45)!
+        : accentColor;
+
+    return SizedBox.square(
+      key: const ValueKey('splash-lamp-aura'),
+      dimension: 280,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
-                radius: .52 + (wave * .025),
+                radius: 0.5,
                 colors: [
                   const Color(0xFFE88D5A).withValues(
-                    alpha: growth * ((isDark ? .09 : .13) + wave * .025),
-                  ),
-                  const Color(0xFFD95D39).withValues(
-                    alpha: growth * ((isDark ? .025 : .04) + wave * .012),
+                    alpha: growth * (isDark ? 0.12 : 0.14),
                   ),
                   Colors.transparent,
                 ],
-                stops: const [0, .45, 1],
+                stops: const [0.0, 1.0],
               ),
             ),
+            child: const SizedBox.expand(),
           ),
-        );
-      },
-    );
-  }
-}
-
-class _LuminousAtmaDipaMark extends StatelessWidget {
-  const _LuminousAtmaDipaMark({
-    required this.ambientAnimation,
-    required this.logoSize,
-    required this.reduceMotion,
-    required this.glow,
-  });
-
-  final Animation<double> ambientAnimation;
-  final double logoSize;
-  final bool reduceMotion;
-  final double glow;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: ambientAnimation,
-      builder: (context, child) {
-        final ambientPhase = reduceMotion ? .18 : ambientAnimation.value;
-        final pulse = (math.sin(ambientPhase * math.pi * 2) + 1) / 2;
-        return SizedBox.square(
-          dimension: logoSize + 58,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  key: const ValueKey('splash-concentric-glow'),
-                  painter: _ConcentricGlowPainter(growth: glow, breath: pulse),
+          if (ringOpacity > 0.005)
+            Container(
+              width: ringDiameter,
+              height: ringDiameter,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: ringColor.withValues(alpha: ringOpacity),
+                  width: 1.1,
                 ),
               ),
-              // Keep the exact BrandLogo artwork for every startup surface.
-              // Android uses the same artwork at the same 160dp visible size.
-              ClipOval(
-                clipBehavior: Clip.antiAlias,
-                child: BrandLogoArtwork(
-                  imageKey: const ValueKey('splash-shared-artwork'),
-                  size: logoSize,
-                  semanticLabel: context.tr('ĀtmaDīpa Aum and diya logo'),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+        ],
+      ),
     );
   }
-}
-
-class _ConcentricGlowPainter extends CustomPainter {
-  const _ConcentricGlowPainter({required this.growth, required this.breath});
-
-  final double growth;
-  final double breath;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (growth == 0) return;
-    final center = size.center(Offset.zero);
-    final radius = 108 + (growth * 64) + (growth * breath * 4);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..isAntiAlias = true
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFFE88D5A).withValues(alpha: growth * .22),
-            const Color(0xFFD95D39).withValues(alpha: growth * .14),
-            const Color(0xFF873620).withValues(alpha: growth * .04),
-            Colors.transparent,
-          ],
-          stops: const [0, .55, .80, 1],
-        ).createShader(Rect.fromCircle(center: center, radius: radius)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ConcentricGlowPainter oldDelegate) =>
-      growth != oldDelegate.growth || breath != oldDelegate.breath;
 }
 
 class LanguageSelectionScreen extends StatefulWidget {
@@ -784,19 +818,16 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
     (
       AppLanguage.english,
       'English',
-      'EN',
       'Original Sanskrit & commentary in clear English.',
     ),
     (
       AppLanguage.hindi,
       'हिन्दी',
-      'हि',
       'मूल संस्कृत श्लोक, पदच्छेद एवं सरल हिन्दी व्याख्या।',
     ),
     (
       AppLanguage.nepali,
       'नेपाली',
-      'ने',
       'मूल संस्कृत श्लोक, पदच्छेद तथा सरल नेपाली भावार्थ।',
     ),
   ];
@@ -805,312 +836,226 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final canvasBg = isDark ? AtmaColors.canvasDark : AtmaColors.canvasLight;
-    final primaryInk = isDark
-        ? AtmaColors.textPrimaryDark
-        : AtmaColors.textPrimaryLight;
-    final secondaryText = isDark
-        ? AtmaColors.textSecondaryDark
-        : AtmaColors.textSecondaryLight;
-    final turmericCta = AtmaColors.accent(context);
+    final primaryInk = _warmInk(isDark);
+    final mutedInk = _warmMuted(isDark);
+    final accent = AtmaColors.accent(context);
 
     return AtmaLocaleScope(
       language: _selected,
-      child: Scaffold(
-        backgroundColor: canvasBg,
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxHeight < 680;
-              return SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: compact ? 16 : 28,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: math.max(
-                      0,
-                      constraints.maxHeight - (compact ? 32 : 56),
-                    ),
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 460),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // Sacred emblem / logo
-                          BrandLogo(size: compact ? 48 : 72),
-                          SizedBox(height: compact ? 6 : 18),
-
-                          // Sacred Vedic Header
-                          Text(
-                            '॥ भाषा चयनम् ॥',
-                            style:
-                                AtmaType.scripture(
-                                  size: compact ? 12 : 14.5,
-                                  color: turmericCta,
-                                  height: 1.4,
-                                ).copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1.2,
-                                ),
-                          ),
-                          SizedBox(height: compact ? 4 : 6),
-
-                          // Screen Title
-                          Text(
-                            context.tr('Choose Language'),
-                            textAlign: TextAlign.center,
-                            style: AtmaType.forText(
-                              context.tr('Choose Language'),
-                              TextStyle(
-                                fontSize: compact ? 20 : 26,
-                                height: 1.3,
-                                color: primaryInk,
-                                fontWeight: FontWeight.w700,
-                              ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+            .copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: canvasBg,
+              systemNavigationBarIconBrightness: isDark
+                  ? Brightness.light
+                  : Brightness.dark,
+            ),
+        child: Scaffold(
+          backgroundColor: canvasBg,
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxHeight < 680;
+                return Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: compact ? 20 : 32,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: math.max(
+                              0,
+                              constraints.maxHeight - (compact ? 116 : 148),
                             ),
                           ),
-                          SizedBox(height: compact ? 4 : 8),
-
-                          // Subtitle explanation
-                          Text(
-                            context.tr(
-                              'Select your preferred language for study and reflection. You can change this anytime in Settings.',
-                            ),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: compact ? 11.5 : 13.5,
-                              height: 1.4,
-                              color: secondaryText,
-                            ),
-                          ),
-                          SizedBox(height: compact ? 10 : 24),
-
-                          // 3 Language Cards
-                          for (final opt in _options) ...[
-                            _buildLanguageCard(
-                              language: opt.$1,
-                              nativeTitle: opt.$2,
-                              shortCode: opt.$3,
-                              description: opt.$4,
-                              isSelected: _selected == opt.$1,
-                              isDark: isDark,
-                              compact: compact,
-                              primaryInk: primaryInk,
-                              secondaryText: secondaryText,
-                              accentColor: turmericCta,
-                            ),
-                            SizedBox(height: compact ? 6 : 12),
-                          ],
-
-                          SizedBox(height: compact ? 4 : 10),
-
-                          // Theme Selection Header
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                left: 4,
-                                bottom: compact ? 5 : 8,
-                              ),
-                              child: Text(
-                                context.tr('Color Theme'),
-                                style: TextStyle(
-                                  fontSize: compact ? 11 : 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.4,
-                                  color: secondaryText,
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // Theme Selector (Light, Dark, System)
-                          Row(
-                            children: [
-                              for (final item in const [
-                                (
-                                  ThemeMode.light,
-                                  'Light',
-                                  Icons.light_mode_rounded,
-                                ),
-                                (
-                                  ThemeMode.dark,
-                                  'Dark',
-                                  Icons.dark_mode_rounded,
-                                ),
-                                (
-                                  ThemeMode.system,
-                                  'System',
-                                  Icons.brightness_auto_rounded,
-                                ),
-                              ]) ...[
-                                Expanded(
-                                  child: _buildStartupThemeOption(
-                                    label: context.tr(item.$2),
-                                    icon: item.$3,
-                                    isSelected: widget.app.themeMode == item.$1,
-                                    onTap: () {
-                                      widget.app.setTheme(item.$1);
-                                      setState(() {});
-                                      HapticFeedback.selectionClick();
-                                    },
-                                    isDark: isDark,
-                                    compact: compact,
-                                    accentColor: turmericCta,
-                                    primaryInk: primaryInk,
-                                    secondaryText: secondaryText,
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 440),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  // Quiet top emblem
+                                  Image.asset(
+                                    'assets/branding/logo_mark_transparent.webp',
+                                    width: compact ? 36 : 42,
+                                    height: compact ? 36 : 42,
+                                    fit: BoxFit.contain,
                                   ),
-                                ),
-                                if (item.$1 != ThemeMode.system)
-                                  const SizedBox(width: 8),
-                              ],
-                            ],
-                          ),
+                                  SizedBox(height: compact ? 20 : 28),
 
-                          SizedBox(height: compact ? 12 : 22),
-
-                          // Continue Button
-                          SizedBox(
-                            width: double.infinity,
-                            child: AtmaFilledButton.icon(
-                              onPressed: () {
-                                widget.app.completeLanguageSelection(_selected);
-                              },
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .primary,
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onPrimary,
-                                elevation: 0,
-                                shape: const StadiumBorder(),
-                              ),
-                              iconAlignment: IconAlignment.end,
-                              icon: const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 20,
-                              ),
-                              label: Text(
-                                context.tr('Continue'),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.3,
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: compact ? 8 : 14),
-
-                          // Settings note
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.tune_rounded,
-                                size: 14,
-                                color: secondaryText.withValues(alpha: 0.8),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  context.tr(
-                                    'Language & theme can be changed anytime in Settings',
-                                  ),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: secondaryText.withValues(
-                                      alpha: 0.85,
+                                  // Screen Title
+                                  Text(
+                                    context.tr('Choose Language'),
+                                    style: AtmaType.forText(
+                                      context.tr('Choose Language'),
+                                      TextStyle(
+                                        fontSize: compact ? 24 : 28,
+                                        height: 1.2,
+                                        letterSpacing: -0.4,
+                                        color: primaryInk,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  const SizedBox(height: 8),
+
+                                  // Concise subtitle
+                                  Text(
+                                    context.tr(
+                                      'Select your preferred language for study and reflection. You can change this anytime in Settings.',
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: compact ? 13 : 14,
+                                      height: 1.55,
+                                      color: mutedInk,
+                                    ),
+                                  ),
+                                  SizedBox(height: compact ? 20 : 28),
+
+                                  // Clean hairline language rows
+                                  for (var i = 0; i < _options.length; i++) ...[
+                                    _buildLanguageRow(
+                                      language: _options[i].$1,
+                                      nativeTitle: _options[i].$2,
+                                      description: _options[i].$3,
+                                      isSelected: _selected == _options[i].$1,
+                                      isDark: isDark,
+                                      compact: compact,
+                                      primaryInk: primaryInk,
+                                      mutedInk: mutedInk,
+                                      accentColor: accent,
+                                    ),
+                                    if (i < _options.length - 1)
+                                      SizedBox(height: compact ? 8 : 10),
+                                  ],
+
+                                  SizedBox(height: compact ? 20 : 28),
+
+                                  // Minimal appearance label + segmented pill
+                                  Text(
+                                    context.tr('Color Theme'),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.4,
+                                      color: mutedInk,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  _buildThemeSegmentedControl(
+                                    context: context,
+                                    isDark: isDark,
+                                    compact: compact,
+                                    accentColor: accent,
+                                    primaryInk: primaryInk,
+                                    mutedInk: mutedInk,
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
+
+                    // Thumb-zone primary action
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        28,
+                        8,
+                        28,
+                        compact ? 16 : 24,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: AtmaFilledButton.icon(
+                            onPressed: () {
+                              widget.app.completeLanguageSelection(_selected);
+                            },
+                            iconAlignment: IconAlignment.end,
+                            icon: const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              context.tr('Continue'),
+                              style: const TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildLanguageCard({
+  Widget _buildLanguageRow({
     required AppLanguage language,
     required String nativeTitle,
-    required String shortCode,
     required String description,
     required bool isSelected,
     required bool isDark,
     required bool compact,
     required Color primaryInk,
-    required Color secondaryText,
+    required Color mutedInk,
     required Color accentColor,
   }) {
     final borderColor = isSelected
-        ? accentColor
-        : (isDark ? AtmaColors.outlineDark : AtmaColors.outlineLight);
-    final cardBg = isSelected
+        ? accentColor.withValues(alpha: 0.65)
+        : (isDark
+              ? AtmaColors.outlineDark.withValues(alpha: 0.45)
+              : AtmaColors.outlineLight.withValues(alpha: 0.85));
+    final rowBg = isSelected
         ? (isDark
-              ? accentColor.withValues(alpha: 0.12)
-              : const Color(0xFFFBF2EC))
-        : (isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight);
+              ? accentColor.withValues(alpha: 0.10)
+              : accentColor.withValues(alpha: 0.06))
+        : (isDark
+              ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
+              : AtmaColors.surfaceLight);
 
-    return GlassCard(
-      color: cardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: borderColor, width: isSelected ? 2.0 : 1.0),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
         onTap: () {
           setState(() => _selected = language);
           HapticFeedback.selectionClick();
         },
-        child: Padding(
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
           padding: EdgeInsets.symmetric(
             horizontal: 16,
-            vertical: compact ? 8 : 14,
+            vertical: compact ? 11 : 14,
+          ),
+          decoration: BoxDecoration(
+            color: rowBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: borderColor,
+              width: isSelected ? 1.3 : 1.0,
+            ),
           ),
           child: Row(
             children: [
-              // Short code badge
-              Container(
-                width: compact ? 36 : 44,
-                height: compact ? 36 : 44,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? accentColor.withValues(alpha: 0.18)
-                      : (isDark
-                            ? AtmaColors.elevatedDark.withValues(alpha: 0.75)
-                            : AtmaColors.accentTintLight.withValues(
-                                alpha: 0.82,
-                              )),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  shortCode,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isSelected ? accentColor : primaryInk,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-
-              // Title and descriptions
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1124,36 +1069,34 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                             fontFamily: language == AppLanguage.english
                                 ? AtmaType.uiFamily
                                 : AtmaType.devanagariFamily,
-                            fontSize: language == AppLanguage.english ? 17 : 18,
-                            fontWeight: FontWeight.bold,
+                            fontSize: language == AppLanguage.english ? 16 : 17,
+                            fontWeight: FontWeight.w600,
                             color: primaryInk,
                           ),
                         ),
                         if (language != AppLanguage.english) ...[
                           const SizedBox(width: 8),
                           Text(
-                            '(${language.name[0].toUpperCase()}${language.name.substring(1)})',
+                            '${language.name[0].toUpperCase()}${language.name.substring(1)}',
                             style: TextStyle(
-                              fontSize: 12.5,
-                              color: secondaryText,
+                              fontSize: 12,
+                              color: mutedInk,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       description,
                       style: TextStyle(
                         fontFamily: language == AppLanguage.english
                             ? AtmaType.uiFamily
                             : AtmaType.devanagariFamily,
-                        fontSize: language == AppLanguage.english ? 11.5 : 13,
+                        fontSize: language == AppLanguage.english ? 12.5 : 13,
                         height: 1.45,
-                        color: isSelected
-                            ? primaryInk.withValues(alpha: 0.85)
-                            : secondaryText,
+                        color: mutedInk,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -1161,27 +1104,25 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-
-              // Selection radio/check icon
+              const SizedBox(width: 14),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                width: 24,
-                height: 24,
+                width: 20,
+                height: 20,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isSelected ? accentColor : Colors.transparent,
                   border: Border.all(
                     color: isSelected
                         ? accentColor
-                        : secondaryText.withValues(alpha: 0.4),
-                    width: 2,
+                        : mutedInk.withValues(alpha: 0.4),
+                    width: 1.5,
                   ),
                 ),
                 child: isSelected
                     ? const Icon(
                         Icons.check_rounded,
-                        size: 16,
+                        size: 13,
                         color: Colors.white,
                       )
                     : null,
@@ -1193,26 +1134,70 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
     );
   }
 
-  Widget _buildStartupThemeOption({
-    required String label,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
+  Widget _buildThemeSegmentedControl({
+    required BuildContext context,
     required bool isDark,
     required bool compact,
     required Color accentColor,
     required Color primaryInk,
-    required Color secondaryText,
+    required Color mutedInk,
   }) {
-    final borderColor = isSelected
-        ? accentColor
-        : (isDark ? AtmaColors.outlineDark : AtmaColors.outlineLight);
-    final cardBg = isSelected
-        ? (isDark
-              ? accentColor.withValues(alpha: 0.16)
-              : const Color(0xFFFBF2EC))
-        : (isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight);
+    final trackBg = isDark
+        ? AtmaColors.surfaceDark.withValues(alpha: 0.75)
+        : AtmaColors.accentTintLight.withValues(alpha: 0.55);
+    final trackBorder = isDark
+        ? AtmaColors.outlineDark.withValues(alpha: 0.45)
+        : AtmaColors.outlineLight.withValues(alpha: 0.75);
 
+    const items = [
+      (ThemeMode.light, 'Light', Icons.light_mode_outlined),
+      (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+      (ThemeMode.system, 'System', Icons.brightness_auto_outlined),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: trackBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: trackBorder, width: 1),
+      ),
+      child: Row(
+        children: [
+          for (final item in items)
+            Expanded(
+              child: _buildSegmentButton(
+                label: context.tr(item.$2),
+                icon: item.$3,
+                isSelected: widget.app.themeMode == item.$1,
+                isDark: isDark,
+                compact: compact,
+                accentColor: accentColor,
+                primaryInk: primaryInk,
+                mutedInk: mutedInk,
+                onTap: () {
+                  widget.app.setTheme(item.$1);
+                  setState(() {});
+                  HapticFeedback.selectionClick();
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSegmentButton({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required bool isDark,
+    required bool compact,
+    required Color accentColor,
+    required Color primaryInk,
+    required Color mutedInk,
+    required VoidCallback onTap,
+  }) {
     return Semantics(
       button: true,
       selected: isSelected,
@@ -1221,30 +1206,24 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(9),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
-            constraints: BoxConstraints(minHeight: compact ? 36 : 44),
-            padding: EdgeInsets.symmetric(
-              horizontal: 6,
-              vertical: compact ? 6 : 10,
-            ),
+            constraints: BoxConstraints(minHeight: compact ? 36 : 40),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: borderColor,
-                width: isSelected ? 1.8 : 1.0,
-              ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: accentColor.withValues(alpha: 0.12),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
+              color: isSelected
+                  ? (isDark ? AtmaColors.elevatedDark : Colors.white)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(9),
+              border: isSelected
+                  ? Border.all(
+                      color: isDark
+                          ? AtmaColors.outlineDark.withValues(alpha: 0.6)
+                          : AtmaColors.outlineLight.withValues(alpha: 0.7),
+                      width: 0.8,
+                    )
                   : null,
             ),
             child: Row(
@@ -1252,21 +1231,21 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
               children: [
                 Icon(
                   icon,
-                  size: compact ? 16 : 18,
-                  color: isSelected ? accentColor : secondaryText,
+                  size: 15,
+                  color: isSelected ? accentColor : mutedInk,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 5),
                 Flexible(
                   child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: compact ? 12 : 13,
+                      fontSize: compact ? 12 : 12.5,
                       fontWeight: isSelected
-                          ? FontWeight.w700
+                          ? FontWeight.w600
                           : FontWeight.w500,
-                      color: isSelected ? primaryInk : secondaryText,
+                      color: isSelected ? primaryInk : mutedInk,
                     ),
                   ),
                 ),
@@ -1279,78 +1258,113 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
   }
 }
 
+/// Minimal fallback welcome surface (retained for direct stage preview in
+/// developer settings; normal first-launch flow transitions directly from
+/// Onboarding into Auth / Ready).
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key, required this.app});
   final AppController app;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: math.max(0, constraints.maxHeight - 48),
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const BrandLogo(size: 84),
-                    const SizedBox(height: 22),
-                    AtmaText(
-                      'Welcome to Vedanta — ĀtmaDīpa',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 24),
-                    Panel(
-                      tinted: true,
-                      child: Column(
-                        children: [
-                          AtmaText(
-                            'ॐ पूर्णमदः पूर्णमिदं पूर्णात्पूर्णमुदच्यते ।\nपूर्णस्य पूर्णमादाय पूर्णमेवावशिष्यते ॥',
-                            textAlign: TextAlign.center,
-                            translate: false,
-                            style: AtmaType.scripture(
-                              size: 18,
-                              height: 1.85,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          AtmaText(
-                            'That is whole; this is whole. From the whole, the whole proceeds. Taking the whole from the whole, the whole alone remains.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.6,
-                              color: AtmaColors.muted(context),
-                            ),
-                          ),
-                        ],
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final canvasBg = isDark ? AtmaColors.canvasDark : AtmaColors.canvasLight;
+    final primaryInk = _warmInk(isDark);
+    final mutedInk = _warmMuted(isDark);
+    final accent = AtmaColors.accent(context);
+
+    return Scaffold(
+      backgroundColor: canvasBg,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 28),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: math.max(0, constraints.maxHeight - 56),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const BrandLogo(size: 72),
+                      const SizedBox(height: 24),
+                      AtmaText(
+                        'Welcome to Vedanta — ĀtmaDīpa',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -0.3,
+                          color: primaryInk,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: double.infinity,
-                      child: AtmaFilledButton.icon(
-                        onPressed: () => app.completeWelcome(null),
-                        iconAlignment: IconAlignment.end,
-                        icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                        label: const AtmaText('Start Journey'),
+                      const SizedBox(height: 28),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 22,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AtmaColors.surfaceDark.withValues(alpha: 0.7)
+                              : AtmaColors.surfaceLight,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AtmaColors.line(context),
+                            width: 1,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            AtmaText(
+                              'ॐ पूर्णमदः पूर्णमिदं पूर्णात्पूर्णमुदच्यते ।\nपूर्णस्य पूर्णमादाय पूर्णमेवावशिष्यते ॥',
+                              textAlign: TextAlign.center,
+                              translate: false,
+                              style: AtmaType.scripture(
+                                size: 17,
+                                height: 1.85,
+                                color: accent,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            AtmaText(
+                              'That is whole; this is whole. From the whole, the whole proceeds. Taking the whole from the whole, the whole alone remains.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.6,
+                                color: mutedInk,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 32),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: AtmaFilledButton.icon(
+                          onPressed: () => app.completeWelcome(null),
+                          iconAlignment: IconAlignment.end,
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                          ),
+                          label: const AtmaText('Start Journey'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

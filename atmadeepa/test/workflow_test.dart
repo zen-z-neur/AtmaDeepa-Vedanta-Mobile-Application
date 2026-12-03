@@ -96,12 +96,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pumpAndSettle();
     expect(app.stage, StartupStage.onboarding);
-    expect(find.text('A quiet place to study Vedanta'), findsOneWidget);
+    expect(find.text('The texts, as they were written'), findsOneWidget);
     await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
-    expect(find.text('Welcome to Vedanta — ĀtmaDīpa'), findsOneWidget);
-    expect(find.text('Start Journey'), findsOneWidget);
-    await tester.tap(find.text('Start Journey'));
     await tester.pumpAndSettle();
     expect(app.stage, StartupStage.auth);
     final continueWithoutLogin = find.text('Continue without login');

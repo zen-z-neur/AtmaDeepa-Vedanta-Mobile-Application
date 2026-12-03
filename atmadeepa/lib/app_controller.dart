@@ -2801,7 +2801,15 @@ class AppController extends ChangeNotifier {
 
   void completeOnboarding() {
     onboardingCompleted = true;
-    stage = StartupStage.welcome;
+    welcomeCompleted = true;
+    if (!authCompleted && !authSkipped && !auth.isAuthenticated) {
+      stage = StartupStage.auth;
+    } else {
+      stage = _sanctuaryOrReadyStage;
+      if (stage == StartupStage.ready) {
+        triggerStartupSync();
+      }
+    }
     changed();
   }
 

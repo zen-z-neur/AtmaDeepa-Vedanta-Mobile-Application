@@ -941,9 +941,14 @@ class StudioStore {
     const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
 
     const coverFiles = new Set(fs.existsSync(CLOUD_COVERS_DIR) ? fs.readdirSync(CLOUD_COVERS_DIR) : []);
+    const scriptureArtDir = path.join(REPO_ROOT, 'cloud_data', 'Scriptures');
+    const scriptureArtFiles = new Set(fs.existsSync(scriptureArtDir) ? fs.readdirSync(scriptureArtDir) : []);
     const findLocalCover = id => {
       for (const f of coverFiles) {
         if (f.startsWith(`${id}.`)) return `/cloud_data/covers/${f}`;
+      }
+      for (const f of scriptureArtFiles) {
+        if (f.startsWith(`${id}.`)) return `/cloud_data/Scriptures/${f}`;
       }
       return null;
     };
@@ -1493,9 +1498,16 @@ class StudioStore {
         .filter(Boolean)
         .map(match => Number(match[1])));
       const seenMainNumbers = new Set();
-      let appendSortOrder = this.data.chapters
-        .filter(c => c.scriptureId === scriptureId)
+      const prelimTypes = new Set(['MANGALACHARANAM', 'PURVANGA', 'INTRODUCTION', 'PRELIMINARY', 'DHYANA', 'NYASA', 'KAVACHA']);
+      const conclTypes = new Set(['PHALASHRUTI', 'UTTARANGA', 'CONCLUDING', 'AARTI', 'KSAMAPRARTHANA']);
+      const existingForSc = this.data.chapters.filter(c => c.scriptureId === scriptureId);
+      let prelimSortOrder = existingForSc
+        .filter(c => c.is_chapter === false && !conclTypes.has(String(c.sectionType || '').toUpperCase()))
         .reduce((max, c) => Math.max(max, Number(c.sortOrder) || 0), 0);
+      let appendSortOrder = Math.max(
+        100,
+        existingForSc.reduce((max, c) => Math.max(max, Number(c.sortOrder) || 0), 0),
+      );
       for (const input of chapters) {
         if (!input || input.scriptureId !== scriptureId) throw new Error('Every generated chapter must belong to the selected scripture.');
         const isMain = input.is_chapter !== false;
@@ -1514,8 +1526,16 @@ class StudioStore {
         maxNum = Math.max(maxNum, chapterNumber);
         occupiedNumbers.add(chapterNumber);
         if (isMain) seenMainNumbers.add(wanted);
-        appendSortOrder += 100;
         const sectionType = isMain ? 'CHAPTER' : String(input.sectionType || 'PURVANGA').toUpperCase();
+        const isPrelim = !isMain && (prelimTypes.has(sectionType) || !conclTypes.has(sectionType));
+        let nextSortOrder;
+        if (isPrelim) {
+          prelimSortOrder += 10;
+          nextSortOrder = prelimSortOrder;
+        } else {
+          appendSortOrder += 100;
+          nextSortOrder = appendSortOrder;
+        }
         const idBase = isMain ? `${scriptureId}_ch${chapterNumber}` : `${scriptureId}_${sectionType.toLowerCase()}`;
         const id = this._uniqueId('chapters', idBase);
         const record = normalizeChapterMetadata({
@@ -1527,7 +1547,7 @@ class StudioStore {
           sectionType,
           // New outlines are appended after the existing display order so
           // their insertion cannot renumber the existing chapters in the tree.
-          sortOrder: appendSortOrder,
+          sortOrder: nextSortOrder,
           chapterBody: {},
           verseCount: 0,
         }, scripture);

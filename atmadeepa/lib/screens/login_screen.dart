@@ -226,15 +226,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Mode switcher (Sign In vs Create Account)
                     SegmentedButton<bool>(
+                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(
                           value: false,
-                          label: AtmaText('Sign In'),
+                          label: AtmaText(
+                            'Sign In',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                           icon: Icon(Icons.login_rounded, size: 18),
                         ),
                         ButtonSegment(
                           value: true,
-                          label: AtmaText('Create Account'),
+                          label: AtmaText(
+                            'Create Account',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                           icon: Icon(Icons.person_add_outlined, size: 18),
                         ),
                       ],
@@ -633,14 +642,19 @@ class _LoginScreenState extends State<LoginScreen> {
                             height: 1,
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: AtmaText(
-                            'or continue with',
-                            style: TextStyle(
-                              color: AtmaColors.muted(context),
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
+                        Flexible(
+                          flex: 3,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: AtmaText(
+                              'or continue with',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AtmaColors.muted(context),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ),
@@ -693,14 +707,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                 children: [
                                   const GoogleLogoIcon(size: 20),
                                   const SizedBox(width: 12),
-                                  AtmaText(
-                                    'Sign in with Google',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black87,
+                                  Flexible(
+                                    child: AtmaText(
+                                      'Sign in with Google',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -712,15 +730,30 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Welcoming "Skip for now / Continue without login" option
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton.icon(
+                      child: OutlinedButton(
                         onPressed: _isBusy ? null : _skip,
-                        icon: const Icon(Icons.offline_bolt_outlined, size: 18),
-                        label: const AtmaText('Continue without login'),
                         style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 13,
+                            horizontal: 16,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.offline_bolt_outlined, size: 18),
+                            SizedBox(width: 8),
+                            Flexible(
+                              child: AtmaText(
+                                'Continue without login',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

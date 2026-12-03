@@ -249,154 +249,259 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
         final isViewingToday = _selectedDate == today;
 
         return Scaffold(
-      appBar: PageHeader(
-        title: _calCopy(
-          context,
-          en: 'Atmadeepa Calendar',
-          hi: 'आत्मदीप पंचांग',
-          ne: 'आत्मदीप पात्रो',
-        ),
-        onBack: widget.app.back,
-        actions: [
-          if (!isViewingToday)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: TextButton(
-                onPressed: _jumpToToday,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
+          appBar: PageHeader(
+            title: _calCopy(
+              context,
+              en: 'Atmadeepa Calendar',
+              hi: 'आत्मदीप पंचांग',
+              ne: 'आत्मदीप पात्रो',
+            ),
+            onBack: widget.app.back,
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: IconButton(
+                  key: const ValueKey('calendar-add-event-btn'),
+                  tooltip: _calCopy(
+                    context,
+                    en: 'Add personal event',
+                    hi: 'व्यक्तिगत पर्व जोड़ें',
+                    ne: 'व्यक्तिगत कार्यक्रम थप्नुहोस्',
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: BorderSide(
-                      color: AtmaColors.accent(context).withValues(alpha: 0.4),
-                    ),
-                  ),
-                ),
-                child: Text(
-                  _calCopy(context, en: 'Today', hi: 'आज', ne: 'आज'),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                  onPressed: () => _openUserEventSheet(),
+                  icon: Icon(
+                    Icons.add_rounded,
+                    size: 24,
                     color: AtmaColors.headingContrast(context),
                   ),
                 ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: IconButton(
-              key: const ValueKey('calendar-add-event-btn'),
-              tooltip: _calCopy(
-                context,
-                en: 'Add personal event',
-                hi: 'व्यक्तिगत पर्व जोड़ें',
-                ne: 'व्यक्तिगत कार्यक्रम थप्नुहोस्',
-              ),
-              onPressed: () => _openUserEventSheet(),
-              icon: Icon(
-                Icons.add_rounded,
-                size: 24,
-                color: AtmaColors.headingContrast(context),
-              ),
-            ),
+            ],
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 6, 18, 100),
-        children: [
-          // 1. Minimal Calendar System Switcher (BS | AD | NS)
-          _CalendarSystemPillBar(
-            selected: _system,
-            onChanged: (next) {
-              HapticFeedback.selectionClick();
-              setState(() {
-                _system = next;
-                final snap = AtmaCalendarService.snapshotFor(_selectedDate);
-                _bsYear = snap.bs.year;
-                _bsMonth = snap.bs.month;
-                _adYear = snap.ad.year;
-                _adMonth = snap.ad.month;
-                _nsAnchor = snap.ad;
-              });
-            },
-          ),
-          // 1b. Minimal Cultural Region Selector (India | Nepal | Universal)
-          const SizedBox(height: 8),
-          Row(
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 100),
             children: [
-              Icon(
-                Icons.public_rounded,
-                size: 14,
-                color: AtmaColors.muted(context),
+              // 1. Minimal Calendar System Switcher (BS | AD | NS)
+              _CalendarSystemPillBar(
+                selected: _system,
+                onChanged: (next) {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _system = next;
+                    final snap = AtmaCalendarService.snapshotFor(_selectedDate);
+                    _bsYear = snap.bs.year;
+                    _bsMonth = snap.bs.month;
+                    _adYear = snap.ad.year;
+                    _adMonth = snap.ad.month;
+                    _nsAnchor = snap.ad;
+                  });
+                },
               ),
-              const SizedBox(width: 6),
-              Text(
-                _calCopy(
-                  context,
-                  en: 'Region',
-                  hi: 'क्षेत्र',
-                  ne: 'क्षेत्र',
-                ),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: AtmaColors.muted(context),
-                ),
+              // 1b. Minimal Cultural Region Selector (India | Nepal | Universal)
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.public_rounded,
+                    size: 14,
+                    color: AtmaColors.muted(context),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _calCopy(
+                      context,
+                      en: 'Region',
+                      hi: 'क्षेत्र',
+                      ne: 'क्षेत्र',
+                    ),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AtmaColors.muted(context),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final r in CulturalRegion.values) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: InkWell(
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  widget.app.setCulturalRegion(r);
+                                },
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: region == r
+                                        ? AtmaColors.accent(context).withValues(
+                                            alpha: isDark ? 0.24 : 0.13,
+                                          )
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: region == r
+                                          ? AtmaColors.accent(context)
+                                                .withValues(alpha: 0.45)
+                                          : AtmaColors.line(context)
+                                                .withValues(alpha: 0.7),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    r.labelFor(lang),
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: region == r
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: region == r
+                                          ? AtmaColors.headingContrast(context)
+                                          : AtmaColors.muted(context),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+              const SizedBox(height: 12),
+
+              // 2. Minimal Month Card (Header + 7-Column Grid)
+              GestureDetector(
+                onHorizontalDragEnd: (details) {
+                  final v = details.primaryVelocity ?? 0;
+                  if (v < -250) _shiftMonth(1);
+                  if (v > 250) _shiftMonth(-1);
+                },
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                  decoration: BoxDecoration(
+                    color: _calSurface(context),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: AtmaColors.line(context).withValues(alpha: 0.8),
+                    ),
+                  ),
+                  child: Column(
                     children: [
-                      for (final r in CulturalRegion.values) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
+                      // Month Navigation Row
+                      Row(
+                        children: [
+                          _MonthArrowButton(
+                            icon: Icons.chevron_left_rounded,
+                            onTap: () => _shiftMonth(-1),
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  _monthTitle(lang, monthDays),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.2,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _monthSubtitle(lang, monthDays),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: AtmaColors.muted(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _MonthArrowButton(
+                            icon: Icons.chevron_right_rounded,
+                            onTap: () => _shiftMonth(1),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Weekday Header Row (Sun - Sat)
+                      _WeekdayHeaderRow(lang: lang),
+                      const SizedBox(height: 6),
+
+                      // Clean Month Grid
+                      _MonthGrid(
+                        days: monthDays,
+                        system: _system,
+                        lang: lang,
+                        region: region,
+                        today: today,
+                        selectedDate: _selectedDate,
+                        onSelect: _selectDate,
+                      ),
+                      if (!isViewingToday) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
                           child: InkWell(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              widget.app.setCulturalRegion(r);
-                            },
-                            borderRadius: BorderRadius.circular(14),
+                            onTap: _jumpToToday,
+                            borderRadius: BorderRadius.circular(18),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
+                                horizontal: 11,
+                                vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: region == r
-                                    ? AtmaColors.accent(context).withValues(
-                                        alpha: isDark ? 0.24 : 0.13,
-                                      )
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(14),
+                                color: AtmaColors.accent(context)
+                                    .withValues(alpha: isDark ? 0.16 : 0.09),
+                                borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color: region == r
-                                      ? AtmaColors.accent(context).withValues(
-                                          alpha: 0.45,
-                                        )
-                                      : AtmaColors.line(context).withValues(
-                                          alpha: 0.7,
-                                        ),
+                                  color: AtmaColors.accent(context)
+                                      .withValues(alpha: 0.35),
                                 ),
                               ),
-                              child: Text(
-                                r.labelFor(lang),
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: region == r
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: region == r
-                                      ? AtmaColors.headingContrast(context)
-                                      : AtmaColors.muted(context),
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.today_rounded,
+                                    size: 14,
+                                    color: AtmaColors.headingContrast(context),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    _calCopy(
+                                      context,
+                                      en: 'Today',
+                                      hi: 'आज',
+                                      ne: 'आज',
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AtmaColors.headingContrast(
+                                        context,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -406,254 +511,163 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
-          // 2. Minimal Month Card (Header + 7-Column Grid)
-          GestureDetector(
-            onHorizontalDragEnd: (details) {
-              final v = details.primaryVelocity ?? 0;
-              if (v < -250) _shiftMonth(1);
-              if (v > 250) _shiftMonth(-1);
-            },
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-              decoration: BoxDecoration(
-                color: _calSurface(context),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: AtmaColors.line(context).withValues(alpha: 0.8),
-                ),
-              ),
-              child: Column(
+              // 3. Selected Day Multi-Calendar Card (BS · AD · Nepal Sambat EN & Deva · Lunar Tithi · Sunrise)
+              _SelectedDayCard(snap: selectedSnap, lang: lang, isDark: isDark),
+
+              // 3b. User Personal Events on Selected Day (1-day or range) + Add CTA
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  // Month Navigation Row
-                  Row(
+                  Expanded(
+                    child: SectionLabel(
+                      _calCopy(
+                        context,
+                        en: 'YOUR EVENTS & SANKALPA',
+                        hi: 'आपके कार्यक्रम व संकल्प',
+                        ne: 'तपाईंका कार्यक्रम र सङ्कल्प',
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _openUserEventSheet(),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: Icon(
+                      Icons.add_circle_outline_rounded,
+                      size: 15,
+                      color: AtmaColors.headingContrast(context),
+                    ),
+                    label: Text(
+                      _calCopy(
+                        context,
+                        en: 'Add',
+                        hi: 'जोड़ें',
+                        ne: 'थप्नुहोस्',
+                      ),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AtmaColors.headingContrast(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (selectedUserEvents.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                for (final u in selectedUserEvents) ...[
+                  _UserEventCard(
+                    event: u,
+                    selectedDate: _selectedDate,
+                    app: widget.app,
+                    lang: lang,
+                    onEdit: () => _openUserEventSheet(existing: u),
+                    onDelete: () async {
+                      await AtmaCalendarRepository.instance.deleteUserEvent(
+                        u.id,
+                        widget.app.database,
+                      );
+                      await widget.app.onUserCalendarEventsChanged();
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+
+              // 4. Occasions & Scripture Suggestions on Selected Day
+              if (selectedEvents.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SectionLabel(
+                  _calCopy(
+                    context,
+                    en: 'ON THIS DAY',
+                    hi: 'इस दिन का पर्व व स्वाध्याय',
+                    ne: 'यस दिनको पर्व र स्वाध्याय',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final ev in selectedEvents) ...[
+                  _OccasionCard(event: ev, app: widget.app, lang: lang),
+                  const SizedBox(height: 10),
+                ],
+              ],
+
+              // 5. Active Early Reminders (Before upcoming occasions)
+              if (earlyReminders.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SectionLabel(
+                  _calCopy(
+                    context,
+                    en: 'EARLY REMINDERS · PREPARE',
+                    hi: 'पूर्व सूचना · तैयारी करें',
+                    ne: 'पूर्व सूचना · तयारी गर्नुहोस्',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final occ in earlyReminders) ...[
+                  _EarlyReminderCard(
+                    occurrence: occ,
+                    app: widget.app,
+                    lang: lang,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ],
+
+              // 6. Upcoming Sacred Occasions (Next 45 Days)
+              if (upcoming.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SectionLabel(
+                  _calCopy(
+                    context,
+                    en: 'UPCOMING OCCASIONS',
+                    hi: 'आगामी पावन अवसर',
+                    ne: 'आगामी पावन पर्वहरू',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: _calSurface(context),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AtmaColors.line(context).withValues(alpha: 0.8),
+                    ),
+                  ),
+                  child: Column(
                     children: [
-                      _MonthArrowButton(
-                        icon: Icons.chevron_left_rounded,
-                        onTap: () => _shiftMonth(-1),
-                      ),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            Text(
-                              _monthTitle(lang, monthDays),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.2,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _monthSubtitle(lang, monthDays),
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w500,
-                                color: AtmaColors.muted(context),
-                              ),
-                            ),
-                          ],
+                      for (var i = 0; i < upcoming.take(10).length; i++) ...[
+                        if (i > 0)
+                          Divider(
+                            height: 1,
+                            indent: 16,
+                            endIndent: 16,
+                            color: AtmaColors.line(context)
+                                .withValues(alpha: 0.65),
+                          ),
+                        _UpcomingOccasionTile(
+                          occurrence: upcoming[i],
+                          app: widget.app,
+                          lang: lang,
+                          onTapDate: () => _selectDate(upcoming[i].date),
                         ),
-                      ),
-                      _MonthArrowButton(
-                        icon: Icons.chevron_right_rounded,
-                        onTap: () => _shiftMonth(1),
-                      ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 14),
-
-                  // Weekday Header Row (Sun - Sat)
-                  _WeekdayHeaderRow(lang: lang),
-                  const SizedBox(height: 6),
-
-                  // Clean Month Grid
-                  _MonthGrid(
-                    days: monthDays,
-                    system: _system,
-                    lang: lang,
-                    region: region,
-                    today: today,
-                    selectedDate: _selectedDate,
-                    onSelect: _selectDate,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // 3. Selected Day Multi-Calendar Card (BS · AD · Nepal Sambat EN & Deva · Lunar Tithi · Sunrise)
-          _SelectedDayCard(
-            snap: selectedSnap,
-            lang: lang,
-            isDark: isDark,
-          ),
-
-          // 3b. User Personal Events on Selected Day (1-day or range) + Add CTA
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: SectionLabel(
-                  _calCopy(
-                    context,
-                    en: 'YOUR EVENTS & SANKALPA',
-                    hi: 'आपके कार्यक्रम व संकल्प',
-                    ne: 'तपाईंका कार्यक्रम र सङ्कल्प',
-                  ),
                 ),
-              ),
-              TextButton.icon(
-                onPressed: () => _openUserEventSheet(),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: Icon(
-                  Icons.add_circle_outline_rounded,
-                  size: 15,
-                  color: AtmaColors.headingContrast(context),
-                ),
-                label: Text(
-                  _calCopy(
-                    context,
-                    en: 'Add',
-                    hi: 'जोड़ें',
-                    ne: 'थप्नुहोस्',
-                  ),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AtmaColors.headingContrast(context),
-                  ),
-                ),
-              ),
+              ],
             ],
           ),
-          if (selectedUserEvents.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            for (final u in selectedUserEvents) ...[
-              _UserEventCard(
-                event: u,
-                selectedDate: _selectedDate,
-                app: widget.app,
-                lang: lang,
-                onEdit: () => _openUserEventSheet(existing: u),
-                onDelete: () async {
-                  await AtmaCalendarRepository.instance.deleteUserEvent(
-                    u.id,
-                    widget.app.database,
-                  );
-                  await widget.app.onUserCalendarEventsChanged();
-                  if (mounted) setState(() {});
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
-          ],
-
-          // 4. Occasions & Scripture Suggestions on Selected Day
-          if (selectedEvents.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SectionLabel(
-              _calCopy(
-                context,
-                en: 'ON THIS DAY',
-                hi: 'इस दिन का पर्व व स्वाध्याय',
-                ne: 'यस दिनको पर्व र स्वाध्याय',
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final ev in selectedEvents) ...[
-              _OccasionCard(
-                event: ev,
-                app: widget.app,
-                lang: lang,
-              ),
-              const SizedBox(height: 10),
-            ],
-          ],
-
-          // 5. Active Early Reminders (Before upcoming occasions)
-          if (earlyReminders.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SectionLabel(
-              _calCopy(
-                context,
-                en: 'EARLY REMINDERS · PREPARE',
-                hi: 'पूर्व सूचना · तैयारी करें',
-                ne: 'पूर्व सूचना · तयारी गर्नुहोस्',
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final occ in earlyReminders) ...[
-              _EarlyReminderCard(
-                occurrence: occ,
-                app: widget.app,
-                lang: lang,
-              ),
-              const SizedBox(height: 10),
-            ],
-          ],
-
-          // 6. Upcoming Sacred Occasions (Next 45 Days)
-          if (upcoming.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SectionLabel(
-              _calCopy(
-                context,
-                en: 'UPCOMING OCCASIONS',
-                hi: 'आगामी पावन अवसर',
-                ne: 'आगामी पावन पर्वहरू',
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: _calSurface(context),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AtmaColors.line(context).withValues(alpha: 0.8),
-                ),
-              ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < upcoming.take(10).length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: AtmaColors.line(context)
-                            .withValues(alpha: 0.65),
-                      ),
-                    _UpcomingOccasionTile(
-                      occurrence: upcoming[i],
-                      app: widget.app,
-                      lang: lang,
-                      onTapDate: () => _selectDate(upcoming[i].date),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
+        );
       },
     );
   }
@@ -762,11 +776,7 @@ class _MonthArrowButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.all(8),
-        child: Icon(
-          icon,
-          size: 22,
-          color: AtmaColors.muted(context),
-        ),
+        child: Icon(icon, size: 22, color: AtmaColors.muted(context)),
       ),
     );
   }
@@ -779,9 +789,33 @@ class _WeekdayHeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = switch (lang) {
-      AppLanguage.english => const ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-      AppLanguage.nepali => const ['आइत', 'सोम', 'मङ्गल', 'बुध', 'बिही', 'शुक्र', 'शनि'],
-      AppLanguage.hindi => const ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'],
+      AppLanguage.english => const [
+        'Sun',
+        'Mon',
+        'Tue',
+        'Wed',
+        'Thu',
+        'Fri',
+        'Sat',
+      ],
+      AppLanguage.nepali => const [
+        'आइत',
+        'सोम',
+        'मङ्गल',
+        'बुध',
+        'बिही',
+        'शुक्र',
+        'शनि',
+      ],
+      AppLanguage.hindi => const [
+        'रवि',
+        'सोम',
+        'मंगल',
+        'बुध',
+        'गुरु',
+        'शुक्र',
+        'शनि',
+      ],
     };
 
     return Row(
@@ -1038,52 +1072,41 @@ class _SelectedDayCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top line: Weekday + Moon phase & Tithi
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${snap.weekday(lang)} · ${snap.formatBs(lang)}',
+          // Top line: Weekday + BS date, with Moon phase & Tithi tag on a new line
+          Text(
+            '${snap.weekday(lang)} · ${snap.formatBs(lang)}',
+            style: TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w800,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AtmaColors.accent(context)
+                  .withValues(alpha: isDark ? 0.16 : 0.09),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  snap.lunar.moonPhaseEmoji,
+                  style: const TextStyle(fontSize: 13),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  isDeva ? snap.lunar.tithiShortDeva : snap.lunar.tithiNameEn,
                   style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AtmaColors.headingContrast(context),
                   ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AtmaColors.accent(context).withValues(
-                    alpha: isDark ? 0.16 : 0.09,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      snap.lunar.moonPhaseEmoji,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      isDeva
-                          ? snap.lunar.tithiShortDeva
-                          : snap.lunar.tithiNameEn,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: AtmaColors.headingContrast(context),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           Divider(
@@ -1105,9 +1128,7 @@ class _SelectedDayCard extends StatelessWidget {
               hi: 'नेपाल संवत्',
               ne: 'नेपाल संवत्',
             ),
-            value: isDeva
-                ? '${snap.ns.formattedDeva}\n${snap.ns.formattedEn}'
-                : '${snap.ns.formattedEn}\n${snap.ns.formattedDeva}',
+            value: isDeva ? snap.ns.formattedDeva : snap.ns.formattedEn,
           ),
           const SizedBox(height: 8),
           _CalendarMetaRow(
@@ -1127,7 +1148,7 @@ class _SelectedDayCard extends StatelessWidget {
               );
               final endMin = snap.lunar.tithiEndNptMinutes;
               final endStr = endMin != null
-                  ? ' · ${isDeva ? 'समाप्ति' : 'ends'} ${LunarDayInfo.formatMinutesNpt(endMin, devanagari: isDeva)}'
+                  ? ' · ${isDeva ? 'समाप्ति' : 'ends'} ${endMin >= 1440 ? (isDeva ? 'भोलि ' : 'tomorrow ') : ''}${LunarDayInfo.formatMinutesNpt(endMin % 1440, devanagari: isDeva)}'
                   : '';
               return '$base\n${isDeva ? 'सूर्योदय' : 'Sunrise'} $sunriseStr ${isDeva ? 'ने.स.' : 'NPT'}$endStr';
             }(),
@@ -1189,7 +1210,10 @@ class _OccasionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scriptures = _resolveScriptures(app.catalog, event.recommendedScriptureIds);
+    final scriptures = _resolveScriptures(
+      app.catalog,
+      event.recommendedScriptureIds,
+    );
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1321,7 +1345,10 @@ class _EarlyReminderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ev = occurrence.event;
-    final scriptures = _resolveScriptures(app.catalog, ev.recommendedScriptureIds);
+    final scriptures = _resolveScriptures(
+      app.catalog,
+      ev.recommendedScriptureIds,
+    );
     final daysStr = occurrence.daysUntil == 1
         ? _calCopy(context, en: 'Tomorrow', hi: 'कल', ne: 'भोलि')
         : _calCopy(
@@ -1337,7 +1364,8 @@ class _EarlyReminderCard extends StatelessWidget {
         color: const Color(0xFFD49B35).withValues(alpha: isDark ? 0.12 : 0.08),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: const Color(0xFFD49B35).withValues(alpha: isDark ? 0.35 : 0.28),
+          color: const Color(0xFFD49B35)
+              .withValues(alpha: isDark ? 0.35 : 0.28),
         ),
       ),
       child: Column(
@@ -1416,8 +1444,10 @@ class _UpcomingOccasionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ev = occurrence.event;
-    final scriptures = _resolveScriptures(app.catalog, ev.recommendedScriptureIds);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isDeva = lang != AppLanguage.english;
+    final isSoon = occurrence.isInEarlyReminderWindow || occurrence.isOngoing;
+    const goldAccent = Color(0xFFD49B35);
     final dayLabel = occurrence.isOngoing
         ? _calCopy(context, en: 'Today', hi: 'आज', ne: 'आज')
         : occurrence.daysUntil == 1
@@ -1433,39 +1463,62 @@ class _UpcomingOccasionTile extends StatelessWidget {
       onTap: onTapDate,
       borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             // Compact date column
             Container(
-              width: 48,
+              width: 50,
               padding: const EdgeInsets.symmetric(vertical: 6),
               decoration: BoxDecoration(
-                color: AtmaColors.accent(context).withValues(alpha: 0.08),
+                color: goldAccent.withValues(alpha: isDark ? 0.16 : 0.10),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: goldAccent.withValues(alpha: isDark ? 0.30 : 0.22),
+                ),
               ),
               child: Column(
                 children: [
                   Text(
-                    isDeva
-                        ? NepaliDateService.toDevanagariDigits(
-                            '${occurrence.date.bs.day}',
-                          )
-                        : '${occurrence.date.bs.day}',
+                    () {
+                      final dayNum = app.dateScript == AppDateScript.nepali
+                          ? occurrence.date.bs.day
+                          : occurrence.date.ad.day;
+                      return isDeva
+                          ? NepaliDateService.toDevanagariDigits('$dayNum')
+                          : '$dayNum';
+                    }(),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: AtmaColors.headingContrast(context),
+                      color: isDark
+                          ? const Color(0xFFF5D08A)
+                          : const Color(0xFF7A4E0B),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: Text(
-                      AtmaCalendarService.bsMonthName(
-                        occurrence.date.bs.month,
-                        lang,
-                      ),
+                      app.dateScript == AppDateScript.nepali
+                          ? AtmaCalendarService.bsMonthName(
+                              occurrence.date.bs.month,
+                              lang,
+                            )
+                          : const [
+                              'Jan',
+                              'Feb',
+                              'Mar',
+                              'Apr',
+                              'May',
+                              'Jun',
+                              'Jul',
+                              'Aug',
+                              'Sep',
+                              'Oct',
+                              'Nov',
+                              'Dec',
+                            ][occurrence.date.ad.month - 1],
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1480,60 +1533,33 @@ class _UpcomingOccasionTile extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          ev.titleFor(lang),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        dayLabel,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: occurrence.isInEarlyReminderWindow ||
-                                  occurrence.isOngoing
-                              ? const Color(0xFFD49B35)
-                              : AtmaColors.muted(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${occurrence.date.formatAd(lang)} · ${isDeva ? occurrence.date.ns.formattedDeva : occurrence.date.ns.formattedEn}',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: AtmaColors.muted(context),
-                    ),
-                  ),
-                  if (scriptures.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final sc in scriptures.take(2))
-                          _ScriptureChip(
-                            scripture: sc,
-                            lang: lang,
-                            compact: true,
-                            onTap: () => app.openScripture(sc.id),
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
+              child: Text(
+                ev.titleFor(lang),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: isSoon
+                  ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
+                  : EdgeInsets.zero,
+              decoration: isSoon
+                  ? BoxDecoration(
+                      color: goldAccent.withValues(alpha: isDark ? 0.18 : 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    )
+                  : null,
+              child: Text(
+                dayLabel,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: isSoon ? goldAccent : AtmaColors.muted(context),
+                ),
               ),
             ),
           ],
@@ -1574,13 +1600,11 @@ class _ScriptureChip extends StatelessWidget {
     required this.scripture,
     required this.lang,
     required this.onTap,
-    this.compact = false,
   });
 
   final Scripture scripture;
   final AppLanguage lang;
   final VoidCallback onTap;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -1589,10 +1613,7 @@ class _ScriptureChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 9 : 11,
-          vertical: compact ? 5 : 6,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
           color: AtmaColors.accent(context).withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(14),
@@ -1605,14 +1626,14 @@ class _ScriptureChip extends StatelessWidget {
           children: [
             Icon(
               Icons.menu_book_rounded,
-              size: compact ? 12 : 14,
+              size: 14,
               color: AtmaColors.headingContrast(context),
             ),
             const SizedBox(width: 5),
             Text(
               title,
               style: TextStyle(
-                fontSize: compact ? 11.5 : 12.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: AtmaColors.headingContrast(context),
               ),
@@ -1620,7 +1641,7 @@ class _ScriptureChip extends StatelessWidget {
             const SizedBox(width: 3),
             Icon(
               Icons.arrow_forward_ios_rounded,
-              size: compact ? 9.5 : 10.5,
+              size: 10.5,
               color: AtmaColors.headingContrast(context).withValues(alpha: 0.7),
             ),
           ],
@@ -1701,9 +1722,7 @@ class _UserEventCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: sage.withValues(alpha: isDark ? 0.14 : 0.08),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: sage.withValues(alpha: isDark ? 0.35 : 0.25),
-        ),
+        border: Border.all(color: sage.withValues(alpha: isDark ? 0.35 : 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2165,7 +2184,12 @@ class _UserEventEditorSheetState extends State<_UserEventEditorSheet> {
                 DropdownMenuItem<String?>(
                   value: null,
                   child: Text(
-                    _calCopy(context, en: 'None', hi: 'कोई नहीं', ne: 'कुनै होइन'),
+                    _calCopy(
+                      context,
+                      en: 'None',
+                      hi: 'कोई नहीं',
+                      ne: 'कुनै होइन',
+                    ),
                   ),
                 ),
                 for (final sc in widget.app.catalog.scriptures)

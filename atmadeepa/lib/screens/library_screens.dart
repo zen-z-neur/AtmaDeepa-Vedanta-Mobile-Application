@@ -1132,7 +1132,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
             .where((s) => _principalUpanishadIds.contains(s.id))
             .length;
         final upanishadsCard = _ScriptureThumbnailCard(
-          customThumbnail: 'assets/covers/category_upanishads.jpg',
+          customThumbnail: 'assets/covers/category_upanishads.webp',
           customTitle: isEnglish ? 'Major Upanishads' : 'उपनिषदः',
           customBadge: isEnglish
               ? '$principalCount Principal Upanishads'

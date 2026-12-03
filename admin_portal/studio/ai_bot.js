@@ -1167,10 +1167,14 @@ async function callGeminiStructured({ prompt, modelOverride, schema = CHANGESET_
     }
   }
   const lastMessage = String(lastErr?.message || 'Unknown error');
-  const quotaHint = /429|RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(lastMessage)
-    ? ' Gemini quota/rate limit reached; switch to another configured provider/model, add another Gemini key, or retry after the quota reset. Any earlier auto-saved batches are preserved.'
-    : '';
-  throw new Error(`Gemini API request failed across ${keys.length} key(s): ${lastMessage}.${quotaHint} Open AI Settings (âš™) to check your Gemini API key.`);
+  if (/429|RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(lastMessage)) {
+    const retryMatch = lastMessage.match(/retry in\s+([^\.\n]+)/i);
+    const limitMatch = lastMessage.match(/limit:\s*[^\)\n]+/i);
+    const retryHint = retryMatch ? ` Retry in ${retryMatch[1]}.` : '';
+    const limitHint = limitMatch ? ` (${limitMatch[0]})` : '';
+    throw new Error(`Gemini API rate limit reached${limitHint}.${retryHint} Switch provider/model in AI Settings, add another Gemini key, or retry later. Any already-saved batches are safe.`);
+  }
+  throw new Error(`Gemini API request failed across ${keys.length} key(s): ${lastMessage}. Open AI Settings to check your API key.`);
 }
 
 function splitMultilangWords(rawWords = []) {
@@ -1315,6 +1319,7 @@ REQUIREMENTS:
   * Set earlyReminderDays=7 for annual occasions (so reminders fire 7d, 3d, 1d before & on the day) and earlyReminderDays=1 for monthly/fortnightly tithis (lunarMonth=0).
   * Keep titles short & natural (e.g. "Maghe Sankranti", "Vijaya Dashami", "Buddha Purnima") so "Today is <Title>" and "<Title> is approaching" read gracefully. Pick 1-3 real recommendedScriptureIds from the catalog, and populate clean EN, NE, HI fields.
 - Ensure English, Nepali (नेपाली Devanagari), and Hindi (हिन्दी Devanagari) fields are populated with natural, high-quality, spiritually authentic text.
+- STRICT CROSS-LANGUAGE PARITY RULE: Across every requested language (EN, NE, HI), titles, meanings, explanations, descriptions, and structured paragraphs MUST be exact faithful translations of the SAME content as it is — NEVER invent different facts, different stories, extra paragraphs, or altered Sanskrit shlokas per language. Preserve any <shloka>...</shloka> or <mantra>...</mantra> blocks verbatim in Devanagari across all languages.
 - For verse work, study the selected scripture, chapter, neighboring verses, and available source context before interpreting. Preserve the supplied Devanagari verse exactly; never invent or silently correct canonical Sanskrit.
 - For verse work, provide accurate IAST, prose-order anvaya, direct meaning, scripture-grounded commentary, and a focused contemplation question in each requested language. Use natural Nepali and Hindi in Devanagari.
 - For verse wordBreakdown, perform proper padaccheda (sandhi-vigraha) on EVERY meaningful Sanskrit word of the shloka in source order (excluding punctuation/verse numbers), with exact Devanagari sanskritWord, accurate IAST transliteration, concise grammaticalRole (EN/NE/HI), and contextually accurate direct meanings in English (directMeaning), Nepali (directMeaningNe), and Hindi (directMeaningHi).
@@ -2810,7 +2815,11 @@ Return structured records in the "${targetType}[]" array of the changeset (leave
     const chPrompt = `TARGET CHAPTER FOR BOOK BODY UPDATE: scriptureId="${sc.id}" ("${sc.titleEnglish}"), chapterNumber=${chNum}, id="${ch?.id || `${sc.id}_ch${chNum}`}".
 ${ch ? `EXISTING CHAPTER SUMMARY/TITLES: title="${ch.titleEnglish}", titles=${JSON.stringify(ch.titles || {})}` : ''}
 ${langRule}
-MODE: ${updateMode}. Preserve the pasted source text faithfully, format cleanly with <heading>, <shloka>, <dialogue>, <note> tags if helpful, and populate chapters[0].chapterBody across requested languages plus summaries & vedanticReflection.
+MODE: ${updateMode}.
+STRICT CROSS-LANGUAGE & VERBATIM RULES:
+1. Preserve the pasted source text faithfully in its native language tab, wrapped cleanly with <heading>, <shloka>, <mantra>, <dialogue>, <quote>, and <note> tags.
+2. Keep every <shloka>...</shloka> and <mantra>...</mantra> verbatim in Devanagari across ALL requested language tabs — NEVER transliterate or alter any Sanskrit verse between languages.
+3. For every other requested language in chapters[0].chapterBody, translate AS IT IS paragraph-for-paragraph and tag-for-tag (exact same paragraph count, heading order, dialogues, and reflections — NEVER invent different paragraphs or content per language).
 ${instruction ? `EXTRA INSTRUCTION: ${instruction}` : ''}
 
 SOURCE TEXT:
@@ -2867,10 +2876,10 @@ ${text}`;
       ? `\nEXISTING MATCHING RECORDS IN THIS RANGE (reuse exact 'id' when updating): ${JSON.stringify(matchingExisting)}`
       : '';
     const modeNote = updateMode === 'update_existing_only'
-      ? 'UPDATE EXISTING ONLY: Match each source block to its existing slot/verse number and update its text & translations without inventing extra verses.'
+      ? 'UPDATE EXISTING ONLY: Match each source block to its existing slot/verse number and update its text & translations without inventing extra verses. Translate verbatim content identically across EN/NE/HI.'
       : updateMode === 'translate_or_clean'
-        ? 'TRANSLATE & ENRICH: Preserve source text verbatim and fill ONLY the requested target languages & missing breakdowns.'
-        : 'PRESERVE VERBATIM & UPSERT: Keep pasted source text verbatim and fill all requested fields/languages.';
+        ? 'TRANSLATE & ENRICH: Preserve source text verbatim and fill ONLY faithful 1-to-1 translations across requested target languages without altering meaning.'
+        : 'PRESERVE VERBATIM & UPSERT: Keep pasted source text verbatim and translate the EXACT SAME meaning and structure across every requested language (never diverge across EN/NE/HI).';
 
     let chunkPrompt = '';
     if (effectiveTarget === 'reading_blocks') {
@@ -2912,18 +2921,201 @@ ${slice.map((b, idx) => `--- Block ${idx + 1} ---\n${b}`).join('\n\n')}`;
 // ---- Chunked Autonomous Full-Scripture / Collection Batch Database Executor ----
 const jobs = new Map();
 
+function trimOldJobs() {
+  if (jobs.size <= 30) return;
+  const sorted = [...jobs.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  for (const j of sorted) {
+    if (jobs.size <= 25) break;
+    if (!['running', 'paused'].includes(j.status)) jobs.delete(j.id);
+  }
+}
+
 function getJob(jobId) {
   return jobs.get(jobId) || null;
 }
 
+function listJobs() {
+  return [...jobs.values()]
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .map(j => ({
+      id: j.id,
+      kind: j.kind || 'batch',
+      pipelineType: j.pipelineType || j.type,
+      type: j.type,
+      unitType: j.unitType,
+      collection: j.collection || null,
+      scriptureId: j.scriptureId || null,
+      scriptureTitle: j.scriptureTitle || 'AI Job',
+      status: j.status,
+      cancelled: Boolean(j.cancelled),
+      paused: Boolean(j.paused),
+      concurrency: j.concurrency || 1,
+      totalSteps: j.totalSteps || 0,
+      completedSteps: j.completedSteps || 0,
+      failedSteps: j.failedSteps || 0,
+      totalPlannedUnits: j.totalPlannedUnits || 0,
+      versesGenerated: j.versesGenerated || 0,
+      appliedCount: j.appliedCount || 0,
+      currentLabel: j.currentLabel || '',
+      activeWorkers: j.activeWorkers || [],
+      stages: j.stages || [],
+      batches: j.batches || [],
+      logs: (j.logs || []).slice(-40),
+      error: j.error || null,
+      createdAt: j.createdAt || Date.now(),
+      updatedAt: j.updatedAt || Date.now(),
+      canRetry: Boolean(j.optionsSnapshot) && ['stopped', 'cancelled', 'failed', 'completed_with_errors'].includes(j.status),
+    }));
+}
+
 function cancelJob(jobId) {
   const job = jobs.get(jobId);
-  if (job && job.status === 'running') {
+  if (job && ['running', 'paused'].includes(job.status)) {
     job.cancelled = true;
-    job.status = 'cancelled';
-    job.logs.push('Cancelled by user.');
+    job.paused = false;
+    job.status = 'stopped';
+    job.currentLabel = 'Stopped by user';
+    job.activeWorkers = [];
+    job.updatedAt = Date.now();
+    for (const b of job.batches || []) {
+      if (b.status === 'queued' || b.status === 'running') b.status = 'stopped';
+    }
+    for (const st of job.stages || []) {
+      if (st.status === 'running') st.status = 'stopped';
+    }
+    job.logs.push('⏹ Stopped by user. Already-saved batches remain safely stored.');
   }
   return job;
+}
+
+function pauseJob(jobId) {
+  const job = jobs.get(jobId);
+  if (job && job.status === 'running') {
+    job.paused = true;
+    job.status = 'paused';
+    job.currentLabel = 'Paused by user';
+    job.updatedAt = Date.now();
+    job.logs.push('⏸ Paused by user (in-flight workers will finish their current batch).');
+  }
+  return job;
+}
+
+function resumeJob(jobId) {
+  const job = jobs.get(jobId);
+  if (job && job.status === 'paused' && !job.cancelled) {
+    job.paused = false;
+    job.status = 'running';
+    job.currentLabel = 'Resuming batches...';
+    job.updatedAt = Date.now();
+    job.logs.push('▶ Resumed by user.');
+  }
+  return job;
+}
+
+function retryJob(store, jobId) {
+  const prev = jobs.get(jobId);
+  if (!prev) {
+    const err = new Error('Job not found to retry.');
+    err.status = 404;
+    throw err;
+  }
+  if (!prev.optionsSnapshot) {
+    throw new Error('This job does not support automatic retry.');
+  }
+  const snap = structuredClone(prev.optionsSnapshot);
+  if (prev.kind === 'agent_pipeline') {
+    if (snap.pipelineType === 'full_scripture' && prev.scriptureId && store.getScripture(prev.scriptureId)) {
+      snap.pipelineType = 'scripture_complete';
+      snap.scriptureId = prev.scriptureId;
+      snap.stages = {
+        metadata: false,
+        outlines: (store.getScripture(prev.scriptureId)?.chapters || []).length === 0,
+        content: true,
+        wordBreakdown: Boolean(snap.stages?.wordBreakdown),
+        translateMissing: Boolean(snap.stages?.translateMissing),
+      };
+      snap.contentMode = snap.contentMode === 'chapter_body' ? 'chapter_body' : 'fill_missing';
+    } else if (snap.pipelineType === 'scripture_complete') {
+      if (snap.contentMode === 'overwrite') snap.contentMode = 'fill_missing';
+    }
+    return startAgentPipelineJob(store, snap);
+  }
+  if (prev.kind === 'collection') {
+    return startCollectionBatchJob(store, snap);
+  }
+  return startMultiChapterJob(store, {
+    ...snap,
+    action: snap.action === 'generate_verses' ? 'fill_missing_verses' : snap.action,
+    skipExisting: snap.action === 'generate_verses' ? true : snap.skipExisting,
+  });
+}
+
+async function waitWhilePaused(job) {
+  while (job.paused && !job.cancelled) {
+    await sleep(300);
+  }
+}
+
+function isQuotaErrorMessage(msg) {
+  return /429|RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(String(msg || ''));
+}
+
+async function runParallelBatchQueue(job, items, concurrency, workerFn) {
+  const workers = Math.max(1, Math.min(4, Number(concurrency) || 1));
+  let cursor = 0;
+  let hardAbortErr = null;
+
+  const runWorker = async workerNum => {
+    while (true) {
+      await waitWhilePaused(job);
+      if (job.cancelled || hardAbortErr) break;
+      const idx = cursor++;
+      if (idx >= items.length) break;
+      const item = items[idx];
+      const batchRec = item.batchRecord;
+      const t0 = Date.now();
+      if (batchRec) {
+        batchRec.status = 'running';
+        batchRec.worker = workerNum;
+      }
+      const wLabel = batchRec?.label || `Batch ${idx + 1}`;
+      job.activeWorkers = [...new Set([...(job.activeWorkers || []), wLabel])];
+      job.currentLabel = workers > 1
+        ? `Running ${job.activeWorkers.length} parallel worker(s): ${wLabel}`
+        : wLabel;
+      job.updatedAt = Date.now();
+      try {
+        const count = await workerFn(item, idx, workerNum);
+        if (batchRec) {
+          batchRec.status = 'done';
+          batchRec.count = Number(count) || 0;
+          batchRec.durationMs = Date.now() - t0;
+        }
+        job.completedSteps++;
+      } catch (err) {
+        const msg = String(err?.message || err);
+        if (batchRec) {
+          batchRec.status = 'failed';
+          batchRec.error = msg;
+          batchRec.durationMs = Date.now() - t0;
+        }
+        job.failedSteps = (job.failedSteps || 0) + 1;
+        job.logs.push(`✗ ${wLabel} failed: ${msg}`);
+        if (isQuotaErrorMessage(msg)) {
+          hardAbortErr = err;
+        }
+      } finally {
+        job.activeWorkers = (job.activeWorkers || []).filter(x => x !== wLabel);
+        job.updatedAt = Date.now();
+      }
+      if (!job.cancelled && !hardAbortErr && cursor < items.length) {
+        await sleep(workers > 1 ? 250 : 400);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(workers, Math.max(1, items.length)) }, (_, i) => runWorker(i + 1)));
+  if (hardAbortErr) throw hardAbortErr;
 }
 
 function chunkArray(arr, size) {
@@ -2978,10 +3170,24 @@ function startCollectionBatchJob(store, options = {}) {
   }
 
   const labelTitle = col.charAt(0).toUpperCase() + col.slice(1).replace(/_/g, ' ');
+  const concurrency = Math.max(1, Math.min(4, Number(options.concurrency) || 1));
   const jobId = randomUUID();
+  const batches = tasks.map((t, idx) => ({
+    id: `b_${idx + 1}`,
+    stage: 'collection',
+    label: `${labelTitle} Batch ${idx + 1}/${tasks.length}`,
+    status: 'queued',
+    count: 0,
+    error: null,
+    durationMs: 0,
+  }));
+  const stages = [
+    { id: 'collection', title: `${isTranslate ? 'Translate' : isUpdate ? 'Enrich' : 'Generate'} ${labelTitle}`, status: 'running', totalBatches: tasks.length, doneBatches: 0 },
+  ];
   const job = {
     id: jobId,
     kind: 'collection',
+    pipelineType: rawAction,
     collection: col,
     type: rawAction,
     unitType: col,
@@ -2989,15 +3195,24 @@ function startCollectionBatchJob(store, options = {}) {
     scriptureTitle: labelTitle,
     status: 'running',
     cancelled: false,
+    paused: false,
+    concurrency,
     autoApplyPerBatch: Boolean(autoApplyPerBatch),
     totalSteps: tasks.length,
     completedSteps: 0,
+    failedSteps: 0,
     totalPlannedUnits,
     skippedUnits: 0,
     versesGenerated: 0,
     appliedCount: 0,
     currentLabel: `Preparing ${labelTitle} batches...`,
-    logs: [`Started ${rawAction} on ${labelTitle}: ${totalPlannedUnits} item(s) across ${tasks.length} batch(es).`],
+    activeWorkers: [],
+    stages,
+    batches,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    optionsSnapshot: { ...options, collection: col, action: rawAction, concurrency },
+    logs: [`Started ${rawAction} on ${labelTitle}: ${totalPlannedUnits} item(s) across ${tasks.length} batch(es) (${concurrency}x worker${concurrency > 1 ? 's' : ''}).`],
     result: {
       reply: '',
       commandSummary: `EXECUTE_BATCH ${rawAction} ${col} (${totalPlannedUnits} items)`,
@@ -3011,6 +3226,7 @@ function startCollectionBatchJob(store, options = {}) {
     error: null,
   };
   jobs.set(jobId, job);
+  trimOldJobs();
 
   (async () => {
     let createdInitialBackup = false;
@@ -3019,21 +3235,19 @@ function startCollectionBatchJob(store, options = {}) {
     );
 
     try {
-      for (let tIdx = 0; tIdx < tasks.length; tIdx++) {
-        if (job.cancelled) break;
-        const task = tasks[tIdx];
-        job.currentLabel = `${labelTitle} Batch ${tIdx + 1}/${tasks.length}`;
+      const queueItems = tasks.map((task, idx) => ({ task, batchRecord: batches[idx] }));
+      await runParallelBatchQueue(job, queueItems, concurrency, async ({ task }, tIdx) => {
         job.logs.push(`Batch ${tIdx + 1}/${tasks.length}...`);
-
         let prompt = '';
         if (task.mode === 'generate') {
           const excludeSample = [...seenKeys].slice(-120).join(', ');
           prompt = `TASK: Generate EXACTLY ${task.count} NEW authentic ${col} records across English, Nepali (Devanagari), Hindi (Devanagari), and Sanskrit.
+Every record's English, Nepali, and Hindi fields MUST express the EXACT same meaning, title, and explanation translated faithfully as it is (never diverge across languages).
 ${instruction ? `TOPIC / OWNER INSTRUCTION: ${instruction}` : ''}
 DO NOT DUPLICATE ANY EXISTING ENTRIES (already in DB): ${excludeSample || '(none)'}
 Return EXACTLY ${task.count} distinct items inside "${col}[]" and leave executionPlan empty.`;
         } else {
-          prompt = `TASK: ${task.mode === 'translate' ? 'Translate & fill missing Nepali (ne), Hindi (hi), and English (en) fields for' : 'Update & enrich'} these EXACT existing ${col} records.
+          prompt = `TASK: ${task.mode === 'translate' ? 'Translate & fill missing Nepali (ne), Hindi (hi), and English (en) fields AS IT IS (exact same meaning across languages) for' : 'Update & enrich with strict EN/NE/HI equivalence for'} these EXACT existing ${col} records.
 KEEP EVERY record's exact "id" (and primary sanskritWord/title) INTACT.
 ${instruction ? `OWNER INSTRUCTION: ${instruction}` : ''}
 RECORDS TO PROCESS (${task.items.length}):
@@ -3068,27 +3282,62 @@ Return the updated records inside "${col}[]" and leave executionPlan empty.`;
         } else {
           job.logs.push(`⚠ Batch ${tIdx + 1}: returned 0 new items.`);
         }
-        job.completedSteps++;
-        if (tIdx < tasks.length - 1 && !job.cancelled) await sleep(450);
-      }
+        stages[0].doneBatches++;
+        return items.length;
+      });
 
       if (!job.cancelled) {
-        job.status = 'completed';
-        job.currentLabel = 'Completed!';
+        stages[0].status = job.failedSteps ? 'completed_with_errors' : 'done';
+        job.status = job.failedSteps ? 'completed_with_errors' : 'completed';
+        job.currentLabel = job.failedSteps ? `Done with ${job.failedSteps} failed batch(es)` : 'Completed!';
         job.result.reply = job.autoApplyPerBatch
           ? `Completed! Saved ${job.appliedCount} ${labelTitle} item(s) across ${job.completedSteps} batch(es).`
           : `Completed! Prepared ${job.versesGenerated} ${labelTitle} item(s). Click "Apply to Studio" to save.`;
       } else {
+        stages[0].status = 'stopped';
+        job.status = 'stopped';
         job.result.reply = `Stopped after ${job.completedSteps}/${job.totalSteps} batches (${job.appliedCount} saved).`;
       }
+      job.updatedAt = Date.now();
     } catch (err) {
+      stages[0].status = 'failed';
       job.status = 'failed';
       job.error = err.message;
+      job.currentLabel = 'Failed';
+      job.updatedAt = Date.now();
       job.logs.push(`Error: ${err.message}`);
     }
   })();
 
   return job;
+}
+
+function buildChapterSpecs(sc, options = {}) {
+  if (Array.isArray(options.chapters) && options.chapters.length) {
+    return options.chapters.map(c => ({
+      chapterNumber: Math.max(1, Number(c.chapterNumber) || 1),
+      chapterTitle: String(c.chapterTitle || c.titleEnglish || '').trim(),
+      startUnit: Math.max(1, Number(c.startUnit ?? 1) || 1),
+      endUnit: Math.min(500, Math.max(1, Number(c.endUnit ?? options.versesPerChapter ?? 10) || 10)),
+    }));
+  }
+  const targetChapters = Array.isArray(options.chapterNumbers) && options.chapterNumbers.length
+    ? sc.chapters.filter(c => options.chapterNumbers.includes(c.chapterNumber))
+    : sc.chapters;
+  const countsMap = options.unitCountsByChapter || {};
+  const fallbackCount = Number(options.versesPerChapter) > 0
+    ? Math.min(300, Number(options.versesPerChapter))
+    : (options.unitType === 'reading_blocks' ? 8 : 10);
+  return targetChapters.map(c => {
+    const mapped = Number(countsMap[c.chapterNumber] ?? countsMap[String(c.chapterNumber)] ?? c.estimatedUnits);
+    const endUnit = Number.isFinite(mapped) && mapped >= 1 ? Math.min(500, Math.round(mapped)) : fallbackCount;
+    return {
+      chapterNumber: c.chapterNumber,
+      chapterTitle: c.titleEnglish,
+      startUnit: 1,
+      endUnit,
+    };
+  });
 }
 
 function buildBatchTasks(store, sc, options = {}) {
@@ -3100,26 +3349,7 @@ function buildBatchTasks(store, sc, options = {}) {
   const skipExisting = rawAction === 'fill_missing_verses' || Boolean(options.skipExisting);
   const batchSize = Math.min(8, Math.max(1, Number(options.batchSize) || (unitType === 'verses' ? 5 : 6)));
 
-  let chapterSpecs = [];
-  if (Array.isArray(options.chapters) && options.chapters.length) {
-    chapterSpecs = options.chapters.map(c => ({
-      chapterNumber: Math.max(1, Number(c.chapterNumber) || 1),
-      chapterTitle: String(c.chapterTitle || c.titleEnglish || '').trim(),
-      startUnit: Math.max(1, Number(c.startUnit ?? 1) || 1),
-      endUnit: Math.min(500, Math.max(1, Number(c.endUnit ?? options.versesPerChapter ?? 10) || 10)),
-    }));
-  } else {
-    const targetChapters = Array.isArray(options.chapterNumbers) && options.chapterNumbers.length
-      ? sc.chapters.filter(c => options.chapterNumbers.includes(c.chapterNumber))
-      : sc.chapters;
-    const count = Math.min(300, Math.max(1, Number(options.versesPerChapter) || (unitType === 'reading_blocks' ? 8 : 10)));
-    chapterSpecs = targetChapters.map(c => ({
-      chapterNumber: c.chapterNumber,
-      chapterTitle: c.titleEnglish,
-      startUnit: 1,
-      endUnit: count,
-    }));
-  }
+  const chapterSpecs = buildChapterSpecs(sc, { ...options, unitType });
 
   const tasks = [];
   let totalPlannedUnits = 0;
@@ -3192,12 +3422,12 @@ function buildGenerationBatchPrompt(sc, task, instruction, prevContext) {
 
   if (task.mode === 'translate_existing' || task.mode === 'bulk_update_existing') {
     const verb = task.mode === 'bulk_update_existing'
-      ? `Apply this update instruction to these existing ${task.unitType}`
-      : `Translate and enrich these existing ${task.unitType} across English (en), Nepali (ne), and Hindi (hi)`;
+      ? `Apply this update instruction identically across languages to these existing ${task.unitType}`
+      : `Translate these existing ${task.unitType} faithfully AS THEY ARE across English (en), Nepali (ne), and Hindi (hi) (exact same meaning, sentences, and sequence in every language — never diverge or invent extra text)`;
     if (task.unitType === 'reading_blocks') {
       return `${verb} of "${sc.titleEnglish}" Chapter ${ch.chapterNumber} ("${ch.titleEnglish}").
 KEEP every 'id', 'scriptureId', 'chapterNumber', 'blockNumber', and 'primaryText' intact.
-Populate contentTranslations (en, ne, hi) and vedanticExplanation (en, ne, hi).
+Populate contentTranslations (en, ne, hi) as exact 1-to-1 faithful translations of primaryText (and vedanticExplanation in en, ne, hi with identical meaning across all 3 languages).
 ${instruction ? `OWNER INSTRUCTION: ${instruction}` : ''}
 BLOCKS:
 ${JSON.stringify(task.existingItems)}`;
@@ -3205,14 +3435,14 @@ ${JSON.stringify(task.existingItems)}`;
     if (task.unitType === 'vidhi_steps') {
       return `${verb} of "${sc.titleEnglish}" Chapter ${ch.chapterNumber} ("${ch.titleEnglish}").
 KEEP every 'id', 'scriptureId', 'chapterNumber', 'stepNumber' intact.
-Populate titleTranslations, instructionTranslations, and vedanticSymbolism in en, ne, hi.
+Populate titleTranslations, instructionTranslations, and vedanticSymbolism in en, ne, hi as exact 1-to-1 equivalent translations across all 3 languages (keeping Devanagari mantras untouched).
 ${instruction ? `OWNER INSTRUCTION: ${instruction}` : ''}
 STEPS:
 ${JSON.stringify(task.existingItems)}`;
     }
     return `${verb} of "${sc.titleEnglish}" Chapter ${ch.chapterNumber} ("${ch.titleEnglish}").
 KEEP every 'id', 'scriptureId', 'chapterNumber', 'verseNumber', and 'sanskritVerse' EXACTLY UNCHANGED.
-Fill high-quality English (en), Nepali (ne), and Hindi (hi) meaning, commentary, contemplation, anvaya, transliteration, and multilingual wordBreakdown (directMeaning, directMeaningNe, directMeaningHi).
+Fill exact faithful English (en), Nepali (ne), and Hindi (hi) meaning, commentary, contemplation (expressing the SAME meaning across EN, NE, and HI), anvaya, transliteration, and multilingual wordBreakdown (directMeaning, directMeaningNe, directMeaningHi matching each word cleanly).
 ${instruction ? `OWNER INSTRUCTION: ${instruction}` : ''}
 VERSES:
 ${JSON.stringify(task.existingItems.map(v => ({
@@ -3238,6 +3468,7 @@ STRICT REQUIREMENTS:
 - Output EXACTLY ${nums.length} items in reading_blocks[] with blockNumber values [${exactList}] — do NOT skip any number and do NOT emit extra numbers.
 - Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.
 - For EVERY block include: blockType ('PROSE', 'DIALOGUE', 'EMBEDDED_SHLOKA', 'PHALASHRUTI', or 'MORAL'), primaryText, contentTranslations.ne (Nepali Devanagari), contentTranslations.hi (Hindi Devanagari), contentTranslations.en (English), and vedanticExplanation (en, ne, hi).
+- CROSS-LANGUAGE PARITY RULE: contentTranslations.en, contentTranslations.ne, and contentTranslations.hi MUST be exact 1-to-1 faithful translations of primaryText (and vedanticExplanation.en/ne/hi MUST express the exact same explanation across all 3 languages). Keep embedded Sanskrit shlokas in Devanagari untouched across all languages. NEVER generate different stories/paragraphs per language.
 - Leave executionPlan empty (this is already executing inside a batch).`;
   }
 
@@ -3253,6 +3484,7 @@ STRICT REQUIREMENTS:
 - Output EXACTLY ${nums.length} items in vidhi_steps[] with stepNumber values [${exactList}].
 - Use scriptureId="${sc.id}" and chapterNumber=${ch.chapterNumber}.
 - For EVERY step include: stepType ('SAMAGRI', 'SANKALPA', 'PUJA_STEP', 'MANTRA', 'AARTI', or 'VISARJANA'), mantraSanskrit, mantraTransliteration, titleTranslations (en, ne, hi), instructionTranslations (en, ne, hi), and vedanticSymbolism (en, ne, hi).
+- CROSS-LANGUAGE PARITY RULE: titleTranslations, instructionTranslations, and vedanticSymbolism in EN, NE, and HI MUST say the exact same step and instructions translated cleanly across languages without diverging.
 - Leave executionPlan empty.`;
   }
 
@@ -3273,8 +3505,79 @@ STRICT REQUIREMENTS:
   - anvaya
   - wordBreakdown (complete padaccheda word-by-word breakdown of EVERY meaningful Sanskrit word from that shloka in order, resolving sandhi cleanly, each with sanskritWord, IAST transliteration, grammaticalRole, directMeaning in English, directMeaningNe in Nepali Devanagari, and directMeaningHi in Hindi Devanagari)
   - asItIsMeaning, vedanticExplanation, contemplationQuestion (English)
-  - translations.en, translations.ne (natural Nepali Devanagari), translations.hi (natural Hindi Devanagari)
+  - translations.en, translations.ne (natural Nepali Devanagari — exact faithful translation matching asItIsMeaning & EN commentary/contemplation), translations.hi (natural Hindi Devanagari — exact faithful translation matching asItIsMeaning & EN commentary/contemplation)
 - Leave executionPlan empty (this is already executing inside a batch).`;
+}
+
+async function executeScriptureBatchTask(store, sc, task, { job, instruction = '', model, prevContextByCh, ensureBackup }) {
+  const ch = task.chapter;
+  const firstN = task.numbers[0];
+  const lastN = task.numbers[task.numbers.length - 1];
+  const rangeLabel = firstN === lastN ? `#${firstN}` : `#${firstN}–${lastN}`;
+  job.logs.push(`Running Ch ${ch.chapterNumber} ${rangeLabel} (${task.unitType})...`);
+
+  const prevCtx = prevContextByCh.get(ch.chapterNumber) || '';
+  const prompt = buildGenerationBatchPrompt(sc, task, instruction, prevCtx);
+  const raw = await callGeminiStructured({ prompt, modelOverride: model });
+  const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber }, store);
+  const requestedNumbers = new Set(task.numbers);
+  let batchItems = (norm.changeset[task.unitType] || []).filter(it => {
+    const n = Number(it.verseNumber || it.blockNumber || it.stepNumber);
+    return requestedNumbers.has(n);
+  });
+
+  if (task.mode === 'generate' && !job.cancelled) {
+    const gotNums = new Set(batchItems.map(it => Number(it.verseNumber || it.blockNumber || it.stepNumber)));
+    const missingNums = task.numbers.filter(n => !gotNums.has(n));
+    if (missingNums.length > 0) {
+      job.logs.push(`  ↻ Retrying ${missingNums.length} omitted unit(s) in Ch ${ch.chapterNumber}: [${missingNums.join(', ')}]...`);
+      const retryTask = { ...task, numbers: missingNums };
+      const retryPrompt = buildGenerationBatchPrompt(sc, retryTask, instruction, prevCtx);
+      try {
+        const retryRaw = await callGeminiStructured({ prompt: retryPrompt, modelOverride: model });
+        const retryNorm = normalizeAiChangeset(retryRaw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber }, store);
+        batchItems = [...batchItems, ...(retryNorm.changeset[task.unitType] || []).filter(it => {
+          const n = Number(it.verseNumber || it.blockNumber || it.stepNumber);
+          return requestedNumbers.has(n);
+        })];
+      } catch (retryErr) {
+        job.logs.push(`  ⚠ Retry note: ${retryErr.message}`);
+      }
+    }
+  }
+
+  const deduped = [];
+  const seenNums = new Set();
+  for (const it of batchItems) {
+    const n = Number(it.verseNumber || it.blockNumber || it.stepNumber);
+    if (!requestedNumbers.has(n) || seenNums.has(n)) continue;
+    seenNums.add(n);
+    deduped.push(it);
+  }
+
+  if (deduped.length && deduped.length !== task.numbers.length) {
+    throw new Error(`AI returned ${deduped.length}/${task.numbers.length} valid ${task.unitType} for Ch ${ch.chapterNumber} ${rangeLabel}; incomplete batch not saved.`);
+  }
+  if (!deduped.length) {
+    throw new Error(`AI returned no valid ${task.unitType} for Ch ${ch.chapterNumber} ${rangeLabel}.`);
+  }
+
+  job.result.changeset[task.unitType].push(...deduped);
+  job.versesGenerated += deduped.length;
+
+  const lastItem = deduped[deduped.length - 1];
+  const snippet = String(
+    lastItem.asItIsMeaning || lastItem.primaryText || lastItem.titleTranslations?.en || lastItem.sanskritVerse || ''
+  ).slice(0, 140);
+  prevContextByCh.set(ch.chapterNumber, `#${lastItem.verseNumber || lastItem.blockNumber || lastItem.stepNumber}: ${snippet}`);
+
+  if (job.autoApplyPerBatch) {
+    ensureBackup();
+    store.applyChangeset({ [task.unitType]: deduped }, 'ai_batch_step', { skipBackup: true });
+    job.appliedCount += deduped.length;
+  }
+  job.logs.push(`✓ Ch ${ch.chapterNumber} ${rangeLabel}: ${deduped.length}/${task.numbers.length} saved${job.autoApplyPerBatch ? ' to Studio' : ' to preview'}.`);
+  return deduped.length;
 }
 
 function startMultiChapterJob(store, options = {}) {
@@ -3284,6 +3587,25 @@ function startMultiChapterJob(store, options = {}) {
     ['bulk_generate_collection', 'bulk_translate_collection', 'bulk_update_collection'].includes(act)
   ) {
     return startCollectionBatchJob(store, options);
+  }
+  if (act === 'source_import') {
+    return startSourceImportBatchJob(store, options);
+  }
+  const isExistingAct = ['translate_existing', 'translate_chapters', 'bulk_update_existing'].includes(act);
+  if (!isExistingAct && (options.unitsMode === 'auto' || options.versesPerChapter === 'auto' || options.versesPerChapter === 0)) {
+    return startAgentPipelineJob(store, {
+      pipelineType: 'scripture_complete',
+      scriptureId: options.scriptureId,
+      chapterNumbers: options.chapterNumbers,
+      contentMode: act === 'fill_missing_verses' || options.skipExisting ? 'fill_missing' : 'overwrite',
+      unitsMode: 'auto',
+      batchSize: options.batchSize || 5,
+      concurrency: options.concurrency || 2,
+      instruction: options.instruction || '',
+      autoApplyPerBatch: options.autoApplyPerBatch !== false,
+      model: options.model,
+      stages: { metadata: false, outlines: false, content: true, wordBreakdown: false, translateMissing: false },
+    });
   }
 
   const {
@@ -3300,6 +3622,7 @@ function startMultiChapterJob(store, options = {}) {
     model,
     unitType: requestedUnitType,
   } = options;
+  const concurrency = Math.max(1, Math.min(4, Number(options.concurrency) || 1));
 
   const sc = store.getScripture(scriptureId);
   if (!sc) throw new Error(`Scripture "${scriptureId}" not found. Apply the scripture outline first.`);
@@ -3323,24 +3646,53 @@ function startMultiChapterJob(store, options = {}) {
   }
 
   const jobId = randomUUID();
+  const batches = plan.tasks.map((t, idx) => {
+    const firstN = t.numbers[0], lastN = t.numbers[t.numbers.length - 1];
+    const r = firstN === lastN ? `#${firstN}` : `#${firstN}–${lastN}`;
+    return {
+      id: `b_${idx + 1}`,
+      stage: 'content',
+      label: `Ch ${t.chapter.chapterNumber} · ${r}`,
+      chapterNumber: t.chapter.chapterNumber,
+      status: 'queued',
+      count: 0,
+      error: null,
+      durationMs: 0,
+    };
+  });
+  const stages = [
+    { id: 'content', title: `${plan.isExistingMode ? 'Translate/Update' : 'Generate'} ${plan.unitType}`, status: 'running', totalBatches: plan.tasks.length, doneBatches: 0 },
+  ];
+
   const job = {
     id: jobId,
+    kind: 'scripture_batch',
+    pipelineType: action || type,
     type: action || type,
     unitType: plan.unitType,
     scriptureId: sc.id,
     scriptureTitle: sc.titleEnglish,
     status: 'running',
     cancelled: false,
+    paused: false,
+    concurrency,
     autoApplyPerBatch: Boolean(autoApplyPerBatch),
     totalSteps: plan.tasks.length,
     completedSteps: 0,
+    failedSteps: 0,
     totalPlannedUnits: plan.totalPlannedUnits,
     skippedUnits: plan.skippedUnits,
     versesGenerated: 0,
     appliedCount: 0,
     currentLabel: 'Preparing batches...',
+    activeWorkers: [],
+    stages,
+    batches,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    optionsSnapshot: { ...options, scriptureId: sc.id, action: action || type, concurrency },
     logs: [
-      `Started ${plan.isExistingMode ? 'batch translation/update' : (plan.skipExisting ? 'fill-missing generation' : 'full generation')} for ${sc.titleEnglish}: ${plan.totalPlannedUnits} ${plan.unitType} across ${plan.tasks.length} batch(es) of up to ${plan.batchSize}.${plan.skippedUnits ? ` (Skipping ${plan.skippedUnits} existing.)` : ''}`,
+      `Started ${plan.isExistingMode ? 'batch translation/update' : (plan.skipExisting ? 'fill-missing generation' : 'full generation')} for ${sc.titleEnglish}: ${plan.totalPlannedUnits} ${plan.unitType} across ${plan.tasks.length} batch(es) (${concurrency}x worker${concurrency > 1 ? 's' : ''}).${plan.skippedUnits ? ` (Skipping ${plan.skippedUnits} existing.)` : ''}`,
     ],
     result: {
       reply: '',
@@ -3357,117 +3709,53 @@ function startMultiChapterJob(store, options = {}) {
     error: null,
   };
   jobs.set(jobId, job);
+  trimOldJobs();
 
   (async () => {
     let createdInitialBackup = false;
+    const unitCountsByChapter = { ...(options.unitCountsByChapter || {}) };
+    const ensureBackup = () => {
+      if (!createdInitialBackup) {
+        store.createBackup(`ai_batch_${sc.id}`);
+        createdInitialBackup = true;
+      }
+    };
     const prevContextByCh = new Map();
 
     try {
-      for (let tIdx = 0; tIdx < plan.tasks.length; tIdx++) {
-        if (job.cancelled) break;
-        const task = plan.tasks[tIdx];
-        const ch = task.chapter;
-        const firstN = task.numbers[0];
-        const lastN = task.numbers[task.numbers.length - 1];
-        const rangeLabel = firstN === lastN ? `#${firstN}` : `#${firstN}–${lastN}`;
-        job.currentLabel = `Ch ${ch.chapterNumber} (${ch.titleEnglish}) · ${task.unitType} ${rangeLabel} (Batch ${tIdx + 1}/${plan.tasks.length})`;
-        job.logs.push(`Batch ${tIdx + 1}/${plan.tasks.length}: Ch ${ch.chapterNumber} ${rangeLabel}...`);
-
-        const prevCtx = prevContextByCh.get(ch.chapterNumber) || '';
-        const prompt = buildGenerationBatchPrompt(sc, task, instruction, prevCtx);
-        const raw = await callGeminiStructured({ prompt, modelOverride: model });
-        const norm = normalizeAiChangeset(raw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber }, store);
-        const requestedNumbers = new Set(task.numbers);
-        let batchItems = (norm.changeset[task.unitType] || []).filter(it => {
-          const n = Number(it.verseNumber || it.blockNumber || it.stepNumber);
-          return requestedNumbers.has(n);
-        });
-
-        // Retry every omitted number, including a completely empty response. The
-        // previous code only retried partial responses, so an empty/incorrect
-        // model payload was silently counted as a completed batch.
-        if (task.mode === 'generate' && !job.cancelled) {
-          const gotNums = new Set(batchItems.map(it => Number(it.verseNumber || it.blockNumber || it.stepNumber)));
-          const missingNums = task.numbers.filter(n => !gotNums.has(n));
-          if (missingNums.length > 0) {
-            job.logs.push(`  ↻ Retrying ${missingNums.length} omitted unit(s) in Ch ${ch.chapterNumber}: [${missingNums.join(', ')}]...`);
-            const retryTask = { ...task, numbers: missingNums };
-            const retryPrompt = buildGenerationBatchPrompt(sc, retryTask, instruction, prevCtx);
-            try {
-              const retryRaw = await callGeminiStructured({ prompt: retryPrompt, modelOverride: model });
-              const retryNorm = normalizeAiChangeset(retryRaw, { scriptureId: sc.id, chapterNumber: ch.chapterNumber }, store);
-              batchItems = [...batchItems, ...(retryNorm.changeset[task.unitType] || []).filter(it => {
-                const n = Number(it.verseNumber || it.blockNumber || it.stepNumber);
-                return requestedNumbers.has(n);
-              })];
-            } catch (retryErr) {
-              job.logs.push(`  ⚠ Retry note: ${retryErr.message}`);
-            }
-          }
-        }
-
-        const deduped = [];
-        const seenNums = new Set();
-        for (const it of batchItems) {
-          const n = Number(it.verseNumber || it.blockNumber || it.stepNumber);
-          if (!requestedNumbers.has(n)) continue;
-          if (seenNums.has(n)) continue;
-          seenNums.add(n);
-          deduped.push(it);
-        }
-
-        if (deduped.length && deduped.length !== task.numbers.length) {
-          throw new Error(`AI returned ${deduped.length}/${task.numbers.length} valid ${task.unitType} for Ch ${ch.chapterNumber} ${rangeLabel}; incomplete batches are not saved.`);
-        }
-
-        if (deduped.length) {
-          job.result.changeset[task.unitType].push(...deduped);
-          job.versesGenerated += deduped.length;
-
-          const lastItem = deduped[deduped.length - 1];
-          const snippet = String(
-            lastItem.asItIsMeaning || lastItem.primaryText || lastItem.titleTranslations?.en || lastItem.sanskritVerse || ''
-          ).slice(0, 140);
-          prevContextByCh.set(ch.chapterNumber, `#${lastItem.verseNumber || lastItem.blockNumber || lastItem.stepNumber}: ${snippet}`);
-
-          if (job.autoApplyPerBatch) {
-            if (!createdInitialBackup) {
-              store.createBackup(`ai_batch_${sc.id}`);
-              createdInitialBackup = true;
-            }
-            store.applyChangeset({ [task.unitType]: deduped }, 'ai_batch_step', { skipBackup: true });
-            job.appliedCount += deduped.length;
-          }
-          job.logs.push(`✓ Ch ${ch.chapterNumber} ${rangeLabel}: ${deduped.length}/${task.numbers.length} saved${job.autoApplyPerBatch ? ' to Studio' : ' to preview'}.`);
-        } else {
-          throw new Error(`AI returned no valid ${task.unitType} for Ch ${ch.chapterNumber} ${rangeLabel}. The batch was not saved; retry the job after checking the Gemini pool.`);
-        }
-
-        job.completedSteps++;
-        if (tIdx < plan.tasks.length - 1 && !job.cancelled) {
-          await sleep(500);
-        }
-      }
+      const queueItems = plan.tasks.map((task, idx) => ({ task, batchRecord: batches[idx] }));
+      await runParallelBatchQueue(job, queueItems, concurrency, async ({ task }) => {
+        const count = await executeScriptureBatchTask(store, sc, task, { job, instruction, model, prevContextByCh, ensureBackup });
+        stages[0].doneBatches++;
+        return count;
+      });
 
       if (!job.cancelled) {
-        job.status = 'completed';
-        job.currentLabel = 'Completed!';
+        stages[0].status = job.failedSteps ? 'completed_with_errors' : 'done';
+        job.status = job.failedSteps ? 'completed_with_errors' : 'completed';
+        job.currentLabel = job.failedSteps ? `Done with ${job.failedSteps} failed batch(es)` : 'Completed!';
         job.result.reply = job.autoApplyPerBatch
-          ? `Completed! Generated and auto-saved ${job.appliedCount} ${plan.unitType} for ${sc.titleEnglish} across ${job.completedSteps} batch(es). (Undo is available anytime.)`
+          ? `Completed! Generated and auto-saved ${job.appliedCount} ${plan.unitType} for ${sc.titleEnglish} across ${job.completedSteps} batch(es).${job.failedSteps ? ` (${job.failedSteps} batch(es) failed — click Retry to finish them.)` : ' (Undo is available anytime.)'}`
           : `Completed! Generated ${job.versesGenerated} ${plan.unitType} for ${sc.titleEnglish} across ${job.completedSteps} batch(es). Click "Apply to Studio" to save.`;
-        job.logs.push(`All done! ${job.versesGenerated} ${plan.unitType} generated.`);
+        job.logs.push(`All done! ${job.versesGenerated} ${plan.unitType} processed.`);
       } else {
+        stages[0].status = 'stopped';
+        job.status = 'stopped';
         job.result.reply = job.autoApplyPerBatch
           ? `Stopped after ${job.completedSteps}/${job.totalSteps} batches. ${job.appliedCount} ${plan.unitType} were already safely saved to Studio (Undo available).`
           : `Stopped after ${job.completedSteps}/${job.totalSteps} batches. ${job.versesGenerated} ${plan.unitType} ready in preview.`;
       }
+      job.updatedAt = Date.now();
     } catch (err) {
+      stages[0].status = 'failed';
       job.status = 'failed';
       job.error = err.message;
+      job.currentLabel = 'Failed';
+      job.updatedAt = Date.now();
       job.logs.push(`Error: ${err.message}`);
       if (job.versesGenerated > 0) {
         job.result.reply = job.autoApplyPerBatch
-          ? `Stopped early due to error (${err.message}), but ${job.appliedCount} ${plan.unitType} were already safely saved. Re-run "Fill Missing" to continue from where it stopped!`
+          ? `Stopped early due to error (${err.message}), but ${job.appliedCount} ${plan.unitType} were already safely saved. Click Retry to continue from where it stopped.`
           : `Stopped early due to error (${err.message}), with ${job.versesGenerated} ${plan.unitType} ready to apply.`;
       }
     }
@@ -3488,6 +3776,7 @@ const CHAPTER_OUTLINES_SCHEMA = {
           chapterNumber: { type: 'INTEGER' },
           is_chapter: { type: 'BOOLEAN' },
           sectionType: { type: 'STRING', enum: ['CHAPTER', 'PURVANGA', 'MANGALACHARANAM', 'STUTI', 'DHYANA', 'UTTARANGA', 'PHALASHRUTI'] },
+          estimatedUnits: { type: 'INTEGER' },
           titleSanskrit: { type: 'STRING' },
           titleEnglish: { type: 'STRING' },
           titleNepali: { type: 'STRING' },
@@ -3496,12 +3785,60 @@ const CHAPTER_OUTLINES_SCHEMA = {
           summaryNepali: { type: 'STRING' },
           summaryHindi: { type: 'STRING' },
         },
-        required: ['chapterNumber', 'is_chapter', 'sectionType', 'titleSanskrit', 'titleEnglish', 'titleNepali', 'titleHindi', 'summaryEnglish', 'summaryNepali', 'summaryHindi'],
+        required: ['chapterNumber', 'is_chapter', 'sectionType', 'estimatedUnits', 'titleSanskrit', 'titleEnglish', 'titleNepali', 'titleHindi', 'summaryEnglish', 'summaryNepali', 'summaryHindi'],
       },
     },
   },
   required: ['summary', 'chapters'],
 };
+
+const CHAPTER_COUNTS_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    chapters: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          chapterNumber: { type: 'INTEGER' },
+          estimatedUnits: { type: 'INTEGER' },
+        },
+        required: ['chapterNumber', 'estimatedUnits'],
+      },
+    },
+  },
+  required: ['chapters'],
+};
+
+async function resolveAuthenticChapterCounts(store, sc, targetChapterNumbers, { model } = {}) {
+  const chs = (sc.chapters || []).filter(c => {
+    if (c.is_chapter === false) return false;
+    if (!targetChapterNumbers?.length) return true;
+    return targetChapterNumbers.includes(c.chapterNumber);
+  });
+  if (!chs.length) return {};
+
+  const chDesc = chs.map(c =>
+    `Ch ${c.chapterNumber}: "${c.titleEnglish}" (${c.titleSanskrit || ''}) — existing units: ${c.unitCount ?? c.verseCount ?? 0}`
+  ).join('\n');
+  const prompt = `TASK: Determine the authentic traditional count of ${sc.contentEngine === 'DIRECT_READING' ? 'narrative reading blocks (typically 6-14)' : sc.contentEngine === 'RITUAL_VIDHI' ? 'ritual vidhi steps (typically 6-14)' : 'shlokas/mantras/verses'} for EACH chapter of "${sc.titleEnglish}" (${sc.titleSanskrit || sc.id}).
+- For canonical ancient scriptures (e.g. Bhagavad Gita Ch 1=47, Ch 2=72; Isha Upanishad=18; Mandukya=12; Atma Bodha=68 split evenly across chapters), return the exact authentic verse count per chapter.
+- Never force the same count across chapters when the real scripture chapters differ in length!
+CHAPTERS:
+${chDesc}
+Return JSON matching CHAPTER_COUNTS_SCHEMA.`;
+
+  const raw = await callGeminiStructured({ prompt, modelOverride: model, schema: CHAPTER_COUNTS_SCHEMA });
+  const map = {};
+  for (const item of raw?.chapters || []) {
+    const num = Number(item.chapterNumber);
+    const est = Number(item.estimatedUnits);
+    if (Number.isFinite(num) && Number.isFinite(est) && est >= 1) {
+      map[num] = Math.min(300, Math.round(est));
+    }
+  }
+  return map;
+}
 
 /**
  * Generates authentic chapter/section outlines for a scripture across SA, EN, NE, and HI.
@@ -3558,13 +3895,14 @@ APPLY POLICY: ${existingPolicy}
 
 REQUIREMENTS:
 1. ${countDirective}
-2. ${prelimDirective}
-3. ${conclDirective}
+2. ${prelimDirective} (Place preliminary sections FIRST in chapters[], before Chapter 1.)
+3. ${conclDirective} (Place concluding sections LAST in chapters[], after the final chapter.)
 4. Every single chapter/section MUST include:
    - Authentic Sanskrit/Devanagari title (titleSanskrit)
    - Clear English title (titleEnglish)
    - Accurate Nepali Devanagari title (titleNepali)
    - Accurate Hindi Devanagari title (titleHindi)
+   - Exact authentic number of shlokas/mantras/blocks in that chapter as estimatedUnits (e.g. Bhagavad Gita Ch 1=47, Ch 2=72; Isha=18; or 6-12 for prose/vidhi chapters)
    - Concise 1-2 sentence chapter summary in English, Nepali, and Hindi (summaryEnglish, summaryNepali, summaryHindi).
 ${instruction ? `5. Owner's Extra Instruction: ${instruction}` : ''}
 
@@ -3598,6 +3936,7 @@ Return ONLY valid JSON matching the schema.`;
       chapterNumber: chNum,
       is_chapter: isMain,
       sectionType: secType,
+      estimatedUnits: Math.max(1, Math.min(300, Number(ch.estimatedUnits) || (sc.contentEngine === 'DIRECT_READING' ? 8 : 10))),
       sortOrder: idx + 1,
       titleEnglish: String(ch.titleEnglish || (isMain ? `Chapter ${chNum}` : secType)).trim(),
       titleSanskrit: String(ch.titleSanskrit || '').trim(),
@@ -3630,6 +3969,14 @@ Return ONLY valid JSON matching the schema.`;
  * - mode: 'generate'  -> generates formatted chapterBody for ONE specific targetLang ('ne' | 'hi' | 'en')
  * - mode: 'translate' -> translates filled sourceLang chapterBody into all targetLangs ('ne', 'hi', 'en') preserving exact markup tags & paragraph breaks
  */
+function stripDisallowedHtmlParagraphTags(text) {
+  return String(text || '')
+    .replace(/<\/?p\b[^>]*>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 async function runChapterBodyAi(store, {
   scriptureId,
   chapterId,
@@ -3709,8 +4056,9 @@ STRICT FORMATTING & CONTENT RULES:
    - <quote>...</quote> (translate the quote cleanly)
    - <note>...</note> (translate the reflection/note cleanly)
    - Sanskrit shloka/mantra blocks are represented by preservation tokens in the source. Leave those tokens untouched; they will be restored as the exact original markup and Sanskrit text in Devanagari. Never translate them or write them in Roman/IAST transliteration.
-2. Do NOT summarize or omit any paragraphs — translate the ENTIRE text faithfully and completely.
-${instruction ? `3. Extra Instruction: ${instruction}\n` : ''}
+2. Translate AS IT IS sentence-for-sentence and paragraph-for-paragraph — do NOT summarize, do NOT omit any paragraphs, do NOT add new sections/headings/verses, and keep the EXACT same paragraph count and sequence across EVERY target language.
+3. NEVER wrap normal paragraphs in <p>...</p>, <div>, <br>, or HTML tags — write plain prose paragraphs separated by blank lines (\\n\\n).
+${instruction ? `4. Extra Instruction: ${instruction}\n` : ''}
 SOURCE CHAPTER BODY (${srcCode.toUpperCase()}):
 ${srcText}`;
 
@@ -3723,7 +4071,7 @@ ${srcText}`;
         if (missingOrChangedBlock) {
           throw new Error('AI translation did not preserve every Sanskrit shloka/mantra marker. No translated body was applied; please retry.');
         }
-        translations[loc] = restoreSacredBlocks(val);
+        translations[loc] = stripDisallowedHtmlParagraphTags(restoreSacredBlocks(val));
       }
     }
     return {
@@ -3763,8 +4111,8 @@ ${srcText}`;
 - Section Summary: ${ch.summary || ch.summaries?.[tLang] || 'N/A'}
 
 FORMATTING REQUIREMENTS (AtmaDeepa Book Reading Markup):
-- Write well-structured paragraphs separated by blank lines (\\n\\n).
-- Use Studio tags naturally where appropriate:
+- Write plain prose paragraphs separated by blank lines (\\n\\n). Do NOT use HTML tags (<p>, </p>, <div>, <span>, <br>, <b>, <h1>, <ul>, <li>) and do NOT use Markdown (**bold**, # headings, * bullets).
+- Use ONLY Studio tags when appropriate:
   - <heading>Section Heading</heading>
   - <shloka>मूल संस्कृत श्लोक (in Devanagari)</shloka> (if invocations, stutis, or embedded verses belong here)
   - <mantra>मन्त्र पाठ</mantra> (if a ritual/prayer mantra belongs here)
@@ -3778,9 +4126,1158 @@ ${instruction ? `- Owner Instruction: ${instruction}\n` : ''}`;
     ok: true,
     mode: 'generate',
     targetLang: tLang,
-    body: String(raw.body || '').trim(),
+    body: stripDisallowedHtmlParagraphTags(raw.body),
     reply: raw.reply || `Generated ${tLang.toUpperCase()} Chapter Body for ${ch.titleEnglish}.`,
   };
+}
+
+/**
+ * Generates or aligns a chapter's multilingual chapterBody (ne/hi/en) from ONE
+ * canonical master body, then translates that exact master body 1-to-1 into every
+ * remaining target language so headings, paragraphs, and Sanskrit shlokas match.
+ */
+async function populateChapterBodyWithParity(store, sc, ch, {
+  bodyLangs = ['en', 'ne', 'hi'],
+  skipExistingBody = false,
+  overwriteMaster = false,
+  translateExistingOnly = false,
+  instruction = '',
+  model,
+  ensureBackup,
+} = {}) {
+  const validLangs = bodyLangs.filter(l => ['en', 'ne', 'hi'].includes(l));
+  const targetPool = validLangs.length ? validLangs : ['en', 'ne', 'hi'];
+  const preferredMaster = ['ne', 'hi', 'en'].includes(sc.primaryLanguage)
+    ? sc.primaryLanguage
+    : (targetPool.includes('ne') ? 'ne' : targetPool[0]);
+
+  const latestCh = store.data.chapters.find(c => c.id === ch.id) || ch;
+  const curBody = { ...(latestCh.chapterBody || {}) };
+  const existingMasterLang = [preferredMaster, 'ne', 'hi', 'en']
+    .filter((v, idx, arr) => arr.indexOf(v) === idx)
+    .find(l => Boolean(String(curBody[l] || '').trim()));
+
+  if (translateExistingOnly && !existingMasterLang) {
+    return { masterLang: null, savedCount: 0, skipped: true };
+  }
+
+  let masterLang = (!overwriteMaster && existingMasterLang) ? existingMasterLang : preferredMaster;
+  let masterBody = (!overwriteMaster && existingMasterLang) ? String(curBody[existingMasterLang] || '').trim() : '';
+  let savedCount = 0;
+
+  if (!masterBody) {
+    const genRes = await runChapterBodyAi(store, {
+      chapterId: latestCh.id,
+      mode: 'generate',
+      targetLang: masterLang,
+      instruction,
+      model,
+    });
+    masterBody = String(genRes?.body || '').trim();
+    if (!masterBody) throw new Error(`Empty ${masterLang.toUpperCase()} body for Ch ${ch.chapterNumber}`);
+    curBody[masterLang] = masterBody;
+    ensureBackup?.();
+    const freshAfterGen = store.data.chapters.find(c => c.id === ch.id) || latestCh;
+    store.upsertChapter({
+      ...freshAfterGen,
+      chapterBody: { ...(freshAfterGen.chapterBody || {}), [masterLang]: masterBody },
+    });
+    savedCount++;
+  }
+
+  const translateTargets = targetPool.filter(l => {
+    if (l === masterLang) return false;
+    if (skipExistingBody && String(curBody[l] || '').trim()) return false;
+    return true;
+  });
+
+  if (translateTargets.length) {
+    const trRes = await runChapterBodyAi(store, {
+      chapterId: latestCh.id,
+      mode: 'translate',
+      sourceLang: masterLang,
+      sourceText: masterBody,
+      targetLangs: translateTargets,
+      instruction,
+      model,
+    });
+    const tr = trRes?.translations || {};
+    const patch = {};
+    for (const loc of translateTargets) {
+      if (String(tr[loc] || '').trim()) {
+        patch[loc] = String(tr[loc]).trim();
+        savedCount++;
+      }
+    }
+    if (Object.keys(patch).length) {
+      ensureBackup?.();
+      const freshAfterTr = store.data.chapters.find(c => c.id === ch.id) || latestCh;
+      store.upsertChapter({
+        ...freshAfterTr,
+        chapterBody: { ...(freshAfterTr.chapterBody || {}), [masterLang]: masterBody, ...patch },
+      });
+    }
+  }
+
+  return { masterLang, savedCount, skipped: false };
+}
+
+const AGENT_MISSION_PLAN_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    missionType: { type: 'STRING', enum: ['full_scripture', 'scripture_complete', 'collection_batch', 'direct_prompt'] },
+    title: { type: 'STRING' },
+    summary: { type: 'STRING' },
+    scriptureName: { type: 'STRING' },
+    scriptureId: { type: 'STRING' },
+    category: { type: 'STRING' },
+    realm: { type: 'STRING', enum: ['CORE_VEDANTA', 'SACRED_HERITAGE'] },
+    contentEngine: { type: 'STRING', enum: ['SHLOKA_STUDY', 'DIRECT_READING', 'RITUAL_VIDHI'] },
+    targetChapters: { type: 'INTEGER' },
+    unitsPerChapter: { type: 'INTEGER' },
+    includePreliminary: { type: 'BOOLEAN' },
+    includeConcluding: { type: 'BOOLEAN' },
+    contentMode: { type: 'STRING', enum: ['fill_missing', 'overwrite', 'chapter_body'] },
+    chapterNumbers: { type: 'ARRAY', items: { type: 'INTEGER' } },
+    stageMetadata: { type: 'BOOLEAN' },
+    stageOutlines: { type: 'BOOLEAN' },
+    stageContent: { type: 'BOOLEAN' },
+    stageWordBreakdown: { type: 'BOOLEAN' },
+    stageTranslateMissing: { type: 'BOOLEAN' },
+    collection: { type: 'STRING' },
+    collectionAction: { type: 'STRING', enum: ['bulk_generate_collection', 'bulk_translate_collection', 'bulk_update_collection'] },
+    collectionCount: { type: 'INTEGER' },
+    recommendedConcurrency: { type: 'INTEGER' },
+    instruction: { type: 'STRING' },
+  },
+  required: ['missionType', 'title', 'summary', 'instruction'],
+};
+
+async function planAgentMission(store, { prompt = '', selection = {}, model } = {}) {
+  const userPrompt = String(prompt || '').trim();
+  if (!userPrompt) throw new Error('Please enter a mission prompt for the AI Agent.');
+
+  const catList = (store.data.categories || []).map(c => `${c.code} (${c.titleEnglish}, ${c.realm || 'SACRED_HERITAGE'})`).join('; ');
+  const scList = (store.data.scriptures || []).map(s => `${s.id}="${s.titleEnglish}" [${s.contentEngine || 'SHLOKA_STUDY'}, ${s.totalChapters || 0}ch, ${s.totalUnits ?? s.totalVerses ?? 0}u]`).join('; ');
+
+  const plannerPrompt = `TASK: You are the AtmaDeepa Studio AI Agent Mission Planner.
+Analyze the user's request and decompose it into a concrete, structured, staged batch pipeline.
+
+EXISTING CATEGORIES:
+${catList}
+
+EXISTING SCRIPTURES:
+${scList}
+
+CURRENT SELECTION: ${JSON.stringify(selection || {})}
+
+USER REQUEST:
+${userPrompt}
+
+RULES:
+- If the user wants to create a WHOLE NEW scripture (not in EXISTING SCRIPTURES), choose missionType="full_scripture", set scriptureName, slug scriptureId, pick the best matching existing category code, realm (CORE_VEDANTA for Upanishads/Gita/Brahma Sutras/Prakarana; SACRED_HERITAGE for Puranas/Katha/Stotras/Vedas/Vidhi), contentEngine (SHLOKA_STUDY for verse scriptures, DIRECT_READING for prose books/kathas/puranas, RITUAL_VIDHI for puja/vidhi guides), targetChapters (authentic chapter count, or 0 for AI to decide), unitsPerChapter (e.g. 10-20 for shlokas, 5-8 for blocks/steps), contentMode ("chapter_body" if prose book chapters requested, else "fill_missing"), stageMetadata=true, stageOutlines=true, stageContent=true.
+- If the user wants to generate chapters, verses, reading blocks, chapter prose, word-by-word padaccheda, metadata, or translations for an EXISTING scripture (matching EXISTING SCRIPTURES), choose missionType="scripture_complete", set exact existing scriptureId, and toggle only the needed stages (stageMetadata, stageOutlines, stageContent, stageWordBreakdown, stageTranslateMissing) and chapterNumbers ([] means all chapters).
+- If the user wants bulk work on dictionary, concepts, faqs, canon, or calendar_events, choose missionType="collection_batch", set collection, collectionAction, and collectionCount.
+- Only choose missionType="direct_prompt" for read-only database questions, audits, or tiny single-item edits.
+- Set recommendedConcurrency to 2 for standard batch work (or 3 for large multi-chapter books, 1 for tiny tasks).`;
+
+  const raw = await callGeminiStructured({ prompt: plannerPrompt, modelOverride: model, schema: AGENT_MISSION_PLAN_SCHEMA });
+  const matchedSc = raw.scriptureId ? store.getScripture(raw.scriptureId) : null;
+  const missionType = raw.missionType === 'full_scripture' && matchedSc ? 'scripture_complete' : (raw.missionType || 'direct_prompt');
+
+  return {
+    missionType,
+    title: String(raw.title || 'AI Agent Mission').trim(),
+    summary: String(raw.summary || '').trim(),
+    scriptureName: String(raw.scriptureName || matchedSc?.titleEnglish || '').trim(),
+    scriptureId: matchedSc ? matchedSc.id : slugId(raw.scriptureId || raw.scriptureName || '', 'scripture'),
+    category: String(raw.category || matchedSc?.category || 'PRAKARANA_GRANTHAS').trim(),
+    realm: raw.realm === 'CORE_VEDANTA' ? 'CORE_VEDANTA' : (matchedSc?.realm || 'SACRED_HERITAGE'),
+    contentEngine: ['SHLOKA_STUDY', 'DIRECT_READING', 'RITUAL_VIDHI'].includes(raw.contentEngine)
+      ? raw.contentEngine
+      : (matchedSc?.contentEngine || 'SHLOKA_STUDY'),
+    targetChapters: Math.max(0, Math.min(120, Number(raw.targetChapters) || 0)),
+    unitsPerChapter: Math.max(1, Math.min(100, Number(raw.unitsPerChapter) || 10)),
+    includePreliminary: Boolean(raw.includePreliminary),
+    includeConcluding: Boolean(raw.includeConcluding),
+    contentMode: ['fill_missing', 'overwrite', 'chapter_body'].includes(raw.contentMode) ? raw.contentMode : 'fill_missing',
+    chapterNumbers: Array.isArray(raw.chapterNumbers) ? raw.chapterNumbers.map(Number).filter(n => Number.isFinite(n) && n >= 1) : [],
+    stages: {
+      metadata: missionType === 'full_scripture' ? true : Boolean(raw.stageMetadata),
+      outlines: missionType === 'full_scripture' ? true : Boolean(raw.stageOutlines),
+      content: missionType === 'full_scripture' ? true : Boolean(raw.stageContent),
+      wordBreakdown: Boolean(raw.stageWordBreakdown),
+      translateMissing: Boolean(raw.stageTranslateMissing),
+    },
+    collection: VALID_GENERIC_COLLECTIONS.has(raw.collection) ? raw.collection : 'dictionary',
+    collectionAction: ['bulk_generate_collection', 'bulk_translate_collection', 'bulk_update_collection'].includes(raw.collectionAction)
+      ? raw.collectionAction
+      : 'bulk_generate_collection',
+    collectionCount: Math.max(1, Math.min(150, Number(raw.collectionCount) || 15)),
+    recommendedConcurrency: Math.max(1, Math.min(4, Number(raw.recommendedConcurrency) || 2)),
+    instruction: String(raw.instruction || userPrompt).trim(),
+  };
+}
+
+function startAgentPipelineJob(store, options = {}) {
+  const pipelineType = String(options.pipelineType || options.missionType || 'scripture_complete').trim().toLowerCase();
+  if (pipelineType === 'source_import') {
+    return startSourceImportBatchJob(store, options);
+  }
+  if (pipelineType === 'collection_batch') {
+    return startCollectionBatchJob(store, {
+      collection: options.collection || 'dictionary',
+      action: options.collectionAction || options.action || 'bulk_generate_collection',
+      count: options.collectionCount || options.count || 15,
+      missingLang: options.missingLang || 'ne',
+      batchSize: options.batchSize || 8,
+      concurrency: options.concurrency || 2,
+      instruction: options.instruction || '',
+      autoApplyPerBatch: options.autoApplyPerBatch !== false,
+      model: options.model,
+    });
+  }
+
+  const isFullNew = pipelineType === 'full_scripture';
+  const scriptureName = String(options.scriptureName || '').trim();
+  let scId = String(options.scriptureId || '').trim();
+  if (isFullNew && !scriptureName) {
+    throw new Error('Please enter a scripture name to build.');
+  }
+  if (!isFullNew) {
+    const existing = store.getScripture(scId);
+    if (!existing) throw new Error(`Scripture "${scId}" not found.`);
+  } else {
+    scId = slugId(scId || scriptureName, 'scripture');
+  }
+
+  const stagesReq = {
+    metadata: isFullNew ? true : Boolean(options.stages?.metadata),
+    outlines: isFullNew ? true : Boolean(options.stages?.outlines),
+    content: isFullNew ? (options.stages?.content !== false) : Boolean(options.stages?.content),
+    wordBreakdown: Boolean(options.stages?.wordBreakdown),
+    translateMissing: Boolean(options.stages?.translateMissing),
+  };
+  if (!stagesReq.metadata && !stagesReq.outlines && !stagesReq.content && !stagesReq.wordBreakdown && !stagesReq.translateMissing) {
+    throw new Error('Select at least one pipeline stage to run.');
+  }
+
+  const concurrency = Math.max(1, Math.min(4, Number(options.concurrency) || 2));
+  const batchSize = Math.max(1, Math.min(10, Number(options.batchSize) || 5));
+  const unitsMode = options.unitsMode === 'fixed' && Number(options.unitsPerChapter || options.versesPerChapter) > 0 ? 'fixed' : 'auto';
+  const unitsPerChapter = unitsMode === 'fixed'
+    ? Math.max(1, Math.min(300, Number(options.unitsPerChapter || options.versesPerChapter)))
+    : 0;
+  const targetChapters = Math.max(0, Math.min(120, Number(options.targetChapters) || 0));
+  const allowedContentModes = ['fill_missing', 'overwrite', 'chapter_body', 'overwrite_chapter_body', 'translate_chapter_body'];
+  const contentMode = allowedContentModes.includes(options.contentMode) ? options.contentMode : 'fill_missing';
+  const isChapterBodyMode = ['chapter_body', 'overwrite_chapter_body', 'translate_chapter_body'].includes(contentMode);
+  const contentEngine = ['SHLOKA_STUDY', 'DIRECT_READING', 'RITUAL_VIDHI'].includes(options.contentEngine)
+    ? options.contentEngine
+    : (store.getScripture(scId)?.contentEngine || 'SHLOKA_STUDY');
+  const languages = Array.isArray(options.languages) && options.languages.length ? options.languages : ['en', 'ne', 'hi'];
+  const instruction = String(options.instruction || '').trim();
+  const autoApplyPerBatch = options.autoApplyPerBatch !== false;
+  const model = options.model;
+
+  const stages = [];
+  if (stagesReq.metadata) stages.push({ id: 'metadata', title: isFullNew ? 'Create Scripture Metadata' : 'Enrich Scripture Metadata', status: 'pending', totalBatches: 1, doneBatches: 0 });
+  if (stagesReq.outlines) stages.push({ id: 'outlines', title: 'Generate Chapter Outlines', status: 'pending', totalBatches: 1, doneBatches: 0 });
+  if (stagesReq.content) {
+    const contentTitle = contentEngine === 'DIRECT_READING' && isChapterBodyMode
+      ? (contentMode === 'translate_chapter_body' ? 'Align & Translate Book Chapter Bodies' : 'Generate & Translate Book Chapter Bodies')
+      : `Generate ${unitTypeForEngine(contentEngine).replace('_', ' ')}`;
+    stages.push({ id: 'content', title: contentTitle, status: 'pending', totalBatches: 0, doneBatches: 0 });
+  }
+  if (stagesReq.wordBreakdown) stages.push({ id: 'word_breakdown', title: 'Padaccheda Word-by-Word', status: 'pending', totalBatches: 0, doneBatches: 0 });
+  if (stagesReq.translateMissing) stages.push({ id: 'translate', title: 'Translate Missing EN/NE/HI', status: 'pending', totalBatches: 0, doneBatches: 0 });
+
+  const jobId = randomUUID();
+  const existingSc = store.getScripture(scId);
+  const job = {
+    id: jobId,
+    kind: 'agent_pipeline',
+    pipelineType,
+    type: `agent_${pipelineType}`,
+    unitType: unitTypeForEngine(contentEngine),
+    scriptureId: scId,
+    scriptureTitle: existingSc?.titleEnglish || scriptureName || scId,
+    status: 'running',
+    cancelled: false,
+    paused: false,
+    concurrency,
+    autoApplyPerBatch,
+    totalSteps: stages.length,
+    completedSteps: 0,
+    failedSteps: 0,
+    totalPlannedUnits: 0,
+    skippedUnits: 0,
+    versesGenerated: 0,
+    appliedCount: 0,
+    currentLabel: 'Initializing AI Agent pipeline...',
+    activeWorkers: [],
+    stages,
+    batches: [],
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    optionsSnapshot: {
+      ...options,
+      pipelineType,
+      scriptureId: scId,
+      scriptureName,
+      contentEngine,
+      contentMode,
+      unitsPerChapter,
+      targetChapters,
+      batchSize,
+      concurrency,
+      languages,
+      stages: stagesReq,
+    },
+    logs: [
+      `🤖 AI Agent Pipeline started (${isFullNew ? 'Full New Scripture' : 'Existing Scripture'}): ${existingSc?.titleEnglish || scriptureName} · ${stages.map(s => s.title).join(' → ')} (${concurrency}x parallel).`,
+    ],
+    result: {
+      reply: '',
+      commandSummary: `AGENT_PIPELINE ${pipelineType} ${scId}`,
+      accuracyNote: 'Executed in staged batches with automatic local backup (Undo available anytime).',
+      executionPlan: null,
+      changeset: {
+        categories: [], scriptures: [], chapters: [], verses: [],
+        reading_blocks: [], vidhi_steps: [], dictionary: [], concepts: [], faqs: [], canon: [], deletions: [],
+      },
+    },
+    error: null,
+  };
+  jobs.set(jobId, job);
+  trimOldJobs();
+
+  const findStage = id => stages.find(s => s.id === id);
+
+  (async () => {
+    let createdInitialBackup = false;
+    const unitCountsByChapter = { ...(options.unitCountsByChapter || {}) };
+    const ensureBackup = () => {
+      if (!createdInitialBackup) {
+        store.createBackup(`ai_agent_${scId}`);
+        createdInitialBackup = true;
+      }
+    };
+
+    try {
+      // ---- STAGE 1: SCRIPTURE METADATA ----
+      if (stagesReq.metadata && !job.cancelled) {
+        await waitWhilePaused(job);
+        const st = findStage('metadata');
+        st.status = 'running';
+        const bRec = { id: 'meta_1', stage: 'metadata', label: `Scripture Metadata (${job.scriptureTitle})`, status: 'running', count: 0, error: null, durationMs: 0 };
+        job.batches.push(bRec);
+        job.currentLabel = bRec.label;
+        job.logs.push(`Stage 1: ${bRec.label}...`);
+        const t0 = Date.now();
+
+        const cur = store.getScripture(scId);
+        const res = await runFormAutoFill(store, {
+          formType: 'scripture',
+          currentFormValues: {
+            id: scId,
+            titleEnglish: cur?.titleEnglish || scriptureName,
+            titleSanskrit: cur?.titleSanskrit || '',
+            realm: options.realm || cur?.realm || 'SACRED_HERITAGE',
+            category: options.category || cur?.category || 'PRAKARANA_GRANTHAS',
+            contentEngine,
+            authenticityTier: options.authenticityTier || cur?.authenticityTier || 'CANONICAL_SHASTRIC',
+            regionOrigin: options.regionOrigin || cur?.regionOrigin || 'UNIVERSAL',
+            primaryLanguage: options.primaryLanguage || cur?.primaryLanguage || (contentEngine === 'DIRECT_READING' ? 'ne' : 'sa'),
+          },
+          useContext: false,
+          languages: ['en', 'ne', 'hi', 'sa'],
+          instruction: `${isFullNew ? `Create complete authentic scripture metadata for "${scriptureName}".` : `Enrich missing multilingual metadata for "${cur?.titleEnglish || scId}".`} ${instruction}`.trim(),
+          model,
+        });
+        const fd = res.formData || {};
+        ensureBackup();
+        const savedSc = store.upsertScripture({
+          ...(cur || {}),
+          id: scId,
+          titleEnglish: cur?.titleEnglish || fd.titleEnglish || scriptureName || scId,
+          titleSanskrit: cur?.titleSanskrit || fd.titleSanskrit || '',
+          realm: cur?.realm || options.realm || fd.realm || 'SACRED_HERITAGE',
+          category: cur?.category || options.category || fd.category || 'PRAKARANA_GRANTHAS',
+          contentEngine: cur?.contentEngine || contentEngine,
+          authenticityTier: cur?.authenticityTier || options.authenticityTier || fd.authenticityTier || 'CANONICAL_SHASTRIC',
+          regionOrigin: cur?.regionOrigin || options.regionOrigin || fd.regionOrigin || 'UNIVERSAL',
+          primaryLanguage: cur?.primaryLanguage || options.primaryLanguage || fd.primaryLanguage || (contentEngine === 'DIRECT_READING' ? 'ne' : 'sa'),
+          badgeSymbol: cur?.badgeSymbol || fd.badgeSymbol || 'ॐ',
+          author: cur?.author || fd.authorEnglish || '',
+          originPeriod: cur?.originPeriod || fd.originEnglish || '',
+          centralTheme: cur?.centralTheme || fd.centralThemeEnglish || '',
+          summary: cur?.summary || fd.summaryEnglish || '',
+          titles: {
+            en: cur?.titles?.en || fd.titleEnglish || scriptureName || scId,
+            sa: cur?.titles?.sa || fd.titleSanskrit || '',
+            ne: cur?.titles?.ne || fd.titleNepali || '',
+            hi: cur?.titles?.hi || fd.titleHindi || '',
+          },
+          translations: {
+            en: { ...(cur?.translations?.en || {}), title: cur?.translations?.en?.title || fd.titleEnglish || scriptureName, author: cur?.translations?.en?.author || fd.authorEnglish || '', origin: cur?.translations?.en?.origin || fd.originEnglish || '', centralTheme: cur?.translations?.en?.centralTheme || fd.centralThemeEnglish || '', summary: cur?.translations?.en?.summary || fd.summaryEnglish || '' },
+            ne: { ...(cur?.translations?.ne || {}), title: cur?.translations?.ne?.title || fd.titleNepali || '', author: cur?.translations?.ne?.author || fd.authorNepali || '', origin: cur?.translations?.ne?.origin || fd.originNepali || '', centralTheme: cur?.translations?.ne?.centralTheme || fd.centralThemeNepali || '', summary: cur?.translations?.ne?.summary || fd.summaryNepali || '' },
+            hi: { ...(cur?.translations?.hi || {}), title: cur?.translations?.hi?.title || fd.titleHindi || '', author: cur?.translations?.hi?.author || fd.authorHindi || '', origin: cur?.translations?.hi?.origin || fd.originHindi || '', centralTheme: cur?.translations?.hi?.centralTheme || fd.centralThemeHindi || '', summary: cur?.translations?.hi?.summary || fd.summaryHindi || '' },
+          },
+        });
+        job.scriptureId = savedSc.id;
+        scId = savedSc.id;
+        job.scriptureTitle = savedSc.titleEnglish;
+        bRec.status = 'done';
+        bRec.count = 1;
+        bRec.durationMs = Date.now() - t0;
+        st.doneBatches = 1;
+        st.status = 'done';
+        job.completedSteps++;
+        job.appliedCount++;
+        job.logs.push(`✓ Metadata saved for "${savedSc.titleEnglish}" (${savedSc.id}, ${savedSc.contentEngine}).`);
+        job.updatedAt = Date.now();
+      }
+
+      // ---- STAGE 2: CHAPTER OUTLINES ----
+      if (stagesReq.outlines && !job.cancelled) {
+        await waitWhilePaused(job);
+        const st = findStage('outlines');
+        st.status = 'running';
+        const bRec = { id: 'outlines_1', stage: 'outlines', label: `Chapter Outlines (${job.scriptureTitle})`, status: 'running', count: 0, error: null, durationMs: 0 };
+        job.batches.push(bRec);
+        job.currentLabel = bRec.label;
+        job.logs.push(`Stage 2: Generating chapter outlines for ${job.scriptureTitle}...`);
+        const t0 = Date.now();
+
+        const outRes = await generateChapterOutlines(store, {
+          scriptureId: scId,
+          targetChapters,
+          includePreliminary: Boolean(options.includePreliminary),
+          includeConcluding: Boolean(options.includeConcluding),
+          outlineMode: options.outlineMode || 'missing',
+          instruction,
+          model,
+        });
+        ensureBackup();
+        const applied = store.addGeneratedChapters(scId, outRes.chapters || []);
+        for (const outCh of outRes.chapters || []) {
+          if (outCh.is_chapter !== false && Number(outCh.estimatedUnits) >= 1) {
+            unitCountsByChapter[outCh.chapterNumber] = Number(outCh.estimatedUnits);
+          }
+        }
+        const addedCount = applied?.addedCount ?? (outRes.chapters || []).length;
+        bRec.status = 'done';
+        bRec.count = addedCount;
+        bRec.durationMs = Date.now() - t0;
+        st.doneBatches = 1;
+        st.status = 'done';
+        job.completedSteps++;
+        job.appliedCount += addedCount;
+        const estSummary = Object.entries(unitCountsByChapter).slice(0, 6).map(([c, u]) => `Ch${c}:${u}`).join(', ');
+        job.logs.push(`✓ Added ${addedCount} chapter/section outline(s) to ${job.scriptureTitle}.${estSummary ? ` (${estSummary}${Object.keys(unitCountsByChapter).length > 6 ? '...' : ''})` : ''}`);
+        job.updatedAt = Date.now();
+      }
+
+      const liveSc = store.getScripture(scId);
+      if (!liveSc) throw new Error(`Scripture "${scId}" not found after outline stage.`);
+      const selectedChapterNums = Array.isArray(options.chapterNumbers) && options.chapterNumbers.length
+        ? options.chapterNumbers.map(Number).filter(n => Number.isFinite(n) && n >= 1)
+        : (options.chapterScope === 'empty'
+            ? (liveSc.chapters || []).filter(c => c.is_chapter !== false && (c.unitCount ?? c.verseCount ?? 0) === 0).map(c => c.chapterNumber)
+            : undefined);
+
+      // ---- STAGE 3: CONTENT BATCHES (SHLOKA / READING BLOCKS / CHAPTER BODY / VIDHI) ----
+      if (stagesReq.content && !job.cancelled) {
+        await waitWhilePaused(job);
+        const st = findStage('content');
+        st.status = 'running';
+        const scEngine = liveSc.contentEngine || contentEngine;
+
+        if (scEngine === 'DIRECT_READING' && isChapterBodyMode) {
+          const targetChs = (liveSc.chapters || []).filter(c => {
+            if (selectedChapterNums?.length && !selectedChapterNums.includes(c.chapterNumber)) return false;
+            return true;
+          });
+          const bodyLangs = languages.filter(l => ['en', 'ne', 'hi'].includes(l));
+          const langsList = bodyLangs.length ? bodyLangs : ['en', 'ne', 'hi'];
+          const overwriteMaster = contentMode === 'overwrite_chapter_body';
+          const translateExistingOnly = contentMode === 'translate_chapter_body';
+          const chTasks = [];
+          for (const ch of targetChs) {
+            const curBody = ch.chapterBody || {};
+            const hasAllLangs = langsList.every(l => Boolean(String(curBody[l] || '').trim()));
+            const hasAnyMaster = ['ne', 'hi', 'en'].some(l => Boolean(String(curBody[l] || '').trim()));
+            if (translateExistingOnly && !hasAnyMaster) continue;
+            if (options.skipExistingBody && hasAllLangs) continue;
+            const bRec = {
+              id: `body_ch${ch.chapterNumber}`,
+              stage: 'content',
+              label: `Ch ${ch.chapterNumber} Body (${langsList.map(l => l.toUpperCase()).join('/')})`,
+              status: 'queued',
+              count: 0,
+              error: null,
+              durationMs: 0,
+            };
+            job.batches.push(bRec);
+            chTasks.push({ ch, batchRecord: bRec });
+          }
+          st.totalBatches = chTasks.length;
+          job.totalSteps += Math.max(0, chTasks.length - 1);
+          job.totalPlannedUnits += chTasks.length * langsList.length;
+
+          if (chTasks.length) {
+            job.logs.push(`Stage 3: ${translateExistingOnly ? 'Aligning' : 'Generating canonical'} chapter body + 1-to-1 translations across ${langsList.map(l => l.toUpperCase()).join('/')} for ${chTasks.length} chapter(s) (${concurrency}x parallel)...`);
+            await runParallelBatchQueue(job, chTasks, concurrency, async ({ ch }) => {
+              const latestCh = store.data.chapters.find(c => c.id === ch.id) || ch;
+              const outcome = await populateChapterBodyWithParity(store, liveSc, latestCh, {
+                bodyLangs: langsList,
+                skipExistingBody: Boolean(options.skipExistingBody),
+                overwriteMaster,
+                translateExistingOnly,
+                instruction,
+                model,
+                ensureBackup,
+              });
+              job.versesGenerated += outcome.savedCount;
+              job.appliedCount += outcome.savedCount;
+              st.doneBatches++;
+              if (!outcome.skipped) {
+                job.logs.push(`✓ Ch ${ch.chapterNumber} (${outcome.masterLang?.toUpperCase()} master → ${langsList.map(l => l.toUpperCase()).join('/')} synced): ${outcome.savedCount} language tab(s) saved.`);
+              }
+              return outcome.savedCount;
+            });
+          } else {
+            job.logs.push('Stage 3: No chapter bodies needed processing.');
+            job.completedSteps++;
+          }
+          st.status = job.cancelled ? 'stopped' : 'done';
+        } else {
+          if (unitsMode === 'auto') {
+            const targetChsForCounts = (liveSc.chapters || []).filter(c => c.is_chapter !== false && (!selectedChapterNums?.length || selectedChapterNums.includes(c.chapterNumber)));
+            const missingCounts = targetChsForCounts.filter(c => !unitCountsByChapter[c.chapterNumber] && !c.estimatedUnits);
+            if (missingCounts.length) {
+              job.currentLabel = `Analyzing authentic verse/unit count for ${missingCounts.length} chapter(s)...`;
+              job.logs.push(`Analyzing authentic per-chapter structure for "${liveSc.titleEnglish}"...`);
+              try {
+                const resolvedCounts = await resolveAuthenticChapterCounts(store, liveSc, missingCounts.map(c => c.chapterNumber), { model });
+                Object.assign(unitCountsByChapter, resolvedCounts);
+                const summaryStr = Object.entries(resolvedCounts).slice(0, 8).map(([c, n]) => `Ch${c}=${n}`).join(', ');
+                if (summaryStr) job.logs.push(`✓ Authentic per-chapter structure: ${summaryStr}${Object.keys(resolvedCounts).length > 8 ? '...' : ''}`);
+              } catch (cntErr) {
+                job.logs.push(`⚠ Could not auto-detect chapter counts (${cntErr.message}); using existing defaults.`);
+              }
+            }
+          }
+          const act = contentMode === 'overwrite' ? 'generate_verses' : 'fill_missing_verses';
+          const plan = buildBatchTasks(store, liveSc, {
+            action: act,
+            chapterNumbers: selectedChapterNums,
+            unitCountsByChapter: unitsMode === 'auto' ? unitCountsByChapter : {},
+            versesPerChapter: unitsMode === 'fixed' ? unitsPerChapter : 0,
+            batchSize,
+            skipExisting: contentMode !== 'overwrite',
+            unitType: unitTypeForEngine(scEngine),
+          });
+          st.totalBatches = plan.tasks.length;
+          job.totalSteps += Math.max(0, plan.tasks.length - 1);
+          job.totalPlannedUnits += plan.totalPlannedUnits;
+
+          if (plan.tasks.length) {
+            const queueItems = plan.tasks.map((task, idx) => {
+              const firstN = task.numbers[0], lastN = task.numbers[task.numbers.length - 1];
+              const r = firstN === lastN ? `#${firstN}` : `#${firstN}–${lastN}`;
+              const bRec = {
+                id: `content_${idx + 1}`,
+                stage: 'content',
+                label: `Ch ${task.chapter.chapterNumber} · ${r}`,
+                status: 'queued',
+                count: 0,
+                error: null,
+                durationMs: 0,
+              };
+              job.batches.push(bRec);
+              return { task, batchRecord: bRec };
+            });
+            const prevContextByCh = new Map();
+            job.logs.push(`Stage 3: Running ${plan.tasks.length} ${plan.unitType} batch(es) (${plan.totalPlannedUnits} units, ${concurrency}x parallel)...`);
+            await runParallelBatchQueue(job, queueItems, concurrency, async ({ task }) => {
+              const count = await executeScriptureBatchTask(store, liveSc, task, { job, instruction, model, prevContextByCh, ensureBackup });
+              st.doneBatches++;
+              return count;
+            });
+          } else {
+            job.logs.push(`Stage 3: All planned ${plan.unitType} already exist (skipped ${plan.skippedUnits}).`);
+            job.completedSteps++;
+          }
+          st.status = job.cancelled ? 'stopped' : 'done';
+        }
+        job.updatedAt = Date.now();
+      }
+
+      // ---- STAGE 4: PADACCHEDA WORD-BY-WORD BREAKDOWN ----
+      if (stagesReq.wordBreakdown && !job.cancelled) {
+        await waitWhilePaused(job);
+        const st = findStage('word_breakdown');
+        st.status = 'running';
+        const overwriteWords = Boolean(options.overwriteWords);
+        const targetVerses = store.data.verses
+          .filter(v => v.scriptureId === scId)
+          .filter(v => !selectedChapterNums?.length || selectedChapterNums.includes(v.chapterNumber))
+          .filter(v => String(v.sanskritVerse || '').trim().length > 0)
+          .filter(v => overwriteWords || !(Array.isArray(v.wordBreakdown) && v.wordBreakdown.length > 0))
+          .sort((a, b) => (a.chapterNumber - b.chapterNumber) || (a.verseNumber - b.verseNumber));
+
+        st.totalBatches = targetVerses.length;
+        job.totalSteps += Math.max(0, targetVerses.length - 1);
+        job.totalPlannedUnits += targetVerses.length;
+
+        if (targetVerses.length) {
+          const queueItems = targetVerses.map(v => {
+            const bRec = {
+              id: `words_${v.id}`,
+              stage: 'word_breakdown',
+              label: `Padaccheda ${v.chapterNumber}.${v.verseNumber}`,
+              status: 'queued',
+              count: 0,
+              error: null,
+              durationMs: 0,
+            };
+            job.batches.push(bRec);
+            return { verse: v, batchRecord: bRec };
+          });
+          job.logs.push(`Stage 4: Generating Sanskrit Padaccheda word-by-word for ${targetVerses.length} verse(s) (${concurrency}x parallel)...`);
+          await runParallelBatchQueue(job, queueItems, concurrency, async ({ verse }) => {
+            const res = await runFormAutoFill(store, {
+              formType: 'verse_words',
+              currentFormValues: {
+                scriptureId: verse.scriptureId,
+                chapterNumber: verse.chapterNumber,
+                verseNumber: verse.verseNumber,
+                reference: verse.reference,
+                sanskritVerse: verse.sanskritVerse,
+                transliteration: verse.transliteration,
+                anvayaEnglish: verse.anvaya,
+                englishMeaning: verse.asItIsMeaning || verse.translations?.en?.meaning || '',
+                nepaliMeaning: verse.translations?.ne?.meaning || '',
+                hindiMeaning: verse.translations?.hi?.meaning || '',
+              },
+              selection: { type: 'verse', id: verse.id, scriptureId: verse.scriptureId, chapterNumber: verse.chapterNumber },
+              instruction,
+              model,
+            });
+            const words = res.formData?.wordBreakdown || [];
+            if (!words.length) throw new Error(`No words returned for ${verse.chapterNumber}.${verse.verseNumber}`);
+            const { enWords, neWords, hiWords } = splitMultilangWords(words);
+            ensureBackup();
+            const fresh = store.getVerse(verse.id) || verse;
+            store.upsertVerse({
+              ...fresh,
+              wordBreakdown: enWords,
+              translations: {
+                ...(fresh.translations || {}),
+                en: { ...(fresh.translations?.en || {}), words: enWords },
+                ne: { ...(fresh.translations?.ne || {}), words: neWords },
+                hi: { ...(fresh.translations?.hi || {}), words: hiWords },
+              },
+            });
+            job.versesGenerated++;
+            job.appliedCount++;
+            st.doneBatches++;
+            job.logs.push(`✓ Padaccheda ${verse.chapterNumber}.${verse.verseNumber}: ${enWords.length} words saved.`);
+            return enWords.length;
+          });
+        } else {
+          job.logs.push('Stage 4: All matching verses already have Padaccheda word-by-word breakdowns.');
+          job.completedSteps++;
+        }
+        st.status = job.cancelled ? 'stopped' : 'done';
+        job.updatedAt = Date.now();
+      }
+
+      // ---- STAGE 5: TRANSLATE MISSING EN/NE/HI ----
+      if (stagesReq.translateMissing && !job.cancelled) {
+        await waitWhilePaused(job);
+        const st = findStage('translate');
+        st.status = 'running';
+        const refreshedSc = store.getScripture(scId) || liveSc;
+        const bodyLangs = languages.filter(l => ['en', 'ne', 'hi'].includes(l));
+        const bodyLangList = bodyLangs.length ? bodyLangs : ['en', 'ne', 'hi'];
+        const chBodyTasks = refreshedSc.contentEngine === 'DIRECT_READING'
+          ? (refreshedSc.chapters || [])
+            .filter(c => !selectedChapterNums?.length || selectedChapterNums.includes(c.chapterNumber))
+            .filter(c => {
+              const b = c.chapterBody || {};
+              const hasAny = ['ne', 'hi', 'en'].some(l => Boolean(String(b[l] || '').trim()));
+              const missingAny = bodyLangList.some(l => !String(b[l] || '').trim());
+              return hasAny && missingAny;
+            })
+            .map(ch => {
+              const bRec = {
+                id: `tr_body_${ch.chapterNumber}`,
+                stage: 'translate',
+                label: `Translate Ch ${ch.chapterNumber} Body`,
+                status: 'queued',
+                count: 0,
+                error: null,
+                durationMs: 0,
+              };
+              job.batches.push(bRec);
+              return { ch, batchRecord: bRec };
+            })
+          : [];
+
+        const plan = buildBatchTasks(store, refreshedSc, {
+          action: 'translate_existing',
+          chapterNumbers: selectedChapterNums,
+          batchSize,
+          unitType: unitTypeForEngine(refreshedSc.contentEngine),
+        });
+        const totalTrBatches = chBodyTasks.length + plan.tasks.length;
+        st.totalBatches = totalTrBatches;
+        job.totalSteps += Math.max(0, totalTrBatches - 1);
+        job.totalPlannedUnits += chBodyTasks.length + plan.totalPlannedUnits;
+
+        if (chBodyTasks.length) {
+          job.logs.push(`Stage 5: Translating missing EN/NE/HI Chapter Body languages for ${chBodyTasks.length} chapter(s) (${concurrency}x parallel)...`);
+          await runParallelBatchQueue(job, chBodyTasks, concurrency, async ({ ch }) => {
+            const latestCh = store.data.chapters.find(c => c.id === ch.id) || ch;
+            const outcome = await populateChapterBodyWithParity(store, refreshedSc, latestCh, {
+              bodyLangs: bodyLangList,
+              skipExistingBody: true,
+              translateExistingOnly: true,
+              instruction,
+              model,
+              ensureBackup,
+            });
+            job.versesGenerated += outcome.savedCount;
+            job.appliedCount += outcome.savedCount;
+            st.doneBatches++;
+            return outcome.savedCount;
+          });
+        }
+
+        if (plan.tasks.length && !job.cancelled) {
+          const queueItems = plan.tasks.map((task, idx) => {
+            const firstN = task.numbers[0], lastN = task.numbers[task.numbers.length - 1];
+            const r = firstN === lastN ? `#${firstN}` : `#${firstN}–${lastN}`;
+            const bRec = {
+              id: `tr_${idx + 1}`,
+              stage: 'translate',
+              label: `Translate Ch ${task.chapter.chapterNumber} · ${r}`,
+              status: 'queued',
+              count: 0,
+              error: null,
+              durationMs: 0,
+            };
+            job.batches.push(bRec);
+            return { task, batchRecord: bRec };
+          });
+          const prevContextByCh = new Map();
+          job.logs.push(`Stage 5: Translating ${plan.totalPlannedUnits} existing unit(s) across ${plan.tasks.length} batch(es) (${concurrency}x parallel)...`);
+          await runParallelBatchQueue(job, queueItems, concurrency, async ({ task }) => {
+            const count = await executeScriptureBatchTask(store, refreshedSc, task, { job, instruction, model, prevContextByCh, ensureBackup });
+            st.doneBatches++;
+            return count;
+          });
+        }
+        if (!chBodyTasks.length && !plan.tasks.length) {
+          job.logs.push('Stage 5: No existing units or chapter bodies missing translations.');
+          job.completedSteps++;
+        }
+        st.status = job.cancelled ? 'stopped' : 'done';
+        job.updatedAt = Date.now();
+      }
+
+      if (!job.cancelled) {
+        job.status = job.failedSteps ? 'completed_with_errors' : 'completed';
+        job.currentLabel = job.failedSteps ? `Completed with ${job.failedSteps} failed batch(es)` : 'Pipeline Completed!';
+        job.result.reply = `AI Agent finished "${job.scriptureTitle}": ${job.appliedCount} item(s) saved across ${job.completedSteps} step(s).${job.failedSteps ? ` ${job.failedSteps} batch(es) failed — click Retry to complete them.` : ''}`;
+        job.logs.push(`🎉 Pipeline finished for "${job.scriptureTitle}".`);
+      } else {
+        job.status = 'stopped';
+        job.currentLabel = 'Stopped by user';
+        job.result.reply = `Stopped after ${job.completedSteps}/${job.totalSteps} step(s). ${job.appliedCount} item(s) were safely saved (Undo available). Click Retry to resume.`;
+      }
+      job.updatedAt = Date.now();
+    } catch (err) {
+      job.status = 'failed';
+      job.error = err.message;
+      job.currentLabel = 'Failed';
+      for (const st of stages) if (st.status === 'running') st.status = 'failed';
+      job.updatedAt = Date.now();
+      job.logs.push(`Error: ${err.message}`);
+      job.result.reply = `Pipeline stopped due to error (${err.message}). ${job.appliedCount} earlier item(s) were safely saved — click Retry to continue.`;
+    }
+  })();
+
+  return job;
+}
+
+function devanagariDigitsToInt(str) {
+  const map = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
+  const ascii = String(str || '').replace(/[०-९]/g, d => map[d] ?? d);
+  const n = Number(ascii);
+  return Number.isFinite(n) && n >= 1 ? n : null;
+}
+
+function splitSourceUnitsFromBlock(text, effectiveTarget) {
+  let blocks = String(text || '').split(/\n\s*\n+/).map(s => s.trim()).filter(Boolean);
+  if (blocks.length === 1 && effectiveTarget !== 'chapter_body' && /॥\s*[०-९0-9.\s]+॥/.test(blocks[0])) {
+    blocks = blocks[0].split(/(?<=॥\s*[०-९0-9.\s]+॥)\s*/).map(s => s.trim()).filter(Boolean);
+  }
+  return blocks;
+}
+
+function splitSourceTextIntoChapters(rawText, defaultChapterNumber = 1) {
+  const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+  const chHeadingRe = /^(?:#{1,3}\s*)?(?:chapter|adhyaya|sarga|kanda|parichheda|अध्यायः?|अध्याय|प्रथम|द्वितीय|तृतीय)\s*([0-9०-९]+)?(?:\s*[:.\-–—]\s*(.*))?$/i;
+  const sections = [];
+  let cur = null;
+  let autoCh = 1;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const m = trimmed.match(chHeadingRe);
+    const hasExplicitNum = m && (m[1] || /^(?:#{1,3}\s*)?(?:chapter|adhyaya|अध्याय)/i.test(trimmed));
+    if (m && (m[1] || trimmed.length < 70) && hasExplicitNum) {
+      if (cur && cur.bodyLines.join('\n').trim()) sections.push(cur);
+      const parsedNum = m[1] ? devanagariDigitsToInt(m[1]) : null;
+      const chNum = parsedNum || autoCh++;
+      if (parsedNum && parsedNum >= autoCh) autoCh = parsedNum + 1;
+      cur = {
+        chapterNumber: chNum,
+        title: (m[2] || trimmed.replace(/^#+\s*/, '')).trim() || `Chapter ${chNum}`,
+        bodyLines: [],
+      };
+    } else {
+      if (!cur) cur = { chapterNumber: Number(defaultChapterNumber) || 1, title: `Chapter ${Number(defaultChapterNumber) || 1}`, bodyLines: [] };
+      cur.bodyLines.push(line);
+    }
+  }
+  if (cur && cur.bodyLines.join('\n').trim()) sections.push(cur);
+  if (!sections.length && String(rawText || '').trim()) {
+    return [{ chapterNumber: Number(defaultChapterNumber) || 1, title: `Chapter ${Number(defaultChapterNumber) || 1}`, text: String(rawText).trim() }];
+  }
+  return sections.map(s => ({
+    chapterNumber: s.chapterNumber,
+    title: s.title,
+    text: s.bodyLines.join('\n').trim(),
+  }));
+}
+
+function startSourceImportBatchJob(store, options = {}) {
+  const sourceText = String(options.sourceText || '').trim();
+  if (!sourceText) throw new Error('Paste source text or upload a .txt / .md file first.');
+
+  const targetType = String(options.targetType || 'auto').trim();
+  const updateMode = String(options.updateMode || 'preserve_upsert').trim();
+  const chapterMode = String(options.chapterMode || 'single').trim(); // single | auto_split
+  const chapterNumber = Math.max(1, Number(options.chapterNumber) || 1);
+  const startVerseNumber = Math.max(1, Number(options.startVerseNumber) || 1);
+  const languages = Array.isArray(options.languages) && options.languages.length ? options.languages : ['en', 'ne', 'hi', 'sa'];
+  const instruction = String(options.instruction || '').trim();
+  const concurrency = Math.max(1, Math.min(4, Number(options.concurrency) || 2));
+  const batchSize = Math.max(1, Math.min(10, Number(options.batchSize) || 5));
+  const autoApplyPerBatch = options.autoApplyPerBatch !== false;
+  const model = options.model;
+  const isKnowledge = ['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(targetType);
+
+  let scId = String(options.scriptureId || '').trim();
+  const isNewScripture = !isKnowledge && scId === '__new__';
+  const newScriptureName = String(options.scriptureName || '').trim();
+  if (isNewScripture && !newScriptureName) {
+    throw new Error('Enter a name for the new scripture when creating from source text.');
+  }
+  if (!isKnowledge && !isNewScripture && !store.getScripture(scId)) {
+    throw new Error('Select a valid target scripture (or choose "+ Create New Scripture from Source").');
+  }
+  if (isNewScripture) scId = slugId(options.newScriptureId || newScriptureName, 'scripture');
+
+  const existingSc = !isKnowledge && !isNewScripture ? store.getScripture(scId) : null;
+  const contentEngine = ['SHLOKA_STUDY', 'DIRECT_READING', 'RITUAL_VIDHI'].includes(options.contentEngine)
+    ? options.contentEngine
+    : (existingSc?.contentEngine || (targetType === 'chapter_body' || targetType === 'reading_blocks' ? 'DIRECT_READING' : targetType === 'vidhi_steps' ? 'RITUAL_VIDHI' : 'SHLOKA_STUDY'));
+
+  const jobId = randomUUID();
+  const stages = [];
+  if (isNewScripture) stages.push({ id: 'metadata', title: 'Create Scripture Metadata', status: 'pending', totalBatches: 1, doneBatches: 0 });
+  stages.push({ id: 'source_batches', title: `Import & Translate (${targetType})`, status: 'pending', totalBatches: 0, doneBatches: 0 });
+
+  const titleDisplay = isKnowledge
+    ? `${targetType} Source Import`
+    : (existingSc?.titleEnglish || newScriptureName || scId);
+
+  const job = {
+    id: jobId,
+    kind: 'source_import',
+    pipelineType: 'source_import',
+    type: 'source_import',
+    unitType: targetType,
+    collection: isKnowledge ? targetType : null,
+    scriptureId: isKnowledge ? null : scId,
+    scriptureTitle: titleDisplay,
+    status: 'running',
+    cancelled: false,
+    paused: false,
+    concurrency,
+    autoApplyPerBatch,
+    totalSteps: stages.length,
+    completedSteps: 0,
+    failedSteps: 0,
+    totalPlannedUnits: 0,
+    skippedUnits: 0,
+    versesGenerated: 0,
+    appliedCount: 0,
+    currentLabel: 'Analyzing source file & preparing parallel batches...',
+    activeWorkers: [],
+    stages,
+    batches: [],
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    optionsSnapshot: { ...options, scriptureId: isKnowledge ? null : scId },
+    logs: [`📄 Source / .txt Import started for "${titleDisplay}" (${concurrency}x parallel)...`],
+    result: {
+      reply: '',
+      commandSummary: `SOURCE_IMPORT_BATCH ${targetType} ${scId || ''}`.trim(),
+      accuracyNote: 'All source shlokas/prose are preserved verbatim while generating multilingual breakdowns in parallel batches.',
+      executionPlan: null,
+      changeset: {
+        categories: [], scriptures: [], chapters: [], verses: [],
+        reading_blocks: [], vidhi_steps: [], dictionary: [], concepts: [], faqs: [], canon: [], calendar_events: [], deletions: [],
+      },
+    },
+    error: null,
+  };
+  jobs.set(jobId, job);
+  trimOldJobs();
+
+  (async () => {
+    let createdInitialBackup = false;
+    const ensureBackup = () => {
+      if (!createdInitialBackup) {
+        store.createBackup(`ai_source_${scId || targetType}`);
+        createdInitialBackup = true;
+      }
+    };
+
+    try {
+      if (isNewScripture && !job.cancelled) {
+        await waitWhilePaused(job);
+        const stMeta = stages.find(s => s.id === 'metadata');
+        stMeta.status = 'running';
+        const bRec = { id: 'src_meta', stage: 'metadata', label: `Create Scripture (${newScriptureName})`, status: 'running', count: 0, error: null, durationMs: 0 };
+        job.batches.push(bRec);
+        job.currentLabel = bRec.label;
+        const t0 = Date.now();
+        const res = await runFormAutoFill(store, {
+          formType: 'scripture',
+          currentFormValues: {
+            id: scId,
+            titleEnglish: newScriptureName,
+            category: options.category || 'PRAKARANA_GRANTHAS',
+            realm: options.realm || 'SACRED_HERITAGE',
+            contentEngine,
+          },
+          useContext: false,
+          languages: ['en', 'ne', 'hi', 'sa'],
+          instruction: `Create complete authentic scripture metadata for "${newScriptureName}" based on this source excerpt:\n${sourceText.slice(0, 600)}`,
+          model,
+        });
+        const fd = res.formData || {};
+        ensureBackup();
+        const savedSc = store.upsertScripture({
+          id: scId,
+          titleEnglish: fd.titleEnglish || newScriptureName,
+          titleSanskrit: fd.titleSanskrit || '',
+          category: options.category || fd.category || 'PRAKARANA_GRANTHAS',
+          realm: options.realm || fd.realm || 'SACRED_HERITAGE',
+          contentEngine,
+          authenticityTier: fd.authenticityTier || 'CANONICAL_SHASTRIC',
+          primaryLanguage: contentEngine === 'DIRECT_READING' ? 'ne' : 'sa',
+          author: fd.authorEnglish || '',
+          centralTheme: fd.centralThemeEnglish || '',
+          summary: fd.summaryEnglish || '',
+          titles: { en: fd.titleEnglish || newScriptureName, sa: fd.titleSanskrit || '', ne: fd.titleNepali || '', hi: fd.titleHindi || '' },
+          translations: {
+            en: { title: fd.titleEnglish || newScriptureName, author: fd.authorEnglish || '', centralTheme: fd.centralThemeEnglish || '', summary: fd.summaryEnglish || '' },
+            ne: { title: fd.titleNepali || '', author: fd.authorNepali || '', centralTheme: fd.centralThemeNepali || '', summary: fd.summaryNepali || '' },
+            hi: { title: fd.titleHindi || '', author: fd.authorHindi || '', centralTheme: fd.centralThemeHindi || '', summary: fd.summaryHindi || '' },
+          },
+        });
+        scId = savedSc.id;
+        job.scriptureId = scId;
+        job.scriptureTitle = savedSc.titleEnglish;
+        bRec.status = 'done';
+        bRec.count = 1;
+        bRec.durationMs = Date.now() - t0;
+        stMeta.doneBatches = 1;
+        stMeta.status = 'done';
+        job.completedSteps++;
+        job.appliedCount++;
+        job.logs.push(`✓ Created scripture "${savedSc.titleEnglish}" (${scId}).`);
+      }
+
+      const stMain = stages.find(s => s.id === 'source_batches');
+      stMain.status = 'running';
+
+      if (isKnowledge) {
+        const linesOrBlocks = sourceText.split(/\n\s*\n+/).length > 1
+          ? sourceText.split(/\n\s*\n+/).map(s => s.trim()).filter(Boolean)
+          : sourceText.split('\n').map(s => s.trim()).filter(Boolean);
+        const chunks = chunkArray(linesOrBlocks, Math.max(3, batchSize));
+        stMain.totalBatches = chunks.length;
+        job.totalSteps += Math.max(0, chunks.length - 1);
+        job.totalPlannedUnits = linesOrBlocks.length;
+
+        const queueItems = chunks.map((slice, idx) => {
+          const bRec = { id: `src_kn_${idx + 1}`, stage: 'source_batches', label: `${targetType} Chunk ${idx + 1}/${chunks.length}`, status: 'queued', count: 0, error: null, durationMs: 0 };
+          job.batches.push(bRec);
+          return { sliceText: slice.join('\n\n'), batchRecord: bRec };
+        });
+
+        await runParallelBatchQueue(job, queueItems, concurrency, async ({ sliceText }, idx) => {
+          const res = await runSourceTextImport(store, {
+            targetType,
+            updateMode,
+            sourceText: sliceText,
+            instruction,
+            languages,
+            model,
+          });
+          const items = res.changeset?.[targetType] || [];
+          if (items.length) {
+            job.result.changeset[targetType].push(...items);
+            job.versesGenerated += items.length;
+            if (autoApplyPerBatch) {
+              ensureBackup();
+              store.applyChangeset({ [targetType]: items }, `ai_source_${targetType}`, { skipBackup: true });
+              job.appliedCount += items.length;
+            }
+          }
+          stMain.doneBatches++;
+          job.logs.push(`✓ Chunk ${idx + 1}/${chunks.length}: ${items.length} ${targetType} record(s) processed.`);
+          return items.length;
+        });
+      } else {
+        const sc = store.getScripture(scId);
+        if (!sc) throw new Error(`Scripture "${scId}" not found.`);
+        const effectiveTarget = targetType && targetType !== 'auto'
+          ? targetType
+          : (sc.contentEngine === 'DIRECT_READING'
+            ? 'reading_blocks'
+            : sc.contentEngine === 'RITUAL_VIDHI'
+              ? 'vidhi_steps'
+              : 'verses');
+
+        const chSections = chapterMode === 'auto_split'
+          ? splitSourceTextIntoChapters(sourceText, chapterNumber)
+          : [{ chapterNumber, title: `Chapter ${chapterNumber}`, text: sourceText }];
+
+        // Ensure every chapter exists in store before batching
+        for (const sec of chSections) {
+          const existsCh = store.data.chapters.find(c => c.scriptureId === scId && c.chapterNumber === sec.chapterNumber);
+          if (!existsCh) {
+            ensureBackup();
+            store.upsertChapter({
+              scriptureId: scId,
+              chapterNumber: sec.chapterNumber,
+              titleEnglish: sec.title || `Chapter ${sec.chapterNumber}`,
+            });
+          }
+        }
+
+        const tasks = [];
+        for (const sec of chSections) {
+          if (effectiveTarget === 'chapter_body') {
+            const bRec = {
+              id: `src_body_${sec.chapterNumber}`,
+              stage: 'source_batches',
+              label: `Ch ${sec.chapterNumber} Body`,
+              status: 'queued',
+              count: 0,
+              error: null,
+              durationMs: 0,
+            };
+            job.batches.push(bRec);
+            tasks.push({ chNum: sec.chapterNumber, sliceText: sec.text, startUnit: 1, mode: 'chapter_body', batchRecord: bRec });
+          } else {
+            const units = splitSourceUnitsFromBlock(sec.text, effectiveTarget);
+            let cursor = sec.chapterNumber === chapterNumber ? startVerseNumber : 1;
+            for (const slice of chunkArray(units, batchSize)) {
+              const first = cursor, last = cursor + slice.length - 1;
+              const bRec = {
+                id: `src_ch${sec.chapterNumber}_${first}`,
+                stage: 'source_batches',
+                label: `Ch ${sec.chapterNumber} · #${first}${last > first ? `–${last}` : ''}`,
+                status: 'queued',
+                count: 0,
+                error: null,
+                durationMs: 0,
+              };
+              job.batches.push(bRec);
+              tasks.push({ chNum: sec.chapterNumber, sliceText: slice.join('\n\n'), startUnit: cursor, mode: effectiveTarget, batchRecord: bRec });
+              cursor += slice.length;
+            }
+          }
+        }
+
+        stMain.totalBatches = tasks.length;
+        job.totalSteps += Math.max(0, tasks.length - 1);
+        job.totalPlannedUnits += tasks.length;
+        job.logs.push(`Split source into ${chSections.length} chapter(s) and ${tasks.length} batch(es) (${concurrency}x parallel)...`);
+
+        await runParallelBatchQueue(job, tasks, concurrency, async task => {
+          const res = await runSourceTextImport(store, {
+            scriptureId: scId,
+            chapterNumber: task.chNum,
+            startVerseNumber: task.startUnit,
+            sourceText: task.sliceText,
+            instruction,
+            targetType: task.mode,
+            updateMode,
+            languages,
+            model,
+          });
+          const key = task.mode === 'chapter_body' ? 'chapters' : task.mode;
+          const items = res.changeset?.[key] || [];
+          if (items.length) {
+            job.result.changeset[key].push(...items);
+            job.versesGenerated += items.length;
+            if (autoApplyPerBatch) {
+              ensureBackup();
+              store.applyChangeset({ [key]: items }, `ai_source_${scId}`, { skipBackup: true });
+              job.appliedCount += items.length;
+            }
+          }
+          stMain.doneBatches++;
+          job.logs.push(`✓ Ch ${task.chNum} (${task.batchRecord.label}): ${items.length} unit(s) saved.`);
+          return items.length;
+        });
+      }
+
+      if (!job.cancelled) {
+        stMain.status = job.failedSteps ? 'completed_with_errors' : 'done';
+        job.status = job.failedSteps ? 'completed_with_errors' : 'completed';
+        job.currentLabel = job.failedSteps ? `Completed with ${job.failedSteps} failed batch(es)` : 'Source Import Completed!';
+        job.result.reply = `Imported & translated ${job.appliedCount || job.versesGenerated} item(s) from source text across ${job.completedSteps} batch(es).`;
+      } else {
+        stMain.status = 'stopped';
+        job.status = 'stopped';
+        job.result.reply = `Stopped after ${job.completedSteps}/${job.totalSteps} batches (${job.appliedCount} saved).`;
+      }
+      job.updatedAt = Date.now();
+    } catch (err) {
+      for (const s of stages) if (s.status === 'running') s.status = 'failed';
+      job.status = 'failed';
+      job.error = err.message;
+      job.currentLabel = 'Failed';
+      job.updatedAt = Date.now();
+      job.logs.push(`Error: ${err.message}`);
+    }
+  })();
+
+  return job;
 }
 
 module.exports = {
@@ -3790,12 +5287,22 @@ module.exports = {
   saveAiConfig,
   runFormAutoFill,
   runChapterBodyAi,
+  populateChapterBodyWithParity,
   runNaturalLanguagePrompt,
   runSourceTextImport,
   generateChapterOutlines,
+  resolveAuthenticChapterCounts,
+  planAgentMission,
+  startAgentPipelineJob,
+  startSourceImportBatchJob,
+  splitSourceTextIntoChapters,
   startMultiChapterJob,
+  listJobs,
   getJob,
   cancelJob,
+  pauseJob,
+  resumeJob,
+  retryJob,
   findMentionedScriptures,
   buildContextSummary,
   normalizeAiChangeset,

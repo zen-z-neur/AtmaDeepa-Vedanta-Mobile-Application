@@ -24,9 +24,11 @@ void main() {
     return app;
   }
 
-  testWidgets('walks all 8 onboarding pages and completes', (tester) async {
+  testWidgets('walks all 4 onboarding pages and completes', (tester) async {
     final app = await openOnboarding(tester);
     addTearDown(app.dispose);
+
+    expect(onboardingPages.length, 4);
 
     for (var i = 0; i < onboardingPages.length; i++) {
       expect(find.text(onboardingPages[i].headline), findsOneWidget);
@@ -41,7 +43,7 @@ void main() {
       }
     }
 
-    expect(app.stage, StartupStage.welcome);
+    expect(app.stage, StartupStage.auth);
   });
 
   testWidgets('back button returns to previous onboarding page', (tester) async {
@@ -111,7 +113,7 @@ void main() {
       }
     }
 
-    expect(app.stage, StartupStage.welcome);
+    expect(app.stage, StartupStage.auth);
   });
 
   testWidgets('renders all onboarding pages in dark mode without errors', (
@@ -135,6 +137,6 @@ void main() {
       }
     }
 
-    expect(app.stage, StartupStage.welcome);
+    expect(app.stage, StartupStage.auth);
   });
 }

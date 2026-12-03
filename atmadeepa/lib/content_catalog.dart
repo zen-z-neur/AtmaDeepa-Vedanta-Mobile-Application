@@ -431,18 +431,18 @@ enum ScriptureCategory {
   }
 
   String get coverAssetPath => switch (this) {
-    ScriptureCategory.upanishads => 'assets/covers/category_upanishads.jpg',
-    ScriptureCategory.gita => 'assets/covers/category_gita.jpg',
-    ScriptureCategory.sutras => 'assets/covers/category_sutras.jpg',
-    ScriptureCategory.prakarana => 'assets/covers/category_prakarana.jpg',
-    ScriptureCategory.vedas => 'assets/covers/category_upanishads.jpg',
-    ScriptureCategory.itihasa => 'assets/covers/category_gita.jpg',
-    ScriptureCategory.puranas => 'assets/covers/category_gita.jpg',
-    ScriptureCategory.katha => 'assets/covers/category_prakarana.jpg',
-    ScriptureCategory.stotras => 'assets/covers/category_prakarana.jpg',
-    ScriptureCategory.darshanaYoga => 'assets/covers/category_sutras.jpg',
-    ScriptureCategory.agamaPuja => 'assets/covers/category_upanishads.jpg',
-    ScriptureCategory.nitiDharma => 'assets/covers/category_prakarana.jpg',
+    ScriptureCategory.upanishads => 'assets/covers/category_upanishads.webp',
+    ScriptureCategory.gita => 'assets/covers/category_gita.webp',
+    ScriptureCategory.sutras => 'assets/covers/category_sutras.webp',
+    ScriptureCategory.prakarana => 'assets/covers/category_prakarana.webp',
+    ScriptureCategory.vedas => 'assets/covers/category_upanishads.webp',
+    ScriptureCategory.itihasa => 'assets/covers/category_gita.webp',
+    ScriptureCategory.puranas => 'assets/covers/category_gita.webp',
+    ScriptureCategory.katha => 'assets/covers/category_prakarana.webp',
+    ScriptureCategory.stotras => 'assets/covers/category_prakarana.webp',
+    ScriptureCategory.darshanaYoga => 'assets/covers/category_sutras.webp',
+    ScriptureCategory.agamaPuja => 'assets/covers/category_upanishads.webp',
+    ScriptureCategory.nitiDharma => 'assets/covers/category_prakarana.webp',
   };
 }
 
@@ -793,7 +793,7 @@ class Scripture {
 
   bool get hasCoverAsset => knownCoverIds.contains(id);
 
-  String get coverAssetPath => 'assets/covers/$id.jpg';
+  String get coverAssetPath => 'assets/covers/$id.webp';
 
   String get transliteratedTitle => switch (id) {
     'isha' => 'Īśāvāsya Upaniṣad',

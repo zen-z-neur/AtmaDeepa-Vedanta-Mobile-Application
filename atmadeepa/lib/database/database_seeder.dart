@@ -225,7 +225,7 @@ class DatabaseSeeder {
           totalChapters: Value((s['totalChapters'] as num?)?.toInt() ?? 1),
           sortOrder: Value(i),
           coverAssetPath: Value(
-            s['coverAssetPath'] as String? ?? 'assets/covers/$id.jpg',
+            s['coverAssetPath'] as String? ?? 'assets/covers/$id.webp',
           ),
           thumbnailUrl: Value(s['thumbnailUrl'] as String?),
         ),

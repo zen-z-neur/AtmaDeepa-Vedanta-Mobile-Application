@@ -157,14 +157,19 @@ function applyPrefs() {
   $('resizerLeft')?.classList.toggle('hidden', Boolean(p.sidebarCollapsed));
   $('btnToggleSidebar')?.classList.toggle('active', !p.sidebarCollapsed);
 
+  syncAiPaneVisibility();
+}
+
+function syncAiPaneVisibility() {
   const aiPane = $('aiPane');
   const btnAi = $('btnToggleAi');
-  if (aiPane && btnAi) {
-    const aiHidden = p.aiPaneOpen === false;
-    aiPane.classList.toggle('hidden', aiHidden);
-    $('resizerRight')?.classList.toggle('hidden', aiHidden);
-    btnAi.classList.toggle('active', !aiHidden);
-  }
+  if (!aiPane || !btnAi) return;
+  const onFullAgentTab = state.tab === 'ai_agent';
+  const aiHidden = onFullAgentTab || state.prefs.aiPaneOpen === false;
+  aiPane.classList.toggle('hidden', aiHidden);
+  $('resizerRight')?.classList.toggle('hidden', aiHidden);
+  btnAi.classList.toggle('hidden', onFullAgentTab);
+  btnAi.classList.toggle('active', !aiHidden);
 }
 
 function toggleDevMode(nextVal) {
@@ -324,6 +329,7 @@ async function restoreNavEntry(entry) {
 
     if (mappedTab === 'home') { await renderHomeDashboard(); return; }
     if (mappedTab === 'assets') { state.assetFolder = entry.folder || 'all'; await loadAssetsManager(); return; }
+    if (mappedTab === 'ai_agent') { await openAiAgentTab({ mode: entry.mode }); return; }
     if (mappedTab === 'database' && state.prefs.devMode) { await openDatabaseTab(); return; }
     if (mappedTab === 'workflows' && state.prefs.devMode) { await openWorkflowsTab(); return; }
 
@@ -606,48 +612,38 @@ function bindAiFormToolbar(formType) {
   }
 }
 
-function openSourceModeForActive(formType = 'auto') {
-  savePrefs({ aiPaneOpen: true });
-  document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b.dataset.aimode === 'source'));
-  $('aiModePrompt')?.classList.add('hidden');
-  $('aiModeSource')?.classList.remove('hidden');
-
-  const targetSel = $('aiSourceTarget');
-  if (targetSel) {
-    if (['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(formType)) {
-      targetSel.value = formType;
-    } else if (formType === 'chapter' && state.activeRecord?.scripture?.contentEngine === 'DIRECT_READING') {
-      targetSel.value = 'chapter_body';
-    } else if (formType === 'reading_block') {
-      targetSel.value = 'reading_blocks';
-    } else if (formType === 'vidhi_step') {
-      targetSel.value = 'vidhi_steps';
-    } else if (formType === 'verse') {
-      targetSel.value = 'verses';
-    } else {
-      targetSel.value = 'auto';
-    }
-    syncSourceTargetUi();
+function buildCurrentSourcePatch(formType = 'auto') {
+  let targetType = 'auto';
+  if (['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(formType)) {
+    targetType = formType;
+  } else if (formType === 'chapter' && state.activeRecord?.scripture?.contentEngine === 'DIRECT_READING') {
+    targetType = 'chapter_body';
+  } else if (formType === 'reading_block') {
+    targetType = 'reading_blocks';
+  } else if (formType === 'vidhi_step') {
+    targetType = 'vidhi_steps';
+  } else if (formType === 'verse') {
+    targetType = 'verses';
+  } else if (state.tab === 'knowledge' && state.knowledgeCollection) {
+    targetType = state.knowledgeCollection;
+  } else if (state.tab === 'calendar_events') {
+    targetType = 'calendar_events';
   }
-  snapSourceToCurrent();
-  $('aiSourceText')?.focus();
-}
 
-function snapSourceToCurrent() {
   const scId = state.selection?.scriptureId || (state.selection?.type === 'scripture' ? state.selection.id : '');
   const chNum = state.selection?.chapterNumber || 1;
-  if (scId && $('aiSourceScripture')) {
-    $('aiSourceScripture').value = scId;
-  }
-  if ($('aiSourceChapter')) {
-    $('aiSourceChapter').value = String(chNum);
-  }
+  return {
+    targetType,
+    ...(scId ? { scriptureId: scId } : {}),
+    chapterNumber: chNum,
+  };
 }
 
-function syncSourceTargetUi() {
-  const val = $('aiSourceTarget')?.value || 'auto';
-  const isKnowledge = ['dictionary', 'concepts', 'faqs', 'canon', 'calendar_events'].includes(val);
-  $('aiSourceScWrap')?.classList.toggle('hidden', isKnowledge);
+function openSourceModeForActive(formType = 'auto') {
+  openAiAgentTab({
+    mode: 'source_import',
+    sourcePatch: buildCurrentSourcePatch(formType),
+  });
 }
 
 // ---- Title Helpers ----
@@ -849,6 +845,7 @@ function bindGlobalEvents() {
     $('btnClearTreeFilter').classList.add('hidden');
     if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
     else if (state.tab === 'assets') loadAssetsManager();
+    else if (state.tab === 'ai_agent') window.AtmaAiAgentStudio?.renderAgentSidebar(getAiAgentCtx());
     else if (state.tab === 'database') openDatabaseTab();
     else renderGenericSidebar();
   });
@@ -884,6 +881,8 @@ function bindGlobalEvents() {
       recordNav({ tab: 'calendar_events', type: 'list' });
     } else if (tab === 'assets') {
       await loadAssetsManager();
+    } else if (tab === 'ai_agent') {
+      await openAiAgentTab();
     } else if (tab === 'database') {
       await openDatabaseTab();
     } else if (tab === 'workflows') {
@@ -901,6 +900,7 @@ function bindGlobalEvents() {
       renderSidebar();
       if (!state.selection || state.selection.type === 'library') await renderLibraryWorkspace();
     } else if (state.tab === 'assets') renderAssetsWorkspace();
+    else if (state.tab === 'ai_agent') await openAiAgentTab();
     else if (state.tab === 'knowledge') {
       renderGenericSidebar();
       if (state.selection?.type === 'knowledge_overview') renderKnowledgeOverview(state.knowledgeCollection);
@@ -921,6 +921,7 @@ function bindGlobalEvents() {
     $('btnClearTreeFilter')?.classList.toggle('hidden', !$('treeFilter').value.trim());
     if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
     else if (state.tab === 'assets') loadAssetsManager();
+    else if (state.tab === 'ai_agent') window.AtmaAiAgentStudio?.renderAgentSidebar(getAiAgentCtx());
     else if (state.tab === 'database') openDatabaseTab();
     else renderGenericSidebar();
   });
@@ -981,19 +982,6 @@ function bindGlobalEvents() {
     updateAiContext();
   });
 
-  // AI Mode Tabs
-  document.querySelectorAll('.ai-mode-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.aimode;
-      document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b === btn));
-      $('aiModePrompt')?.classList.toggle('hidden', mode !== 'prompt');
-      $('aiModeSource')?.classList.toggle('hidden', mode !== 'source');
-    });
-  });
-
-  $('aiSourceTarget')?.addEventListener('change', syncSourceTargetUi);
-  $('btnSourceUseCurrent')?.addEventListener('click', () => { snapSourceToCurrent(); toast('Targeted current open item'); });
-
   $('btnAiSend')?.addEventListener('click', handleAiPrompt);
   $('btnAiAutoFillActive')?.addEventListener('click', () => {
     runFormAutoFillForActive({ overwrite: true, autoSave: false, instruction: $('aiPromptInput')?.value.trim() || '' });
@@ -1001,14 +989,16 @@ function bindGlobalEvents() {
   $('aiPromptInput')?.addEventListener('keydown', e => {
     if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); handleAiPrompt(); }
   });
-  $('aiSourceFile')?.addEventListener('change', async e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    $('aiSourceText').value = await file.text();
-    toast(`Loaded ${file.name}`);
+  $('btnDrawerOpenSource')?.addEventListener('click', () => openSourceModeForActive('auto'));
+  $('btnDrawerOpenBatch')?.addEventListener('click', () => {
+    const scId = state.selection?.scriptureId || (state.selection?.type === 'scripture' ? state.selection.id : '');
+    openAiAgentTab(scId ? { mode: 'existing_scripture', scriptureId: scId } : { mode: 'mission' });
   });
-  $('btnAiParseSource')?.addEventListener('click', handleAiSourceImport);
   $('btnCancelJob')?.addEventListener('click', handleCancelJob);
+  $('btnPauseResumeJob')?.addEventListener('click', handlePauseResumeJob);
+  $('btnRetryJob')?.addEventListener('click', handleRetryJob);
+  $('btnOpenAiAgentTab')?.addEventListener('click', () => openAiAgentTab());
+  $('btnOpenJobInAgent')?.addEventListener('click', () => openAiAgentTab({ mode: 'queue' }));
 
   // Keyboard Shortcuts
   document.addEventListener('keydown', e => {
@@ -1077,6 +1067,7 @@ function switchTab(tab) {
   if (KNOWLEDGE_COLLECTIONS.includes(tab)) state.knowledgeCollection = tab;
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   $('scriptureTreeBtns')?.classList.toggle('hidden', !['home', 'scriptures'].includes(state.tab));
+  syncAiPaneVisibility();
 }
 
 async function openKnowledgeCollection(col) {
@@ -1096,10 +1087,12 @@ function getDbStudioCtx() {
     openVidhiStep, openGenericEditor, openCategoryForm, loadGenericList, switchTab,
     loadAssetsManager, openAuditModal, openSyncModal, refreshTree, toast, state, updateAiContext,
     setAiPromptAndFocus(text) {
+      if (state.tab === 'ai_agent') {
+        openAiAgentTab({ mode: 'mission', prompt: text });
+        return;
+      }
       savePrefs({ aiPaneOpen: true });
-      document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b.dataset.aimode === 'prompt'));
       $('aiModePrompt')?.classList.remove('hidden');
-      $('aiModeSource')?.classList.add('hidden');
       if ($('aiPromptInput')) { $('aiPromptInput').value = text; $('aiPromptInput').focus(); }
     },
   };
@@ -1121,6 +1114,32 @@ async function openWorkflowsTab() {
   }
 }
 
+function getAiAgentCtx() {
+  return {
+    ...getDbStudioCtx(),
+    esc,
+    ico,
+    openAiPromptsModal,
+    openSettingsModal: () => openStudioSettingsModal('ai'),
+    runDrawerPromptNow: () => handleAiPrompt(),
+    attachJobToDrawer(jobId) {
+      state.activeJobId = jobId;
+      state.lastJobId = jobId;
+      $('aiJobBox')?.classList.remove('hidden');
+      pollJob(jobId);
+    },
+  };
+}
+
+async function openAiAgentTab(opts = {}) {
+  await flushPendingSave();
+  switchTab('ai_agent');
+  recordNav({ tab: 'ai_agent', mode: opts.mode || window.AtmaAiAgentStudio?.state?.mode || 'mission' });
+  if (window.AtmaAiAgentStudio) {
+    await window.AtmaAiAgentStudio.renderAiAgentStudio(getAiAgentCtx(), opts);
+  }
+}
+
 // ---- Tree & Sidebar ----
 async function refreshTree(opts = {}) {
   state.tree = await api('/api/tree', { silent: opts.silent ?? true });
@@ -1131,7 +1150,6 @@ async function refreshTree(opts = {}) {
     $('statusCounts').textContent = `${s.categoriesCount} Categories · ${s.counts.scriptures} Scriptures · ${s.counts.chapters} Chapters · ${s.counts.verses} Verses`;
   }
   if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
-  populateSourceScriptureSelect();
   scheduleAuditBadgeRefresh();
 }
 
@@ -1170,7 +1188,6 @@ function syncLocalTreeAfterSave(type, saved) {
       }
     }
     if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
-    populateSourceScriptureSelect();
   } else if (type === 'chapter') {
     for (const cat of state.tree.categories) {
       const sc = cat.scriptures.find(s => s.id === saved.scriptureId);
@@ -1208,21 +1225,6 @@ function syncLocalTreeAfterSave(type, saved) {
     if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
   }
   scheduleAuditBadgeRefresh(1800);
-}
-
-function populateSourceScriptureSelect() {
-  const sel = $('aiSourceScripture');
-  if (!sel || !state.tree) return;
-  const prev = sel.value;
-  const opts = [];
-  for (const cat of state.tree.categories) {
-    for (const sc of cat.scriptures) {
-      opts.push(`<option value="${esc(sc.id)}">${esc(sc.titleEnglish)}</option>`);
-    }
-  }
-  sel.innerHTML = opts.join('');
-  if (state.selection?.scriptureId) sel.value = state.selection.scriptureId;
-  else if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
 
 function revealActiveInTree() {
@@ -1979,15 +1981,14 @@ async function openScripture(id) {
   state.expanded.add(`sc:${sc.id}`);
   renderSidebar();
   updateAiContext();
-  populateSourceScriptureSelect();
 
   $('emptyState').classList.add('hidden');
   const el = $('editorContent');
   el.classList.remove('hidden');
 
   const catOpts = state.tree.categories.map(c => `<option value="${esc(c.code)}" ${c.code === sc.category ? 'selected' : ''}>${esc(c.titleEnglish)}</option>`).join('');
-  const localCover = `/covers/${encodeURIComponent(sc.id)}.jpg`;
-  const bannerUrl = `/cloud_data/Scriptures/${encodeURIComponent(sc.id)}.png`;
+  const localCover = `/covers/${encodeURIComponent(sc.id)}.webp`;
+  const fallbackCover = `/cloud_data/Scriptures/${encodeURIComponent(sc.id)}.webp`;
   const avail = Array.isArray(sc.availableLanguages) ? sc.availableLanguages : ['en', 'hi', 'ne'];
   const layers = sc.enabledLayers || {};
   const titles = sc.titles || {};
@@ -2061,30 +2062,17 @@ async function openScripture(id) {
         </div>
       </div>
 
-      <div class="media-pair-grid" style="margin-bottom:12px">
-        <div class="cover-box">
-          <img class="cover-thumb" id="scCoverImg" src="${esc(sc.thumbnailUrl || localCover)}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2288%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23e5e7eb%22/><text x=%2250%25%22 y=%2255%25%22 text-anchor=%22middle%22 font-size=%2220%22>ॐ</text></svg>'" />
-          <div style="flex:1;min-width:0">
-            <div style="font-weight:600;font-size:12px;margin-bottom:4px">Book Cover <span class="muted" style="font-weight:400">(auto-compressed)</span></div>
-            <label class="btn btn-xs" style="display:inline-flex;flex-direction:row;width:auto;cursor:pointer">
-              <span>Upload / Replace Cover</span>
-              <input type="file" id="scCoverFile" accept="image/*" class="hidden" />
-            </label>
-            <div class="muted" style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <span>Symbol:</span><input type="text" id="scSymbol" value="${esc(sc.badgeSymbol || 'ॐ')}" style="width:48px;padding:3px 6px" />
-              <span>Order:</span><input type="number" id="scOrder" value="${sc.sortOrder ?? 1}" style="width:62px;padding:3px 6px" />
-            </div>
-          </div>
-        </div>
-        <div class="cover-box">
-          <img class="banner-thumb" id="scBannerImg" src="${esc(bannerUrl)}" onerror="this.style.opacity='0.3'" />
-          <div style="flex:1;min-width:0">
-            <div style="font-weight:600;font-size:12px;margin-bottom:4px">Reader Banner <span class="muted" style="font-weight:400">(wide illustration)</span></div>
-            <div class="muted" style="margin-bottom:6px;font-size:11px">Stored at <code class="mono">cloud_data/Scriptures/${esc(sc.id)}.png</code></div>
-            <label class="btn btn-xs" style="display:inline-flex;flex-direction:row;width:auto;cursor:pointer">
-              <span>Upload / Replace Banner</span>
-              <input type="file" id="scBannerFile" accept="image/*" class="hidden" />
-            </label>
+      <div class="cover-box" style="margin-bottom:12px">
+        <img class="cover-thumb" id="scCoverImg" src="${esc(sc.thumbnailUrl || localCover)}" onerror="if(!this.dataset.fb1){this.dataset.fb1=1;this.src='${esc(fallbackCover)}';}else if(!this.dataset.fb2){this.dataset.fb2=1;this.src='/covers/${encodeURIComponent(sc.id)}.jpg';}else{this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2288%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23e5e7eb%22/><text x=%2250%25%22 y=%2255%25%22 text-anchor=%22middle%22 font-size=%2220%22>ॐ</text></svg>';}" />
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600;font-size:12px;margin-bottom:4px">Book Cover <span class="muted" style="font-weight:400">(auto-compressed)</span></div>
+          <label class="btn btn-xs" style="display:inline-flex;flex-direction:row;width:auto;cursor:pointer">
+            <span>Upload / Replace Cover</span>
+            <input type="file" id="scCoverFile" accept="image/*" class="hidden" />
+          </label>
+          <div class="muted" style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span>Symbol:</span><input type="text" id="scSymbol" value="${esc(sc.badgeSymbol || 'ॐ')}" style="width:48px;padding:3px 6px" />
+            <span>Order:</span><input type="number" id="scOrder" value="${sc.sortOrder ?? 1}" style="width:62px;padding:3px 6px" />
           </div>
         </div>
       </div>
@@ -5424,66 +5412,43 @@ async function handleAiPrompt() {
   if (!prompt) return toast('Enter an instruction or question first.', 'err');
   const btn = $('btnAiSend');
   const ctrl = beginAiAbort();
+  let wasAborted = false;
   btn.disabled = true; btn.textContent = 'Running...';
-  $('aiOutput').innerHTML = renderProgressBoxHtml('Running AI Studio command...', null, { cancelId: 'btnCancelAiRun' });
+  $('aiOutput').innerHTML = renderProgressBoxHtml('Running AI Agent command...', null, { cancelId: 'btnCancelAiRun' });
   $('btnCancelAiRun')?.addEventListener('click', () => cancelActiveAiRequest());
   try {
     const res = await api('/api/ai/prompt', {
       method: 'POST',
       signal: ctrl.signal,
-      activityLabel: 'AI processing command...',
+      activityLabel: 'AI Agent processing command...',
       body: JSON.stringify({ prompt, selection: state.aiUseContext ? (state.selection || {}) : {}, useContext: state.aiUseContext }),
     });
     state.aiPending = res;
     renderAiPreview(res);
   } catch (err) {
     if (err?.isAbort) {
-      $('aiOutput').innerHTML = `<div class="muted" style="padding:10px">AI processing cancelled.</div>`;
-      toast('AI processing cancelled.');
+      wasAborted = true;
+      $('aiOutput').innerHTML = `
+        <div class="ai-stopped-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <strong style="color:var(--warn)">⏹ AI Agent Stopped</strong>
+            <button type="button" class="btn btn-xs btn-ai solid" id="btnAiRetryStopped">↻ Retry</button>
+          </div>
+          <div class="muted" style="font-size:12px">Request was stopped before completing. No database changes were applied.</div>
+        </div>
+      `;
+      $('btnAiRetryStopped')?.addEventListener('click', () => {
+        if ($('aiPromptInput')) $('aiPromptInput').value = prompt;
+        handleAiPrompt();
+      });
+      toast('AI processing stopped.');
     } else {
       $('aiOutput').innerHTML = `<div class="ai-accuracy-note" style="background:var(--danger-soft);color:var(--danger);border-color:rgba(185,28,28,0.3)">${esc(err.message)}</div>`;
     }
   } finally {
     endAiAbort(ctrl);
-    btn.disabled = false; btn.textContent = 'Run AI';
-  }
-}
-
-async function handleAiSourceImport() {
-  const targetType = $('aiSourceTarget')?.value || 'auto';
-  const updateMode = $('aiSourceMode')?.value || 'preserve_upsert';
-  const scriptureId = $('aiSourceScripture')?.value;
-  const chapterNumber = Number($('aiSourceChapter')?.value) || 1;
-  const startVerseNumber = Number($('aiSourceStartVerse')?.value) || 1;
-  const sourceText = $('aiSourceText')?.value.trim();
-  const instruction = $('aiSourceInstruction')?.value.trim();
-  const languages = Array.from(document.querySelectorAll('.ai-src-lang:checked')).map(cb => cb.value);
-  if (!sourceText) return toast('Paste source text first.', 'err');
-
-  const btn = $('btnAiParseSource');
-  const ctrl = beginAiAbort();
-  btn.disabled = true; btn.textContent = 'Processing...';
-  $('aiOutput').innerHTML = renderProgressBoxHtml('Parsing source text & translating...', null, { cancelId: 'btnCancelSourceRun' });
-  $('btnCancelSourceRun')?.addEventListener('click', () => cancelActiveAiRequest());
-  try {
-    const res = await api('/api/ai/source-import', {
-      method: 'POST',
-      signal: ctrl.signal,
-      activityLabel: 'Processing source text...',
-      body: JSON.stringify({ scriptureId, chapterNumber, startVerseNumber, sourceText, instruction, targetType, updateMode, languages }),
-    });
-    state.aiPending = res;
-    renderAiPreview(res);
-  } catch (err) {
-    if (err?.isAbort) {
-      $('aiOutput').innerHTML = `<div class="muted" style="padding:10px">Source processing cancelled.</div>`;
-      toast('AI processing cancelled.');
-    } else {
-      $('aiOutput').innerHTML = `<div class="ai-accuracy-note" style="background:var(--danger-soft);color:var(--danger);border-color:rgba(185,28,28,0.3)">${esc(err.message)}</div>`;
-    }
-  } finally {
-    endAiAbort(ctrl);
-    btn.disabled = false; btn.textContent = 'Parse & Update From Source';
+    btn.disabled = false;
+    btn.textContent = wasAborted ? '↻ Retry AI' : 'Run AI';
   }
 }
 
@@ -5836,70 +5801,141 @@ function openAiBookJobModal(sc, presetChapterNumber = null) {
   const chapterOptions = (sc.chapters || []).map(c =>
     `<option value="${c.chapterNumber}" ${Number(presetChapterNumber) === Number(c.chapterNumber) ? 'selected' : ''}>${esc(sectionBadgeText(c))} — ${esc(c.titleEnglish)}</option>`
   ).join('');
-  openModal(`AI Batch Generator — ${sc.titleEnglish}`, `
+  openModal(`AI Agent Batch Generator — ${sc.titleEnglish}`, `
     ${!hasChapters ? `
       <div class="op-progress-box" style="border-color:var(--warn,#d97706);margin-bottom:12px">
         <div style="font-weight:600;margin-bottom:6px">This scripture has 0 chapters yet.</div>
-        <div class="muted" style="margin-bottom:8px">Generate chapter outlines first so Batch Generator knows which chapters to populate.</div>
+        <div class="muted" style="margin-bottom:8px">Generate chapter outlines first, or use the Full AI Agent Pipeline to run Outlines → Verses → Padaccheda automatically.</div>
         <button type="button" class="btn btn-sm btn-ai solid" id="btnBatchNeedOutlines">${ico('sparkles', 13)} AI Generate Chapter Outlines First</button>
       </div>
     ` : ''}
-    <p class="muted" style="margin-top:0">Automatically processes chapters in safe batches across EN, NE &amp; HI.</p>
+    <p class="muted" style="margin-top:0">Automatically processes chapters in parallel or sequential batches across EN, NE &amp; HI.</p>
     <div class="form-grid">
       <label>Action<select id="jobTypeSel"><option value="fill_missing_verses">Fill Missing ${esc(unitLabel)}</option><option value="generate_verses">Generate / Overwrite All</option><option value="translate_existing">Translate Existing</option><option value="bulk_update_existing">Bulk Update Existing</option></select></label>
-      <label>${esc(unitLabel)} Per Chapter<input type="number" id="jobVpc" value="${sc.contentEngine === 'DIRECT_READING' ? 8 : 12}" min="1" max="250" /></label>
+      <label>${esc(unitLabel)} Sizing
+        <select id="jobUnitsModeSel">
+          <option value="auto" selected>Auto — Authentic Per-Chapter Counts</option>
+          <option value="fixed">Custom Fixed Count per Chapter</option>
+        </select>
+      </label>
+      <label id="jobVpcWrap" class="hidden">Fixed ${esc(unitLabel)} Per Chapter<input type="number" id="jobVpc" value="${sc.contentEngine === 'DIRECT_READING' ? 8 : 12}" min="1" max="250" /></label>
       ${hasChapters ? `
-        <label class="col-span-2">Chapter Scope
+        <label>Chapter Scope
           <select id="jobScopeSel">
             <option value="all" ${!presetChapterNumber ? 'selected' : ''}>All Chapters (${sc.chapters.length})</option>
             ${chapterOptions}
           </select>
         </label>
       ` : ''}
+      <label>Parallel Workers
+        <select id="jobConcSel">
+          <option value="1">1x (Safe Sequential)</option>
+          <option value="2" selected>2x (Fast Parallel)</option>
+          <option value="3">3x (Turbo Parallel)</option>
+          <option value="4">4x (Max Parallel)</option>
+        </select>
+      </label>
       <label class="col-span-2">Extra Instruction<input type="text" id="jobInst" placeholder="Optional instruction..." /></label>
       <label class="check-inline col-span-2"><input type="checkbox" id="jobAutoSave" checked /> Auto-save each batch (Undo safe)</label>
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
-      <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-ai solid" id="btnLaunchBookJob" ${!hasChapters ? 'disabled' : ''}>Start Batch Job</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button type="button" class="btn btn-xs btn-ai" id="btnOpenFullAgentForSc">${ico('sparkles', 12)} Full Multi-Stage Pipeline in AI Agent →</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-ai solid" id="btnLaunchBookJob" ${!hasChapters ? 'disabled' : ''}>Start Batch Job</button>
+      </div>
     </div>
   `);
+  $('jobUnitsModeSel')?.addEventListener('change', () => {
+    $('jobVpcWrap')?.classList.toggle('hidden', $('jobUnitsModeSel').value !== 'fixed');
+  });
   $('btnBatchNeedOutlines')?.addEventListener('click', () => openAiChapterOutlinesModal(sc));
+  $('btnOpenFullAgentForSc')?.addEventListener('click', () => {
+    closeModal();
+    openAiAgentTab({ mode: 'existing_scripture', scriptureId: sc.id });
+  });
   $('btnLaunchBookJob').onclick = async () => {
     const scopeVal = $('jobScopeSel')?.value || 'all';
     const chapterNumbers = scopeVal !== 'all' ? [Number(scopeVal)] : undefined;
+    const unitsMode = $('jobUnitsModeSel')?.value || 'auto';
+    const versesPerChapter = unitsMode === 'fixed' ? (Number($('jobVpc').value) || 10) : 'auto';
     closeModal(); savePrefs({ aiPaneOpen: true });
-    await startBackgroundJob({ action: $('jobTypeSel').value, type: $('jobTypeSel').value, scriptureId: sc.id, ...(chapterNumbers ? { chapterNumbers } : {}), versesPerChapter: Number($('jobVpc').value) || 10, instruction: $('jobInst').value.trim(), autoApplyPerBatch: $('jobAutoSave').checked });
+    await startBackgroundJob({
+      action: $('jobTypeSel').value,
+      type: $('jobTypeSel').value,
+      scriptureId: sc.id,
+      ...(chapterNumbers ? { chapterNumbers } : {}),
+      unitsMode,
+      versesPerChapter,
+      concurrency: Number($('jobConcSel')?.value) || 2,
+      instruction: $('jobInst').value.trim(),
+      autoApplyPerBatch: $('jobAutoSave').checked,
+    });
   };
 }
 
 async function startBackgroundJob(payload) {
   try {
     const job = await api('/api/ai/jobs', { method: 'POST', body: JSON.stringify(payload) });
-    state.activeJobId = job.id; $('aiJobBox')?.classList.remove('hidden'); pollJob(job.id);
+    state.activeJobId = job.id;
+    state.lastJobId = job.id;
+    $('aiJobBox')?.classList.remove('hidden');
+    pollJob(job.id);
   } catch (err) { toast(err.message, 'err'); }
 }
 
 function pollJob(jobId) {
   clearInterval(state.jobTimer);
-  const jobTaskId = beginActivity('Running AI batch job...', 0);
+  state.activeJobId = jobId;
+  state.lastJobId = jobId;
+  const jobTaskId = beginActivity('Running AI Agent batch job...', 0);
   let lastAppliedCount = 0;
+
+  const syncDrawerControls = job => {
+    const isRunning = job.status === 'running';
+    const isPaused = job.status === 'paused';
+    const isStoppedOrFailed = ['stopped', 'cancelled', 'failed', 'completed_with_errors'].includes(job.status);
+    const pauseBtn = $('btnPauseResumeJob');
+    const cancelBtn = $('btnCancelJob');
+    const retryBtn = $('btnRetryJob');
+    if (pauseBtn) {
+      pauseBtn.classList.toggle('hidden', !(isRunning || isPaused));
+      pauseBtn.textContent = isPaused ? '▶ Resume' : 'Pause';
+    }
+    if (cancelBtn) {
+      cancelBtn.classList.toggle('hidden', !(isRunning || isPaused));
+      cancelBtn.disabled = false;
+      cancelBtn.textContent = 'Stop';
+    }
+    if (retryBtn) {
+      retryBtn.classList.toggle('hidden', !isStoppedOrFailed);
+    }
+  };
+
   const update = async () => {
     try {
       const job = await api(`/api/ai/jobs/${jobId}`, { silent: true });
-      const pct = job.totalSteps ? Math.round((job.completedSteps / job.totalSteps) * 100) : 0;
-      $('aiJobTitle').textContent = `${job.scriptureTitle} (${job.completedSteps}/${job.totalSteps} · ${pct}%)`;
+      state.activeJobPaused = job.status === 'paused';
+      syncDrawerControls(job);
+      const pct = job.totalSteps ? Math.min(100, Math.round((job.completedSteps / job.totalSteps) * 100)) : (job.status === 'completed' ? 100 : 0);
+      const statusTag = job.status === 'paused' ? '⏸ Paused'
+        : (job.status === 'stopped' || job.status === 'cancelled') ? '⏹ Stopped'
+        : job.status === 'failed' ? '✗ Failed'
+        : job.status === 'completed_with_errors' ? '⚠ Partial'
+        : job.status === 'completed' ? '✓ Done'
+        : `${pct}%`;
+      $('aiJobTitle').textContent = `${job.scriptureTitle} (${job.completedSteps}/${job.totalSteps} · ${statusTag})`;
       $('aiJobBar').style.width = `${pct}%`;
-      $('aiJobStatus').textContent = `${job.currentLabel} · ${job.versesGenerated}/${job.totalPlannedUnits || job.versesGenerated}`;
-      $('aiJobLogs').innerHTML = job.logs.slice(-6).map(l => `<div>${esc(l)}</div>`).join('');
-      updateActivity(jobTaskId, `AI: ${job.scriptureTitle} (${pct}%)`, pct);
+      $('aiJobStatus').textContent = `${job.currentLabel || statusTag} · ${job.appliedCount || job.versesGenerated || 0} saved`;
+      $('aiJobLogs').innerHTML = (job.logs || []).slice(-6).map(l => `<div>${esc(l)}</div>`).join('');
+      updateActivity(jobTaskId, `AI Agent: ${job.scriptureTitle} (${statusTag})`, pct);
       if (job.autoApplyPerBatch && (job.appliedCount || 0) > lastAppliedCount) { lastAppliedCount = job.appliedCount || 0; refreshTree().catch(() => {}); }
-      if (job.status !== 'running') {
+      if (!['running', 'paused'].includes(job.status)) {
         clearInterval(state.jobTimer); endActivity(jobTaskId); state.activeJobId = null;
         if (job.autoApplyPerBatch && (job.appliedCount || 0) > 0) {
           await refreshTree();
           if (job.collection) {
-            if (state.tab === 'knowledge' && state.knowledgeCollection === job.collection) await loadGenericList(job.collection);
+            if (state.tab === 'knowledge' && state.knowledgeCollection === job.collection) { await loadGenericList(job.collection); renderKnowledgeOverview(job.collection); }
             else if (state.tab === 'calendar_events' && job.collection === 'calendar_events') { await loadGenericList('calendar_events'); renderCalendarDataTable(); }
             else if (state.tab === 'database') await openDatabaseTab();
           } else if (state.selection?.scriptureId === job.scriptureId) {
@@ -5907,25 +5943,61 @@ function pollJob(jobId) {
             else if (state.selection.type === 'scripture') await openScripture(job.scriptureId);
           }
         }
-        if (job.status === 'completed' || job.versesGenerated > 0) {
+        if (job.status === 'stopped' || job.status === 'cancelled') {
+          $('aiOutput').innerHTML = `
+            <div class="ai-stopped-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <strong style="color:var(--warn)">⏹ Batch Job Stopped</strong>
+                <button type="button" class="btn btn-xs btn-ai solid" id="btnDrawerRetryStoppedJob">↻ Retry Remaining</button>
+              </div>
+              <div class="muted" style="font-size:12px">${esc(job.result?.reply || `Stopped after ${job.completedSteps}/${job.totalSteps} batches. Saved items are preserved.`)}</div>
+            </div>
+          `;
+          $('btnDrawerRetryStoppedJob')?.addEventListener('click', handleRetryJob);
+          toast(`AI Agent job stopped (${job.appliedCount || 0} saved).`);
+        } else if (job.status === 'completed' || job.status === 'completed_with_errors' || job.versesGenerated > 0) {
           state.aiPending = job.autoApplyPerBatch ? null : job.result;
           renderAiPreview(job.result, { alreadyApplied: Boolean(job.autoApplyPerBatch && job.appliedCount > 0) });
           if (job.status === 'completed') {
-            toast(`AI batch done (${job.versesGenerated} units)`, 'ok');
+            toast(`AI Agent completed (${job.appliedCount || job.versesGenerated} saved)`, 'ok');
           } else if (job.error) {
-            toast(`AI batch stopped after ${job.versesGenerated} unit(s): ${job.error}`, 'err');
+            toast(`AI Agent stopped after ${job.appliedCount || job.versesGenerated} saved: ${job.error}`, 'err');
           }
         } else if (job.error) toast(job.error, 'err');
       }
     } catch { clearInterval(state.jobTimer); endActivity(jobTaskId); }
   };
-  update(); state.jobTimer = setInterval(update, 1600);
+  update(); state.jobTimer = setInterval(update, 1400);
 }
 
 async function handleCancelJob() {
   if (!state.activeJobId) return;
+  const btn = $('btnCancelJob');
+  if (btn) { btn.disabled = true; btn.textContent = 'Stopping...'; }
   await api(`/api/ai/jobs/${state.activeJobId}/cancel`, { method: 'POST' });
-  toast('Stopping AI job...');
+  toast('Stopping AI Agent job...');
+}
+
+async function handlePauseResumeJob() {
+  if (!state.activeJobId) return;
+  const endpoint = state.activeJobPaused ? 'resume' : 'pause';
+  await api(`/api/ai/jobs/${state.activeJobId}/${endpoint}`, { method: 'POST' });
+  state.activeJobPaused = !state.activeJobPaused;
+  if ($('btnPauseResumeJob')) $('btnPauseResumeJob').textContent = state.activeJobPaused ? '▶ Resume' : 'Pause';
+  toast(state.activeJobPaused ? 'AI Agent job paused.' : 'AI Agent job resumed.', 'ok');
+}
+
+async function handleRetryJob() {
+  const id = state.lastJobId;
+  if (!id) return toast('No stopped/failed job to retry.', 'err');
+  try {
+    const newJob = await api(`/api/ai/jobs/${encodeURIComponent(id)}/retry`, { method: 'POST' });
+    state.activeJobId = newJob.id;
+    state.lastJobId = newJob.id;
+    $('aiJobBox')?.classList.remove('hidden');
+    pollJob(newJob.id);
+    toast('Retrying remaining batches...', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
 }
 
 function openAiPromptsModal() {
@@ -5935,28 +6007,32 @@ function openAiPromptsModal() {
     closeModal,
     toast,
     esc,
+    async sendToAgent(promptText, { autoPlan = false } = {}) {
+      await openAiAgentTab({ mode: 'mission', prompt: promptText, autoPlan });
+      toast(autoPlan ? 'Planning staged batch mission in AI Agent...' : 'Prompt loaded in AI Agent tab!', 'ok');
+    },
     setAiMode(mode, opts = {}) {
-      savePrefs({ aiPaneOpen: true });
-      document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b.dataset.aimode === mode));
-      $('aiModePrompt')?.classList.toggle('hidden', mode !== 'prompt');
-      $('aiModeSource')?.classList.toggle('hidden', mode !== 'source');
       if (mode === 'source') {
-        if (opts.target && $('aiSourceTarget')) {
-          $('aiSourceTarget').value = opts.target;
-          syncSourceTargetUi();
-        }
-        if (opts.updateMode && $('aiSourceMode')) $('aiSourceMode').value = opts.updateMode;
-        if (opts.text !== undefined && $('aiSourceText')) {
-          $('aiSourceText').value = opts.text;
-          $('aiSourceText').focus();
-        }
+        openAiAgentTab({
+          mode: 'source_import',
+          sourcePatch: {
+            targetType: opts.target || 'auto',
+            updateMode: opts.updateMode || 'preserve_upsert',
+            ...(opts.text !== undefined ? { sourceText: opts.text } : {}),
+          },
+        });
+        return;
       }
+      savePrefs({ aiPaneOpen: true });
+      $('aiModePrompt')?.classList.remove('hidden');
     },
     applyPromptToAi(promptText) {
+      if (state.tab === 'ai_agent') {
+        openAiAgentTab({ mode: 'mission', prompt: promptText });
+        return;
+      }
       savePrefs({ aiPaneOpen: true });
-      document.querySelectorAll('.ai-mode-tab').forEach(b => b.classList.toggle('active', b.dataset.aimode === 'prompt'));
       $('aiModePrompt')?.classList.remove('hidden');
-      $('aiModeSource')?.classList.add('hidden');
       if ($('aiPromptInput')) {
         $('aiPromptInput').value = promptText;
         $('aiPromptInput').focus();
@@ -7078,6 +7154,7 @@ async function renderLibraryWorkspace() {
           </div>
           <div style="display:flex;gap:7px;flex-wrap:wrap">
             <button class="btn btn-sm btn-primary" id="libNewSc">+ New Scripture</button>
+            <button class="btn btn-sm btn-ai solid" id="libAiFullBook">${ico('sparkles', 13)} AI Agent: Full Book</button>
             <button class="btn btn-sm" id="libNewCat">+ New Category</button>
             <button class="btn btn-sm btn-ai" id="libAiOutlines">${ico('sparkles', 13)} AI Outlines</button>
             <button class="btn btn-sm" id="libOpenCovers">${ico('image', 13)} Covers (${missingCoverCount} Missing)</button>
@@ -7115,6 +7192,7 @@ async function renderLibraryWorkspace() {
     renderHomeBookshelf(d, 'libraryBookshelfRoot');
 
     $('libNewSc').onclick = () => openNewScriptureModal();
+    $('libAiFullBook').onclick = () => openAiAgentTab({ mode: 'new_scripture' });
     $('libNewCat').onclick = () => openCategoryForm(null);
     $('libAiOutlines').onclick = async () => {
       const targetId = d.emptyScriptures?.[0]?.id || books[0]?.id;
@@ -7178,7 +7256,7 @@ async function renderHomeDashboard() {
             <button class="btn btn-sm" id="dashNewSc">+ New Scripture</button>
             <button class="btn btn-sm" id="dashNewCat">+ Category</button>
             <button class="btn btn-sm dev-only" id="dashSchema">${ico('database', 13)} Schema &amp; Tables</button>
-            <button class="btn btn-sm btn-ai" id="dashAi">${ico('sparkles', 13)} Ask AI</button>
+            <button class="btn btn-sm btn-ai solid" id="dashAi">${ico('sparkles', 13)} AI Agent</button>
             <button class="btn btn-sm" id="dashPrompts">${ico('code', 13)} Prompts Guide</button>
             <button class="btn btn-sm btn-ok" id="dashSync">${ico('cloud', 13)} Sync &amp; Publish</button>
           </div>
@@ -7290,7 +7368,7 @@ async function renderHomeDashboard() {
     $('dashNewSc').onclick = () => openNewScriptureModal();
     $('dashNewCat').onclick = () => openCategoryForm(null);
     $('dashSchema')?.addEventListener('click', () => openDatabaseTab());
-    $('dashAi').onclick = () => { savePrefs({ aiPaneOpen: true }); $('aiPromptInput')?.focus(); };
+    $('dashAi').onclick = () => openAiAgentTab({ mode: 'mission' });
     $('dashPrompts')?.addEventListener('click', () => openAiPromptsModal());
     $('btnDashAiFixMeta')?.addEventListener('click', () => {
       const ids = (d.missingMetadata || []).slice(0, 6).map(m => m.id).join(', ');

@@ -33,7 +33,7 @@ void main() {
     });
 
     testWidgets(
-      'Splash and copy reveal immediately in Nepali when initialLanguage is Nepali',
+      'Splash keeps minimal English ĀtmaDīpa wordmark and Sanskrit invocation even when initialLanguage is Nepali',
       (tester) async {
         await tester.pumpWidget(
           const AtmadipaApp(
@@ -42,23 +42,20 @@ void main() {
           ),
         );
 
-        // Frame 0: Splash screen is active and already localized to Nepali
+        // Frame 0: Splash screen is active
         expect(find.byType(SplashScreen), findsOneWidget);
 
-        // Advance animation to text reveal phase
-        await tester.pump(const Duration(milliseconds: 1800));
+        // Advance animation to full reveal phase
+        await tester.pump(const Duration(milliseconds: 1700));
 
-        // Verify Nepali text is displayed
-        expect(find.text('आत्मदीप - वेदान्त दर्शन'), findsOneWidget);
-        expect(find.text('आत्मदीप • आत्माको प्रकाश'), findsOneWidget);
-        expect(
-          find.textContaining('असत्यबाट मलाई सत्यतर्फ लैजानुहोस्'),
-          findsOneWidget,
-        );
+        // Verify English-only ĀtmaDīpa wordmark and Sanskrit invocation
+        expect(find.byKey(const ValueKey('splash-wordmark')), findsOneWidget);
+        expect(find.bySemanticsLabel('ĀtmaDīpa'), findsOneWidget);
+        expect(find.text('असतो मा सद्गमय'), findsOneWidget);
 
-        // Verify English is NOT displayed
+        // Verify legacy verbose splash copy is absent
+        expect(find.text('आत्मदीप - वेदान्त दर्शन'), findsNothing);
         expect(find.text('ĀtmaDīpa — Vedānta Darśana'), findsNothing);
-        expect(find.text('ĀtmaDīpa • The Light of the Self'), findsNothing);
         expect(find.textContaining('Lead me from the unreal'), findsNothing);
       },
     );

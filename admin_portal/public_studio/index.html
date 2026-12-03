@@ -49,6 +49,10 @@
         <svg class="s-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
         <span>Media</span>
       </button>
+      <button class="nav-tab nav-tab-ai" data-tab="ai_agent" title="Autonomous Multi-Stage AI Agent &amp; Parallel Batch Manager">
+        <svg class="s-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>
+        <span>AI Agent</span>
+      </button>
       <button class="nav-tab dev-only dev-tab" data-tab="database" title="Database Tables, ER Schema &amp; Illustrations (Developer Mode)">
         <svg class="s-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
         <span>Database</span>
@@ -100,9 +104,9 @@
       <button class="btn btn-sm btn-ghost icon-btn" id="btnStudioSettings" title="Studio Settings">
         <svg class="s-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
-      <button class="btn btn-sm btn-ai active" id="btnToggleAi" title="Toggle AI Assistant">
+      <button class="btn btn-sm btn-ai active" id="btnToggleAi" title="Toggle Quick AI Agent Drawer">
         <svg class="s-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
-        <span>AI</span>
+        <span>AI Agent</span>
       </button>
     </div>
   </header>
@@ -172,16 +176,17 @@
 
     <div class="pane-resizer" id="resizerRight" title="Drag to resize · Double-click to reset"></div>
 
-    <!-- Right Pane: Universal AI Database Assistant -->
+    <!-- Right Pane: Quick AI Agent Drawer -->
     <aside class="ai-pane" id="aiPane">
       <div class="ai-header">
         <div class="ai-title">
           <svg class="s-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
-          <span>AI Assistant</span>
+          <span>AI Copilot</span>
           <span class="ai-status-dot" id="aiStatusDot" title="AI connection status"></span>
         </div>
         <div style="display:flex;align-items:center;gap:4px">
-          <button class="btn btn-xs btn-ai" id="btnAiPrompts" title="Standard AI Prompts &amp; Command Formats Guide">Prompts</button>
+          <button class="btn btn-xs btn-ai" id="btnOpenAiAgentTab" title="Open Full AI Agent &amp; Batch Manager Tab">AI Agent</button>
+          <button class="btn btn-xs btn-ai" id="btnAiPrompts" title="AI Agent Prompts &amp; Pipelines Guide">Prompts</button>
           <button class="btn btn-xs btn-ghost" id="btnAiSettings" title="AI Provider &amp; Model Settings">Settings</button>
         </div>
       </div>
@@ -195,86 +200,30 @@
         </div>
       </div>
 
-      <div class="ai-mode-tabs">
-        <button class="ai-mode-tab active" data-aimode="prompt">Ask / Command</button>
-        <button class="ai-mode-tab" data-aimode="source">From Source Text</button>
-      </div>
-
-      <!-- Mode 1: Prompt / Query / Form Auto-Fill -->
+      <!-- Contextual Quick Copilot & Launchers -->
       <div class="ai-panel" id="aiModePrompt">
         <div class="ai-quick-chips" id="aiQuickChips"></div>
-        <textarea id="aiPromptInput" rows="3" placeholder="Ask a DB question, create/update records across any table, or refine open form..."></textarea>
+        <textarea id="aiPromptInput" rows="3" placeholder="Ask a DB question, update/translate the open page, or refine fields..."></textarea>
         <div style="display:flex;gap:6px">
           <button class="btn btn-ai btn-sm hidden" style="flex:1" id="btnAiAutoFillActive" title="Auto-fill currently open form fields">Auto-Fill Form</button>
           <button class="btn btn-ai solid btn-sm" style="flex:1" id="btnAiSend" title="Run AI command or database query (Ctrl+Enter)">Run AI</button>
         </div>
+        <div style="display:flex;gap:6px;padding-top:2px;border-top:1px dashed var(--line)">
+          <button type="button" class="btn btn-xs" style="flex:1" id="btnDrawerOpenSource" title="Import &amp; batch-generate from .txt / .md or pasted source text in AI Agent">Import .txt / Source →</button>
+          <button type="button" class="btn btn-xs" style="flex:1" id="btnDrawerOpenBatch" title="Open multi-stage batch pipeline for this item in AI Agent">Batch Pipeline →</button>
+        </div>
       </div>
 
-      <!-- Mode 2: Flexible Source Text Updater -->
-      <div class="ai-panel hidden" id="aiModeSource">
-        <p class="ai-hint">Paste authentic shlokas, stories, ritual steps, or notes. AI preserves your exact source text and updates or creates clean multilingual records.</p>
-        <div class="form-row-2">
-          <label>Target Entity
-            <select id="aiSourceTarget">
-              <option value="auto">Auto (Match Scripture)</option>
-              <option value="verses">Verses / Shlokas</option>
-              <option value="chapter_body">Book Chapter Body</option>
-              <option value="reading_blocks">Reading Blocks</option>
-              <option value="vidhi_steps">Ritual Vidhi Steps</option>
-              <option value="dictionary">Dictionary Terms</option>
-              <option value="concepts">Vedanta Concepts</option>
-              <option value="faqs">FAQs</option>
-              <option value="canon">108 Canon</option>
-              <option value="calendar_events">Calendar Events</option>
-            </select>
-          </label>
-          <label>Update Mode
-            <select id="aiSourceMode">
-              <option value="preserve_upsert">Preserve &amp; Upsert</option>
-              <option value="update_existing_only">Update Existing Only</option>
-              <option value="translate_or_clean">Translate Selected Langs</option>
-            </select>
-          </label>
-        </div>
-
-        <div id="aiSourceScWrap" class="form-row-2">
-          <label>
-            <span class="label-row"><span>Scripture</span><button type="button" class="btn btn-xs btn-ghost" id="btnSourceUseCurrent" style="padding:1px 5px;font-size:10.5px">Use Open</button></span>
-            <select id="aiSourceScripture"></select>
-          </label>
-          <div class="form-row-2">
-            <label>Ch #
-              <input type="number" id="aiSourceChapter" min="1" value="1" />
-            </label>
-            <label>Start #
-              <input type="number" id="aiSourceStartVerse" min="1" value="1" />
-            </label>
-          </div>
-        </div>
-
-        <div class="ai-lang-checks" title="Select which languages to generate or update">
-          <span class="muted" style="font-size:11px;font-weight:600">Langs:</span>
-          <label class="ai-lang-pill"><input type="checkbox" class="ai-src-lang" value="en" checked /> EN</label>
-          <label class="ai-lang-pill"><input type="checkbox" class="ai-src-lang" value="ne" checked /> NE</label>
-          <label class="ai-lang-pill"><input type="checkbox" class="ai-src-lang" value="hi" checked /> HI</label>
-          <label class="ai-lang-pill"><input type="checkbox" class="ai-src-lang" value="sa" checked /> SA</label>
-          <label class="btn btn-xs" style="margin-left:auto;flex-direction:row;cursor:pointer;gap:4px" title="Load text from .txt or .md file">
-            <svg class="s-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span>.txt/.md</span>
-            <input type="file" id="aiSourceFile" accept=".txt,.md" class="hidden" />
-          </label>
-        </div>
-
-        <textarea id="aiSourceText" rows="5" class="devanagari" placeholder="Paste authentic shlokas, chapter prose, or terms (blank line between blocks)..."></textarea>
-        <input type="text" id="aiSourceInstruction" placeholder="Optional instruction (e.g. 'Only refine Nepali meanings')" />
-        <button class="btn btn-ai solid btn-sm btn-block" id="btnAiParseSource">Parse &amp; Update From Source</button>
-      </div>
-
-      <!-- Live Multi-Chapter Job Progress -->
+      <!-- Live Multi-Stage / Batch Job Progress -->
       <div class="ai-job-box hidden" id="aiJobBox">
         <div class="ai-job-top">
-          <strong id="aiJobTitle">Running Batch Job...</strong>
-          <button class="btn btn-xs btn-danger" id="btnCancelJob">Stop</button>
+          <strong id="aiJobTitle">Running AI Agent Job...</strong>
+          <div style="display:flex;gap:4px;align-items:center">
+            <button class="btn btn-xs" id="btnPauseResumeJob" title="Pause or resume job">Pause</button>
+            <button class="btn btn-xs btn-danger" id="btnCancelJob">Stop</button>
+            <button class="btn btn-xs btn-ai solid hidden" id="btnRetryJob">↻ Retry</button>
+            <button class="btn btn-xs btn-ghost" id="btnOpenJobInAgent" title="Inspect in AI Agent Batch Manager">↗</button>
+          </div>
         </div>
         <div class="progress-track"><div class="progress-bar" id="aiJobBar" style="width:0%"></div></div>
         <div class="ai-job-status" id="aiJobStatus">Starting...</div>
@@ -283,13 +232,13 @@
 
       <div class="ai-output" id="aiOutput">
         <div class="ai-welcome">
-          <p><strong>Universal Studio AI</strong></p>
+          <p><strong>AtmaDeepa AI Agent</strong></p>
           <ul>
-            <li>Ask questions about any table or missing translations</li>
-            <li>Create or update Scriptures, Verses, Concepts, Dictionary, FAQs, Canon &amp; Calendar</li>
+            <li>Run quick commands or form auto-fills on the open page</li>
+            <li>Open the <strong>AI Agent</strong> tab for full scriptures, parallel batches &amp; Padaccheda pipelines</li>
             <li>Toggle <strong>With Context</strong> / <strong>No Context</strong> anytime</li>
           </ul>
-          <p class="muted">Changes preview safely before applying to the database.</p>
+          <p class="muted">Changes preview safely and create automatic Undo backups.</p>
         </div>
       </div>
     </aside>
@@ -328,6 +277,7 @@
   <script src="/icons.js"></script>
   <script src="/database_studio.js"></script>
   <script src="/prompt_library.js"></script>
+  <script src="/ai_agent_studio.js"></script>
   <script src="/studio.js"></script>
 </body>
 </html>

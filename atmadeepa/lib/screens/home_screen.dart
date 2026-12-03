@@ -533,9 +533,6 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
             : const Color(0xFF6B635A);
         final dotColor = isDark ? Colors.white24 : Colors.black26;
         final isEnglish = widget.app.uiLanguage == AppLanguage.english;
-        final nsCompact = isEnglish
-            ? snap.ns.formattedEn
-            : snap.ns.formattedDeva;
         final lunarCompact = isEnglish
             ? snap.lunar.fullLabelEn
             : snap.lunar.fullLabelDeva;
@@ -590,17 +587,7 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    // Line 2: Nepal Sambat
-                    Text(
-                      nsCompact,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: textColor.withValues(alpha: 0.88),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    // Line 3: Accurate Moon Phase + Lunar Calendar Day Detail
+                    // Line 2: Accurate Moon Phase + Lunar Calendar Day Detail
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -673,15 +660,9 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                       ),
                       decoration: BoxDecoration(
                         color: AtmaColors.accent(context).withValues(
-                          alpha: isDark ? 0.14 : 0.08,
+                          alpha: isDark ? 0.16 : 0.10,
                         ),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AtmaColors.accent(context).withValues(
-                            alpha: isDark ? 0.30 : 0.22,
-                          ),
-                          width: 0.9,
-                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -888,13 +869,11 @@ class _HomeScriptureOccasionBannerState
     String eyebrowText;
     String pillText;
     String headlineText;
-    String bodyText;
     List<String> scriptureIds;
 
     if (occ != null) {
       final ev = occ.event;
       final dayIdx = ev.activeDayIndexOn(todaySnap);
-      final govLabel = ev.calendarGovernanceLabel(lang).toUpperCase();
       if (occ.isOngoing && ev.durationDays > 1 && dayIdx != null) {
         final dStr = lang == AppLanguage.english
             ? '$dayIdx'
@@ -903,32 +882,29 @@ class _HomeScriptureOccasionBannerState
             ? '${ev.durationDays}'
             : NepaliDateService.toDevanagariDigits('${ev.durationDays}');
         eyebrowText = switch (lang) {
-          AppLanguage.english => 'DAY $dStr OF $totStr · $govLabel',
-          AppLanguage.nepali => 'दिन $dStr / $totStr · $govLabel',
-          AppLanguage.hindi => 'दिवस $dStr / $totStr · $govLabel',
+          AppLanguage.english => 'DAY $dStr OF $totStr',
+          AppLanguage.nepali => 'दिन $dStr / $totStr',
+          AppLanguage.hindi => 'दिवस $dStr / $totStr',
         };
         pillText = AtmaCalendarEvent.compactDaysLabel(0, lang);
         headlineText = ev.todayAnnouncementFor(lang, region: region);
       } else if (occ.isOngoing) {
         eyebrowText = switch (lang) {
-          AppLanguage.english => 'SPECIAL DAY · $govLabel',
-          AppLanguage.nepali => 'विशेष दिन · $govLabel',
-          AppLanguage.hindi => 'विशेष दिवस · $govLabel',
+          AppLanguage.english => 'SPECIAL DAY',
+          AppLanguage.nepali => 'विशेष दिन',
+          AppLanguage.hindi => 'विशेष दिवस',
         };
         pillText = AtmaCalendarEvent.compactDaysLabel(0, lang);
         headlineText = ev.todayAnnouncementFor(lang, region: region);
       } else {
         eyebrowText = switch (lang) {
-          AppLanguage.english => 'UPCOMING · $govLabel',
-          AppLanguage.nepali => 'आगामी पर्व · $govLabel',
-          AppLanguage.hindi => 'आगामी अवसर · $govLabel',
+          AppLanguage.english => 'UPCOMING',
+          AppLanguage.nepali => 'आगामी पर्व',
+          AppLanguage.hindi => 'आगामी अवसर',
         };
         pillText = AtmaCalendarEvent.daysRemainingLabel(occ.daysUntil, lang);
         headlineText = ev.approachingHeadlineFor(lang, region: region);
       }
-      bodyText = occ.isOngoing
-          ? ev.homeHeadlineFor(lang)
-          : ev.earlyReminderFor(lang);
       scriptureIds = ev.recommendedScriptureIds;
     } else {
       final u = userEv!;
@@ -938,7 +914,6 @@ class _HomeScriptureOccasionBannerState
           : u.typeLabel(lang).toUpperCase();
       pillText = AtmaCalendarEvent.compactDaysLabel(0, lang);
       headlineText = u.title;
-      bodyText = u.notes;
       scriptureIds = u.linkedScriptureId != null ? [u.linkedScriptureId!] : [];
     }
 
@@ -954,224 +929,257 @@ class _HomeScriptureOccasionBannerState
     }
 
     const gold = Color(0xFFD49B35);
-    const deepGold = Color(0xFFA86F14);
-    final accentGold = isDark ? const Color(0xFFE9BE6B) : deepGold;
+    const deepGold = Color(0xFF9A6208);
+    final accentGold = isDark ? const Color(0xFFF0C872) : deepGold;
+    final gradientColors = isDark
+        ? (isTodayHighlight
+            ? const [Color(0xFF4E3613), Color(0xFF2E1E09)]
+            : const [Color(0xFF3A2913), Color(0xFF24190B)])
+        : (isTodayHighlight
+            ? const [Color(0xFFFFF2CE), Color(0xFFFCE09B)]
+            : const [Color(0xFFFFF6DC), Color(0xFFFAE9BE)]);
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => widget.app.go(Destination.calendar),
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            key: const ValueKey('home-scripture-occasion-banner'),
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-            decoration: BoxDecoration(
-              gradient: isTodayHighlight
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: isDark
-                          ? [
-                              gold.withValues(alpha: 0.19),
-                              gold.withValues(alpha: 0.08),
-                            ]
-                          : [
-                              gold.withValues(alpha: 0.14),
-                              gold.withValues(alpha: 0.05),
-                            ],
-                    )
-                  : null,
-              color: isTodayHighlight
-                  ? null
-                  : (isDark
-                        ? Colors.white.withValues(alpha: 0.04)
-                        : gold.withValues(alpha: 0.06)),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: gold.withValues(
-                  alpha: isTodayHighlight
-                      ? (isDark ? 0.52 : 0.45)
-                      : (isDark ? 0.24 : 0.22),
-                ),
-                width: isTodayHighlight ? 1.15 : 0.9,
-              ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: gradientColors,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.38)
+                  : gold.withValues(alpha: isTodayHighlight ? 0.24 : 0.14),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top eyebrow + countdown pill + quiet dismiss
-                Row(
-                  children: [
-                    Icon(
-                      isUserCard
-                          ? Icons.bookmark_added_outlined
-                          : (isLunar
-                                ? Icons.nightlight_round
-                                : Icons.wb_sunny_outlined),
-                      size: 13,
-                      color: accentGold,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        eyebrowText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                          color: accentGold,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isTodayHighlight
-                            ? gold.withValues(alpha: isDark ? 0.28 : 0.20)
-                            : AtmaColors.accent(context).withValues(
-                                alpha: isDark ? 0.16 : 0.10,
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => widget.app.go(Destination.calendar),
+              borderRadius: BorderRadius.circular(20),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -24,
+                    top: -28,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 110,
+                        height: 110,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              gold.withValues(
+                                alpha: isDark
+                                    ? (isTodayHighlight ? 0.22 : 0.12)
+                                    : (isTodayHighlight ? 0.30 : 0.18),
                               ),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        pillText,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: isTodayHighlight
-                              ? accentGold
-                              : AtmaColors.headingContrast(context),
+                              gold.withValues(alpha: 0.0),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    InkWell(
-                      onTap: () =>
-                          setState(() => _dismissedIds.add(dismissKey)),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(3),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 14.5,
-                          color: AtmaColors.muted(context),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                // Main special day headline ("Today is Maghe Sankranti" / "Maghe Sankranti is approaching")
-                Text(
-                  headlineText,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.15,
-                    color: Theme.of(context).colorScheme.onSurface,
                   ),
-                ),
-                if (bodyText.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    bodyText,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.38,
-                      color: AtmaColors.muted(context),
-                    ),
-                  ),
-                ],
-                // Minimal action strip: single primary scripture pill + subtle calendar link
-                if (primaryScripture != null || extraCount > 0) ...[
-                  const SizedBox(height: 9),
-                  Row(
-                    children: [
-                      if (primaryScripture != null)
-                        Flexible(
-                          child: InkWell(
-                            onTap: () =>
-                                widget.app.openScripture(primaryScripture!.id),
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
+                  Container(
+                    key: const ValueKey('home-scripture-occasion-banner'),
+                    padding: const EdgeInsets.fromLTRB(16, 13, 12, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Top eyebrow + luminous temporary badge + quiet dismiss
+                        Row(
+                          children: [
+                            Icon(
+                              isUserCard
+                                  ? Icons.bookmark_added_outlined
+                                  : (isLunar
+                                        ? Icons.nightlight_round
+                                        : Icons.wb_sunny_rounded),
+                              size: 13.5,
+                              color: accentGold,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                eyebrowText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                  color: accentGold,
+                                ),
+                              ),
+                            ),
+                            Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
+                                horizontal: 9,
+                                vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: AtmaColors.accent(context).withValues(
-                                  alpha: isDark ? 0.20 : 0.10,
-                                ),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AtmaColors.accent(context).withValues(
-                                    alpha: 0.28,
-                                  ),
-                                ),
+                                color: isDark
+                                    ? gold.withValues(
+                                        alpha: isTodayHighlight ? 0.30 : 0.20,
+                                      )
+                                    : (isTodayHighlight
+                                          ? const Color(0xFFD99826)
+                                          : gold.withValues(alpha: 0.24)),
+                                borderRadius: BorderRadius.circular(20),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    Icons.menu_book_rounded,
-                                    size: 12.5,
-                                    color: AtmaColors.headingContrast(context),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      primaryScripture.localizedTitle(lang),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AtmaColors.headingContrast(
-                                          context,
-                                        ),
-                                      ),
+                                  Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: (!isDark && isTodayHighlight)
+                                          ? Colors.white
+                                          : accentGold,
                                     ),
                                   ),
-                                  const SizedBox(width: 3),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 11.5,
-                                    color: AtmaColors.headingContrast(context),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    pillText,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: (!isDark && isTodayHighlight)
+                                          ? Colors.white
+                                          : accentGold,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
+                            const SizedBox(width: 4),
+                            InkWell(
+                              onTap: () => setState(
+                                () => _dismissedIds.add(dismissKey),
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 15,
+                                  color: accentGold.withValues(alpha: 0.72),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      const Spacer(),
-                      if (extraCount > 0)
+                        const SizedBox(height: 7),
+                        // Main special day headline (no description)
                         Text(
-                          '+$extraCount',
+                          headlineText,
                           style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AtmaColors.muted(context),
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                            height: 1.26,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: AtmaColors.muted(context),
-                      ),
-                    ],
+                        // Minimal borderless action strip
+                        if (primaryScripture != null || extraCount > 0) ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              if (primaryScripture != null)
+                                Flexible(
+                                  child: InkWell(
+                                    onTap: () => widget.app.openScripture(
+                                      primaryScripture!.id,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 11,
+                                        vertical: 5.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? Colors.white.withValues(
+                                                alpha: 0.11,
+                                              )
+                                            : Colors.white.withValues(
+                                                alpha: 0.72,
+                                              ),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.menu_book_rounded,
+                                            size: 12.5,
+                                            color: accentGold,
+                                          ),
+                                          const SizedBox(width: 5.5),
+                                          Flexible(
+                                            child: Text(
+                                              primaryScripture
+                                                  .localizedTitle(lang),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            Icons.arrow_forward_rounded,
+                                            size: 11.5,
+                                            color: accentGold,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              const Spacer(),
+                              if (extraCount > 0)
+                                Text(
+                                  '+$extraCount',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: accentGold.withValues(alpha: 0.8),
+                                  ),
+                                ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 17,
+                                color: accentGold.withValues(alpha: 0.8),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ),

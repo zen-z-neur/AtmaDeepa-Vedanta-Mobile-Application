@@ -165,24 +165,28 @@ void main() {
     app.dispose();
   });
 
-  testWidgets('splash ends with an asynchronous preparation doughnut', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: MediaQuery(
-          data: MediaQueryData(disableAnimations: true),
-          child: SplashScreen(),
+  testWidgets(
+    'splash renders minimal bold Cinzel wordmark and Sanskrit motto without loading clutter',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: true),
+            child: SplashScreen(),
+          ),
         ),
-      ),
-    );
-    expect(
-      find.byKey(const ValueKey('splash-loading-doughnut')),
-      findsOneWidget,
-    );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byType(AtmaTwinkleField), findsOneWidget);
-  });
+      );
+      final wordmarkFinder = find.byKey(const ValueKey('splash-wordmark'));
+      expect(wordmarkFinder, findsOneWidget);
+      final wordmarkText = tester.widget<Text>(wordmarkFinder);
+      expect(wordmarkText.data, 'ĀtmaDīpa');
+      expect(wordmarkText.style?.fontFamily, 'Cinzel');
+      expect(wordmarkText.style?.fontWeight, FontWeight.w700);
+      expect(find.text('असतो मा सद्गमय'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(AtmaTwinkleField), findsNothing);
+    },
+  );
 
   testWidgets('verse layers reflow with an unclipped elevated drag proxy', (
     tester,

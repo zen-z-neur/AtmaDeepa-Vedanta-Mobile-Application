@@ -164,6 +164,7 @@ function createApp(options = {}) {
   }));
   app.post('/api/ai/apply', wrap(req => store.applyChangeset(req.body?.changeset || {}, req.body?.label || 'ai_apply')));
   app.post('/api/batch-update', wrap(req => store.applyChangeset(req.body?.changeset || {}, req.body?.label || 'batch_inline_edit')));
+  app.get('/api/ai/jobs', wrap(() => ({ jobs: aiBot.listJobs() })));
   app.post('/api/ai/jobs', wrap(req => aiBot.startMultiChapterJob(store, req.body || {})));
   app.get('/api/ai/jobs/:id', wrap(req => {
     const job = aiBot.getJob(req.params.id);
@@ -171,6 +172,11 @@ function createApp(options = {}) {
     return job;
   }));
   app.post('/api/ai/jobs/:id/cancel', wrap(req => aiBot.cancelJob(req.params.id)));
+  app.post('/api/ai/jobs/:id/pause', wrap(req => aiBot.pauseJob(req.params.id)));
+  app.post('/api/ai/jobs/:id/resume', wrap(req => aiBot.resumeJob(req.params.id)));
+  app.post('/api/ai/jobs/:id/retry', wrap(req => aiBot.retryJob(store, req.params.id)));
+  app.post('/api/ai/agent/plan', wrap(req => aiBot.planAgentMission(store, req.body || {})));
+  app.post('/api/ai/agent/run', wrap(req => aiBot.startAgentPipelineJob(store, req.body || {})));
 
   // ---- Firebase Sync, Asset Manager & Bundle Publish ----
   app.get('/api/assets', wrap(req => firebaseSync.listAssets(store, { folder: req.query.folder || 'all', q: req.query.q || '' })));

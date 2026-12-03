@@ -308,9 +308,10 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
         onTimeout: () => null,
       );
       final remaining = SplashScreen.displayDuration - launchClock.elapsed;
-      if (remaining > Duration.zero) {
-        await Future.delayed(remaining);
-      }
+      final hold = remaining > const Duration(milliseconds: 380)
+          ? remaining
+          : const Duration(milliseconds: 380);
+      await Future.delayed(hold);
       if (!mounted) {
         loaded.dispose();
         return;
@@ -403,23 +404,15 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
               child: AnimatedSwitcher(
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
-                    : const Duration(milliseconds: 320),
+                    : const Duration(milliseconds: 340),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
                 transitionBuilder: (child, animation) => FadeTransition(
                   opacity: CurvedAnimation(
                     parent: animation,
-                    curve: Curves.easeOut,
+                    curve: Curves.easeOutCubic,
                   ),
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.95, end: 1.0).animate(
-                      CurvedAnimation(
-                        parent: animation,
-                        curve: Curves.easeOutCubic,
-                      ),
-                    ),
-                    child: RepaintBoundary(child: child),
-                  ),
+                  child: RepaintBoundary(child: child),
                 ),
                 child: KeyedSubtree(
                   key: ValueKey(error ?? app?.stage ?? StartupStage.splash),

@@ -143,6 +143,9 @@ flutter:
     - family: RozhaOne
       fonts:
         - asset: assets/fonts/rozha_one.ttf
+    - family: Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel-Variable.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

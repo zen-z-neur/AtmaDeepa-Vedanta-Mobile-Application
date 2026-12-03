@@ -5,16 +5,18 @@
             "name": "AtmaDeepa (Debug)",
             "request": "launch",
             "type": "dart",
+            "flutterMode": "debug",
             "cwd": "${workspaceFolder}/atmadeepa",
-            "program": "${workspaceFolder}/atmadeepa/lib/main.dart"
+            "program": "lib/main.dart"
         },
         {
             "name": "AtmaDeepa (Phone)",
             "request": "launch",
             "type": "dart",
+            "flutterMode": "debug",
             "deviceId": "10AE9M1LH1000HF",
             "cwd": "${workspaceFolder}/atmadeepa",
-            "program": "${workspaceFolder}/atmadeepa/lib/main.dart"
+            "program": "lib/main.dart"
         },
         {
             "name": "AtmaDeepa (Profile Mode)",
