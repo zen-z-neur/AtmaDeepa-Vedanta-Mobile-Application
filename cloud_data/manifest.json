@@ -1,7 +1,7 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T18:51:35.398Z",
-  "totalRequiredBytes": 29910289,
+  "generatedAt": "2026-12-03T21:29:37.483Z",
+  "totalRequiredBytes": 30339477,
   "totalOnDemandBytes": 33637001,
   "requiredAssets": [
     {
@@ -257,10 +257,22 @@
       "sha256": "2d666a0c00aa17051fd3ee6971a8663556b50b1fc8fae69811f766c4e3f92759"
     },
     {
+      "key": "assets/covers/devi_mahatmya.webp",
+      "cloudPath": "covers/devi_mahatmya.webp",
+      "bytes": 106036,
+      "sha256": "609be8e4fde6a41fd15c814e112a5dec92075f0aee4f6e27114c275215c53891"
+    },
+    {
       "key": "assets/covers/drik_drishya_viveka.webp",
       "cloudPath": "covers/drik_drishya_viveka.webp",
       "bytes": 88682,
       "sha256": "50626ed5749c925343609b5b4a8ab62ed0870923ea5fa0719755dbd8f3fc6986"
+    },
+    {
+      "key": "assets/covers/durga_saptashati_chandi_path.webp",
+      "cloudPath": "covers/durga_saptashati_chandi_path.webp",
+      "bytes": 107750,
+      "sha256": "3e307724cddb10ddd0be2a8cae0a69d86cb5055e4e6177238e4b62980be1610c"
     },
     {
       "key": "assets/covers/gita.webp",
@@ -303,6 +315,18 @@
       "cloudPath": "covers/mundaka.webp",
       "bytes": 108874,
       "sha256": "7e68510be8624b744a1f8ae97cdddbbc7f353d692901e5e98e8fa52e5d841a91"
+    },
+    {
+      "key": "assets/covers/nirvana_shatkam.webp",
+      "cloudPath": "covers/nirvana_shatkam.webp",
+      "bytes": 102518,
+      "sha256": "5029e73fd7601cd54e9607ce20d968dd8eff0f576b3d32c6f8497378db2a8fa5"
+    },
+    {
+      "key": "assets/covers/prashna.webp",
+      "cloudPath": "covers/prashna.webp",
+      "bytes": 112884,
+      "sha256": "d8b05f44172c33f43cf509acf5786d02244f55e1388550274797ed5557e13be7"
     },
     {
       "key": "assets/covers/shree_swasthani_vrata_katha.webp",
