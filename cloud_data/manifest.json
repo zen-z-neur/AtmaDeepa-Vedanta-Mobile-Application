@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T18:12:04.785Z",
-  "totalRequiredBytes": 29902513,
+  "generatedAt": "2026-12-03T21:29:37.483Z",
+  "totalRequiredBytes": 30339477,
   "totalOnDemandBytes": 33637001,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 249273,
-      "sha256": "f329c856ceb428958e09c96dcae0f87f1cdf0ff317b89dc7e24a97bc5b4ffaa4"
+      "bytes": 253035,
+      "sha256": "cbb00e77de545a4cdd1aa96ba30bd945451aa4b3f8f136351216558bc7f41fc9"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -169,8 +169,8 @@
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 4718492,
-      "sha256": "83589bb364d3870a1adc549567ce09357feb1bf2a5d517f58faac188858f2b2b"
+      "bytes": 4722506,
+      "sha256": "e6c7aabe6114b697259f02dee95dd12bc9d836a0fbb712f65e2c16f01793f140"
     },
     {
       "key": "assets/covers/aitareya.webp",
@@ -257,10 +257,22 @@
       "sha256": "2d666a0c00aa17051fd3ee6971a8663556b50b1fc8fae69811f766c4e3f92759"
     },
     {
+      "key": "assets/covers/devi_mahatmya.webp",
+      "cloudPath": "covers/devi_mahatmya.webp",
+      "bytes": 106036,
+      "sha256": "609be8e4fde6a41fd15c814e112a5dec92075f0aee4f6e27114c275215c53891"
+    },
+    {
       "key": "assets/covers/drik_drishya_viveka.webp",
       "cloudPath": "covers/drik_drishya_viveka.webp",
       "bytes": 88682,
       "sha256": "50626ed5749c925343609b5b4a8ab62ed0870923ea5fa0719755dbd8f3fc6986"
+    },
+    {
+      "key": "assets/covers/durga_saptashati_chandi_path.webp",
+      "cloudPath": "covers/durga_saptashati_chandi_path.webp",
+      "bytes": 107750,
+      "sha256": "3e307724cddb10ddd0be2a8cae0a69d86cb5055e4e6177238e4b62980be1610c"
     },
     {
       "key": "assets/covers/gita.webp",
@@ -303,6 +315,18 @@
       "cloudPath": "covers/mundaka.webp",
       "bytes": 108874,
       "sha256": "7e68510be8624b744a1f8ae97cdddbbc7f353d692901e5e98e8fa52e5d841a91"
+    },
+    {
+      "key": "assets/covers/nirvana_shatkam.webp",
+      "cloudPath": "covers/nirvana_shatkam.webp",
+      "bytes": 102518,
+      "sha256": "5029e73fd7601cd54e9607ce20d968dd8eff0f576b3d32c6f8497378db2a8fa5"
+    },
+    {
+      "key": "assets/covers/prashna.webp",
+      "cloudPath": "covers/prashna.webp",
+      "bytes": 112884,
+      "sha256": "d8b05f44172c33f43cf509acf5786d02244f55e1388550274797ed5557e13be7"
     },
     {
       "key": "assets/covers/shree_swasthani_vrata_katha.webp",
