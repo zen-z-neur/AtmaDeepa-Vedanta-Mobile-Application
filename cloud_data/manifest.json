@@ -1,7 +1,7 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T16:44:04.328Z",
-  "totalRequiredBytes": 43285838,
+  "generatedAt": "2026-12-03T16:45:43.696Z",
+  "totalRequiredBytes": 33004658,
   "totalOnDemandBytes": 45432045,
   "requiredAssets": [
     {
@@ -245,12 +245,6 @@
       "sha256": "4cadae6e8cc04a31024128b114c1fd97061ff62fd02b756a259f40879c7bf20d"
     },
     {
-      "key": "assets/covers/chandogya.jpg",
-      "cloudPath": "covers/chandogya.jpg",
-      "bytes": 1137433,
-      "sha256": "6ca21c823c751f0e8b7f518af51f4d2f26d6321bf67dc465527f66e3c52ea15d"
-    },
-    {
       "key": "assets/covers/chandogya.webp",
       "cloudPath": "covers/chandogya.webp",
       "bytes": 109626,
@@ -263,22 +257,10 @@
       "sha256": "3c70fddfd96f96aea9817c14c7abfafce9e54c285f127321ed015aa7c63634d8"
     },
     {
-      "key": "assets/covers/drik_drishya_viveka.jpg",
-      "cloudPath": "covers/drik_drishya_viveka.jpg",
-      "bytes": 934524,
-      "sha256": "fbfe8f63a976c14fa20a73feb9f3b2b318e27e833a7b3475c4a6323e33dabf43"
-    },
-    {
       "key": "assets/covers/drik_drishya_viveka.webp",
       "cloudPath": "covers/drik_drishya_viveka.webp",
       "bytes": 88682,
       "sha256": "50626ed5749c925343609b5b4a8ab62ed0870923ea5fa0719755dbd8f3fc6986"
-    },
-    {
-      "key": "assets/covers/gita.jpg",
-      "cloudPath": "covers/gita.jpg",
-      "bytes": 801552,
-      "sha256": "6708ed5283c6cf0959df316bb2cb1e9d82fe37c3ace716c7ef87b2f08e52bfab"
     },
     {
       "key": "assets/covers/gita.webp",
@@ -291,12 +273,6 @@
       "cloudPath": "covers/isha.jpg",
       "bytes": 279245,
       "sha256": "58c0cea43c2d3a6e796de3b89af38c1fe5c0fb77e85a54730242783fc9417b17"
-    },
-    {
-      "key": "assets/covers/kaivalya.jpg",
-      "cloudPath": "covers/kaivalya.jpg",
-      "bytes": 1113079,
-      "sha256": "aa67665d2dff519c9e74da414fdfb18d657b5fb49bd201a201466d091a96a015"
     },
     {
       "key": "assets/covers/kaivalya.webp",
@@ -323,40 +299,16 @@
       "sha256": "3c70fddfd96f96aea9817c14c7abfafce9e54c285f127321ed015aa7c63634d8"
     },
     {
-      "key": "assets/covers/mundaka.jpg",
-      "cloudPath": "covers/mundaka.jpg",
-      "bytes": 359956,
-      "sha256": "2856f9432c55c5af5e59b9036079dfd8bfa9dfb37fb400fa5c23b8f810d74a73"
-    },
-    {
       "key": "assets/covers/mundaka.webp",
       "cloudPath": "covers/mundaka.webp",
       "bytes": 108874,
       "sha256": "7e68510be8624b744a1f8ae97cdddbbc7f353d692901e5e98e8fa52e5d841a91"
     },
     {
-      "key": "assets/covers/nirvana_shatkam.jpg",
-      "cloudPath": "covers/nirvana_shatkam.jpg",
-      "bytes": 923967,
-      "sha256": "2cf530cdcbb11f7727d876364a128af8798deb32156f94eee4bccff3ffe56120"
-    },
-    {
-      "key": "assets/covers/prashna.jpg",
-      "cloudPath": "covers/prashna.jpg",
-      "bytes": 995550,
-      "sha256": "9d295a636db1aae25ddbf4316a5255057be83b5da2b4c041252bad7ac8b00514"
-    },
-    {
       "key": "assets/covers/shree_swasthani_vrata_katha.webp",
       "cloudPath": "covers/shree_swasthani_vrata_katha.webp",
       "bytes": 107660,
       "sha256": "7a2b7288fcda17a73da85c1247d53905235d4aa94843431cb70df9c280d9d41d"
-    },
-    {
-      "key": "assets/covers/shvetashvatara.jpg",
-      "cloudPath": "covers/shvetashvatara.jpg",
-      "bytes": 973863,
-      "sha256": "e2ec6d8c798ce6921e28627f62d0b6e3f3d4af193b63df82f6e0a1f741955abe"
     },
     {
       "key": "assets/covers/shvetashvatara.webp",
@@ -371,34 +323,16 @@
       "sha256": "7a2b7288fcda17a73da85c1247d53905235d4aa94843431cb70df9c280d9d41d"
     },
     {
-      "key": "assets/covers/taittiriya.jpg",
-      "cloudPath": "covers/taittiriya.jpg",
-      "bytes": 1146823,
-      "sha256": "6d10d3f4971ad1a5ba505d6cfac0c3f44deee13c1fa997d3fb8d4d2a623416fe"
-    },
-    {
       "key": "assets/covers/taittiriya.webp",
       "cloudPath": "covers/taittiriya.webp",
       "bytes": 118058,
       "sha256": "a0d16957d7386f6f4f795079d997ae6568523898e0586a25aee03c4f243c6824"
     },
     {
-      "key": "assets/covers/tattvabodha.jpg",
-      "cloudPath": "covers/tattvabodha.jpg",
-      "bytes": 941629,
-      "sha256": "533dc5c66deba3f2b7ff460faca1af1eee960c5295bb67642a0005c5ba209cbf"
-    },
-    {
       "key": "assets/covers/tattvabodha.webp",
       "cloudPath": "covers/tattvabodha.webp",
       "bytes": 91442,
       "sha256": "9f5f747b1547d45c3b616d8003a64081d6cad173db0d3c5963dfbc54d099ae46"
-    },
-    {
-      "key": "assets/covers/vivekachudamani.jpg",
-      "cloudPath": "covers/vivekachudamani.jpg",
-      "bytes": 952804,
-      "sha256": "1e8c2728c1a84bfcebf521d94491cb9bf595866ccdfaa880ea4a13ad886cd62d"
     },
     {
       "key": "assets/covers/vivekachudamani.webp",
