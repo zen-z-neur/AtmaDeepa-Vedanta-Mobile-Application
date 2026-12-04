@@ -1049,7 +1049,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     final confirmed = await confirmDipaOffering(
       context: context,
       app: app,
-      action: DiptiAction.acharyaChat,
+      action: widget.quizFollowUp
+          ? DiptiAction.quizFollowUp
+          : DiptiAction.acharyaChat,
     );
     if (!confirmed || !mounted) return;
     if (app.connectivity.isOffline) {
@@ -1144,7 +1146,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     final confirmed = await confirmDipaOffering(
       context: context,
       app: app,
-      action: DiptiAction.acharyaChat,
+      action: DiptiAction.innerGuidance,
     );
     if (!confirmed || !mounted) return;
     if (app.connectivity.isOffline) {
@@ -2404,7 +2406,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                   app: app,
                   dipaOffered:
                       (message['dipaOffered'] as num?)?.toInt() ??
-                      DiptiAction.acharyaChat.cost,
+                      (widget.quizFollowUp
+                          ? DiptiAction.quizFollowUp.cost
+                          : DiptiAction.acharyaChat.cost),
                   dipaRemaining: (message['dipaRemaining'] as num?)?.toInt(),
                   isOffline: message['authored'] == true,
                   isCustomApiKey: app.aiAccessMode != AiAccessMode.diptiCredits,
@@ -2931,7 +2935,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                   app: app,
                   dipaOffered:
                       (message['dipaOffered'] as num?)?.toInt() ??
-                      DiptiAction.acharyaChat.cost,
+                      DiptiAction.innerGuidance.cost,
                   dipaRemaining: (message['dipaRemaining'] as num?)?.toInt(),
                   isOffline: message['authored'] == true,
                   isCustomApiKey: app.aiAccessMode != AiAccessMode.diptiCredits,
@@ -3105,7 +3109,14 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     physics: const ClampingScrollPhysics(),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: [_buildDipaChip(context, isDark, titleColor)],
+                      children: [
+                        _buildDipaChip(
+                          context,
+                          isDark,
+                          titleColor,
+                          isInner: isInner,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -3880,9 +3891,19 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     );
   }
 
-  /// Concise Dipa cost label on the chat message box: [ 🪔 5 Dipa ]
-  Widget _buildDipaChip(BuildContext context, bool isDark, Color titleColor) {
-    final cost = DiptiAction.acharyaChat.cost;
+  /// Concise Dipa cost label on the chat message box.
+  Widget _buildDipaChip(
+    BuildContext context,
+    bool isDark,
+    Color titleColor, {
+    bool isInner = false,
+  }) {
+    final action = isInner
+        ? DiptiAction.innerGuidance
+        : (widget.quizFollowUp
+              ? DiptiAction.quizFollowUp
+              : DiptiAction.acharyaChat);
+    final cost = action.cost;
     final costStr = _num(cost);
     final dipaLabel = _tr(context, en: 'Dipa', hi: 'दीप', ne: 'दीप');
     final tooltipMsg = _tr(

@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T23:42:30.697Z",
-  "totalRequiredBytes": 31925828,
+  "generatedAt": "2026-12-04T03:13:05.690Z",
+  "totalRequiredBytes": 31916660,
   "totalOnDemandBytes": 33637001,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 295701,
-      "sha256": "54b89e0a920ac7e9fe70966de72b6b74ca03f465f71e0e1bdb4334e58880face"
+      "bytes": 295536,
+      "sha256": "9c6fb13e06199e516961a22c6683ac92632fc91a4d12e5229e70dc5be2d42133"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -85,8 +85,8 @@
     {
       "key": "assets/content/scriptures/durga_saptashati_chandi_path.json.gz",
       "cloudPath": "content/scriptures/durga_saptashati_chandi_path.json.gz",
-      "bytes": 554273,
-      "sha256": "a949f65756128115fd27cbea9349dea46ef2b8ac19758e6f80351b46ecffef6f"
+      "bytes": 549661,
+      "sha256": "d5b4482b20ae9b7f42bf4274533ed3290174f5ece05b02d4ed61a77732ae3aa2"
     },
     {
       "key": "assets/content/scriptures/gita.json.gz",
@@ -181,14 +181,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 961761,
-      "sha256": "e7da94d11bfb92654b1239b3be9743236af91b03f241c82183f4ae0ffe20bddd"
+      "bytes": 962101,
+      "sha256": "f317d0ff26b89481bfac185db600a41b170906731e0f0e4751382c3d800406be"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 5388891,
-      "sha256": "3b079212ce691d626594416ae4f9edd932b93d926f44c708cc4d67fb3dbec041"
+      "bytes": 5384160,
+      "sha256": "3506fe5028622030d18ab0c623fceeede697190e8453e714ac5c3650c7a37dd4"
     },
     {
       "key": "assets/covers/aitareya.webp",

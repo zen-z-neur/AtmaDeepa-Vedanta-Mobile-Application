@@ -1166,12 +1166,6 @@ class _HomeScriptureOccasionBannerState
                                     color: accentGold.withValues(alpha: 0.8),
                                   ),
                                 ),
-                              const SizedBox(width: 4),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 17,
-                                color: accentGold.withValues(alpha: 0.8),
-                              ),
                             ],
                           ),
                         ],

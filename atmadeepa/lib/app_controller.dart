@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart'
     show FieldValue, FirebaseFirestore;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -1403,7 +1404,7 @@ class AppController extends ChangeNotifier {
       isAiVoiceSelected && aiAccessMode == AiAccessMode.diptiCredits;
 
   /// In Grantha Vaani, both AI Powered TTS (Gemini) and Vāgdhenu TTS use
-  /// 10 Dipas per played verse when in Dipa Credits mode.
+  /// [DiptiAction.shlokaRecitation.cost] Dipas per played verse when in Dipa Credits mode.
   bool get requiresDipaForGranthaVaani =>
       isAiVoiceSelected && aiAccessMode == AiAccessMode.diptiCredits;
 
@@ -1899,15 +1900,19 @@ class AppController extends ChangeNotifier {
     final trimmed = question.trim();
     if (trimmed.isEmpty) return false;
 
+    final action = quizFollowUp
+        ? DiptiAction.quizFollowUp
+        : DiptiAction.acharyaChat;
+
     if (aiAccessMode == AiAccessMode.diptiCredits) {
       if (!auth.isAuthenticated) {
         satsangChatError = 'Please sign in to converse with Acharya-AI.';
         notifyListeners();
         return false;
       }
-      if (!dipti.hasEnough(DiptiAction.acharyaChat)) {
+      if (!dipti.hasEnough(action)) {
         satsangChatError =
-            'You need at least ${DiptiAction.acharyaChat.cost} Dipa offerings to converse with Acharya-AI. Kindle more in Dipa Hub.';
+            'You need at least ${action.cost} Dipa offerings to converse with Acharya-AI. Kindle more in Dipa Hub.';
         notifyListeners();
         return false;
       }
@@ -2034,10 +2039,12 @@ class AppController extends ChangeNotifier {
           : answer;
 
       final shouldDeductDipa = aiAccessMode == AiAccessMode.diptiCredits;
-      if (shouldDeductDipa && dipti.hasEnough(DiptiAction.acharyaChat)) {
+      if (shouldDeductDipa && dipti.hasEnough(action)) {
         dipti.consume(
-          DiptiAction.acharyaChat,
-          note: verse != null ? 'Verse ${verse.location}' : 'Acharya Dialogue',
+          action,
+          note: quizFollowUp
+              ? 'Quiz AI Explanation'
+              : (verse != null ? 'Verse ${verse.location}' : 'Acharya Dialogue'),
         );
       }
       dipti.recordAcharyaStudy(
@@ -2049,7 +2056,7 @@ class AppController extends ChangeNotifier {
       final structuredJson = structured.toJson();
       final responseTimestamp = DateTime.now();
       final timestamp = responseTimestamp.toIso8601String();
-      final offeredCost = shouldDeductDipa ? DiptiAction.acharyaChat.cost : 0;
+      final offeredCost = shouldDeductDipa ? action.cost : 0;
       conversation.add({
         'id': 'satsang_acharya_${responseTimestamp.microsecondsSinceEpoch}',
         'isUser': false,
@@ -2165,9 +2172,9 @@ class AppController extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      if (!dipti.hasEnough(DiptiAction.acharyaChat)) {
+      if (!dipti.hasEnough(DiptiAction.innerGuidance)) {
         innerChatError =
-            'You need at least ${DiptiAction.acharyaChat.cost} Dipa offerings to converse with Acharya-AI. Kindle more in Dipa Hub.';
+            'You need at least ${DiptiAction.innerGuidance.cost} Dipa offerings for Inner-State Guidance. Kindle more in Dipa Hub.';
         notifyListeners();
         return false;
       }
@@ -2234,9 +2241,10 @@ class AppController extends ChangeNotifier {
           _activeInnerInquiryId != thisInquiryId) {
         return false;
       }
-      if (dipti.hasEnough(DiptiAction.acharyaChat)) {
+      final shouldDeductDipa = aiAccessMode == AiAccessMode.diptiCredits;
+      if (shouldDeductDipa && dipti.hasEnough(DiptiAction.innerGuidance)) {
         dipti.consume(
-          DiptiAction.acharyaChat,
+          DiptiAction.innerGuidance,
           note:
               'Inner Guidance: ${topicTitle ?? activeInnerStateTopicTitle ?? "Self-Inquiry"}',
         );
@@ -2245,13 +2253,14 @@ class AppController extends ChangeNotifier {
 
       final responseTimestamp = DateTime.now();
       final timestamp = responseTimestamp.toIso8601String();
+      final offeredCost = shouldDeductDipa ? DiptiAction.innerGuidance.cost : 0;
       innerStateConversation.add({
         'id': 'inner_acharya_${responseTimestamp.microsecondsSinceEpoch}',
         'isUser': false,
         'text': answer,
         'timestamp': timestamp,
         'topic': topicTitle ?? activeInnerStateTopicTitle ?? '',
-        'dipaOffered': DiptiAction.acharyaChat.cost,
+        'dipaOffered': offeredCost,
         'dipaRemaining': diptiBalance,
       });
 
@@ -2262,7 +2271,7 @@ class AppController extends ChangeNotifier {
         'language': targetLang.code,
         'mode': 'inner_state_guidance',
         'topic': topicTitle ?? activeInnerStateTopicTitle ?? '',
-        'dipaOffered': DiptiAction.acharyaChat.cost,
+        'dipaOffered': offeredCost,
         'dipaRemaining': diptiBalance,
       });
 
@@ -4287,7 +4296,14 @@ class AppController extends ChangeNotifier {
       changed();
     });
     _scriptureFetches[scriptureId] = future;
-    changed();
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) changed();
+      });
+    } else {
+      changed();
+    }
     await future;
   }
 

@@ -515,7 +515,7 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
               const SizedBox(width: 8),
               Flexible(
                 child: AtmaText(
-                  '${context.localizeNumbers('+15')} ${copy('Dipas earned')}',
+                  '${context.localizeNumbers('+${DailyQuizService.perfectReward}')} ${copy('Dipas earned')}',
                   key: const ValueKey('quiz-reward'),
                   translate: false,
                   textAlign: TextAlign.center,
@@ -574,7 +574,7 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
                   },
                   icon: const DipaIcon(size: 18, animate: false),
                   label: AtmaText(
-                    copy('Claim +15 Dipas'),
+                    copy('Claim +${DailyQuizService.perfectReward} Dipas'),
                     translate: false,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,

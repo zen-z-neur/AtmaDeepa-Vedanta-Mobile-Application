@@ -457,8 +457,8 @@ class GranthaVaaniPlayer extends ChangeNotifier {
       );
     }
 
-    // Deduct 10 Dipas now that this verse is actually about to play
-    // (applies to both Gemini AI TTS and Vāgdhenu TTS in Grantha Vaani).
+    // Deduct [DiptiAction.shlokaRecitation.cost] Dipas now that this verse is
+    // actually about to play (applies to both Gemini AI TTS and Vāgdhenu TTS).
     if (needsDipa &&
         (synth.engineUsed == SanskritSpeechService.engineAi ||
             synth.engineUsed == SanskritSpeechService.engineVagdhenu)) {

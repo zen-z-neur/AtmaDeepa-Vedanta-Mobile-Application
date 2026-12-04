@@ -14,6 +14,9 @@ import 'package:path_provider/path_provider.dart';
 import '../content_catalog.dart';
 import 'cloud_asset_manager.dart';
 
+const int maxOfflineReleaseBytes = 250 * 1024 * 1024;
+const int maxOfflineReleaseCollectionRows = 50000;
+
 const contentCollections = [
   'scriptures',
   'chapters',
@@ -58,7 +61,8 @@ LocalCatalog verifiedCatalog(Json manifest, Json corpus) {
     final rows = (corpus[collection] as List? ?? const [])
         .map((row) => Map<String, dynamic>.from(row as Map))
         .toList();
-    if (rows.length != counts[collection] || rows.length > 15000) {
+    if (rows.length != counts[collection] ||
+        rows.length > maxOfflineReleaseCollectionRows) {
       throw FormatException('Incomplete $collection snapshot.');
     }
     rows.sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
@@ -360,7 +364,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
   }) async {
     if (!await file.exists()) return null;
     try {
-      if (await file.length() > 50 * 1024 * 1024) {
+      if (await file.length() > maxOfflineReleaseBytes) {
         throw const FormatException('Oversized cache.');
       }
       final filePath = file.path;
@@ -678,7 +682,9 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     ];
     for (final collection in collectionsToDownload) {
       final count = counts[collection];
-      if (count is! int || count < 0 || count > 15000) {
+      if (count is! int ||
+          count < 0 ||
+          count > maxOfflineReleaseCollectionRows) {
         throw const FormatException('Invalid snapshot count.');
       }
     }
@@ -839,7 +845,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
       'corpus': corpus,
       'syncedAt': syncedAt.toIso8601String(),
     });
-    if (utf8.encode(encoded).length > 50 * 1024 * 1024) {
+    if (utf8.encode(encoded).length > maxOfflineReleaseBytes) {
       throw const FormatException('Release exceeds the offline cache limit.');
     }
     final staging = File('${target.path}.tmp');
@@ -1059,7 +1065,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
         for (final row in page) {
           if (enforceByteLimit) {
             downloadedBytes += utf8.encode(jsonEncode(row)).length;
-            if (downloadedBytes > 50 * 1024 * 1024) {
+            if (downloadedBytes > maxOfflineReleaseBytes) {
               throw const FormatException(
                 'Release exceeds the offline cache limit.',
               );
@@ -1067,7 +1073,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
           }
           rows.add(row);
         }
-        if (rows.length > 15000) {
+        if (rows.length > maxOfflineReleaseCollectionRows) {
           throw const FormatException('Release exceeds client limits.');
         }
         downloadedRecords += page.length;

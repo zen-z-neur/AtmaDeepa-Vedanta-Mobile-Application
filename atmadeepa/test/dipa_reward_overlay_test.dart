@@ -44,29 +44,29 @@ void main() {
         final reward = wallet.claimDailyCheckIn();
         expect(wallet.takeEarnedReward(), reward);
         if (day == 7) {
-          expect(reward, 95); // daily + weekly milestone, one overlay
+          expect(reward, 10); // day-7 daily reward (weekly milestone claimed via streak badge)
         }
         expect(wallet.claimDailyCheckIn(), 0);
         expect(wallet.takeEarnedReward(), 0);
       }
       expect(wallet.completeChallenge('gita_contemplation'), isTrue);
-      expect(wallet.takeEarnedReward(), 35);
+      expect(wallet.takeEarnedReward(), 9);
       expect(wallet.completeChallenge('gita_contemplation'), isFalse);
       expect(wallet.takeEarnedReward(), 0);
       expect(wallet.redeemInviteCode('VEDANTA'), isTrue);
-      expect(wallet.takeEarnedReward(), 50);
+      expect(wallet.takeEarnedReward(), 25);
       wallet.purchasePack(DipaPack.standardPacks[1]);
       expect(wallet.takeEarnedReward(), 175);
-      wallet.replenish(20, reason: 'Rewarded ad');
-      expect(wallet.takeEarnedReward(), 20);
+      wallet.replenish(DiptiCreditService.rewardedAdAmount, reason: 'Rewarded ad');
+      expect(wallet.takeEarnedReward(), 12);
       wallet.quiz.startToday();
       for (var i = 0; i < 3; i++) {
         wallet.quiz.answer(0);
         wallet.quiz.next();
       }
       expect(wallet.takeEarnedReward(), 0);
-      expect(wallet.claimQuizReward(), 15);
-      expect(wallet.takeEarnedReward(), 15);
+      expect(wallet.claimQuizReward(), 6);
+      expect(wallet.takeEarnedReward(), 6);
       wallet.quiz.startToday();
       expect(wallet.takeEarnedReward(), 0);
       wallet.consume(DiptiAction.acharyaChat);
@@ -122,9 +122,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byType(DipaRewardOverlay), findsOneWidget);
-      expect(find.text('+15 Dipas'), findsOneWidget);
+      expect(find.text('+6 Dipas'), findsOneWidget);
       expect(find.text('Perfect'), findsOneWidget);
-      expect(app.dipti.balance, before + 15);
+      expect(app.dipti.balance, before + 6);
       await tester.runAsync(() async {
         final render =
             boundary.currentContext!.findRenderObject()!
@@ -242,4 +242,15 @@ void main() {
       wallet.dispose();
     },
   );
+
+  test('dipa_bonus.mp3 is bundled in APK assets', () {
+    expect(
+      File('assets/audio/dipa_bonus.mp3').lengthSync(),
+      greaterThan(10000),
+    );
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('assets/audio/dipa_bonus.mp3'),
+    );
+  });
 }

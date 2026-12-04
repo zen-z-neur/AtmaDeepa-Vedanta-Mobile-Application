@@ -138,7 +138,7 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
     final app = widget.app;
     final action = widget.contemplation
         ? DiptiAction.nididhyasana
-        : DiptiAction.verseCommentary;
+        : DiptiAction.forCommentaryLength(length);
 
     if (app.aiAccessMode == AiAccessMode.diptiCredits) {
       if (!app.auth.isAuthenticated) {
@@ -216,7 +216,8 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
       );
       if (!mounted || _activeGenerationId != thisId) return;
       app.aiStudyResults[targetKey] = answer;
-      if (app.dipti.hasEnough(action)) {
+      if (app.aiAccessMode == AiAccessMode.diptiCredits &&
+          app.dipti.hasEnough(action)) {
         final note = widget.isChapterMode
             ? '${widget.scripture!.title} Ch ${widget.chapter!.effectiveChapterNumber}'
             : 'Verse ${widget.verse!.location}';
@@ -371,7 +372,7 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                         }
                         final action = widget.contemplation
                             ? DiptiAction.nididhyasana
-                            : DiptiAction.verseCommentary;
+                            : DiptiAction.forCommentaryLength(length);
                         if (app.aiAccessMode == AiAccessMode.diptiCredits &&
                             app.auth.isAuthenticated &&
                             !app.dipti.hasEnough(action)) {

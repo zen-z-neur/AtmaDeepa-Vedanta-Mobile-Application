@@ -9,6 +9,7 @@
     mode: 'mission', // mission | new_scripture | existing_scripture | source_import | collection_bulk | queue
     selectedJobId: null,
     jobs: [],
+    dismissedJobIds: new Set(),
     pollTimer: null,
     lastPlan: null,
     missionPrompt: '',
@@ -90,7 +91,7 @@
   async function fetchJobs(ctx) {
     try {
       const res = await ctx.api('/api/ai/jobs', { silent: true });
-      agentState.jobs = Array.isArray(res?.jobs) ? res.jobs : [];
+      agentState.jobs = (Array.isArray(res?.jobs) ? res.jobs : []).filter(j => !agentState.dismissedJobIds.has(j.id));
       if (!agentState.selectedJobId && agentState.jobs.length) {
         agentState.selectedJobId = agentState.jobs[0].id;
       } else if (agentState.selectedJobId && !agentState.jobs.some(j => j.id === agentState.selectedJobId)) {
@@ -146,6 +147,8 @@
     const isRunning = job.status === 'running';
     const isPaused = job.status === 'paused';
     const canRetry = Boolean(job.canRetry || ['stopped', 'cancelled', 'failed', 'completed_with_errors'].includes(job.status));
+    const pendingChangesCount = !job.autoApplyPerBatch && !job._appliedManually ? (job.versesGenerated || 0) : 0;
+    const canApply = pendingChangesCount > 0;
 
     return `
       <div class="agent-job-card ${esc(job.status)}">
@@ -163,8 +166,10 @@
             ${job.scriptureId ? `<button type="button" class="btn btn-xs" data-agent-open-sc="${esc(job.scriptureId)}">Open Scripture →</button>` : ''}
             ${isRunning ? `<button type="button" class="btn btn-xs" data-agent-pause="${esc(job.id)}">⏸ Pause</button>` : ''}
             ${isPaused ? `<button type="button" class="btn btn-xs btn-ai solid" data-agent-resume="${esc(job.id)}">▶ Resume</button>` : ''}
-            ${(isRunning || isPaused) ? `<button type="button" class="btn btn-xs btn-danger" data-agent-stop="${esc(job.id)}">⏹ Stop</button>` : ''}
+            ${(isRunning || isPaused) ? `<button type="button" class="btn btn-xs btn-danger" data-agent-stop="${esc(job.id)}">⏹ Cancel</button>` : ''}
             ${canRetry ? `<button type="button" class="btn btn-xs btn-ai solid" data-agent-retry="${esc(job.id)}">↻ Retry Remaining</button>` : ''}
+            ${canApply ? `<button type="button" class="btn btn-xs btn-ok" data-agent-apply="${esc(job.id)}">✓ Apply (${pendingChangesCount})</button>` : ''}
+            ${(!isRunning && !isPaused) ? `<button type="button" class="btn btn-xs btn-ghost" data-agent-dismiss="${esc(job.id)}" title="Close / dismiss this batch job">✕ Close</button>` : ''}
           </div>
         </div>
 
@@ -256,10 +261,40 @@
         } catch (err) { ctx.toast(err.message, 'err'); }
       };
     });
+    container.querySelectorAll('[data-agent-apply]').forEach(btn => {
+      btn.onclick = async () => {
+        const job = agentState.jobs.find(j => j.id === btn.dataset.agentApply);
+        if (!job) return;
+        try {
+          const fullJob = await ctx.api(`/api/ai/jobs/${encodeURIComponent(job.id)}`);
+          if (!fullJob?.result?.changeset) return ctx.toast('No preview changeset found.', 'err');
+          await ctx.api('/api/ai/apply', {
+            method: 'POST',
+            body: JSON.stringify({ changeset: fullJob.result.changeset, label: `ai_agent_${job.scriptureId || 'batch'}` }),
+          });
+          job._appliedManually = true;
+          await ctx.refreshTree?.();
+          renderLiveBatchManagerPanel(ctx);
+          ctx.toast(`Applied generated changes for ${job.scriptureTitle}!`, 'ok');
+        } catch (err) { ctx.toast(err.message, 'err'); }
+      };
+    });
     container.querySelectorAll('[data-agent-open-sc]').forEach(btn => {
       btn.onclick = async () => {
         ctx.switchTab('scriptures');
         await ctx.openScripture(btn.dataset.agentOpenSc);
+      };
+    });
+    container.querySelectorAll('[data-agent-dismiss]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.agentDismiss;
+        agentState.dismissedJobIds.add(id);
+        agentState.jobs = agentState.jobs.filter(j => j.id !== id);
+        if (agentState.selectedJobId === id) {
+          agentState.selectedJobId = agentState.jobs[0]?.id || null;
+        }
+        renderAgentSidebar(ctx);
+        renderLiveBatchManagerPanel(ctx);
       };
     });
   }

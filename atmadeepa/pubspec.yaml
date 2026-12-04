@@ -104,6 +104,8 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/audio/splash_twinkle.mp3
+    - assets/audio/dipa_bonus.mp3
     - assets/audio/sadhana/meditation_bell.mp3
     - assets/illustrations/sadhana_posture.webp
     - assets/illustrations/meditating_silhouette.png

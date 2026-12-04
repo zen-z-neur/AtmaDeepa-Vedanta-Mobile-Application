@@ -637,38 +637,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
     IconData icon, {
     Color? iconColor,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = iconColor ?? AtmaColors.actionGradient(context).first;
     return Container(
-      width: 34,
-      height: 34,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AtmaColors.badgeMass(context),
-        border: Border.all(color: accent.withValues(alpha: 0.18), width: 1),
+        borderRadius: BorderRadius.circular(11),
+        color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
       ),
-      child: Icon(icon, size: 17, color: accent),
+      child: Icon(icon, size: 19, color: accent),
     );
   }
 
   Widget _rowDivider(BuildContext context) => Divider(
     height: 1,
-    indent: 62,
+    indent: 66,
     endIndent: 16,
-    color: AtmaColors.line(context).withValues(alpha: 0.14),
+    color: AtmaColors.line(context).withValues(alpha: 0.09),
   );
 
   Widget _settingsGroupCard({
     required BuildContext context,
     required Widget child,
   }) {
-    return AtmaGlass(
-      radius: 18,
-      dense: true,
-      shadow: false,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.055)
+            : Colors.white.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.035),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Material(
         color: Colors.transparent,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: child,
       ),
     );
@@ -681,9 +692,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData scopeIcon,
     Color? scopeColor,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = scopeColor ?? AtmaColors.muted(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+      padding: const EdgeInsets.fromLTRB(6, 18, 6, 8),
       child: Row(
         children: [
           Expanded(
@@ -700,18 +712,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          Icon(scopeIcon, size: 12, color: muted),
-          const SizedBox(width: 4),
-          Flexible(
-            child: AtmaText(
-              scopeCaption,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: muted,
-              ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: muted.withValues(alpha: isDark ? 0.14 : 0.09),
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(scopeIcon, size: 11.5, color: muted),
+                const SizedBox(width: 4),
+                AtmaText(
+                  scopeCaption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -754,7 +776,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       trailing: Icon(
         Icons.chevron_right_rounded,
         size: 20,
-        color: AtmaColors.muted(context),
+        color: AtmaColors.muted(context).withValues(alpha: 0.55),
       ),
       onTap: onTap,
     );
@@ -791,8 +813,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final isOffline = app.isOffline;
           final onlineColor = isDark ? Colors.greenAccent : Colors.green[800]!;
 
-          final readingSummary =
-              '${app.readingLanguage.labelFor(app.uiLanguage)} · ${app.sanskritFont}';
+          final readingSummary = app.sanskritFont;
           final chantingSummary = '${app.speechEngine} · ${context.tr(app.pace)}';
           final studyDataSummary =
               '${app.savedIds.length} ${context.tr('saved')} · ${app.verseNotes.length} ${context.tr('notes')}';
@@ -994,10 +1015,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         Row(
                                           children: [
                                               Container(
-                                                width: 36,
-                                                height: 36,
+                                                width: 38,
+                                                height: 38,
                                                 decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
+                                                  borderRadius:
+                                                      BorderRadius.circular(11),
                                                   color:
                                                       (isAuthenticated
                                                               ? (isOffline
@@ -1082,7 +1104,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         SizedBox(
                                           width: double.infinity,
                                           child: isAuthenticated
-                                              ? OutlinedButton.icon(
+                                              ? TextButton.icon(
                                                   onPressed: _confirmSignOut,
                                                   icon: const Icon(
                                                     Icons.logout_rounded,
@@ -1099,30 +1121,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                           FontWeight.w600,
                                                     ),
                                                   ),
-                                                  style:
-                                                      OutlinedButton.styleFrom(
-                                                        minimumSize: const Size(
-                                                          0,
-                                                          40,
+                                                  style: TextButton.styleFrom(
+                                                    minimumSize: const Size(
+                                                      0,
+                                                      42,
+                                                    ),
+                                                    backgroundColor: theme
+                                                        .colorScheme
+                                                        .error
+                                                        .withValues(
+                                                          alpha: isDark
+                                                              ? 0.16
+                                                              : 0.08,
                                                         ),
-                                                        foregroundColor: theme
-                                                            .colorScheme
-                                                            .error,
-                                                        side: BorderSide(
-                                                          color: theme
-                                                              .colorScheme
-                                                              .error
-                                                              .withValues(
-                                                                alpha: .45,
-                                                              ),
-                                                        ),
-                                                        shape: RoundedRectangleBorder(
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                12,
-                                                              ),
-                                                        ),
-                                                      ),
+                                                    foregroundColor:
+                                                        theme.colorScheme.error,
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            14,
+                                                          ),
+                                                    ),
+                                                  ),
                                                 )
                                               : AtmaFilledButton.icon(
                                                   onPressed: _openLogin,
@@ -1161,16 +1181,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     indent: 14,
                                     endIndent: 14,
                                     color: AtmaColors.line(context)
-                                        .withValues(alpha: 0.14),
+                                        .withValues(alpha: 0.09),
                                   ),
                                   ListTile(
                                     leading: Container(
-                                      width: 34,
-                                      height: 34,
+                                      width: 38,
+                                      height: 38,
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: AtmaColors.badgeMass(context),
+                                        borderRadius: BorderRadius.circular(11),
+                                        color: AtmaColors.gold.withValues(
+                                          alpha: isDark ? 0.18 : 0.12,
+                                        ),
                                       ),
                                       child: const DipaIcon(size: 19),
                                     ),
@@ -1395,11 +1417,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         alpha: 0.16,
                                       ),
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: AtmaColors.gold.withValues(
-                                          alpha: 0.35,
-                                        ),
-                                      ),
                                     ),
                                     child: Text(
                                       'DEV',

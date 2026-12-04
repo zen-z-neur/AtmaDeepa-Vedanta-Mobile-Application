@@ -320,12 +320,13 @@ class _DarshanamScreenState extends State<DarshanamScreen>
                             children: [
                               // 1. Search Sacred Texts Input Bar
                               _buildSearchField(context, dark),
-                              const SizedBox(height: 18),
 
                               // 2. Continue Reading Section
                               if (recentVerses.isNotEmpty) ...[
-                                const SectionLabel('Continue Reading'),
-                                const SizedBox(height: 10),
+                                const SectionLabel(
+                                  'Continue Reading',
+                                  padding: EdgeInsets.only(top: 18, bottom: 10),
+                                ),
                                 SizedBox(
                                   height:
                                       164 +
@@ -369,12 +370,13 @@ class _DarshanamScreenState extends State<DarshanamScreen>
                                 _BookmarksAndNotesTile(app: app),
                                 const SizedBox(height: 10),
                                 _GranthaVaaniLibraryTile(app: app),
-                                const SizedBox(height: 24),
                               ],
 
                               // 3. My Books Section (above Vedanta / Sacred Heritage tabs)
-                              const SectionLabel('My Books'),
-                              const SizedBox(height: 10),
+                              const SectionLabel(
+                                'My Books',
+                                padding: EdgeInsets.only(top: 20, bottom: 10),
+                              ),
                               if (myBooks.isEmpty)
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 4),
@@ -817,53 +819,42 @@ class _DarshanamScreenState extends State<DarshanamScreen>
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     return SizedBox(
-      height: 38,
+      height: 32,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         itemCount: filters.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final f = filters[index];
           final selected = _heritageCategoryFilter == f.$1;
+          final accent = AtmaColors.accent(context);
           return InkWell(
             key: ValueKey('heritage_cat_${f.$1}'),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(99),
             onTap: () {
               setState(() => _heritageCategoryFilter = f.$1);
             },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: ShapeDecoration(
-                gradient: selected ? AtmaColors.actionFill(context) : null,
-                color: selected ? null : AtmaColors.glassFill(context),
-                shape: StadiumBorder(
-                  side: BorderSide(
-                    color: selected
-                        ? Colors.transparent
-                        : AtmaColors.glassEdge(context),
-                  ),
-                ),
-                shadows: selected
-                    ? [
-                        BoxShadow(
-                          color: AtmaColors.accent(
-                            context,
-                          ).withValues(alpha: dark ? 0.35 : 0.22),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: selected
+                    ? accent.withValues(alpha: dark ? 0.24 : 0.14)
+                    : (dark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.black.withValues(alpha: 0.045)),
+                borderRadius: BorderRadius.circular(99),
               ),
               child: AtmaText(
                 f.$2,
                 style: TextStyle(
                   color: selected
-                      ? AtmaColors.onAction
+                      ? accent
                       : (dark ? Colors.white70 : Colors.black87),
-                  fontSize: 13,
+                  fontSize: 12.5,
+                  height: 1.0,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
@@ -953,52 +944,42 @@ class _DarshanamScreenState extends State<DarshanamScreen>
       ('sutras', 'Brahmasūtra'),
     ];
     return SizedBox(
-      height: 38,
+      height: 32,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         itemCount: filters.length,
-        separatorBuilder: (_, index) => const SizedBox(width: 8),
+        separatorBuilder: (_, index) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final f = filters[index];
           final selected = _selectedFilter == f.$1;
           final dark = Theme.of(context).brightness == Brightness.dark;
+          final accent = AtmaColors.accent(context);
           return InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(99),
             onTap: () {
               setState(() => _selectedFilter = f.$1);
             },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: ShapeDecoration(
-                gradient: selected ? AtmaColors.actionFill(context) : null,
-                color: selected ? null : AtmaColors.glassFill(context),
-                shape: StadiumBorder(
-                  side: BorderSide(
-                    color: selected
-                        ? Colors.transparent
-                        : AtmaColors.glassEdge(context),
-                  ),
-                ),
-                shadows: selected
-                    ? [
-                        BoxShadow(
-                          color: AtmaColors.accent(context)
-                              .withValues(alpha: dark ? 0.35 : 0.22),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: selected
+                    ? accent.withValues(alpha: dark ? 0.24 : 0.14)
+                    : (dark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.black.withValues(alpha: 0.045)),
+                borderRadius: BorderRadius.circular(99),
               ),
               child: AtmaText(
                 f.$2,
                 style: TextStyle(
                   color: selected
-                      ? AtmaColors.onAction
+                      ? accent
                       : (dark ? Colors.white70 : Colors.black87),
-                  fontSize: 13,
+                  fontSize: 12.5,
+                  height: 1.0,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
@@ -2702,8 +2683,11 @@ class _ScriptureDescriptionScreenState
     if (widget.app.catalog.versesFor(widget.scripture.id).isEmpty &&
         widget.app.catalog.readingBlocksFor(widget.scripture.id).isEmpty &&
         widget.app.catalog.vidhiStepsFor(widget.scripture.id).isEmpty) {
-      widget.app.ensureScriptureLoaded(widget.scripture.id).then((_) {
-        if (mounted) setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.app.ensureScriptureLoaded(widget.scripture.id).then((_) {
+          if (mounted) setState(() {});
+        });
       });
     }
   }

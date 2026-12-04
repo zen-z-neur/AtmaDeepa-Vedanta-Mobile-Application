@@ -11,7 +11,7 @@ class StreakMilestone {
   final int days;
   final int reward;
   final String date;
-  bool get isMonthly => reward == 200;
+  bool get isMonthly => reward == DailyStreak.monthlyMilestoneReward;
   Map<String, dynamic> toJson() => {
     'id': id,
     'days': days,
@@ -29,6 +29,12 @@ class StreakMilestone {
 
 class DailyStreak {
   DailyStreak({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  static const int firstWeekStartReward = 4;
+  static const int repeatWeekStartReward = 2;
+  static const int dailyStepReward = 1;
+  static const int weeklyMilestoneReward = 20;
+  static const int monthlyMilestoneReward = 60;
+
   final DateTime Function() _clock;
   final Set<String> _dates = {};
   final Set<String> _claimed = {};
@@ -36,7 +42,7 @@ class DailyStreak {
   final List<StreakMilestone> _milestones = [];
   int _count = 0;
   int _best = 0;
-  int _cycleStart = 15;
+  int _cycleStart = firstWeekStartReward;
   String? _last;
   int _lastReward = 0;
   DateTime get now => _clock();
@@ -64,9 +70,9 @@ class DailyStreak {
       List.unmodifiable(_milestones.reversed);
   DateTime? get lastVisit => _last == null ? null : DateTime.parse(_last!);
   int get nextReward {
-    if (_last == null) return 15;
-    if (_gap > 1 || _count % 7 == 0) return 5;
-    return _cycleStart + (_count % 7) * 5;
+    if (_last == null) return firstWeekStartReward;
+    if (_gap > 1 || _count % 7 == 0) return repeatWeekStartReward;
+    return _cycleStart + (_count % 7) * dailyStepReward;
   }
 
   int get todayReward => visitedToday ? _lastReward : nextReward;
@@ -79,9 +85,9 @@ class DailyStreak {
     final reward = nextReward;
     if (_last != null && _gap != 1) {
       _count = 0;
-      _cycleStart = 5;
+      _cycleStart = repeatWeekStartReward;
     } else if (_count > 0 && _count % 7 == 0) {
-      _cycleStart = 5;
+      _cycleStart = repeatWeekStartReward;
     }
     _count++;
     if (_count > _best) _best = _count;
@@ -96,7 +102,7 @@ class DailyStreak {
         StreakMilestone(
           id: id,
           days: _count,
-          reward: period == 7 ? 50 : 200,
+          reward: period == 7 ? weeklyMilestoneReward : monthlyMilestoneReward,
           date: _last!,
         ),
       );
@@ -162,8 +168,9 @@ class DailyStreak {
     }
     _count = json?['count'] as int? ?? run;
     _best = json?['best'] as int? ?? best;
-    _cycleStart = json?['cycleStart'] as int? ?? (sorted.isEmpty ? 15 : 5);
-    _lastReward = json?['lastReward'] as int? ?? (sorted.isEmpty ? 0 : 7);
+    _cycleStart = json?['cycleStart'] as int? ??
+        (sorted.isEmpty ? firstWeekStartReward : repeatWeekStartReward);
+    _lastReward = json?['lastReward'] as int? ?? (sorted.isEmpty ? 0 : firstWeekStartReward);
     _milestones
       ..clear()
       ..addAll(

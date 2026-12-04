@@ -47,7 +47,7 @@ abstract final class AtmaAiConfig {
   static const String managedSpeechModel = 'gemini-3.8-flash-tts';
 
   /// Default initial gift of Dīpa granted to new seekers upon first login.
-  static const int initialDipaGift = 48;
+  static const int initialDipaGift = 30;
 
   /// Backward-compatibility alias for [initialDipaGift].
   static const int initialDiptiGift = initialDipaGift;

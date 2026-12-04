@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
+import '../quiz/daily_quiz_service.dart';
 import '../quiz/quiz_copy.dart';
 import '../ui_components.dart';
 import 'dipa_widgets.dart';
@@ -124,7 +125,7 @@ class _DailyQuizCardState extends State<DailyQuizCard>
 
       return Semantics(
         label:
-            '${copy('Daily quiz')}, ${copy(status)}, ${copy('15 Dipas for 3/3')}',
+            '${copy('Daily quiz')}, ${copy(status)}, ${copy('${DailyQuizService.perfectReward} Dipas for 3/3')}',
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -264,7 +265,7 @@ class _DailyQuizCardState extends State<DailyQuizCard>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           AtmaText(
-                            '+${context.localizeNumbers('15')}',
+                            '+${context.localizeNumbers('${DailyQuizService.perfectReward}')}',
                             translate: false,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
@@ -278,7 +279,7 @@ class _DailyQuizCardState extends State<DailyQuizCard>
                     )
                   else ...[
                     DipaRewardAmount(
-                      amount: 15,
+                      amount: DailyQuizService.perfectReward,
                       color: isClaimed ? claimedGreen : stateAccent,
                     ),
                     if (isClaimed)

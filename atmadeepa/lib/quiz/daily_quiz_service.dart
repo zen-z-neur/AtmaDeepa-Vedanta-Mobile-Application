@@ -13,7 +13,7 @@ class DailyQuizService extends ChangeNotifier {
     : _clock = clock ?? DateTime.now;
 
   static const questionCount = 3;
-  static const perfectReward = 15;
+  static const perfectReward = 6;
   final DateTime Function() _clock;
   final Map<String, Map<String, dynamic>> _attempts = {};
   String? _activeDay;

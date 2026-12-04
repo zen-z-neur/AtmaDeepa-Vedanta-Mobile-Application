@@ -56,16 +56,16 @@ void main() {
       wallet.claimMilestone(id);
     }
     expect(wallet.claimMilestone('shloka_1'), 0);
-    expect(wallet.balance, 5 + 8 + 10 + 30);
+    expect(wallet.balance, 2 + 3 + 4 + 12);
     expect(wallet.badgeDates['parayana_nirvana_shatkam'], '2026-11-17');
     for (final count in [1, 1, 0, 1]) {
       wallet.recordReflectionCount(count);
     }
     wallet.claimMilestone('reflection_1');
-    expect(wallet.balance, 58);
+    expect(wallet.balance, 23);
     final restored = DiptiCreditService()..loadFromJson(wallet.toJson());
     addTearDown(restored.dispose);
-    expect(restored.balance, 58);
+    expect(restored.balance, 23);
     expect(restored.badgeDates, wallet.badgeDates);
     expect(restored.takeEarnedReward(), 0);
     expect(
@@ -137,7 +137,7 @@ void main() {
     for (final id in restored.badgeDates.keys.toList()) {
       restored.claimMilestone(id);
     }
-    expect(restored.balance, 173);
+    expect(restored.balance, 70);
     expect(restored.unclaimedMilestoneCount, 0);
     expect(restored.claimMilestone('chanting_1'), 0);
     expect(PracticeMilestone.all, hasLength(103));
@@ -255,7 +255,7 @@ void main() {
       );
       expect(find.text('Read your first shloka.'), findsOneWidget);
       expect(
-        find.textContaining('5 Dipas', findRichText: true),
+        find.textContaining('2 Dipas', findRichText: true),
         findsOneWidget,
       );
       expect(find.byType(AchievementCard), findsNothing);
@@ -284,7 +284,7 @@ void main() {
       );
       await tester.tap(find.byType(AtmaFilledButton));
       await tester.pump();
-      expect(app.dipti.balance, before + 5);
+      expect(app.dipti.balance, before + 2);
       expect(app.dipti.unclaimedMilestoneCount, 0);
       expect(find.text('Reward claimed'), findsOneWidget);
       await savePreview(const String.fromEnvironment('EARNED_POPUP_PREVIEW'));
@@ -395,7 +395,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       final published = repo.practice['gita']![uid]!;
       expect((published['shared'] as Map).keys, ['shloka_1']);
-      expect(app.dipti.balance, before + 5);
+      expect(app.dipti.balance, before + 2);
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
       auth.dispose();

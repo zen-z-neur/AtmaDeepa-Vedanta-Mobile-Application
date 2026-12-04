@@ -606,10 +606,13 @@ class _ConfirmDipaOfferingDialogState
     return switch (action) {
       DiptiAction.shlokaRecitation => 'Vedic Sanskrit Chanting',
       DiptiAction.acharyaChat => 'Contemplative Dialogue with Acharya',
+      DiptiAction.innerGuidance => 'Personal Inner-State Counseling',
       DiptiAction.verseCommentary ||
       DiptiAction.verseCommentaryShort ||
       DiptiAction.verseCommentaryLong => 'Traditional Vedantic Purport',
+      DiptiAction.conceptDissection => 'Advaitic Concept & Doubt Analysis',
       DiptiAction.nididhyasana => 'Inner Contemplation & Nididhyāsana',
+      DiptiAction.quizFollowUp => 'Daily Quiz Verse Clarification',
       _ => 'Contemplative AI Inquiry',
     };
   }
@@ -1348,28 +1351,43 @@ class _DipaOfferingsSheet extends StatelessWidget {
                     color: AtmaColors.line(context).withValues(alpha: 0.20),
                   ),
 
-                  // 4 Minimal Offering Cost Rows (Icon + Heading + Cost)
-                  _DipaCostTile(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    title: 'Acharya Dialogue',
-                    cost: DiptiAction.acharyaChat.cost,
-                  ),
+                  // Complete AI Offering Cost Rows (Icon + Heading + Dynamic Cost)
                   _DipaCostTile(
                     icon: Icons.graphic_eq_rounded,
                     title: 'Divine AI Chanting',
                     cost: DiptiAction.shlokaRecitation.cost,
                   ),
                   _DipaCostTile(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: 'Acharya Dialogue',
+                    cost: DiptiAction.acharyaChat.cost,
+                  ),
+                  _DipaCostTile(
+                    icon: Icons.favorite_border_rounded,
+                    title: 'Inner-State Guidance',
+                    cost: DiptiAction.innerGuidance.cost,
+                  ),
+                  _DipaCostTile(
                     icon: Icons.menu_book_outlined,
                     title: 'Vedantic Commentary',
-                    cost: 5,
+                    cost: DiptiAction.verseCommentary.cost,
                     badgeLabel:
-                        '${context.localizeNumbers('3')}–${context.localizeNumbers('10')}',
+                        '${context.localizeNumbers('${DiptiAction.verseCommentaryShort.cost}')}–${context.localizeNumbers('${DiptiAction.verseCommentaryLong.cost}')}',
+                  ),
+                  _DipaCostTile(
+                    icon: Icons.psychology_outlined,
+                    title: 'Concept Dissection',
+                    cost: DiptiAction.conceptDissection.cost,
                   ),
                   _DipaCostTile(
                     icon: Icons.self_improvement_rounded,
                     title: 'Guided Nididhyasana',
                     cost: DiptiAction.nididhyasana.cost,
+                  ),
+                  _DipaCostTile(
+                    icon: Icons.quiz_outlined,
+                    title: 'Quiz AI Explanation',
+                    cost: DiptiAction.quizFollowUp.cost,
                   ),
 
                   const SizedBox(height: 14),
@@ -1462,7 +1480,7 @@ class _DipaCostTile extends StatelessWidget {
     final primaryTextColor = theme.colorScheme.onSurface;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.5),
+      padding: const EdgeInsets.symmetric(vertical: 6.5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

@@ -28,8 +28,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
   late final Animation<double> _pulseAnimation;
 
   double _progress = 0.0;
-  int _downloadedBytes = 0;
-  int _totalBytes = CloudAssetManager.instance.totalRequiredBytes;
   int _completed = 0;
   int _total = CloudAssetManager.allAssets.length;
   bool _isHydrating = false;
@@ -50,7 +48,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
     );
 
     _total = CloudAssetManager.allAssets.length;
-    _totalBytes = CloudAssetManager.instance.totalRequiredBytes;
     widget.app.connectivity.addListener(_onConnectivityChanged);
     _startPrefetch();
   }
@@ -101,7 +98,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
 
     if (CloudAssetManager.instance.isAssetsCached) {
       setState(() {
-        _downloadedBytes = _totalBytes;
         _progress = 1.0;
         _isHydrating = true;
       });
@@ -126,8 +122,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
             onByteProgress: (progress) {
               if (!mounted) return;
               setState(() {
-                _downloadedBytes = progress.downloadedBytes;
-                _totalBytes = progress.totalBytes;
                 _completed = progress.completedFiles;
                 _total = progress.totalFiles;
                 _progress = progress.fraction;
@@ -140,7 +134,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                 _completed >= _total ||
                 CloudAssetManager.instance.isAssetsCached) {
               setState(() {
-                _downloadedBytes = _totalBytes;
                 _progress = 1.0;
                 _isHydrating = true;
               });
@@ -167,7 +160,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
     _pulseController.value = 1.0;
     setState(() {
       _progress = 1.0;
-      _downloadedBytes = _totalBytes;
       _completed = _total;
       _isHydrating = false;
       _isDone = true;
@@ -176,7 +168,6 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
       if (mounted) widget.app.completeSanctuaryPreparation();
     });
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -221,13 +212,10 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                     AnimatedBuilder(
                       animation: _pulseAnimation,
                       builder: (context, child) {
-                        final opacity =
-                            0.88 + (0.12 * _pulseAnimation.value);
+                        final opacity = 0.88 + (0.12 * _pulseAnimation.value);
                         return Opacity(opacity: opacity, child: child);
                       },
-                      child: const ClipOval(
-                        child: BrandLogoArtwork(size: 80),
-                      ),
+                      child: const ClipOval(child: BrandLogoArtwork(size: 80)),
                     ),
 
                     const SizedBox(height: 32),

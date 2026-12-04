@@ -1344,14 +1344,8 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       width: double.infinity,
       decoration: BoxDecoration(
         color: dark
-            ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.55)
-            : Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
-        border: Border(
-          bottom: BorderSide(
-            color: AtmaColors.line(context).withValues(alpha: 0.45),
-            width: 0.8,
-          ),
-        ),
+            ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.45)
+            : Theme.of(context).colorScheme.surface.withValues(alpha: 0.72),
       ),
       child: Center(
         child: ConstrainedBox(
@@ -1673,18 +1667,14 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
                 color: dark
-                    ? const Color(0xFF231610).withValues(alpha: 0.72)
-                    : Colors.white.withValues(alpha: 0.78),
+                    ? const Color(0xFF231610).withValues(alpha: 0.82)
+                    : Colors.white.withValues(alpha: 0.88),
                 borderRadius: BorderRadius.circular(32),
-                border: Border.all(
-                  color: AtmaColors.glassEdge(context),
-                  width: 1,
-                ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: dark ? 0.24 : 0.06),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
+                    color: Colors.black.withValues(alpha: dark ? 0.26 : 0.06),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
@@ -2620,11 +2610,13 @@ class _QuickSettingPill extends StatelessWidget {
                       ? const Color(0xFF261811).withValues(alpha: 0.78)
                       : Colors.white.withValues(alpha: 0.82)),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: active
-                  ? accent.withValues(alpha: 0.65)
-                  : AtmaColors.glassEdge(context),
-            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? 0.20 : 0.045),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -2763,22 +2755,22 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
         curve: Curves.easeOutCubic,
         child: Material(
           color: Colors.transparent,
-          child: InkWell(
+          child: GestureDetector(
             key: ValueKey('grantha_vaani_card_${verse.id}'),
-            borderRadius: BorderRadius.circular(22),
+            behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 320),
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(26),
                 gradient: isActive
                     ? LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: dark
-                            ? const [Color(0xFF381F15), Color(0xFF26130B)]
-                            : const [Color(0xFFFFF1E5), Color(0xFFF9D8C2)],
+                            ? const [Color(0xFF331D14), Color(0xFF23120B)]
+                            : const [Color(0xFFFFF6EE), Color(0xFFFBE6D6)],
                       )
                     : null,
                 color: isActive
@@ -2786,27 +2778,36 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
                     : (dark
                           ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
                           : AtmaColors.surfaceLight.withValues(alpha: 0.78)),
-                border: Border.all(
-                  color: isActive
-                      ? accent.withValues(alpha: isListening ? 0.90 : 0.55)
-                      : AtmaColors.glassEdge(context),
-                  width: isActive ? (isListening ? 1.8 : 1.2) : 1.0,
-                ),
                 boxShadow: isActive
                     ? [
                         BoxShadow(
                           color: accent.withValues(
                             alpha: isListening
-                                ? (dark ? 0.28 : 0.16)
-                                : (dark ? 0.14 : 0.08),
+                                ? (dark ? 0.30 : 0.16)
+                                : (dark ? 0.16 : 0.08),
                           ),
-                          blurRadius: isListening ? 20 : 12,
-                          offset: const Offset(0, 6),
+                          blurRadius: isListening ? 28 : 22,
+                          offset: const Offset(0, 10),
+                        ),
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: dark ? 0.22 : 0.04,
+                          ),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
                         ),
                       ]
-                    : null,
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: dark ? 0.14 : 0.03,
+                          ),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
               ),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -2999,14 +3000,10 @@ class _GranthaVaaniSkeletonCard extends StatelessWidget {
         scale: 0.96,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(26),
             color: dark
                 ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
                 : AtmaColors.surfaceLight.withValues(alpha: 0.78),
-            border: Border.all(
-              color: AtmaColors.glassEdge(context),
-              width: 1.0,
-            ),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: AnimatedBuilder(

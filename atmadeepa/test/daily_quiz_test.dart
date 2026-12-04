@@ -208,15 +208,15 @@ void main() {
     },
   );
 
-  test('3/3 awards exactly 15 Dipas once when manually claimed, including after restore and reopen', () {
+  test('3/3 awards exactly 6 Dipas once when manually claimed, including after restore and reopen', () {
     final wallet = DiptiCreditService(initialBalance: 20);
     wallet.quiz.startToday();
     finish(wallet.quiz);
     // Not immediately auto-claimed upon completion
     expect(wallet.balance, 20);
     expect(wallet.quiz.rewardClaimed, isFalse);
-    expect(wallet.claimQuizReward(), 15);
-    expect(wallet.balance, 35);
+    expect(wallet.claimQuizReward(), 6);
+    expect(wallet.balance, 26);
     expect(wallet.claimQuizReward(), 0);
     expect(
       wallet.history.where((t) => t.actionName == 'Daily quiz'),
@@ -225,10 +225,10 @@ void main() {
     expect(wallet.quiz.rewardClaimed, isTrue);
     wallet.quiz.startToday();
     wallet.quiz.next();
-    expect(wallet.balance, 35);
+    expect(wallet.balance, 26);
     final restored = DiptiCreditService()..loadFromJson(wallet.toJson());
     restored.quiz.startToday();
-    expect(restored.balance, 35);
+    expect(restored.balance, 26);
     expect(restored.quiz.showingResult, isTrue);
     expect(restored.quiz.takePerfectReward(), isFalse);
     expect(restored.claimQuizReward(), 0);
@@ -264,15 +264,15 @@ void main() {
     app.dipti.quiz.startToday();
     final balance = app.dipti.balance;
     finish(app.dipti.quiz);
-    expect(app.dipti.claimQuizReward(), 15);
-    expect(app.dipti.balance, balance + 15);
+    expect(app.dipti.claimQuizReward(), 6);
+    expect(app.dipti.balance, balance + 6);
     app.switchPrivateOwnerForTesting('seeker-b');
     app.dipti.quiz.startToday();
     expect(app.dipti.quiz.answers, isEmpty);
     app.switchPrivateOwnerForTesting('seeker-a');
     app.dipti.quiz.startToday();
     expect(app.dipti.quiz.rewardClaimed, isTrue);
-    expect(app.dipti.balance, balance + 15);
+    expect(app.dipti.balance, balance + 6);
     app.switchPrivateOwnerForTesting('guest');
     app.dipti.quiz.startToday();
     expect(app.dipti.quiz.answers, isEmpty);
@@ -283,7 +283,7 @@ void main() {
     expect(restored.dipti.quiz.answers, isEmpty);
     restored.switchPrivateOwnerForTesting('seeker-a');
     restored.dipti.quiz.startToday();
-    expect(restored.dipti.balance, balance + 15);
+    expect(restored.dipti.balance, balance + 6);
     expect(restored.dipti.quiz.rewardClaimed, isTrue);
     app.dispose();
     restored.dispose();
@@ -424,7 +424,7 @@ void main() {
     expect(find.byKey(const ValueKey('quiz-claim-reward')), findsOneWidget);
     await tapVisible(tester, find.byKey(const ValueKey('quiz-claim-reward')));
     expect(find.byKey(const ValueKey('quiz-reward')), findsOneWidget);
-    expect(app.dipti.balance, before + 15);
+    expect(app.dipti.balance, before + 6);
     await tapVisible(tester, find.byKey(const PageStorageKey('quiz-review')));
     expect(
       find.textContaining(app.dipti.quiz.questions.first.english.question),

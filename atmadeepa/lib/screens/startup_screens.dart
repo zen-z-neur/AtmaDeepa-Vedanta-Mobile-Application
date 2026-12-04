@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../app_controller.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
+import '../services/splash_sound.dart';
 import '../ui_components.dart';
 
 /// Editorial warm ink colors calibrated for the warm parchment / obsidian
@@ -25,6 +27,8 @@ class SplashScreen extends StatefulWidget {
     this.revealAnimation,
     this.settingsReady,
     this.onRevealComplete,
+    this.enableSound = true,
+    this.onWordmarkSound,
   });
 
   final AppController? app;
@@ -33,6 +37,12 @@ class SplashScreen extends StatefulWidget {
   final Animation<double>? revealAnimation;
   final Future<void>? settingsReady;
   final VoidCallback? onRevealComplete;
+
+  /// Plays the bundled twinkle audio as the ĀtmaDīpa wordmark animates.
+  final bool enableSound;
+
+  /// Optional callback invoked when the wordmark animation sound triggers.
+  final VoidCallback? onWordmarkSound;
 
   static const revealDuration = Duration(milliseconds: 2500);
   static const displayDuration = Duration(milliseconds: 3000);
@@ -44,7 +54,9 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _entrance;
+  final SplashSoundPlayer _splashSound = SplashSoundPlayer();
   bool _retrying = false;
+  bool _soundTriggered = false;
   bool _hapticTriggered = false;
 
   Animation<double> get _timeline => widget.revealAnimation ?? _entrance;
@@ -62,6 +74,9 @@ class _SplashScreenState extends State<SplashScreen>
         widget.onRevealComplete?.call();
       }
     });
+    if (widget.enableSound && widget.revealAnimation == null) {
+      unawaited(_splashSound.preload());
+    }
     if (widget.revealAnimation != null) {
       widget.revealAnimation!.addListener(_onTimelineTick);
     } else if (widget.settingsReady == null) {
@@ -74,7 +89,15 @@ class _SplashScreenState extends State<SplashScreen>
   void _onTimelineTick() {
     if (!mounted) return;
     if (MediaQuery.disableAnimationsOf(context)) return;
-    if (!_hapticTriggered && _timeline.value >= 0.82) {
+    final v = _timeline.value;
+    if (!_soundTriggered && v >= 0.42) {
+      _soundTriggered = true;
+      widget.onWordmarkSound?.call();
+      if (widget.enableSound) {
+        unawaited(_splashSound.playOnce());
+      }
+    }
+    if (!_hapticTriggered && v >= 0.82) {
       _hapticTriggered = true;
       HapticFeedback.selectionClick();
     }
@@ -98,6 +121,7 @@ class _SplashScreenState extends State<SplashScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
+      _splashSound.disposeNow();
       if (widget.revealAnimation == null) {
         _entrance.stop();
         _entrance.value = 1;
@@ -109,6 +133,7 @@ class _SplashScreenState extends State<SplashScreen>
   void dispose() {
     _entrance.removeListener(_onTimelineTick);
     widget.revealAnimation?.removeListener(_onTimelineTick);
+    _splashSound.fadeOutAndDispose();
     _entrance.dispose();
     super.dispose();
   }

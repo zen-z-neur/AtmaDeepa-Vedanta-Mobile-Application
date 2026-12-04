@@ -210,10 +210,13 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final settings = Completer<void>();
     var completed = false;
+    var soundCount = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: SplashScreen(
           settingsReady: settings.future,
+          enableSound: false,
+          onWordmarkSound: () => soundCount++,
           onRevealComplete: () => completed = true,
         ),
       ),
@@ -230,6 +233,7 @@ void main() {
     expect(tester.getCenter(logo), initialCenter);
     expect(tester.getCenter(aura), initialCenter);
     expect(completed, isFalse);
+    expect(soundCount, 0);
 
     settings.complete();
     await tester.pump();
@@ -237,20 +241,44 @@ void main() {
     await tester.pump(const Duration(milliseconds: 750));
     expect(tester.getCenter(logo).dy, lessThan(initialCenter.dy));
     expect(tester.getCenter(aura), tester.getCenter(logo));
+    expect(soundCount, 1);
     await tester.pump(const Duration(seconds: 2));
     expect(completed, isTrue);
+    expect(soundCount, 1);
     expect(tester.getCenter(aura), tester.getCenter(logo));
   });
 
-  test('Cinzel bold display font is bundled with its OFL license', () {
+  testWidgets('splash twinkle sound is skipped when animations are disabled', (
+    tester,
+  ) async {
+    var soundCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: SplashScreen(
+            enableSound: false,
+            onWordmarkSound: () => soundCount++,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(soundCount, 0);
+  });
+
+  test('Cinzel bold font and splash twinkle audio are bundled in APK assets', () {
     expect(
       File('assets/fonts/Cinzel-Variable.ttf').lengthSync(),
       greaterThan(100000),
     );
     expect(File('assets/fonts/OFL-Cinzel.txt').existsSync(), isTrue);
     expect(
-      File('pubspec.yaml').readAsStringSync(),
-      contains('family: Cinzel'),
+      File('assets/audio/splash_twinkle.mp3').lengthSync(),
+      greaterThan(10000),
     );
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('family: Cinzel'));
+    expect(pubspec, contains('assets/audio/splash_twinkle.mp3'));
   });
 }

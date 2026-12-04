@@ -195,7 +195,10 @@ class _DipaHubScreenState extends State<DipaHubScreen>
           'No ad available right now. Please try again later.',
         );
       } else if (result == RewardedAdResult.dismissed) {
-        showMessage(context, 'Finish the ad to receive 20 Dipas.');
+        showMessage(
+          context,
+          'Finish the ad to receive ${DiptiCreditService.rewardedAdAmount} Dipas.',
+        );
       }
     });
   }
@@ -258,7 +261,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
     SharePlus.instance.share(
       ShareParams(
         text:
-            'Join me on AtmaDeepa for Vedanta study and AI Acharya contemplation. Use my invite code: $code to receive 50 Dipas!',
+            'Join me on AtmaDeepa for Vedanta study and AI Acharya contemplation. Use my invite code: $code to receive ${DiptiCreditService.referralRewardAmount} Dipas!',
         subject: 'AtmaDeepa',
         sharePositionOrigin: box == null
             ? null
@@ -525,7 +528,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
           title: 'Watch an ad',
           subtitle: '',
           icon: Icons.ondemand_video_rounded,
-          reward: 20,
+          reward: DiptiCreditService.rewardedAdAmount,
           busy: _loadingAd,
           onTap: _watchAd,
         ),
@@ -542,7 +545,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
           title: 'Invite Friends',
           subtitle: '',
           icon: Icons.group_add_rounded,
-          reward: 50,
+          reward: DiptiCreditService.referralRewardAmount,
           onTap: () => _requireAuthThen(_shareAppWithFriends),
         ),
         const SizedBox(height: 8),
@@ -550,7 +553,7 @@ class _DipaHubScreenState extends State<DipaHubScreen>
           title: 'Have an invite code?',
           subtitle: '',
           icon: Icons.redeem_rounded,
-          reward: 50,
+          reward: DiptiCreditService.referralRewardAmount,
           onTap: _showInviteCode,
         ),
         const SizedBox(height: 20),
@@ -1369,7 +1372,11 @@ class _RecentHistorySection extends StatelessWidget {
                               ..sort(
                                 (a, b) => b.timestamp.compareTo(a.timestamp),
                               );
-                            return Flexible(
+                            return ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight:
+                                    MediaQuery.sizeOf(context).height * 0.55,
+                              ),
                               child: ListView.builder(
                                 shrinkWrap: true,
                                 itemCount: rows.length,

@@ -104,18 +104,18 @@ class _SheetIconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = scope == SettingsScope.developer
         ? Theme.of(context).colorScheme.tertiary
         : AtmaColors.actionGradient(context).first;
     return Container(
-      width: 36,
-      height: 36,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AtmaColors.badgeMass(context),
-        border: Border.all(color: accent.withValues(alpha: 0.22)),
+        borderRadius: BorderRadius.circular(11),
+        color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
       ),
-      child: Icon(icon, size: 18, color: accent),
+      child: Icon(icon, size: 19, color: accent),
     );
   }
 }
@@ -169,14 +169,25 @@ class _ScopePill extends StatelessWidget {
 }
 
 Widget _sheetCard(BuildContext context, {required Widget child}) {
-  return AtmaGlass(
-    radius: 16,
-    dense: true,
-    shadow: false,
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  return Container(
+    decoration: BoxDecoration(
+      color: isDark
+          ? Colors.white.withValues(alpha: 0.055)
+          : Colors.white.withValues(alpha: 0.90),
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.035),
+          blurRadius: 14,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    ),
     child: Material(
       color: Colors.transparent,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: child,
     ),
   );

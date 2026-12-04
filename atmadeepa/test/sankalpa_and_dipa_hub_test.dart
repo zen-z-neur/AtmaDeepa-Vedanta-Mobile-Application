@@ -71,7 +71,7 @@ void main() {
             SankalpaChallenge.byId('parayana_nirvana_shatkam')?.isParayana,
             isTrue,
           );
-          expect(SankalpaState.triadCompletionBonus, 30);
+          expect(SankalpaState.triadCompletionBonus, 10);
         },
       );
 
@@ -258,11 +258,11 @@ void main() {
           wallet.badgeDates['parayana_nirvana_shatkam'],
           isNotNull,
         );
-        // Claim earned milestones -> Nirvana Shatkam Parayana awards +30 Dipas
+        // Claim earned milestones -> Nirvana Shatkam Parayana awards +12 Dipas
         for (final id in wallet.badgeDates.keys.toList()) {
           wallet.claimMilestone(id);
         }
-        expect(wallet.balance, 10 + 5 + 8 + 10 + 30);
+        expect(wallet.balance, 10 + 2 + 3 + 4 + 12);
         expect(
           wallet.completedChallenges.contains('parayana_nirvana_shatkam'),
           isTrue,
@@ -352,14 +352,14 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('daily-checkin-next')));
         await tester.pumpAndSettle();
 
-        // Verify manual Claim button is present and claims +15 Dipas when tapped
+        // Verify manual Claim button is present and claims +4 Dipas on Day 1 when tapped
         final claimBtn = find.byKey(const ValueKey('daily-check-in-claim'));
         expect(claimBtn, findsOneWidget);
         await tester.tap(claimBtn);
         await tester.pumpAndSettle();
 
         expect(app.dipti.canClaimDailyCheckIn, isFalse);
-        expect(app.dipti.balance, beforeBalance + 15);
+        expect(app.dipti.balance, beforeBalance + 4);
         expect(
           find.byKey(const ValueKey('daily-check-in-claimed-badge')),
           findsOneWidget,

@@ -5,6 +5,7 @@ import 'package:atmadeepa/app_controller.dart';
 import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/main.dart';
 import 'package:atmadeepa/screens/grantha_vaani_screen.dart';
+import 'package:atmadeepa/services/dipti_credit_service.dart';
 import 'package:atmadeepa/services/practice_milestone.dart';
 import 'package:atmadeepa/services/sanskrit_speech_service.dart';
 import 'package:flutter/material.dart';
@@ -497,12 +498,17 @@ void main() {
       Navigator.of(tester.element(find.byType(GranthaVaaniScreen))).pop();
       await tester.pumpAndSettle();
 
-      // 2. Tap Start Listening with Vagdhenu selected -> shows 10-Dipa popup with Continue Listening
+      // 2. Tap Start Listening with AI voice selected -> shows Dipa popup with Continue Listening
       await tester.tap(
         find.byKey(const ValueKey('grantha_vaani_start_stop_button')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Grantha Vaani · 10 Dipas / Verse'), findsOneWidget);
+      expect(
+        find.text(
+          'Grantha Vaani · ${DiptiAction.shlokaRecitation.cost} Dipas / Verse',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Continue Listening'), findsOneWidget);
       // Dipas have NOT been deducted yet before playing
       expect(app.diptiBalance, 50);

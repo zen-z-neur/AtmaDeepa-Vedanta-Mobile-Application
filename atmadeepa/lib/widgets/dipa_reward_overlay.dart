@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../services/dipti_credit_service.dart';
+import '../services/splash_sound.dart';
 import '../ui_components.dart';
 import 'dipa_widgets.dart';
 
@@ -29,6 +31,10 @@ class DipaRewardHost extends StatefulWidget {
 class _DipaRewardHostState extends State<DipaRewardHost>
     with WidgetsBindingObserver {
   final _pending = <int>[];
+  final _bonusSound = SplashSoundPlayer(
+    asset: 'audio/dipa_bonus.mp3',
+    volume: 0.90,
+  );
   int? _amount;
   int _sequence = 0;
   bool _scheduled = false;
@@ -37,6 +43,9 @@ class _DipaRewardHostState extends State<DipaRewardHost>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.enabled) {
+      unawaited(_bonusSound.preload());
+    }
     widget.wallet?.addListener(_walletChanged);
     _walletChanged();
   }
@@ -51,6 +60,9 @@ class _DipaRewardHostState extends State<DipaRewardHost>
     if (oldWidget.wallet != widget.wallet || oldWidget.owner != widget.owner) {
       _pending.clear();
       _amount = null;
+    }
+    if (widget.enabled && !oldWidget.enabled) {
+      unawaited(_bonusSound.preload());
     }
     _walletChanged();
   }
@@ -82,11 +94,15 @@ class _DipaRewardHostState extends State<DipaRewardHost>
       _amount = _pending.isEmpty ? null : _pending.removeAt(0);
       _sequence++;
     });
-    if (_amount != null) HapticFeedback.mediumImpact();
+    if (_amount != null) {
+      HapticFeedback.mediumImpact();
+      unawaited(_bonusSound.replay());
+    }
   }
 
   @override
   void dispose() {
+    _bonusSound.disposeNow();
     WidgetsBinding.instance.removeObserver(this);
     widget.wallet?.removeListener(_walletChanged);
     super.dispose();

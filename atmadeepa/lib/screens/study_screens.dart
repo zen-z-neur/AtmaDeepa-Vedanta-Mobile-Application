@@ -2213,8 +2213,8 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
         _showRequireLoginDialog();
         return;
       }
-      if (!app.dipti.hasEnough(DiptiAction.acharyaChat)) {
-        _showInsufficientDipaDialog(DiptiAction.acharyaChat);
+      if (!app.dipti.hasEnough(DiptiAction.conceptDissection)) {
+        _showInsufficientDipaDialog(DiptiAction.conceptDissection);
         return;
       }
     }
@@ -2295,9 +2295,10 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
 
       if (!mounted || _activeDissectionId != thisId) return;
 
-      if (app.dipti.hasEnough(DiptiAction.acharyaChat)) {
+      if (app.aiAccessMode == AiAccessMode.diptiCredits &&
+          app.dipti.hasEnough(DiptiAction.conceptDissection)) {
         app.dipti.consume(
-          DiptiAction.acharyaChat,
+          DiptiAction.conceptDissection,
           note: 'Dissect: ${concept.standardTitle}',
         );
       }
@@ -3077,8 +3078,9 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                             ),
                             const SizedBox(width: 8),
                             DipaCostBadge(
-                              cost: DiptiAction.acharyaChat.cost,
-                              label: '${DiptiAction.acharyaChat.cost} Dīpas',
+                              cost: DiptiAction.conceptDissection.cost,
+                              label:
+                                  '${DiptiAction.conceptDissection.cost} Dīpas',
                               iconFirst: true,
                               size: 12,
                             ),
@@ -3300,7 +3302,7 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                             alignment: Alignment.centerLeft,
                             child: DipaOfferingStatusBadge(
                               app: app,
-                              dipaOffered: DiptiAction.acharyaChat.cost,
+                              dipaOffered: DiptiAction.conceptDissection.cost,
                               isCustomApiKey:
                                   app.aiAccessMode != AiAccessMode.diptiCredits,
                             ),

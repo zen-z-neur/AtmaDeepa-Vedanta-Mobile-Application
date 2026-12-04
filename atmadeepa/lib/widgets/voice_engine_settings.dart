@@ -252,7 +252,7 @@ class TtsSettingsBottomSheet extends StatelessWidget {
       dense: true,
       includeGradient: false,
       tint: glassTint,
-      fillOpacity: 0.90,
+      fillOpacity: 1.0,
       child: SafeArea(
         top: false,
         child: Padding(

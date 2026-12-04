@@ -1454,7 +1454,7 @@ Future<T?> showGlassBottomSheet<T>({
         : (Theme.of(sheet).brightness == Brightness.dark
               ? AtmaColors.elevatedDark
               : AtmaColors.elevatedLight),
-    fillOpacity: 0.90,
+    fillOpacity: 1.0,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -3112,50 +3112,90 @@ Future<void> showLayerEditor(
                 ),
                 itemBuilder: (context, index) {
                   final layer = app.layerOrder[index];
-                  final scheme = Theme.of(context).colorScheme;
-                  return Padding(
-                    key: ValueKey(layer.id),
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: scheme.surfaceContainerHigh,
-                      surfaceTintColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        side: BorderSide(color: scheme.outlineVariant),
-                      ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
+                  final dark = Theme.of(context).brightness == Brightness.dark;
+                  final leftContent = Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          index == 0
+                              ? Icons.lock_outline_rounded
+                              : Icons.drag_indicator_rounded,
+                          size: index == 0 ? 22 : 28,
+                          color: index == 0
+                              ? AtmaColors.muted(context)
+                              : AtmaColors.accent(
+                                  context,
+                                ).withValues(alpha: 0.78),
                         ),
-                        leading: index == 0
-                            ? const Icon(Icons.lock_outline_rounded)
-                            : ReorderableDragStartListener(
-                                index: index,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(8),
-                                  child: Icon(Icons.drag_indicator_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AtmaText(
+                                layer.title,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                        title: AtmaText(
-                          layer.title,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                              const SizedBox(height: 2),
+                              AtmaText(
+                                context.appLanguage == AppLanguage.english
+                                    ? layer.englishSubtitle
+                                    : layer.sanskrit,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AtmaColors.muted(context),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        subtitle: AtmaText(
-                          context.appLanguage == AppLanguage.english
-                              ? layer.englishSubtitle
-                              : layer.sanskrit,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        trailing: Switch(
-                          value: app.visibleLayers.contains(layer),
-                          onChanged: index == 0
-                              ? null
-                              : (_) => app.toggleLayer(layer),
-                        ),
+                      ],
+                    ),
+                  );
+                  return Padding(
+                    key: ValueKey(layer.id),
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: dark
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : Colors.white.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: dark ? 0.18 : 0.035,
+                            ),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: index == 0
+                                ? leftContent
+                                : ReorderableDragStartListener(
+                                    index: index,
+                                    child: leftContent,
+                                  ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Switch(
+                              value: app.visibleLayers.contains(layer),
+                              onChanged: index == 0
+                                  ? null
+                                  : (_) => app.toggleLayer(layer),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -3167,11 +3207,20 @@ Future<void> showLayerEditor(
               child: Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
+                    child: TextButton.icon(
                       onPressed: () {
                         Navigator.pop(context);
                         app.openSettings(section: 'layout');
                       },
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHigh,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
                       icon: const Icon(Icons.tune_rounded, size: 16),
                       label: const AtmaText('Settings'),
                     ),

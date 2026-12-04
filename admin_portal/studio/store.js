@@ -1511,21 +1511,24 @@ class StudioStore {
       for (const input of chapters) {
         if (!input || input.scriptureId !== scriptureId) throw new Error('Every generated chapter must belong to the selected scripture.');
         const isMain = input.is_chapter !== false;
-        const titleMatch = String(input.titleEnglish || input.titles?.en || '').match(/^\s*chapter\s+(\d+)\b/i);
-        const wanted = Math.max(1, (isMain && titleMatch ? Number(titleMatch[1]) : Number(input.chapterNumber)) || maxNum + 1);
-        // A matching main chapter is already present. Never alter it.
-        const titleNumber = titleMatch ? Number(titleMatch[1]) : 0;
-        if (isMain && (existingMainNumbers.has(wanted) || existingMainTitleNumbers.has(wanted) || (titleNumber && existingMainNumbers.has(titleNumber)) || seenMainNumbers.has(wanted))) continue;
-        // Chapter numbers are also used by verses and sections in this store;
-        // choose a free slot if another record occupies the requested number.
-        let chapterNumber = wanted;
-        if (occupiedNumbers.has(chapterNumber)) {
-          chapterNumber = maxNum + 1;
-          while (occupiedNumbers.has(chapterNumber)) chapterNumber++;
+        let chapterNumber = 0;
+        if (isMain) {
+          const titleMatch = String(input.titleEnglish || input.titles?.en || '').match(/^\s*chapter\s+(\d+)\b/i);
+          const wanted = Math.max(1, (titleMatch ? Number(titleMatch[1]) : Number(input.chapterNumber)) || maxNum + 1);
+          // A matching main chapter is already present. Never alter it.
+          const titleNumber = titleMatch ? Number(titleMatch[1]) : 0;
+          if (existingMainNumbers.has(wanted) || existingMainTitleNumbers.has(wanted) || (titleNumber && existingMainNumbers.has(titleNumber)) || seenMainNumbers.has(wanted)) continue;
+          // Chapter numbers are also used by verses and sections in this store;
+          // choose a free slot if another record occupies the requested number.
+          chapterNumber = wanted;
+          if (occupiedNumbers.has(chapterNumber)) {
+            chapterNumber = maxNum + 1;
+            while (occupiedNumbers.has(chapterNumber)) chapterNumber++;
+          }
+          maxNum = Math.max(maxNum, chapterNumber);
+          occupiedNumbers.add(chapterNumber);
+          seenMainNumbers.add(wanted);
         }
-        maxNum = Math.max(maxNum, chapterNumber);
-        occupiedNumbers.add(chapterNumber);
-        if (isMain) seenMainNumbers.add(wanted);
         const sectionType = isMain ? 'CHAPTER' : String(input.sectionType || 'PURVANGA').toUpperCase();
         const isPrelim = !isMain && (prelimTypes.has(sectionType) || !conclTypes.has(sectionType));
         let nextSortOrder;

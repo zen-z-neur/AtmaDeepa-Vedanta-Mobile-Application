@@ -1646,8 +1646,8 @@ class _StreakScreenState extends State<StreakScreen> {
                   ? 'दैनिक ज्योति · Daily Presence'
                   : 'Daily Rekindling',
               description: isDevanagari
-                  ? 'पहिलो हप्ता १५ दीपबाट सुरु भई प्रतिदिन ५ दीप बढ्छ। प्रत्येक हप्तापछि वा छुटेपछि दैनिक दीप ५ बाट पुनः सुरु हुन्छ।'
-                  : 'Your first week starts at 15 Dipas, increasing by 5 each day. After each week or missed day, it restarts at 5.',
+                  ? 'पहिलो हप्ता ४ दीपबाट सुरु भई प्रतिदिन १ दीप बढ्छ। प्रत्येक हप्तापछि वा छुटेपछि दैनिक दीप २ बाट पुनः सुरु हुन्छ।'
+                  : 'Your first week starts at 4 Dipas, increasing by 1 each day. After each week or missed day, it restarts at 2.',
               isDark: isDark,
               muted: muted,
               accent: accent,
@@ -1657,10 +1657,10 @@ class _StreakScreenState extends State<StreakScreen> {
               icon: Icons.workspace_premium_outlined,
               title: isDevanagari
                   ? 'साप्ताहिक सिद्धि · 7-Day Awakening'
-                  : '7-Day Bonus (+50 Dipas)',
+                  : '7-Day Bonus (+${DailyStreak.weeklyMilestoneReward} Dipas)',
               description: isDevanagari
-                  ? 'प्रत्येक ७ लगातार दिनको उपस्थितिमा ५० अतिरिक्त दीप कोसेढुङ्गा पुरस्कार प्राप्त हुन्छ।'
-                  : 'Earn an extra 50 Dipas every 7 consecutive days of showing up.',
+                  ? 'प्रत्येक ७ लगातार दिनको उपस्थितिमा २० अतिरिक्त दीप कोसेढुङ्गा पुरस्कार प्राप्त हुन्छ।'
+                  : 'Earn an extra ${DailyStreak.weeklyMilestoneReward} Dipas every 7 consecutive days of showing up.',
               isDark: isDark,
               muted: muted,
               accent: accent,
@@ -1670,10 +1670,10 @@ class _StreakScreenState extends State<StreakScreen> {
               icon: Icons.diamond_outlined,
               title: isDevanagari
                   ? 'मासिक साक्षात्कार · 30-Day Illumination'
-                  : '30-Day Milestone (+200 Dipas)',
+                  : '30-Day Milestone (+${DailyStreak.monthlyMilestoneReward} Dipas)',
               description: isDevanagari
-                  ? '३० दिनको अखण्ड उपस्थितिमा २०० दीप विशेष पुरस्कार प्राप्त हुन्छ।'
-                  : 'Earn an extra 200 Dipas for a full 30-day unbroken streak.',
+                  ? '३० दिनको अखण्ड उपस्थितिमा ६० दीप विशेष पुरस्कार प्राप्त हुन्छ।'
+                  : 'Earn an extra ${DailyStreak.monthlyMilestoneReward} Dipas for a full 30-day unbroken streak.',
               isDark: isDark,
               muted: muted,
               accent: accent,

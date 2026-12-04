@@ -20,47 +20,70 @@ export 'sankalpa_service.dart'
 import 'acharya_service.dart' show CommentaryLength;
 
 /// Categories of spiritual AI actions in AtmaDeepa with balanced Dipa (दीप) offering costs
-/// derived from compute, token throughput, and contemplation depth.
+/// calibrated for 200-user Gemini API capacity, token/audio cost, user importance, and demand.
 enum DiptiAction {
   acharyaChat(
-    cost: 20,
+    cost: 10,
     label: 'Acharya Dialogue',
     devanagari: 'आचार्य संवाद',
-    description: 'Inquire directly with AI Acharya on scripture and life.',
+    description:
+        'Full RAG Satsang dialogue with Acharya on scripture and life.',
+  ),
+  innerGuidance(
+    cost: 8,
+    label: 'Inner-State Guidance',
+    devanagari: 'अन्तःस्थिति मार्गदर्शन',
+    description:
+        'Personal contemplative counseling for inner states and emotions.',
   ),
   shlokaRecitation(
-    cost: 10,
+    cost: 12,
     label: 'Divine AI Chanting',
     devanagari: 'मन्त्र गान',
-    description: 'Synthesize high-fidelity Sanskrit recitation via Gemini TTS.',
+    description:
+        'Synthesize high-fidelity Sanskrit recitation via Gemini TTS (Device TTS is free).',
   ),
   verseCommentary(
-    cost: 5,
+    cost: 4,
     label: 'Vedantic Commentary',
     devanagari: 'भाष्य विचार',
     description:
         'Generate structured Vedantic purport and philosophical insight.',
   ),
   verseCommentaryShort(
-    cost: 3,
+    cost: 2,
     label: 'Short Commentary',
     devanagari: 'संक्षिप्त भाष्य',
     description: 'One concise paragraph distilling the core non-dual truth.',
   ),
   verseCommentaryLong(
-    cost: 10,
+    cost: 7,
     label: 'In-Depth Commentary',
     devanagari: 'विस्तृत भाष्य',
     description: 'Detailed 3–4 paragraph philosophical study and inquiry.',
   ),
+  conceptDissection(
+    cost: 5,
+    label: 'Concept Dissection',
+    devanagari: 'तत्त्व विवेचन',
+    description:
+        'Sharp Advaitic dissection of a Vedantic concept and common doubt.',
+  ),
   nididhyasana(
-    cost: 10,
-    label: 'Contemplation Guide',
+    cost: 4,
+    label: 'Guided Nididhyasana',
     devanagari: 'निदिध्यासनम्',
     description: 'Generate step-by-step meditation and self-inquiry methods.',
   ),
+  quizFollowUp(
+    cost: 4,
+    label: 'Quiz AI Explanation',
+    devanagari: 'प्रश्नोत्तरी विवेचन',
+    description:
+        'Ask Acharya-AI to clarify a Daily Quiz question and its verse.',
+  ),
   quickBreakdown(
-    cost: 3,
+    cost: 2,
     label: 'Word Breakdown',
     devanagari: 'पदच्छेद',
     description: 'Concise grammatical analysis and semantic breakdown.',
@@ -346,11 +369,12 @@ class DiptiCreditService with ChangeNotifier {
     super.dispose();
   }
 
-  static const int defaultInitialBalance = 48;
+  static const int defaultInitialBalance = 30;
 
   final DailyStreak streak;
-  static const int dailyGiftAmount = 15;
-  static const int rewardedAdAmount = 20;
+  static const int dailyGiftAmount = 4;
+  static const int rewardedAdAmount = 12;
+  static const int referralRewardAmount = 25;
   int _balance;
   int get balance => _balance;
   // Transient reward feedback; never restored from wallet/cloud history.
@@ -639,7 +663,7 @@ class DiptiCreditService with ChangeNotifier {
     final id = 'referral_$clean';
     if (_completedChallenges.contains(id)) return false;
     _completedChallenges.add(id);
-    const reward = 50;
+    const reward = referralRewardAmount;
     _balance += reward;
     _record(
       actionName: 'Satsanga Seeker Invite',
