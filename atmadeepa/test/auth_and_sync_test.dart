@@ -688,7 +688,7 @@ void main() {
 
       await app.triggerCloudSync();
 
-      expect(find.text('Sign Out'), findsOneWidget);
+      expect(find.text('Sign Out'), findsNothing);
 
       expect(app.syncService.lastSyncedAt, isNotNull);
 
@@ -728,15 +728,22 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Sign Out'), findsOneWidget);
-
-      await tester.tap(find.text('Sign Out'));
-
+      final opt = find.byKey(const ValueKey('profile_study_data_option'));
+      await tester.ensureVisible(opt);
+      await tester.tap(opt);
+      await tester.pumpAndSettle();
+      final disc = find.byKey(const ValueKey('account_session_disclosure'));
+      await tester.ensureVisible(disc);
+      await tester.tap(disc);
+      await tester.pumpAndSettle();
+      final so = find.byKey(const ValueKey('profile_sign_out_button'));
+      await tester.ensureVisible(so);
+      await tester.tap(so);
       await tester.pumpAndSettle();
 
-      expect(find.text('Sign Out?'), findsOneWidget);
+      expect(find.text('Stay in your sanctuary?'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign Out'));
+      await tester.tap(find.byKey(const ValueKey('confirm_sign_out_button')));
 
       await tester.pumpAndSettle();
 
