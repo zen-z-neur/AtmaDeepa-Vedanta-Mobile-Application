@@ -1,8 +1,8 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-05T12:20:02.616Z",
+  "generatedAt": "2026-12-05T17:42:08.363Z",
   "totalRequiredBytes": 31916660,
-  "totalOnDemandBytes": 45433072,
+  "totalOnDemandBytes": 47042437,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
@@ -2209,10 +2209,250 @@
       "sha256": "1810bb89e3940aa28e253a8f42da7646f0113ac2dfccdec1029af2eff30ad586"
     },
     {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_020.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_020.ogg",
+      "bytes": 37648,
+      "sha256": "4ee78fb9da72ead6ab4dbf131afd5b2bac19f1531bde431db94dae86f278aced"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_021.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_021.ogg",
+      "bytes": 37853,
+      "sha256": "68a919b609845124235f5b40c4a53151339c3f33bfa8da44dd6ac2064a9ec3d9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_022.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_022.ogg",
+      "bytes": 38358,
+      "sha256": "cc44b94493a6262369ff071c4ac13b0a0c0ea3c4789a811fb29d7e452f39dab7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_023.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_023.ogg",
+      "bytes": 38430,
+      "sha256": "b54c2f7da2eeef7b0eab0e27b64395262a1f403f5b28e132f2e0b16581c514af"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_024.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_024.ogg",
+      "bytes": 38047,
+      "sha256": "f64715de077e4eb2d2d701ae90e6ac1d192abbc2f6bd0bf6d50b623fb47a6cd2"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_025.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_025.ogg",
+      "bytes": 36751,
+      "sha256": "6edb7a983acb6166a5fa4acbf03e31fcd2dc24f77dbb5ecc1f308761c0f67995"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_026.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_026.ogg",
+      "bytes": 35263,
+      "sha256": "f08bd15308ba8c82573f3e6812b1ed25974f605c071774c85c88609264399d3d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_027.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_027.ogg",
+      "bytes": 33907,
+      "sha256": "67f791ac685ca4d0af50f49c078bdcd2ab0925265df570fb829eab397cc4a0bf"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_028.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_028.ogg",
+      "bytes": 37996,
+      "sha256": "d268c9451a636ec8fc956d59409972af4d0eab794bedcf20f4f8f72ac1a59a8c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_029.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_029.ogg",
+      "bytes": 38631,
+      "sha256": "8ed8c8b021db54bc58585ee81bc11943885b96da0ee4c772d5ce0c9921774d59"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_030.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_030.ogg",
+      "bytes": 35043,
+      "sha256": "31a98895f5f02d0e52717d08788db4c45030f1de4d5aec5fdc8fca7d22b38f10"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_031.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_031.ogg",
+      "bytes": 38921,
+      "sha256": "cb48a167880c9d5a1d952a6ce16e58734d975c72783aa35abfbea3492e272c98"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_032.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_032.ogg",
+      "bytes": 36858,
+      "sha256": "9ffc932f86f7824bcb591f8f7bcafaa03448eaa46b09f24b13656e139cbf8ce5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_033.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_033.ogg",
+      "bytes": 41670,
+      "sha256": "f5d59251d94c8df1dfe139414301ffec710babdbf673a9e35b644e434a90efb7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_034.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_034.ogg",
+      "bytes": 37045,
+      "sha256": "816bd26bde516b034fd8f16eaee05721acad2167eaa3f3eca237c9515624d195"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_035.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_035.ogg",
+      "bytes": 39851,
+      "sha256": "56685174137290fa7e8740e328dd9cb8aca7109a89ff3694e5abb2a5e6958543"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_036.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_036.ogg",
+      "bytes": 35758,
+      "sha256": "a9df056149dd7084d439f7338bd447acc475ccb998e214c8a2a6c6bdb5a4ac48"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_037.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_037.ogg",
+      "bytes": 40991,
+      "sha256": "385534465dbbd2bb512726ff06e8c1114d0e3fa686db9b8bec926b86a6b8dd8c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_038.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_038.ogg",
+      "bytes": 37473,
+      "sha256": "acfa7d7d1ebde6d0e4457d41a9015b490a1c055bb07aa6eb5ec49f5cd3501e26"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_039.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_039.ogg",
+      "bytes": 37043,
+      "sha256": "742b8381e913c11d493d5a09b9787129e038901f2f717966c751ad1a998b3d26"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_040.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_040.ogg",
+      "bytes": 40172,
+      "sha256": "a719fd8b93bc89bae20588e637f80dd36ed83c5dc1f2522ba8d2a7ad501b776a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_041.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_041.ogg",
+      "bytes": 40419,
+      "sha256": "f924639ec18a0d8f7893d92e3e9855c0ad6087ea57e8ccedd1bd2f47dd603b4e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_042.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_042.ogg",
+      "bytes": 35966,
+      "sha256": "28afd82e1e8b76872f7767d866b2e1cc8afdde626338c6e9fb5f53ec3d6a1fa3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_043.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_043.ogg",
+      "bytes": 36835,
+      "sha256": "57cee719f4437d568981d2ebeaf9b0948a93e734a4cdf580e38c501391209e7a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_044.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_044.ogg",
+      "bytes": 38459,
+      "sha256": "a4213f899d217f4a7aa0d0e2808ec3575150595cac9134be957b72c10fe40ce4"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_045.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_045.ogg",
+      "bytes": 36646,
+      "sha256": "9fe0ba2b045df766f80d2ed7900f084b278776a1ef7e00280372ac7d79f15863"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_046.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_046.ogg",
+      "bytes": 39805,
+      "sha256": "c6307685d3a8e58c4ecd2b35798d48db939540658b468485a19dea1e4d9eebd9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/gita/gita_06_047.ogg",
+      "cloudPath": "audio/shloka_vaani/gita/gita_06_047.ogg",
+      "bytes": 39540,
+      "sha256": "7306359c6d04dbfd674ece89abaf5ec39f42b58a71dea37916f28611762b82f4"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_001.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_001.ogg",
+      "bytes": 50474,
+      "sha256": "ca9d6f5fb521de2296d11f2fc3a27c2d262d2d8b55ae4af717fea622d08038e1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_002.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_002.ogg",
+      "bytes": 17323,
+      "sha256": "1190074cd41c8bcb18703bab3d6b59162573335f2f07120a081836eee1ce8c50"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_003.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_003.ogg",
+      "bytes": 35393,
+      "sha256": "8ccaf9e3e8f3baf058d37ce593a669892c89ee115ba814c7f721c8c5091ed416"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_004.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_004.ogg",
+      "bytes": 35520,
+      "sha256": "b7dd89e1887f550901db876376d60b11c93e74be0e47cdf368628d945c5324a3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_005.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_005.ogg",
+      "bytes": 66152,
+      "sha256": "9166048be87e5d40c20e68c7afb79ab690af02705235aef347bdf49535025e0d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_006.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_006.ogg",
+      "bytes": 31086,
+      "sha256": "6024112e0e55b79d71c34d57db95aa3e8316464efaa043ac1789f51cda246624"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_007.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_007.ogg",
+      "bytes": 91292,
+      "sha256": "4840f1259c5252e6664571c565a819cdcd37e650ef35b2829dd3fb7e0a683ddc"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_008.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_008.ogg",
+      "bytes": 34009,
+      "sha256": "54a0ed3a49839c2869cd32943943a8324fc27a8f87904a74f3514d2539e8e634"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_009.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_009.ogg",
+      "bytes": 42780,
+      "sha256": "d94beb82d813e78d714492efc11f80c995786f3d10487ff2eaf90f26f766b6b7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_010.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_010.ogg",
+      "bytes": 56011,
+      "sha256": "face537b936a619e2a0ffef6818489747d3aee5389706a6a417d3f5dd2693153"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_011.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_011.ogg",
+      "bytes": 42968,
+      "sha256": "bee92834a951bce7cc8fd0ea4ae183423777157554bdc16f449e1106eb6f4f07"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/mandukya/mandukya_01_012.ogg",
+      "cloudPath": "audio/shloka_vaani/mandukya/mandukya_01_012.ogg",
+      "bytes": 42054,
+      "sha256": "80fdbe02731f69ba5cc7261a91df5ed8f2f2ac03f536d47fdebeefd88debf659"
+    },
+    {
       "key": "assets/audio/shloka_vaani/manifest.json",
       "cloudPath": "audio/shloka_vaani/manifest.json",
-      "bytes": 18045,
-      "sha256": "5d1a537b9eb68c375c33e8a104eb23afc1c56ab445608ed4808a309122e11ab0"
+      "bytes": 20969,
+      "sha256": "03642ea68c786295cab48bc6c89b52cd700a36b89ca0110b059ba114714e1089"
     },
     {
       "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",
