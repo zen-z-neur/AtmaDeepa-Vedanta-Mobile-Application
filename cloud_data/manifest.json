@@ -1,8 +1,8 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-04T03:13:05.690Z",
+  "generatedAt": "2026-12-05T12:04:44.264Z",
   "totalRequiredBytes": 31916660,
-  "totalOnDemandBytes": 33637001,
+  "totalOnDemandBytes": 34022880,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
@@ -697,10 +697,46 @@
       "sha256": "7c94a14a1af2bd5c1aa101f4e91c30c77fa84e67d5f7190276c28d37100282b7"
     },
     {
-      "key": "assets/audio/shlokas/manifest.json",
-      "cloudPath": "audio/shlokas/manifest.json",
-      "bytes": 17018,
-      "sha256": "6431dd5c51301bfae6cfd26284dbeed325c63937e96c85c68e5c029f4c60da6d"
+      "key": "assets/audio/shloka_vaani/manifest.json",
+      "cloudPath": "audio/shloka_vaani/manifest.json",
+      "bytes": 641,
+      "sha256": "d141b0f14f7d19593447526848e4e18eefdb12381ed6364c6f20ab23ca95613f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",
+      "bytes": 67115,
+      "sha256": "e79eab7041054a66ad1172c08a6ab082de783722aab8680f9de8f008f9b43881"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_002.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_002.ogg",
+      "bytes": 67657,
+      "sha256": "e4573d093458c997dc3f5ad152c6ce0e64f52c31128e647b92db6f83c76b9121"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_003.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_003.ogg",
+      "bytes": 68028,
+      "sha256": "5c9f9dcbe4bb6abb900a59ddd48a84a6283d6da7251adb4ba5a994649c96e136"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_004.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_004.ogg",
+      "bytes": 67705,
+      "sha256": "3dc4268027e17a2558694e77edf2189c16b1558c453a274731b5c62f47b29811"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_005.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_005.ogg",
+      "bytes": 66131,
+      "sha256": "a94982055b86d46be710fede37c74fcc8c2b99ebec935aa1c83edb234990eea3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_006.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_006.ogg",
+      "bytes": 65620,
+      "sha256": "562f9991cb8fe5a0f0c2790d4aa3c7fe5aa14d7af037fc9651e9b180ddb87e0b"
     }
   ]
 }
