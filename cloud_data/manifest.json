@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-05T22:24:30.624Z",
-  "totalRequiredBytes": 31585061,
+  "generatedAt": "2026-12-05T22:52:58.570Z",
+  "totalRequiredBytes": 33134479,
   "totalOnDemandBytes": 74780329,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 297836,
-      "sha256": "c4b5b66a8cf03d1217927e05421dfba76926d2a0d32bc3106698cf267b5cc3f4"
+      "bytes": 305927,
+      "sha256": "a84d89c845b34f2484e20676b6c2fb93f19398bbdcb5c7d550a38713c0126118"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -87,6 +87,12 @@
       "cloudPath": "content/scriptures/durga_saptashati_chandi_path.json.gz",
       "bytes": 549661,
       "sha256": "d5b4482b20ae9b7f42bf4274533ed3290174f5ece05b02d4ed61a77732ae3aa2"
+    },
+    {
+      "key": "assets/content/scriptures/garuda_purana_saroddhara.json.gz",
+      "cloudPath": "content/scriptures/garuda_purana_saroddhara.json.gz",
+      "bytes": 698092,
+      "sha256": "38a3e60162432ff0d7063fab455845650e8ba98a0255793b35d5759e0453fe77"
     },
     {
       "key": "assets/content/scriptures/gita.json.gz",
@@ -181,14 +187,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 873778,
-      "sha256": "f64bd88a765a58730dd0aa9c7bef98cebb2579232432f9a4025146f3187373b5"
+      "bytes": 1010810,
+      "sha256": "e1b08a486482c15caa1790e0dab5150bcebb65331e8bc9dd7bf5e55ff673680a"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 5234066,
-      "sha256": "4b56e3360a2040a4add8cc49364dd7e039758ea8e429b9209cef6f28443eece0"
+      "bytes": 5940269,
+      "sha256": "55fe57607837d7f4664a798711943f1dc65e39216cb71d0b2a90540de173ef98"
     },
     {
       "key": "assets/covers/aitareya.webp",
