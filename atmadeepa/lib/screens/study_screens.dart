@@ -316,7 +316,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
-                    scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(450),
                     itemCount:
                         entries.length +
                         (query.trim().isEmpty && featuredWord != null ? 1 : 0),
@@ -624,13 +624,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               ? AtmaColors.surfaceDark.withValues(alpha: 0.76)
               : Colors.white.withValues(alpha: 0.84),
           borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          border: Border.all(
+            color: AtmaColors.glassEdge(
+              context,
+            ).withValues(alpha: isDark ? 0.22 : 0.35),
+          ),
         ),
         child: Material(
           color: Colors.transparent,
@@ -1149,15 +1147,11 @@ class WordDetailScreen extends StatelessWidget {
                           ? AtmaColors.surfaceDark.withValues(alpha: 0.76)
                           : Colors.white.withValues(alpha: 0.84),
                       borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.24 : 0.04,
-                          ),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                      border: Border.all(
+                        color: AtmaColors.glassEdge(
+                          context,
+                        ).withValues(alpha: isDark ? 0.22 : 0.35),
+                      ),
                     ),
                     child: Material(
                       color: Colors.transparent,
@@ -1223,13 +1217,11 @@ class WordDetailScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        border: Border.all(
+          color: AtmaColors.glassEdge(
+            context,
+          ).withValues(alpha: isDark ? 0.22 : 0.35),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2432,13 +2424,11 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                   ? AtmaColors.surfaceDark.withValues(alpha: 0.78)
                   : Colors.white.withValues(alpha: 0.84),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+              border: Border.all(
+                color: AtmaColors.glassEdge(
+                  context,
+                ).withValues(alpha: isDark ? 0.22 : 0.35),
+              ),
             ),
             child: TextField(
               controller: _searchController,

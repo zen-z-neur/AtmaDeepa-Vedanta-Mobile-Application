@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-05T20:57:41.268Z",
-  "totalRequiredBytes": 31916660,
-  "totalOnDemandBytes": 63561733,
+  "generatedAt": "2026-12-05T22:24:30.624Z",
+  "totalRequiredBytes": 31585061,
+  "totalOnDemandBytes": 74780329,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 295536,
-      "sha256": "9c6fb13e06199e516961a22c6683ac92632fc91a4d12e5229e70dc5be2d42133"
+      "bytes": 297836,
+      "sha256": "c4b5b66a8cf03d1217927e05421dfba76926d2a0d32bc3106698cf267b5cc3f4"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -61,8 +61,8 @@
     {
       "key": "assets/content/scriptures/brihadaranyaka.json.gz",
       "cloudPath": "content/scriptures/brihadaranyaka.json.gz",
-      "bytes": 235088,
-      "sha256": "2b713a9b50a72068c60583a39e21aa6b44a17372b4a1f5eef0f4ca1b7b7b49ee"
+      "bytes": 83276,
+      "sha256": "57dea6231f4ead434f3184852575cf38d97cbdd5c1faaf12bdde8e4d50a74105"
     },
     {
       "key": "assets/content/scriptures/chandogya.json.gz",
@@ -181,14 +181,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 962101,
-      "sha256": "f317d0ff26b89481bfac185db600a41b170906731e0f0e4751382c3d800406be"
+      "bytes": 873778,
+      "sha256": "f64bd88a765a58730dd0aa9c7bef98cebb2579232432f9a4025146f3187373b5"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 5384160,
-      "sha256": "3506fe5028622030d18ab0c623fceeede697190e8453e714ac5c3650c7a37dd4"
+      "bytes": 5234066,
+      "sha256": "4b56e3360a2040a4add8cc49364dd7e039758ea8e429b9209cef6f28443eece0"
     },
     {
       "key": "assets/covers/aitareya.webp",
@@ -291,6 +291,12 @@
       "cloudPath": "covers/durga_saptashati_chandi_path.webp",
       "bytes": 107750,
       "sha256": "3e307724cddb10ddd0be2a8cae0a69d86cb5055e4e6177238e4b62980be1610c"
+    },
+    {
+      "key": "assets/covers/garuda_purana_saroddhara.webp",
+      "cloudPath": "covers/garuda_purana_saroddhara.webp",
+      "bytes": 56330,
+      "sha256": "81d7ea18d716e64bae2ab5bd551284fc57ca010e986c50bebd22ad49b9c72fab"
     },
     {
       "key": "assets/covers/gita.webp",
@@ -4971,8 +4977,8 @@
     {
       "key": "assets/audio/shloka_vaani/manifest.json",
       "cloudPath": "audio/shloka_vaani/manifest.json",
-      "bytes": 49949,
-      "sha256": "67aa69a9f83aefb631cde5a3542855293a06d848d28dd10fdd79991b4ea49013"
+      "bytes": 73502,
+      "sha256": "eba3faf48a18e8b525af34e07c0acb9ade37c433c765ba3fbc9f1a0bdd4de867"
     },
     {
       "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",
@@ -5009,6 +5015,1182 @@
       "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_006.ogg",
       "bytes": 65620,
       "sha256": "562f9991cb8fe5a0f0c2790d4aa3c7fe5aa14d7af037fc9651e9b180ddb87e0b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_001.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_001.ogg",
+      "bytes": 28050,
+      "sha256": "9b2cfe8ed3734d37c0200354035bc039b2fef56ca048145c628c55f5bb5391c0"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_002.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_002.ogg",
+      "bytes": 33310,
+      "sha256": "682ba66fc5e631f7ff820269d9f8e430d1b7aec6325eedc89a8e1d63e0c54562"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_003.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_003.ogg",
+      "bytes": 34625,
+      "sha256": "c9d5621a30b3485625d0ae45171220ef7f60989d0d8cb0e09cc6b5bfb98b1614"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_004.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_004.ogg",
+      "bytes": 34153,
+      "sha256": "01757e2fc5b64c9ff4b29b77fd50d899375132b44aa56eb85746b5d9940760c8"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_005.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_005.ogg",
+      "bytes": 38116,
+      "sha256": "7ff64a7e3fcc77eac60b9e8151705501c90f8e8bb9bd3362398e7b5275cb3591"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_006.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_006.ogg",
+      "bytes": 53671,
+      "sha256": "16654a5a5bbcff22036744290c5e289269894d70bd9c3ce90ec827160ae920d3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_007.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_007.ogg",
+      "bytes": 38350,
+      "sha256": "49965ae1e37d03d149953db11df473f4c146e30c6d44728ba51ab65d96f206df"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_008.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_008.ogg",
+      "bytes": 51500,
+      "sha256": "32b6d6c938f58390d12be6cf8a93e618a971d656cf89044419840de0f90071b9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_009.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_009.ogg",
+      "bytes": 52080,
+      "sha256": "e4bc54658e9bb83f551e532c80c246ecbbfc442be4495845d4bd9410f78bf00e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_010.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_010.ogg",
+      "bytes": 44599,
+      "sha256": "f4b4d5c14188a768dabb0ceafcf12771169f81159d34041c6ef40b3cf1a02828"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_011.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_011.ogg",
+      "bytes": 48324,
+      "sha256": "19788b532ba9b60ffced54e3d993469e17b07f86d609547fa9712298231d3f20"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_012.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_012.ogg",
+      "bytes": 41135,
+      "sha256": "744ea1f4a630327d7f1f84f372772fe9a09e371b1201ff12ebba94660d95d6d9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_013.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_013.ogg",
+      "bytes": 31117,
+      "sha256": "bc13e1156a72196c9fea8725adc7474e659b210ab0f6edfa888ae07ecc5b17a8"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_014.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_014.ogg",
+      "bytes": 68454,
+      "sha256": "d6e4815f90f96ca9834c99357c92c4b70c84d619843c529a487d78552d73006d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_015.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_015.ogg",
+      "bytes": 76776,
+      "sha256": "c93053d2a18b62d12bbc2280999641f518ca8cd98ece21960fb31e9238e92de7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_016.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_016.ogg",
+      "bytes": 45046,
+      "sha256": "be8afb8ff74f91f9d9d2f245f9d33f9766826471f6f5b7a8d27be5b0ed9ed06f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_017.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_017.ogg",
+      "bytes": 61444,
+      "sha256": "6eb8c2716337928de007c23b2b0471b1f7b7986fca900409f44648a294d05d54"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_018.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_018.ogg",
+      "bytes": 68260,
+      "sha256": "6e1e29df817ef86d41e15a4cbcf52635e175280b8f828d91e8c1e65201931eb3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_019.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_019.ogg",
+      "bytes": 48628,
+      "sha256": "852cf70f45cba3bfd3e9d43f1947b2505afd27d3839edb61c50d4f6e1eacf381"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_020.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_020.ogg",
+      "bytes": 66364,
+      "sha256": "c4f27879ee93acd0d15c289a45c8649108ce8a735935955d69f9b7a04683d199"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_021.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_021.ogg",
+      "bytes": 34440,
+      "sha256": "5932bbe5d3d1ec479f0a605e063e29b547ca93a15cd17246f4a2ef6e2b149513"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_022.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_022.ogg",
+      "bytes": 48877,
+      "sha256": "318046b51b5b05ea85e7236885e35a64a9d0007c638d93190db29e61d523dfa3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_023.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_023.ogg",
+      "bytes": 27230,
+      "sha256": "90743b43673249950507f11209a2bc6fe19b7d0b81259aeecb1a063352a6a7ec"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_024.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_024.ogg",
+      "bytes": 81122,
+      "sha256": "b70b6fd40a9ae664e925b6f2ba5c81b3823b94e86a496ece834fcd68381371bf"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_025.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_025.ogg",
+      "bytes": 41050,
+      "sha256": "30e3eb9a0ca025d4ceb10402e8bdabea8737137ae7441b9d1f4fd0950fe1a940"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_026.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_026.ogg",
+      "bytes": 48108,
+      "sha256": "2b6d53cf381cd18ddc4842119d7de5612d3b8a403cab80990e31cc5bff14dcab"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_027.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_027.ogg",
+      "bytes": 34118,
+      "sha256": "c808237cc95c77321b33292930a1dd1b6173750dd8f012da025a92de35ecc3b6"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_028.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_028.ogg",
+      "bytes": 31300,
+      "sha256": "11832590767f3bee7696c9367051e446f35089a267ebf5636edb1f126f898b4c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_029.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_029.ogg",
+      "bytes": 57970,
+      "sha256": "99eb3fbb7e475d15bdfe2519b6463923fdb10b6e9b317f930b85b4577ee2f029"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_030.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_030.ogg",
+      "bytes": 131740,
+      "sha256": "0732f58b56a8f88556433242373e1daab903dfbf0bf816a4325c4b4483d8e688"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_031.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_031.ogg",
+      "bytes": 82554,
+      "sha256": "01df2a8a72a19a26a6ee76afca6869f85a4662a409ad6ed7129a272fa6e501c1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_032.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_032.ogg",
+      "bytes": 45071,
+      "sha256": "aa3aa1b08edbf10d9dc9b57dae0044205a724758c94aee19edbf1b19d75529a1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_033.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_033.ogg",
+      "bytes": 117740,
+      "sha256": "93abd2bb33da4fb508c046305da151893688470c594d377e84be2c0304f8a031"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_034.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_034.ogg",
+      "bytes": 44834,
+      "sha256": "4f257fb3b802670aaa783e76d2f1196cbc38344008f3d1060965f9f73b1b09dd"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_035.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_035.ogg",
+      "bytes": 66098,
+      "sha256": "58c816faab4c2ec535a665c0726f4c2cc946c4b9fcf29d62aa577b02c80cfbc5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_036.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_036.ogg",
+      "bytes": 23722,
+      "sha256": "37b0ec0dfa620e081a2353a22c6e443448d7afd76e54177d348ad3bec6560a1a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_037.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_037.ogg",
+      "bytes": 34116,
+      "sha256": "86db8b09256eb00ddb746af2fe727248f5df54341708c18ee55a4b8e484f9a98"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_038.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_038.ogg",
+      "bytes": 34939,
+      "sha256": "940487e1c2371ee1d672e39dead366527b21ee21be622ef05e2a80efbd2a03ef"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_039.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_039.ogg",
+      "bytes": 27501,
+      "sha256": "b309415e20aa2488b0b2c249fd0290e17c9215c24179e2c54d5c237075ef4267"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_040.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_040.ogg",
+      "bytes": 54173,
+      "sha256": "62cc32a617c8a6fdbe49ac55331f89aacea928e1c4b54b6029fb6905f28b3a44"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_041.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_041.ogg",
+      "bytes": 92030,
+      "sha256": "86e22e4047d9d2efae7267992c30ce86a479a90351b830a65f988b0bc651a867"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_042.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_042.ogg",
+      "bytes": 62537,
+      "sha256": "75990beccda0f5d74a4f37b065f7177c8e02c647aa7feb50ed83fd1e727cedb5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_043.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_043.ogg",
+      "bytes": 75423,
+      "sha256": "8ae131ab5485b6174b737b988dbfafe199aca3b4242d36b3125a8ea6b6e3cc87"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_044.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_044.ogg",
+      "bytes": 71405,
+      "sha256": "50fb9bc860022bb9d40dadc4a6fba97c98b623c9b3c2aa1d94628b25bfcd241b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_045.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_045.ogg",
+      "bytes": 48637,
+      "sha256": "d9d029956174401665daac9feeaf5f8f5959f7fbc24d9f5bac485474e67f3087"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_046.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_046.ogg",
+      "bytes": 29754,
+      "sha256": "6e3f8c8181b1d18b784e00a2eb34bb78492f63c7cf7d36b4fe13ea654e112a85"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_047.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_047.ogg",
+      "bytes": 48091,
+      "sha256": "28fe0d3fe2e3dc52bd47439e6164db095100333aa251995410674c616b33abc1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_048.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_048.ogg",
+      "bytes": 26392,
+      "sha256": "2afc92f035c4f2aacda3126760149cb514bd336d6622ff04e238f28dce422622"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_049.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_049.ogg",
+      "bytes": 61807,
+      "sha256": "73c08234e1ab7250a170a31dd9617aa6dc40ccc73b1b079e85b877860f553c39"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_050.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_050.ogg",
+      "bytes": 44809,
+      "sha256": "8009c40bca0949164e268b04473353656cdb68a5d89c3d279b62f1b513a3ac69"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_051.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_01_051.ogg",
+      "bytes": 65275,
+      "sha256": "b281983cf3842ce0bb02117d1d396816bc977b696824795c8b876d0bcfc501ba"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_001.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_001.ogg",
+      "bytes": 67449,
+      "sha256": "feaaefed46f9bf8703445f6073bc09c361d84bc687c4d91a09b2d70fd636fb2a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_002.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_002.ogg",
+      "bytes": 63374,
+      "sha256": "2425205cab0adad8d7e1f251a99535d903991f474ebe1cf99f457a0657943985"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_003.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_003.ogg",
+      "bytes": 49918,
+      "sha256": "850884ea81a32893f7251561a271478bbb060fbcbfb4fa63217bd930fd301b50"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_004.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_004.ogg",
+      "bytes": 69537,
+      "sha256": "7407b15e349b4a952803faeb28a48badc2ff5d4449320dd21886b8ed14cc6e6f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_005.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_005.ogg",
+      "bytes": 75695,
+      "sha256": "e87a179e94948f7ed8129116f21315deb4c16b224736ba6e0c389c8022f2ec76"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_006.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_006.ogg",
+      "bytes": 74100,
+      "sha256": "fe2184b4907819f65af90709b408f35eaf38be4c1162cf03b9cf1eb1de0d8d61"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_007.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_007.ogg",
+      "bytes": 26677,
+      "sha256": "8f263b85bff2f871b6dd0bf29c4f708541a464476b80165fa122f0fd6246c530"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_008.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_008.ogg",
+      "bytes": 27504,
+      "sha256": "bdae30cec681fa8f24cc2ce594a2b4b97fc942da2cb679ac50d03ffc9af6181d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_009.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_009.ogg",
+      "bytes": 114612,
+      "sha256": "587e62378f0d0ffa7aaaa9f1f9d88a1ed3c4a7e4ae79e52fdaa1dbed3d98f564"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_010.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_010.ogg",
+      "bytes": 34387,
+      "sha256": "c5ac964747c3c61b80a75d09b29b9765fbb6a0f9b2e744bb131ab647c1ba5beb"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_011.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_011.ogg",
+      "bytes": 34387,
+      "sha256": "5feb60e9e67d375180b48b4feaf77c3424cba9426066fa3f8199d3cb2d37fc0a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_012.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_012.ogg",
+      "bytes": 65289,
+      "sha256": "8175d9c972d753c4b6a701d82c515e0ec191ee9ebb2339baaaa3cdc67e1fb0ab"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_013.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_013.ogg",
+      "bytes": 43466,
+      "sha256": "8d346a407754802dfd378365b49a633e0bfeeffca5e18620b3d293d78c97c37f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_014.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_014.ogg",
+      "bytes": 62312,
+      "sha256": "026b449e7d1be5bc65e51e2cd971a9564fccd485fae7e6bc56109bba2b9b5e33"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_015.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_015.ogg",
+      "bytes": 103540,
+      "sha256": "82fbdfd5f9977eebdc104dab3e8f1925e8887a06d163c9daa56f9329ed1bb3a8"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_016.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_016.ogg",
+      "bytes": 27242,
+      "sha256": "f0ac6b2cff97afd0a87a1c18aec695011705519a7986c68fd530826ee8daa163"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_017.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_017.ogg",
+      "bytes": 45415,
+      "sha256": "5f2888a8f14b4a6512524484689ad86c178eb3257f0c08bfc812ebdbfa542039"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_018.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_018.ogg",
+      "bytes": 79235,
+      "sha256": "295d45de779680d08d5e52bc3c8b3788ec4c82e5c3a81b83a319a038e1b4fc41"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_019.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_019.ogg",
+      "bytes": 85679,
+      "sha256": "cd333c11fd1fff2439e772cf8314df2005bc0b18789ca48f06dade94a873b4cb"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_020.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_020.ogg",
+      "bytes": 55275,
+      "sha256": "6c5c78a045fa371e8179bb2ed13a9b865a838b7d67a5da763dabebe77f2bcfd8"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_021.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_021.ogg",
+      "bytes": 31662,
+      "sha256": "0b56cee6d746f2e64d412a9f8badcf70c023b2c607dc0d680ffb3b5f8312ed9c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_022.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_022.ogg",
+      "bytes": 62808,
+      "sha256": "96363f743f604bc4a461f4d923946de7cd270c645005bf265ad30f3c3ee22670"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_023.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_023.ogg",
+      "bytes": 67194,
+      "sha256": "6bd60818d62ece6dfc13cfc2446bb80a03a03835253f1688788266f9422322a7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_024.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_024.ogg",
+      "bytes": 23992,
+      "sha256": "edd8e1561a4007bbee197bcbac10314ba49b67f7e2a0b4e244e4bd96b4d9123c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_025.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_025.ogg",
+      "bytes": 59111,
+      "sha256": "e5e4705342c85a42757f8acd4e490dc609492289701796955789bfa6691bf5c1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_026.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_026.ogg",
+      "bytes": 47572,
+      "sha256": "c0989f6cbf995edd31f56fe0c8b73a5d787dc3636f3ed570b0ebb7a9429aae1c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_027.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_027.ogg",
+      "bytes": 38329,
+      "sha256": "0e01a0935b38aaa4fa3ea55b8370e47662f3368a53fe53f321afc4352d6ac8db"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_028.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_028.ogg",
+      "bytes": 72515,
+      "sha256": "b64e8477c35181286c185b35aa6e62e40a6d003b8256ab8ed3b0d589063ad372"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_029.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_029.ogg",
+      "bytes": 96630,
+      "sha256": "56b65494298c0597c6b763a8694b06765f6f91f11e195bc8d6414e1229cc3363"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_030.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_030.ogg",
+      "bytes": 58530,
+      "sha256": "9859d4e9722aa9b73ec04ba01973e0643c7c8366303e60c41dbe3739ce2d06cd"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_031.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_031.ogg",
+      "bytes": 73072,
+      "sha256": "a1b714f4827192d20942d7120b8f62378730bd4d8d767bb7354b659240e7f1f5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_032.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_032.ogg",
+      "bytes": 68751,
+      "sha256": "bcef0bb89b82236cd497a4a03f56fbc29164ef880d4c93d62ff95e21dec6709e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_033.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_033.ogg",
+      "bytes": 43955,
+      "sha256": "5989fec19fa3cdbcb8a7f60fd179fcbee98498dc68ef066c51bc4476ab9055cc"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_034.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_034.ogg",
+      "bytes": 170020,
+      "sha256": "70441f602cfee6c5dc531ad86a11c12aefff7c0a55dfe9c627686e4821117500"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_035.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_035.ogg",
+      "bytes": 55033,
+      "sha256": "a57c02e52a9493e5f9494ca2f83da9b20a4c6d7f477839f71883a7fa83072759"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_036.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_036.ogg",
+      "bytes": 45318,
+      "sha256": "3451954db79ac27310f6a7691fb86cd6abbbf7e085fcca687cf34c32920a0bc2"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_037.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_037.ogg",
+      "bytes": 45329,
+      "sha256": "1d6bdd956a6dac484214de93f74a1246ca75aade4aa5b53d26210a8d194b6a88"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_038.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_038.ogg",
+      "bytes": 44812,
+      "sha256": "173ed09e50a10443392f25b353ffa1da83b7fe74aea21a95e97f14eaca71be78"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_039.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_039.ogg",
+      "bytes": 61733,
+      "sha256": "b8cee9f553e6edff2d5c4189acd37c4eabe6a0eb47ab0750d11d6b91d7c33813"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_040.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_040.ogg",
+      "bytes": 48607,
+      "sha256": "44b4b9da65ca8d0e4a2b03df39868a9653f71b32678e8cced23bd5d3a0aa0b5a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_041.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_041.ogg",
+      "bytes": 49398,
+      "sha256": "b111f191b173452f3f9f713d0a1e9d4a0952050d0585d0ad27fb7dafe8763662"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_042.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_042.ogg",
+      "bytes": 42938,
+      "sha256": "5e27a236183fdcc6c42bda096f22a602135d0080d565e6812ea4221957866b42"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_043.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_043.ogg",
+      "bytes": 49962,
+      "sha256": "72bf1b568ce755e7c52d26da456a93682ba3afbf3e89ee046304f75c3111afde"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_044.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_044.ogg",
+      "bytes": 45387,
+      "sha256": "fd5060ee6cf1df11d53a73925425e712c72e99a7feb94bb22ba998fd14e9d966"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_045.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_045.ogg",
+      "bytes": 40608,
+      "sha256": "f8509b07e70248592300e639fd9c15d573cbbc202a4af6df1e8f154fc1a5f706"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_046.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_046.ogg",
+      "bytes": 22924,
+      "sha256": "8b78ef58880d078eaad1136e45c801ee210db0529947139eea2c675613b8970c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_047.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_047.ogg",
+      "bytes": 45682,
+      "sha256": "39e03a6483d03bd447860d4dea1b94913d35284b5c4806f2ab16427ec826a4a6"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_048.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_048.ogg",
+      "bytes": 30033,
+      "sha256": "f637471653235656c8251a359d06af3bfc3c4418a5a0045164e8eec636576d88"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_049.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_049.ogg",
+      "bytes": 65798,
+      "sha256": "e5d5359fbb867ceca4d153fa2e8296b078ea17c9a2d4e4bfb3240df099c2d5c9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_050.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_050.ogg",
+      "bytes": 89934,
+      "sha256": "e5768aac085adf9fc0b45da2ec3819fc6c41fcb62c6b43d2a2bd8e1b809bc8c9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_051.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_051.ogg",
+      "bytes": 51837,
+      "sha256": "d8e70b3a17ca479020cdd9298cdc64e6f11f2bc60c44ef986b40640949fe80d3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_052.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_052.ogg",
+      "bytes": 40488,
+      "sha256": "ad344e040d75009de9c325f3d359cff27b5c8d03b5913e7b4db1f6574bd4e801"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_053.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_053.ogg",
+      "bytes": 40294,
+      "sha256": "902d0013a7662723f28011a1f233d2aff24efbe8d7712c2c947f359d8406817b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_054.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_054.ogg",
+      "bytes": 92027,
+      "sha256": "ce254917484734a13fcab3ef66dc1ff7f97390b9cecd2c67741b4810efb3d57d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_055.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_02_055.ogg",
+      "bytes": 44229,
+      "sha256": "9d6ba2bedc932661721f92ca2d0d4b84d75390a85a2850d33e4340775e5774f1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_001.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_001.ogg",
+      "bytes": 34418,
+      "sha256": "0e9d313ba7b2d3eb8999fdc17bed2e1ad65cf28042bdef8503d3fb9e1cbd4587"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_002.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_002.ogg",
+      "bytes": 38339,
+      "sha256": "3394a49836f88135abc713362f6a3caf43947e56f938bbbcba9ad1ab6071b899"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_003.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_003.ogg",
+      "bytes": 68207,
+      "sha256": "877cf198adca85439cf139bb55a41f9f9e5dd6e750a819b90a78c901acdc71e0"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_004.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_004.ogg",
+      "bytes": 29760,
+      "sha256": "4c43125d36572815c2a5215d41b17511226703313952e4f30cc2f15e87551d35"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_005.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_005.ogg",
+      "bytes": 27229,
+      "sha256": "f9debd6a55b44c3676547d53eb727121cfe435ecebbf298618423cae6e7489a2"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_006.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_006.ogg",
+      "bytes": 34181,
+      "sha256": "7f56061f75afd0b082de2b7452f82eb7cf0037474e3ac3e99862d5c457b5678d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_007.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_007.ogg",
+      "bytes": 34415,
+      "sha256": "414031f060ab40e2f350df987e4050f535be835108e8c6b3fab9533b0ac630b1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_008.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_008.ogg",
+      "bytes": 36741,
+      "sha256": "7bae1d16a0815d228c23e44ca628f113dcd390a619b5a60f970e38ce42cc54a8"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_009.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_009.ogg",
+      "bytes": 120961,
+      "sha256": "2eba8c8ea0ed2e95f7317a49e7ed45f742aae9f765febbd4aacb9d0f2d5bd808"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_010.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_010.ogg",
+      "bytes": 37936,
+      "sha256": "7c6018f1ad0f4da74d07ae4eb876106e70d34424d3814bd52cccb1e2b83cf4dc"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_011.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_011.ogg",
+      "bytes": 85859,
+      "sha256": "ee46edd3f8b0379714ded910a4b9c7e65e94a13610c464817e5a22eba2e4d683"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_012.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_012.ogg",
+      "bytes": 82804,
+      "sha256": "7bbeca6895c6ece504df2c589c96240deef4a3d217d8dbf9c29dc2a4d57defaa"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_013.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_013.ogg",
+      "bytes": 76537,
+      "sha256": "bc4ac13eb1f132879b624c6055162517c8e7ba636c55770f784ab017bfec6d0d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_014.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_014.ogg",
+      "bytes": 51836,
+      "sha256": "20f4c621fd189971014af18a1884a3a99695a2ee417e15bd15c5900f3c2fe66d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_015.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_015.ogg",
+      "bytes": 44002,
+      "sha256": "c66b7c171403b7bb9af946343ced221742b160049f9c2d35f0b155a83807de84"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_016.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_016.ogg",
+      "bytes": 58228,
+      "sha256": "df3dfee4b083aa78337ee3e5d310f295824a10969e6cdd1aee65d6f56ce6cc75"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_017.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_017.ogg",
+      "bytes": 114483,
+      "sha256": "12da9e2d3fd34afafb38eaa07cc1019ec1cf11172123302d1bbe4426addd525c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_018.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_018.ogg",
+      "bytes": 48077,
+      "sha256": "8530e692f4edea6393c49f278105452c552d8dcecbd428f6c92a0a13333c73d7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_019.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_019.ogg",
+      "bytes": 34374,
+      "sha256": "157ef4abff76bcd8be324f43b3539d568b58edae9ea2e2f25342cd9cb3d68c84"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_020.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_020.ogg",
+      "bytes": 51628,
+      "sha256": "65112b3b44ab3d5eac19bdc958656f45ec93124d06cc5deb2ca4d8d7c1b0305a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_021.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_021.ogg",
+      "bytes": 58001,
+      "sha256": "2b76ff790537e3865aeb134c1b242873e9dd7f977fa5d131f84c06d6691bb13f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_022.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_022.ogg",
+      "bytes": 92053,
+      "sha256": "7e7a291e058550436a38a6a5570e94f04ec8f5cf27e5d1c58e353c7d183780c1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_023.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_023.ogg",
+      "bytes": 23718,
+      "sha256": "6d8704af90d5e77b1a5e81f42af519169e0f4696acdf180f053e773973804569"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_024.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_024.ogg",
+      "bytes": 29760,
+      "sha256": "a26949a82aec2ef0863d792defcc9ca326daba4c8421cd775d50e0fc16f886ad"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_025.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_025.ogg",
+      "bytes": 66013,
+      "sha256": "b76ab31d260c7ee0fec36e2e11e4bc8fe42bbc4ab5e0516a2fc4ac178b2edbea"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_026.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_026.ogg",
+      "bytes": 36606,
+      "sha256": "85ca1c2f2bc2acc3a404daf95c95f667b324924b4da543b023600a897a5030e9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_027.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_027.ogg",
+      "bytes": 27248,
+      "sha256": "c0c3195ca4b664454ccc28061ae5babe0c51e68edb75bd6379ea13c71e422f6b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_028.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_028.ogg",
+      "bytes": 24527,
+      "sha256": "5c4b1ae10ea7390829bfa8fdbfa06de779d397b69b67858b8248a1b81e9c39f3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_029.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_029.ogg",
+      "bytes": 28042,
+      "sha256": "9a8207c4ab520e70312ea3629d9801c9559026b433600e5edde3629f3bb8a714"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_030.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_030.ogg",
+      "bytes": 41081,
+      "sha256": "bb1b2982ee62e43326a3ea1bbc3f5edbce38617eeef89d269f166c31b078f6b1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_031.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_031.ogg",
+      "bytes": 33615,
+      "sha256": "1a8544a4e8627df02ad0bc16913bcbfafd8fe33e1904b81b2766eac180447f1c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_032.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_032.ogg",
+      "bytes": 19551,
+      "sha256": "a5c52ab0af5e14900de5fad0e08b973c6123fcfd9f5542e4945e82b7162afbdd"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_033.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_033.ogg",
+      "bytes": 22282,
+      "sha256": "809de38170d84ab895afde046774068783cca8f8984d75e8d089e4b3d43c4adf"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_034.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_034.ogg",
+      "bytes": 121551,
+      "sha256": "c486c47424827058252ec343a8e08ca98ae3125e804a30bb1ec9847fba85b8ac"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_035.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_035.ogg",
+      "bytes": 68742,
+      "sha256": "01003016129fc6462087cabc0a2a1ad22eeeb47133efea84e747f4a442b19b74"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_036.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_036.ogg",
+      "bytes": 72251,
+      "sha256": "e668a16faafc23d9049df147ccd5ce454e13d2b330334dc3dc5a5d98412faebe"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_037.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_037.ogg",
+      "bytes": 51306,
+      "sha256": "c68a0e5a803fa4d4b4c316697175716535ab4035e23820a23138dad6d07394d6"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_038.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_038.ogg",
+      "bytes": 93589,
+      "sha256": "feff3f2ebfef23fe180cbf9b899f3eb07c0697ccdd20955156d168f3a2c21d47"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_039.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_039.ogg",
+      "bytes": 67714,
+      "sha256": "9e98ae2e02716c1669efdba1db7873af5584c2f669a129ebd01a7e26897d8b23"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_040.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_040.ogg",
+      "bytes": 26979,
+      "sha256": "4fb8bcc4454f3ccbde1d65d0f3a7c0cc0aa369b03c7335e7232af25e9a8cd38a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_041.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_041.ogg",
+      "bytes": 51623,
+      "sha256": "649041a6551ba7635fd7f0b72e0db94327ac47f3076d13c04fbb41a0b2729c9e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_042.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_042.ogg",
+      "bytes": 51577,
+      "sha256": "5cb00666ab59857c0def49e0ee96e324b5c21779e927c1d5e99d3c7e8661de18"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_043.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_043.ogg",
+      "bytes": 93858,
+      "sha256": "1263311e54dec67d24211ef526485dbd09b94ee7f3ab2e3c5908edad2bbda013"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_044.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_044.ogg",
+      "bytes": 81255,
+      "sha256": "d7b515d3417e84b1b1bcb3ab17d7306909befbb212fd4e124e7933041df2c89a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_045.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_045.ogg",
+      "bytes": 68193,
+      "sha256": "45729bbd0ab777908586afa3f8afd84e489c7099b602ec1d87c8423be1a4fd38"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_046.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_046.ogg",
+      "bytes": 72497,
+      "sha256": "b58099e79a4a0d680f71c53312aa8afdef8f909d7f2f864f1127d362df8d7cdc"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_047.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_047.ogg",
+      "bytes": 60708,
+      "sha256": "2ba785d82253a526d9da44d1f4d78cf3178af92de6a75c131b2ab7d6e5cba31f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_048.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_048.ogg",
+      "bytes": 74409,
+      "sha256": "15de99d7e09a5681cf285984c11dbf161a85ee3e2a76fdc9d6e0178577b484d1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_049.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_049.ogg",
+      "bytes": 64739,
+      "sha256": "3983b1ee32f75f9d6f04c9237026841aed8495983d6af4f4b461687b8aa05db9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_050.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_050.ogg",
+      "bytes": 90199,
+      "sha256": "363a9182568fa4adeaa223ceaef08aad02d9bdae9046f7180b335a74506ca2b2"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_051.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_051.ogg",
+      "bytes": 78687,
+      "sha256": "434b89a4f1201df6feb1677cd6cf5608c198dcfbb9a7a7d74c9858af2d72986b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_052.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_052.ogg",
+      "bytes": 75182,
+      "sha256": "f06ae6dd37d1ddadbf14b4b26f2308314632c7e9123e8d3ba5a56ded6c4e9e8d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_053.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_053.ogg",
+      "bytes": 60736,
+      "sha256": "707f04bf0f8bfb79454d20e2b30ef71bedaeb141b3fb7196d97c72c132b73a49"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_054.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_054.ogg",
+      "bytes": 81735,
+      "sha256": "f772b94e7f92e554a79791c751e6d366fc4cb0ccc09505de3c91709c5fbb90e9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_055.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_055.ogg",
+      "bytes": 81769,
+      "sha256": "94ab963a004cde5743d49c6b903252fd45e64a2d7abc2a6c228773ff77ea5658"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_056.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_03_056.ogg",
+      "bytes": 52145,
+      "sha256": "6e18b48adb67d51b0c2913dd1c153a4f52845197f082967a8a9f8e71734c6b26"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_001.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_001.ogg",
+      "bytes": 62034,
+      "sha256": "bf48348c64793ce4da1fa7f5c8381d93f811138318269700586fc6ed5e0c2524"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_002.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_002.ogg",
+      "bytes": 44526,
+      "sha256": "ce065d2e3873c316cf714216f5fe5411c8fa8eca10457de2fa095d07d3c5c0d3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_003.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_003.ogg",
+      "bytes": 80972,
+      "sha256": "7745fe2eec72c3f09f800913b21917fe80a7e49223bf9d08145fd04663cdc5aa"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_004.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_004.ogg",
+      "bytes": 33359,
+      "sha256": "49b742e251e3d726e5cb7b7241e500e45e49ab77632c4055cf614b5222a71de6"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_005.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_005.ogg",
+      "bytes": 59599,
+      "sha256": "94cd77aee8c83e2ce49bdc6710383eed938094a6d7d67310470574d2a848d19d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_006.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_006.ogg",
+      "bytes": 31070,
+      "sha256": "52f63c8ea21c79ce273323e27530d4b19d466df67e8236c0d34c9ac18d7a728b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_007.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_007.ogg",
+      "bytes": 58502,
+      "sha256": "5139083e548bd9ca7351a3022c91efb7aef56f03993d21d170b669bd2efb378a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_008.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_008.ogg",
+      "bytes": 66368,
+      "sha256": "ff9ae2414ff348396d1c52f7379f6efbdd035980324cab54537a5e19613ccc1e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_009.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_009.ogg",
+      "bytes": 93695,
+      "sha256": "d3c345b074379460f2db7866884a072c974aeea98c75bbcdb728e94e3c1d3f42"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_010.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_010.ogg",
+      "bytes": 40610,
+      "sha256": "c633d97c5138b8ccd1d894842d1299d00e0c7bc82699e5b149e4e0ccfd4a9307"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_011.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_011.ogg",
+      "bytes": 86730,
+      "sha256": "555cd57a9339e6515b467b20b25a9170106a415186afb7c43537a01d71126b67"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_012.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_012.ogg",
+      "bytes": 58805,
+      "sha256": "da71d99312cfad56557e860535bf3e8421d002d16f48f048e02138c492f0844a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_013.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_013.ogg",
+      "bytes": 34653,
+      "sha256": "1de61572446d94db33771a5d538855670c1305624ac49a8224179f1f7748c7e3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_014.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_014.ogg",
+      "bytes": 34071,
+      "sha256": "2d327fc95bf263b42f5c05aca41117d5065e2e2c7c9d914c20b8453ff1eb2ad5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_015.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_015.ogg",
+      "bytes": 51036,
+      "sha256": "7b59ed4a7b155ab24830c50f3f639826b1ba23e8b7b991979bff54e182c82e56"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_016.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_016.ogg",
+      "bytes": 69261,
+      "sha256": "7cf382fa83d037bf04dea821ca69222f710b014fe450f5dc946b7c54e7c1aa56"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_017.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_017.ogg",
+      "bytes": 48076,
+      "sha256": "eaae1a1b7c278ee83d6a9a8a69313ef82202bd997b12a5fad0d9d3054843353b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_018.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_018.ogg",
+      "bytes": 72486,
+      "sha256": "9ad447c024c36ca36258771c9b8c8a631b7aade0179b6be06530d11c3fccb5e1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_019.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_019.ogg",
+      "bytes": 26144,
+      "sha256": "485e981d21297df8f241308fad45ae61971084ea6a54d2acf50dd3753e08e0c5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_020.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_020.ogg",
+      "bytes": 45355,
+      "sha256": "9e8619d6e0e3a37fd3f3154d74d6aaf83b2a5cce1e43e33ecc63a0e5b2078997"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_021.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_021.ogg",
+      "bytes": 120256,
+      "sha256": "4306d351e0b46ee9686e714f4cb8dc8c5ec13fb3e3c9d812e3437d6d0ce0af43"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_022.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_022.ogg",
+      "bytes": 78415,
+      "sha256": "c4ede063e427f306860cc3363411dcf6c6712b91eff252d04254bcbd0a8cdbe0"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_023.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_023.ogg",
+      "bytes": 41531,
+      "sha256": "5d7bd249d84e9ca581c26865048e7d43255cd88b2a9bcadfe280eb40e649defc"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_024.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_024.ogg",
+      "bytes": 72455,
+      "sha256": "35af10132420634e4213250e5b59a1ada9c375cc43b408745847e794622ab17f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_025.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_025.ogg",
+      "bytes": 52684,
+      "sha256": "74bbc82c23140b42a104c6182224fbf7ee7c08448fe00b699d34dc73961c2e89"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_026.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_026.ogg",
+      "bytes": 51582,
+      "sha256": "d44653c37963f029fff733f615010ecded8569f0c44a30486d36c97c96d1eed9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_027.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_027.ogg",
+      "bytes": 52599,
+      "sha256": "c8a8cb384f7c1b160c63aa526e21a4ec78fc8a2adbe624c364bdbf30e5df8763"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_028.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_028.ogg",
+      "bytes": 30668,
+      "sha256": "8c1e18691cf2c7ca104e831e20e512f2a7a97bc06d134a26113d1eed3c5061c8"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_029.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_029.ogg",
+      "bytes": 86627,
+      "sha256": "6d86bb6c797c75cd84a76b699411a05c80bb3aa7a0954596a639ab8abb219de9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_030.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_030.ogg",
+      "bytes": 33578,
+      "sha256": "d52a3cb3130ff68a8ae852e103d8a278fea23c996409f11ba1503201142c71f6"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_031.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_031.ogg",
+      "bytes": 72544,
+      "sha256": "2f81d9c8f7abfd45edcb79a1038cf23d4aceeae799cb44662a0e04d6140abc02"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_032.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_032.ogg",
+      "bytes": 62510,
+      "sha256": "557012ee5c71e55f7f6c562c9dbfd8a40c90388969919c9c9825e7a634074b50"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_033.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_033.ogg",
+      "bytes": 153517,
+      "sha256": "697944b3d525b06c2299317c8830ab3078aeecd5a47881a954381d7aac2c3617"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_034.ogg",
+      "cloudPath": "audio/shloka_vaani/patanjali_yoga_sutras/patanjali_yoga_sutras_04_034.ogg",
+      "bytes": 106299,
+      "sha256": "e6893a4c287ece17643ed21ec2c488e968afb52c4cd42bf9f72fa519b2d8b808"
     }
   ]
 }

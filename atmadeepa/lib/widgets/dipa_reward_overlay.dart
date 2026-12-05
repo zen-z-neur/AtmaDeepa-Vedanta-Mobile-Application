@@ -225,23 +225,26 @@ class DipaRewardOverlayState extends State<DipaRewardOverlay>
           child: GestureDetector(
             onTap: widget.onDismiss,
             behavior: HitTestBehavior.opaque,
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                final fade = reducedMotion ? 1.0 : _fadeAnimation.value;
-                final scale = reducedMotion ? 1.0 : _scaleAnimation.value;
-                final haloSize = math.min(
-                  170.0,
-                  MediaQuery.sizeOf(context).height * .45,
-                );
-                return ColoredBox(
-                  color: Colors.black.withValues(alpha: .78 * fade),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Opacity(
-                        opacity: fade.clamp(0, 1),
-                        child: Column(
+            child: FadeTransition(
+              opacity: reducedMotion
+                  ? const AlwaysStoppedAnimation<double>(1.0)
+                  : _fadeAnimation,
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: .78),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) {
+                        final scale = reducedMotion
+                            ? 1.0
+                            : _scaleAnimation.value;
+                        final haloSize = math.min(
+                          170.0,
+                          MediaQuery.sizeOf(context).height * .45,
+                        );
+                        return Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Stack(
@@ -320,12 +323,12 @@ class DipaRewardOverlayState extends State<DipaRewardOverlay>
                               ),
                             ),
                           ],
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
-                );
-              },
+                ),
+              ),
             ),
           ),
         ),

@@ -1353,16 +1353,10 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                   color: AtmaColors.primaryCta,
                   boxShadow: [
                     BoxShadow(
-                      color: AtmaColors.accent(context)
-                          .withValues(alpha: isDark ? 0.42 : 0.32),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                    BoxShadow(
                       color: Colors.black.withValues(
-                        alpha: isDark ? 0.35 : 0.14,
+                        alpha: isDark ? 0.28 : 0.14,
                       ),
-                      blurRadius: 5,
+                      blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
                   ],
@@ -2007,7 +2001,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                 },
                 child: ListView(
                   controller: innerScroll,
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(1600),
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(500),
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),

@@ -557,6 +557,7 @@ class AppController extends ChangeNotifier {
   Future<void> _pendingWrite = Future.value();
   Timer? _preferenceDebounce;
   final Map<String, Future<void>> _verseFetches = {};
+  final Set<String> _attemptedVerseHydrations = {};
   String? persistenceError;
   String? displayError;
   bool _disposed = false;
@@ -4136,11 +4137,12 @@ class AppController extends ChangeNotifier {
     if (_disposed || connectivity.isOffline) return;
     final now = DateTime.now();
     if (_lastResumeLiveSyncAt != null &&
-        now.difference(_lastResumeLiveSyncAt!) < const Duration(seconds: 45)) {
+        now.difference(_lastResumeLiveSyncAt!) < const Duration(minutes: 3)) {
       return;
     }
     _lastResumeLiveSyncAt = now;
     _checkedScriptureDeltas.clear();
+    _attemptedVerseHydrations.clear();
     await syncDatabaseScriptures();
     if (_disposed || catalog is! LocalCatalog) return;
     final activeId = activeDirectScriptureId ?? lastScriptureId;
@@ -4187,6 +4189,7 @@ class AppController extends ChangeNotifier {
       ];
       if (updatedSplitIds.isNotEmpty) {
         localCatalog.invalidateSplitScriptures(updatedSplitIds);
+        _attemptedVerseHydrations.clear();
         final activeId = activeDirectScriptureId ?? lastScriptureId;
         if (updatedSplitIds.contains(activeId)) {
           _checkedScriptureDeltas.remove(activeId);
@@ -4210,49 +4213,94 @@ class AppController extends ChangeNotifier {
 
   bool get isCurrentVerseLoading => isVerseLoading(currentId);
 
-  bool isVerseHydrated(String verseId, [String? languageCode]) {
+  bool hasAttemptedVerseFetch(String verseId, [String? languageCode]) {
+    if (verseId.startsWith('book_shloka:')) return true;
+    final lang = languageCode ?? readingLanguage.code;
+    return _attemptedVerseHydrations.contains('$verseId:$lang');
+  }
+
+  bool isVerseMeaningHydrated(String verseId, [String? languageCode]) {
     if (verseId.startsWith('book_shloka:')) return true;
     final lang = languageCode ?? readingLanguage.code;
     final verse = _verseRamCache[verseId] ?? catalog.findPassage(verseId);
     if (verse == null) return false;
-    return verse.meaningStrict(lang).isNotEmpty &&
-        verse.commentaryStrict(lang).isNotEmpty;
+    return verse.meaningStrict(lang).isNotEmpty;
+  }
+
+  bool isVerseHydrated(
+    String verseId, [
+    String? languageCode,
+    bool requireCommentary = true,
+  ]) {
+    if (verseId.startsWith('book_shloka:')) return true;
+    final lang = languageCode ?? readingLanguage.code;
+    final verse = _verseRamCache[verseId] ?? catalog.findPassage(verseId);
+    if (verse == null) return false;
+    if (verse.meaningStrict(lang).isEmpty) return false;
+    return !requireCommentary || verse.commentaryStrict(lang).isNotEmpty;
   }
 
   Future<void> fetchVerseForLanguage(
     String verseId,
     String languageCode, {
     bool notify = true,
+    bool requireCommentary = true,
   }) async {
     if (verseId.startsWith('book_shloka:')) return;
     if (catalog is! LocalCatalog) return;
-    if (isVerseHydrated(verseId, languageCode)) {
+    if (isVerseHydrated(verseId, languageCode, requireCommentary)) {
       final cached = catalog.findPassage(verseId);
       if (cached != null) _verseRamCache[verseId] = cached;
       return;
     }
 
     final key = '$verseId:$languageCode';
+    if (_attemptedVerseHydrations.contains(key)) return;
+
+    // If the scripture's split bundle is already in RAM, never fire per-verse
+    // Firestore document reads during scroll/swipe. Trigger at most one
+    // batch delta sync for the scripture if online and unchecked.
+    final localCatalog = catalog as LocalCatalog;
+    final ramPassage = _verseRamCache[verseId] ?? localCatalog.findPassage(verseId);
+    if (ramPassage != null &&
+        localCatalog.isScriptureHydrated(ramPassage.scriptureId)) {
+      if (connectivity.isOnline &&
+          !_checkedScriptureDeltas.contains(ramPassage.scriptureId) &&
+          !_scriptureFetches.containsKey(ramPassage.scriptureId)) {
+        await ensureScriptureLoaded(ramPassage.scriptureId);
+      }
+      _attemptedVerseHydrations.add(key);
+      return;
+    }
+
     final existing = _verseFetches[key];
     if (existing != null) return existing;
 
     final offline = connectivity.isOffline;
+    var loadedUpdate = false;
     final request = databaseContent
         .fetchVerseInLanguage(
           verseId,
           languageCode,
-          catalog as LocalCatalog,
-          onUpdated: notify ? changed : null,
+          localCatalog,
+          onUpdated: notify
+              ? () {
+                  loadedUpdate = true;
+                  changed();
+                }
+              : null,
           offlineOnly: offline,
         )
         .then<void>((passage) {
+          _attemptedVerseHydrations.add(key);
           if (passage != null) {
             _verseRamCache[verseId] = passage;
+            loadedUpdate = true;
           }
         })
         .whenComplete(() {
           _verseFetches.remove(key);
-          if (notify || verseId == currentId) {
+          if ((notify || verseId == currentId) && loadedUpdate) {
             changed();
           }
         });
@@ -4270,7 +4318,7 @@ class AppController extends ChangeNotifier {
     final idx = verses.indexWhere((v) => v.id == verseId);
     if (idx == -1) return;
 
-    for (final offset in const [-2, -1, 1, 2]) {
+    for (final offset in const [-1, 1]) {
       final targetIdx = idx + offset;
       if (targetIdx >= 0 && targetIdx < verses.length) {
         final targetId = verses[targetIdx].id;

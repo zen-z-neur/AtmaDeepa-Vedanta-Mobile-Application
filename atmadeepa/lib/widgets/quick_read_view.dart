@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -270,34 +271,73 @@ class _QuickReadChapterPage extends StatefulWidget {
 }
 
 class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
+  static const int _maxReadyVerses = 28;
+  static const int _initialReadyWindow = 7;
+  static const int _maxViewportHydrationBatch = 10;
+
   final ScrollController _scrollController = ScrollController();
-  final Map<String, GlobalKey> _itemKeys = {};
-  final Set<String> _requestedHydrations = {};
-  final Set<String> _pendingHydrationIds = {};
-  bool _hydrationScheduled = false;
+  GlobalKey? _jumpTargetKey;
+  String? _jumpTargetVerseId;
+  final LinkedHashSet<String> _readyVerseIds = LinkedHashSet<String>();
+  final LinkedHashSet<int> _pendingHydrationIndices = LinkedHashSet<int>();
+  final Set<String> _revealedPanelIds = {};
+  final ValueNotifier<int> _hydrationVersion = ValueNotifier<int>(0);
+  Timer? _hydrationDebounce;
+  bool _isActivelyScrolling = false;
   int _handledScrollToken = -1;
 
   @override
   void initState() {
     super.initState();
+    _seedInitialReadyVerses();
     _maybeScrollToTarget();
   }
 
   @override
   void didUpdateWidget(covariant _QuickReadChapterPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.app.readingLanguage != widget.app.readingLanguage) {
-      _requestedHydrations.clear();
-      _pendingHydrationIds.clear();
-      _hydrationScheduled = false;
+    final chapterChanged =
+        oldWidget.chapter.number != widget.chapter.number ||
+        oldWidget.scripture.id != widget.scripture.id;
+    final langChanged = oldWidget.app.readingLanguage != widget.app.readingLanguage;
+    if (chapterChanged || langChanged) {
+      _readyVerseIds.clear();
+      _pendingHydrationIndices.clear();
+      _revealedPanelIds.clear();
+      _hydrationDebounce?.cancel();
+      _hydrationDebounce = null;
+      _seedInitialReadyVerses();
     }
     _maybeScrollToTarget();
   }
 
   @override
   void dispose() {
+    _hydrationDebounce?.cancel();
+    _hydrationVersion.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _touchReadyVerse(String verseId) {
+    _readyVerseIds.remove(verseId);
+    _readyVerseIds.add(verseId);
+    while (_readyVerseIds.length > _maxReadyVerses) {
+      _readyVerseIds.remove(_readyVerseIds.first);
+    }
+  }
+
+  void _seedInitialReadyVerses() {
+    final verses = widget.chapter.verses;
+    if (verses.isEmpty) return;
+    final targetId = widget.scrollToVerseId ?? widget.app.currentId;
+    var anchorIdx = verses.indexWhere((v) => v.id == targetId);
+    if (anchorIdx < 0) anchorIdx = 0;
+    final start = math.max(0, anchorIdx - 3);
+    final end = math.min(verses.length - 1, anchorIdx + _initialReadyWindow);
+    for (var i = start; i <= end; i++) {
+      _touchReadyVerse(verses[i].id);
+    }
   }
 
   void _maybeScrollToTarget() {
@@ -311,6 +351,10 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
     final idx = widget.chapter.verses.indexWhere((v) => v.id == targetId);
     if (idx < 0) return;
 
+    if (_jumpTargetVerseId != targetId) {
+      _jumpTargetVerseId = targetId;
+      _jumpTargetKey = GlobalKey();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToVerseIndex(targetId, idx, attempt: 0);
     });
@@ -332,7 +376,8 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
       return;
     }
 
-    final existingCtx = _itemKeys[targetId]?.currentContext;
+    final existingCtx =
+        _jumpTargetVerseId == targetId ? _jumpTargetKey?.currentContext : null;
     if (existingCtx != null) {
       Scrollable.ensureVisible(
         existingCtx,
@@ -347,36 +392,9 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
 
     final pos = _scrollController.position;
     final maxExtent = pos.maxScrollExtent;
-    double nextOffset;
-    if (attempt == 0) {
-      nextOffset = (targetIdx * 136.0).clamp(0.0, maxExtent);
-    } else {
-      // Refine jump based on which verse indices are currently mounted.
-      var minMounted = widget.chapter.verses.length;
-      var maxMounted = -1;
-      for (var i = 0; i < widget.chapter.verses.length; i++) {
-        final ctx = _itemKeys[widget.chapter.verses[i].id]?.currentContext;
-        if (ctx != null) {
-          if (i < minMounted) minMounted = i;
-          if (i > maxMounted) maxMounted = i;
-        }
-      }
-      if (maxMounted < 0) {
-        nextOffset = (pos.pixels + 300.0).clamp(0.0, maxExtent);
-      } else if (targetIdx < minMounted) {
-        final delta = minMounted - targetIdx;
-        nextOffset = (pos.pixels - math.max(220.0, delta * 130.0)).clamp(
-          0.0,
-          maxExtent,
-        );
-      } else {
-        final delta = targetIdx - maxMounted;
-        nextOffset = (pos.pixels + math.max(220.0, delta * 130.0)).clamp(
-          0.0,
-          maxExtent,
-        );
-      }
-    }
+    final nextOffset = attempt == 0
+        ? (targetIdx * 136.0).clamp(0.0, maxExtent)
+        : (pos.pixels + 300.0).clamp(0.0, maxExtent);
 
     _scrollController.jumpTo(nextOffset);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -384,27 +402,119 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
     });
   }
 
-  void _ensureVerseHydrated(Passage verse, String langCode) {
-    if (widget.app.isVerseHydrated(verse.id, langCode)) return;
-    final cacheKey = '${verse.id}:$langCode';
-    if (!_requestedHydrations.add(cacheKey)) return;
-    _pendingHydrationIds.add(verse.id);
-    if (_hydrationScheduled) return;
-    _hydrationScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _hydrationScheduled = false;
-      if (!mounted || _pendingHydrationIds.isEmpty) return;
-      final batch = _pendingHydrationIds.toList(growable: false);
-      _pendingHydrationIds.clear();
-      unawaited(
-        Future.wait([
-          for (final id in batch)
-            widget.app.fetchVerseForLanguage(id, langCode, notify: false),
-        ]).then((_) {
-          if (mounted) setState(() {});
-        }),
-      );
+  void _enqueueViewportVerse(int index, Passage verse, String langCode) {
+    if (_jumpTargetVerseId == verse.id || widget.app.currentId == verse.id) {
+      _touchReadyVerse(verse.id);
+    }
+    final needsReady = !_readyVerseIds.contains(verse.id);
+    final needsHydration =
+        !widget.app.isVerseMeaningHydrated(verse.id, langCode) &&
+        !widget.app.hasAttemptedVerseFetch(verse.id, langCode);
+    if (!needsReady && !needsHydration) return;
+
+    _pendingHydrationIndices.remove(index);
+    _pendingHydrationIndices.add(index);
+    // Keep only the latest viewport window so fast flings never load verses
+    // that scrolled offscreen before deceleration.
+    while (_pendingHydrationIndices.length > _maxViewportHydrationBatch) {
+      _pendingHydrationIndices.remove(_pendingHydrationIndices.first);
+    }
+    if (_isActivelyScrolling) return;
+    _scheduleHydrationFlush(langCode);
+  }
+
+  void _scheduleHydrationFlush(String langCode) {
+    // True debounce: reset timer on every scroll/build update so zero API calls
+    // or rebuilds run while scrolling is still active.
+    _hydrationDebounce?.cancel();
+    final delay = _isActivelyScrolling
+        ? const Duration(milliseconds: 180)
+        : const Duration(milliseconds: 36);
+    _hydrationDebounce = Timer(delay, () {
+      if (!mounted) return;
+      if (_isActivelyScrolling) {
+        _scheduleHydrationFlush(langCode);
+        return;
+      }
+      _flushHydrationBatch(langCode);
     });
+  }
+
+  void _flushHydrationBatch(String langCode) {
+    _hydrationDebounce?.cancel();
+    _hydrationDebounce = null;
+    if (!mounted || _pendingHydrationIndices.isEmpty || _isActivelyScrolling) {
+      return;
+    }
+    final verses = widget.chapter.verses;
+    if (verses.isEmpty) {
+      _pendingHydrationIndices.clear();
+      return;
+    }
+    final batchIndices = _pendingHydrationIndices.toList()..sort();
+    _pendingHydrationIndices.clear();
+
+    final expanded = <int>{};
+    for (final idx in batchIndices) {
+      for (var d = -1; d <= 1; d++) {
+        final target = idx + d;
+        if (target >= 0 && target < verses.length) {
+          expanded.add(target);
+        }
+      }
+    }
+
+    final needFetch = <Passage>[];
+    var listChanged = false;
+    for (final idx in expanded) {
+      final verse = verses[idx];
+      final wasReady = _readyVerseIds.contains(verse.id);
+      _touchReadyVerse(verse.id);
+      if (!wasReady) listChanged = true;
+      if (!widget.app.isVerseMeaningHydrated(verse.id, langCode) &&
+          !widget.app.hasAttemptedVerseFetch(verse.id, langCode)) {
+        needFetch.add(verse);
+      }
+    }
+
+    if (listChanged) {
+      _hydrationVersion.value++;
+    }
+    if (needFetch.isEmpty) return;
+
+    unawaited(
+      Future.wait([
+        for (final verse in needFetch)
+          widget.app.fetchVerseForLanguage(
+            verse.id,
+            langCode,
+            notify: false,
+            requireCommentary: false,
+          ),
+      ]).then((_) {
+        if (!mounted || _isActivelyScrolling) return;
+        _hydrationVersion.value++;
+      }),
+    );
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification, String langCode) {
+    if (notification is ScrollStartNotification) {
+      _isActivelyScrolling = true;
+      _hydrationDebounce?.cancel();
+    } else if (notification is ScrollUpdateNotification) {
+      _isActivelyScrolling = true;
+      if (_pendingHydrationIndices.isNotEmpty) {
+        _scheduleHydrationFlush(langCode);
+      }
+    } else if (notification is ScrollEndNotification) {
+      _isActivelyScrolling = false;
+      _hydrationDebounce?.cancel();
+      if (_pendingHydrationIndices.isNotEmpty) {
+        _flushHydrationBatch(langCode);
+      }
+    }
+    return false;
   }
 
   @override
@@ -426,13 +536,15 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 780),
-        child: CustomScrollView(
-          key: ValueKey(
-            'quick_read_scroll_${widget.scripture.id}_${chapter.number}',
-          ),
-          controller: _scrollController,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(400),
-          physics: AtmaScrollPhysics.elastic,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) => _handleScrollNotification(n, langCode),
+          child: CustomScrollView(
+            key: ValueKey(
+              'quick_read_scroll_${widget.scripture.id}_${chapter.number}',
+            ),
+            controller: _scrollController,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(350),
+            physics: AtmaScrollPhysics.elastic,
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -558,136 +670,205 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
               ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 138),
-              sliver: SliverList.builder(
-                itemCount: verses.length + (widget.hasNextChapter ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index >= verses.length) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 10, bottom: 8),
-                      child: Center(
+              sliver: AnimatedBuilder(
+                animation: _hydrationVersion,
+                builder: (context, _) => SliverList.builder(
+                  addAutomaticKeepAlives: false,
+                  addRepaintBoundaries: true,
+                  itemCount: verses.length + (widget.hasNextChapter ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index >= verses.length) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 8),
+                        child: Center(
+                          child: Panel(
+                            tone: AtmaTone.meaning,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 11,
+                            ),
+                            onTap: widget.onNextChapter,
+                            child: Row(
+                              key: const ValueKey(
+                                'quick_read_next_chapter_inline',
+                              ),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  widget.nextChapter != null &&
+                                          !widget.nextChapter!.isChapter
+                                      ? widget.nextChapter!.titleFor(
+                                          app.readingLanguage,
+                                        )
+                                      : context.tr('Continue to Chapter'),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AtmaColors.accent(context),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 16,
+                                  color: AtmaColors.accent(context),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    final verse = verses[index];
+                    final deferItem =
+                        _isActivelyScrolling ||
+                        Scrollable.recommendDeferredLoadingForContext(context);
+                    final isReady =
+                        _readyVerseIds.contains(verse.id) ||
+                        _jumpTargetVerseId == verse.id ||
+                        app.currentId == verse.id;
+                    if (!isReady ||
+                        (!app.isVerseMeaningHydrated(verse.id, langCode) &&
+                            !app.hasAttemptedVerseFetch(verse.id, langCode))) {
+                      _enqueueViewportVerse(index, verse, langCode);
+                    }
+
+                    final verseHeading =
+                        (chapter.isChapter && multiChapter
+                                ? '${context.tr('Verse')} ${context.localizeNumbers(chapter.effectiveChapterNumber)}.${context.localizeNumbers(verse.number)}'
+                                : '${context.tr('Verse')} ${context.localizeNumbers(verse.number)}')
+                            .toUpperCase();
+
+                    if (!isReady && deferItem) {
+                      return Padding(
+                        key: _jumpTargetVerseId == verse.id ? _jumpTargetKey : null,
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: Panel(
+                          key: ValueKey('quick_read_skeleton_${verse.id}'),
                           tone: AtmaTone.meaning,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 18,
-                            vertical: 11,
+                            vertical: 16,
                           ),
-                          onTap: widget.onNextChapter,
-                          child: Row(
-                            key: const ValueKey(
-                              'quick_read_next_chapter_inline',
-                            ),
-                            mainAxisSize: MainAxisSize.min,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                widget.nextChapter != null &&
-                                        !widget.nextChapter!.isChapter
-                                    ? widget.nextChapter!.titleFor(
-                                        app.readingLanguage,
-                                      )
-                                    : context.tr('Continue to Chapter'),
+                                verseHeading,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AtmaColors.accent(context),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.8,
+                                  color: AtmaColors.headingContrast(context),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 16,
-                                color: AtmaColors.accent(context),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-
-                  final verse = verses[index];
-                  _ensureVerseHydrated(verse, langCode);
-
-                  final strict = verse.meaningStrict(langCode).trim();
-                  final meaning = strict.isNotEmpty
-                      ? strict
-                      : verse.meaningFor(langCode).trim();
-                  final isHydrating =
-                      !app.isVerseHydrated(verse.id, langCode) ||
-                      app.isVerseLoading(verse.id) ||
-                      app.isScriptureLoading(widget.scripture.id);
-                  final verseHeading = chapter.isChapter && multiChapter
-                      ? '${context.tr('Verse')} ${context.localizeNumbers(chapter.effectiveChapterNumber)}.${context.localizeNumbers(verse.number)}'
-                      : '${context.tr('Verse')} ${context.localizeNumbers(verse.number)}';
-
-                  return Padding(
-                    key: _itemKeys.putIfAbsent(verse.id, () => GlobalKey()),
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Panel(
-                      key: ValueKey('quick_read_verse_${verse.id}'),
-                      tone: AtmaTone.meaning,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 16,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            verseHeading,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.4,
-                              color: AtmaColors.headingContrast(context),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          if (meaning.isNotEmpty)
-                            Text(
-                              meaning,
-                              style: TextStyle(
-                                fontSize: 16 * app.fontScale,
-                                height: 1.68,
-                                letterSpacing: 0.1,
-                                color: dark
-                                    ? const Color(0xFFEDE0D6)
-                                    : const Color(0xFF241710),
-                              ),
-                            )
-                          else if (isHydrating)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 4),
-                              child: AtmaTextSkeleton(
+                              const SizedBox(height: 10),
+                              const AtmaTextSkeleton(
                                 lines: 3,
                                 lineHeight: 13,
                                 gap: 9,
                                 lastLineFraction: 0.66,
                               ),
-                            )
-                          else
-                            Text(
-                              switch (app.readingLanguage) {
-                                AppLanguage.english => 'No Content',
-                                AppLanguage.hindi =>
-                                  'कोई सामग्री उपलब्ध नहीं है',
-                                AppLanguage.nepali => 'कुनै सामग्री उपलब्ध छैन',
-                              },
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontStyle: FontStyle.italic,
-                                color: AtmaColors.muted(context),
-                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    final strict = verse.meaningStrict(langCode).trim();
+                    final meaning = strict.isNotEmpty
+                        ? strict
+                        : verse.meaningFor(langCode).trim();
+                    final isHydrating =
+                        !app.isVerseMeaningHydrated(verse.id, langCode) &&
+                        (app.isVerseLoading(verse.id, langCode) ||
+                            app.isScriptureLoading(widget.scripture.id) ||
+                            !app.hasAttemptedVerseFetch(verse.id, langCode));
+                    final animatePanel =
+                        !deferItem &&
+                        meaning.isNotEmpty &&
+                        _revealedPanelIds.add('${verse.id}:$langCode');
+
+                    return Padding(
+                      key: _jumpTargetVerseId == verse.id ? _jumpTargetKey : null,
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: RepaintBoundary(
+                        child: AtmaSmoothReveal(
+                          key: ValueKey('quick_read_reveal_${verse.id}_$langCode'),
+                          animate: animatePanel,
+                          child: Panel(
+                            key: ValueKey('quick_read_verse_${verse.id}'),
+                            tone: AtmaTone.meaning,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 16,
                             ),
-                        ],
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  verseHeading,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: AtmaColors.headingContrast(context),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                              if (meaning.isNotEmpty)
+                                Text(
+                                  meaning,
+                                  style: TextStyle(
+                                    fontSize: 16 * app.fontScale,
+                                    height: 1.68,
+                                    letterSpacing: 0.1,
+                                    color: dark
+                                        ? const Color(0xFFEDE0D6)
+                                        : const Color(0xFF241710),
+                                  ),
+                                )
+                              else if (isHydrating)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 4),
+                                  child: AtmaTextSkeleton(
+                                    lines: 3,
+                                    lineHeight: 13,
+                                    gap: 9,
+                                    lastLineFraction: 0.66,
+                                  ),
+                                )
+                              else
+                                Text(
+                                  switch (app.readingLanguage) {
+                                    AppLanguage.english => 'No Content',
+                                    AppLanguage.hindi =>
+                                      'कोई सामग्री उपलब्ध नहीं है',
+                                    AppLanguage.nepali =>
+                                      'कुनै सामग्री उपलब्ध छैन',
+                                  },
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontStyle: FontStyle.italic,
+                                    color: AtmaColors.muted(context),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   );
-                },
+                  },
+                ),
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );

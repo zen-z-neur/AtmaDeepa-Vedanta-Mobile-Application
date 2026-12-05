@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -53,7 +53,8 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   static final _trailingPunctuationPattern = RegExp(r'[\s॥|।]+$');
 
   static const int _initialReadyRadius = 4;
-  static const int _maxReadyVerses = 44;
+  static const int _maxReadyVerses = 160;
+  static const int _maxViewportHydrationBatch = 8;
 
   final Map<int, ScrollController> _chapterScrollControllers = {};
   PageController? _chapterPageController;
@@ -62,11 +63,18 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   final Map<String, GlobalKey> _itemKeys = {};
   final Map<String, double> _itemHeights = {};
   final Map<String, String> _numberedCache = {};
+  List<Passage>? _cachedIndexVerses;
+  Map<String, int> _cachedGlobalIndexByVerseId = const {};
 
   // Dynamic on-scroll progressive loading (LRU-bounded ready set + shimmer)
   final LinkedHashSet<String> _readyVerseIds = LinkedHashSet<String>();
-  final Set<int> _pendingHydrationIndices = <int>{};
+  final Set<String> _revealedVerseCardIds = <String>{};
+  final LinkedHashSet<int> _pendingHydrationIndices = LinkedHashSet<int>();
   final ValueNotifier<int> _hydrationVersion = ValueNotifier<int>(0);
+  final ValueNotifier<int> _playerBottomVersion = ValueNotifier<int>(0);
+  final ValueNotifier<int> _playerListStateVersion = ValueNotifier<int>(0);
+  final ValueNotifier<int> _activeCardVoiceVersion = ValueNotifier<int>(0);
+  bool _lastPlayerListening = false;
   Timer? _hydrationDebounceTimer;
   bool _isUserScrolling = false;
   late final AnimationController _shimmerController;
@@ -190,6 +198,8 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       }
     };
     app.addListener(_onAppSettingsChanged);
+    _lastPlayerListening = _player.isListening;
+    _player.addListener(_onPlayerChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _hydrateActiveAndAdjacent();
@@ -338,6 +348,7 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       _itemHeights.clear();
       _numberedCache.clear();
       _readyVerseIds.clear();
+      _revealedVerseCardIds.clear();
       _pendingHydrationIndices.clear();
       _hydrationDebounceTimer?.cancel();
       _syncInitialActiveIndex();
@@ -426,14 +437,29 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     }
   }
 
+  void _onPlayerChanged() {
+    if (!mounted) return;
+    _playerBottomVersion.value++;
+    _activeCardVoiceVersion.value++;
+    final listeningNow = _player.isListening;
+    if (listeningNow != _lastPlayerListening) {
+      _lastPlayerListening = listeningNow;
+      _playerListStateVersion.value++;
+    }
+  }
+
   @override
   void dispose() {
     _countdownTimer?.cancel();
     _hydrationDebounceTimer?.cancel();
     _shimmerController.dispose();
     _hydrationVersion.dispose();
+    _playerBottomVersion.dispose();
+    _playerListStateVersion.dispose();
+    _activeCardVoiceVersion.dispose();
     _timerRemainingNotifier.dispose();
     app.removeListener(_onAppSettingsChanged);
+    _player.removeListener(_onPlayerChanged);
     // Detach UI callbacks only — keep Grantha Vaani chanting alive in background
     // so the floating chant head can control it while browsing other screens.
     _player.onAutoAdvanceToIndex = null;
@@ -514,9 +540,10 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   GlobalKey _keyForVerse(String verseId) =>
       _itemKeys.putIfAbsent(verseId, () => GlobalKey());
 
-  void _touchReadyVerse(String verseId) {
-    _readyVerseIds.remove(verseId);
+  bool _touchReadyVerse(String verseId) {
+    final isNew = !_readyVerseIds.remove(verseId);
     _readyVerseIds.add(verseId);
+    return isNew;
   }
 
   void _pruneReadyCache() {
@@ -555,27 +582,49 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     for (var i = safeStart; i <= safeEnd; i++) {
       final verseId = verses[i].id;
       _touchReadyVerse(verseId);
-      if (!app.isVerseHydrated(verseId, langCode)) {
-        unawaited(app.fetchVerseForLanguage(verseId, langCode, notify: false));
+      if (!_isBookShlokaMode &&
+          !app.isVerseMeaningHydrated(verseId, langCode) &&
+          !app.hasAttemptedVerseFetch(verseId, langCode)) {
+        unawaited(
+          app.fetchVerseForLanguage(
+            verseId,
+            langCode,
+            notify: false,
+            requireCommentary: false,
+          ),
+        );
       }
     }
     _pruneReadyCache();
   }
 
-  /// Queues an unloaded verse card that scrolled into the viewport for
-  /// debounced micro-batch DB hydration while showing a shimmer placeholder.
+  /// Queues an unloaded verse card in the current viewport for true
+  /// debounced hydration once scrolling pauses.
   void _enqueueVerseHydration(int index) {
+    _pendingHydrationIndices.remove(index);
     _pendingHydrationIndices.add(index);
-    if (!_shimmerController.isAnimating) {
+    while (_pendingHydrationIndices.length > _maxViewportHydrationBatch) {
+      _pendingHydrationIndices.remove(_pendingHydrationIndices.first);
+    }
+    if (!_isUserScrolling && !_shimmerController.isAnimating) {
       _shimmerController.repeat();
     }
-    if (_hydrationDebounceTimer != null && _hydrationDebounceTimer!.isActive) {
-      return;
-    }
+    _scheduleHydrationDebounce();
+  }
+
+  void _scheduleHydrationDebounce() {
+    _hydrationDebounceTimer?.cancel();
     final delay = _isUserScrolling
-        ? const Duration(milliseconds: 95)
-        : const Duration(milliseconds: 45);
-    _hydrationDebounceTimer = Timer(delay, _flushPendingHydration);
+        ? const Duration(milliseconds: 180)
+        : const Duration(milliseconds: 36);
+    _hydrationDebounceTimer = Timer(delay, () {
+      if (!mounted) return;
+      if (_isUserScrolling) {
+        _scheduleHydrationDebounce();
+        return;
+      }
+      _flushPendingHydration();
+    });
   }
 
   void _flushPendingHydration() {
@@ -583,6 +632,10 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     _hydrationDebounceTimer = null;
     if (!mounted || _pendingHydrationIndices.isEmpty) {
       if (_shimmerController.isAnimating) _shimmerController.stop();
+      return;
+    }
+    if (_isUserScrolling) {
+      _scheduleHydrationDebounce();
       return;
     }
 
@@ -596,10 +649,10 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     final batch = _pendingHydrationIndices.toList()..sort();
     _pendingHydrationIndices.clear();
 
-    // Expand by ±2 around the visible batch for smooth continuous scrolling
+    // Expand by ±1 immediate neighbor around visible viewport batch only.
     final expanded = <int>{};
     for (final idx in batch) {
-      for (var d = -2; d <= 2; d++) {
+      for (var d = -1; d <= 1; d++) {
         final target = idx + d;
         if (target >= 0 && target < verses.length) {
           expanded.add(target);
@@ -608,29 +661,79 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     }
 
     final langCode = app.readingLanguage.code;
+    final needFetch = <Passage>[];
+    var changed = false;
     for (final idx in expanded) {
       final verse = verses[idx];
-      _touchReadyVerse(verse.id);
-      if (!app.isVerseHydrated(verse.id, langCode)) {
-        unawaited(
-          app.fetchVerseForLanguage(verse.id, langCode, notify: false),
-        );
+      final readyInRam =
+          _isBookShlokaMode ||
+          app.isVerseMeaningHydrated(verse.id, langCode) ||
+          app.hasAttemptedVerseFetch(verse.id, langCode);
+      if (readyInRam) {
+        if (_touchReadyVerse(verse.id)) {
+          changed = true;
+        }
+      } else {
+        needFetch.add(verse);
       }
     }
     _pruneReadyCache();
 
-    if (_pendingHydrationIndices.isEmpty && _shimmerController.isAnimating) {
+    if (needFetch.isEmpty &&
+        _pendingHydrationIndices.isEmpty &&
+        _shimmerController.isAnimating) {
       _shimmerController.stop();
     }
-    _hydrationVersion.value++;
+    if (changed) {
+      _hydrationVersion.value++;
+    }
+
+    if (needFetch.isNotEmpty) {
+      unawaited(
+        Future.wait([
+          for (final verse in needFetch)
+            app.fetchVerseForLanguage(
+              verse.id,
+              langCode,
+              notify: false,
+              requireCommentary: false,
+            ),
+        ]).then((_) {
+          if (!mounted) return;
+          var fetchedChanged = false;
+          for (final verse in needFetch) {
+            if (_touchReadyVerse(verse.id)) {
+              fetchedChanged = true;
+            }
+          }
+          _pruneReadyCache();
+          if (_pendingHydrationIndices.isEmpty &&
+              _shimmerController.isAnimating) {
+            _shimmerController.stop();
+          }
+          if (fetchedChanged && !_isUserScrolling) {
+            _hydrationVersion.value++;
+          }
+        }),
+      );
+    }
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
-    if (notification is ScrollStartNotification ||
-        notification is ScrollUpdateNotification) {
+    if (notification is ScrollStartNotification) {
       _isUserScrolling = true;
+      _hydrationDebounceTimer?.cancel();
+      if (_shimmerController.isAnimating) {
+        _shimmerController.stop();
+      }
+    } else if (notification is ScrollUpdateNotification) {
+      _isUserScrolling = true;
+      if (_pendingHydrationIndices.isNotEmpty) {
+        _scheduleHydrationDebounce();
+      }
     } else if (notification is ScrollEndNotification) {
       _isUserScrolling = false;
+      _hydrationDebounceTimer?.cancel();
       if (_pendingHydrationIndices.isNotEmpty) {
         _flushPendingHydration();
       }
@@ -912,7 +1015,7 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([app, _player]),
+      animation: app,
       builder: (context, _) {
         final verses = _verses;
         final scripture = _scripture;
@@ -932,10 +1035,15 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
               92.0,
             );
 
-        // Map verseId -> global index in _verses for O(1) lookup per chapter page
-        final globalIndexByVerseId = <String, int>{
-          for (var i = 0; i < verses.length; i++) verses[i].id: i,
-        };
+        // Cache verseId -> global index in _verses across rebuilds
+        if (!identical(_cachedIndexVerses, verses) ||
+            _cachedGlobalIndexByVerseId.length != verses.length) {
+          _cachedIndexVerses = verses;
+          _cachedGlobalIndexByVerseId = <String, int>{
+            for (var i = 0; i < verses.length; i++) verses[i].id: i,
+          };
+        }
+        final globalIndexByVerseId = _cachedGlobalIndexByVerseId;
 
         return Scaffold(
           extendBody: true,
@@ -943,14 +1051,17 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
           bottomNavigationBar: RepaintBoundary(
             child: SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: _buildBottomControls(
-                context,
-                verses: verses,
-                activeVerse: activeVerse,
-                activeChapter: activeChapter,
-                isBookPage: isActiveBookPage,
-                chapterCount: chapters.length,
-                activeChapterPageIndex: safePageIdx,
+              child: ValueListenableBuilder<int>(
+                valueListenable: _playerBottomVersion,
+                builder: (context, _, _) => _buildBottomControls(
+                  context,
+                  verses: verses,
+                  activeVerse: activeVerse,
+                  activeChapter: activeChapter,
+                  isBookPage: isActiveBookPage,
+                  chapterCount: chapters.length,
+                  activeChapterPageIndex: safePageIdx,
+                ),
               ),
             ),
           ),
@@ -1056,9 +1167,12 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
         constraints: const BoxConstraints(maxWidth: 780),
         child: NotificationListener<ScrollNotification>(
           onNotification: _handleScrollNotification,
-          child: ValueListenableBuilder<int>(
-            valueListenable: _hydrationVersion,
-            builder: (context, _, _) {
+          child: AnimatedBuilder(
+            animation: Listenable.merge([
+              _hydrationVersion,
+              _playerListStateVersion,
+            ]),
+            builder: (context, _) {
               return ListView.builder(
                 key: ValueKey(
                   'grantha_vaani_list_${_scriptureId}_ch$chapterNumber',
@@ -1067,6 +1181,7 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                 physics: AtmaScrollPhysics.elastic,
                 addAutomaticKeepAlives: false,
                 addRepaintBoundaries: true,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(350),
                 padding: EdgeInsets.fromLTRB(
                   16,
                   MediaQuery.sizeOf(context).height * 0.24,
@@ -1094,63 +1209,93 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                     );
                   }
 
-                  final isChantProcessing =
-                      _isListening &&
-                      isSelected &&
-                      _player.isProcessingVoice &&
-                      _player.activeVerseId == verse.id;
-                  final isChantPlaying =
-                      _isListening &&
-                      isSelected &&
-                      _player.isSpeakingVoice &&
-                      _player.activeVerseId == verse.id;
+                  final animateReveal = _revealedVerseCardIds.add(
+                    '${verse.id}:${app.readingLanguage.code}',
+                  );
+                  Widget buildVerseCard({
+                    required bool isChantProcessing,
+                    required bool isChantPlaying,
+                  }) {
+                    return _GranthaVaaniVerseBox(
+                      animateTransitions: !_isUserScrolling,
+                      verse: verse,
+                      chapter: chapter,
+                      chapterCount: chapterCount,
+                      mainChapterCount: mainChapterCount ?? chapterCount,
+                      isActive: isSelected,
+                      isListening: _isListening,
+                      isProcessing: isChantProcessing,
+                      isPlaying: isChantPlaying,
+                      showMeaning: app.granthaVaaniShowMeaning,
+                      readingLanguage: app.readingLanguage,
+                      uiLanguage: app.uiLanguage,
+                      sanskritFont: app.sanskritFont,
+                      fontScale: app.fontScale,
+                      numberedText: _numbered(verse),
+                      isMahavakya: _classicalMahavakyaVerseIds.contains(
+                        verse.id,
+                      ),
+                      isBookShloka: _isBookShlokaMode,
+                      isSaved: app.savedIds.contains(verse.id),
+                      onTap: () => _selectVerseIndex(globalIdx),
+                      onOpenInReader: () {
+                        if (_isBookShlokaMode) {
+                          _returnToBookChapter();
+                          return;
+                        }
+                        app.openPassage(verse.id);
+                      },
+                      onToggleSave: () {
+                        if (app.isGuest) {
+                          showFeatureUnavailableSheet(
+                            context: context,
+                            app: app,
+                            feature: RestrictedFeature.saved,
+                          );
+                          return;
+                        }
+                        app.toggleSaved(verse.id);
+                      },
+                    );
+                  }
 
                   return _MeasuredVerseItem(
                     key: _keyForVerse(verse.id),
+                    measurementToken: Object.hash(
+                      verse.id,
+                      isSelected,
+                      app.granthaVaaniShowMeaning,
+                      app.fontScale,
+                      app.readingLanguage.code,
+                      _isListening,
+                    ),
                     onHeightMeasured: (height) {
                       _itemHeights[verse.id] = height;
                     },
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 14),
-                      child: _GranthaVaaniVerseBox(
-                        verse: verse,
-                        chapter: chapter,
-                        chapterCount: chapterCount,
-                        mainChapterCount: mainChapterCount ?? chapterCount,
-                        isActive: isSelected,
-                        isListening: _isListening,
-                        isProcessing: isChantProcessing,
-                        isPlaying: isChantPlaying,
-                        showMeaning: app.granthaVaaniShowMeaning,
-                        readingLanguage: app.readingLanguage,
-                        uiLanguage: app.uiLanguage,
-                        sanskritFont: app.sanskritFont,
-                        fontScale: app.fontScale,
-                        numberedText: _numbered(verse),
-                        isMahavakya: _classicalMahavakyaVerseIds.contains(
-                          verse.id,
+                      child: RepaintBoundary(
+                        child: AtmaSmoothReveal(
+                          animate: animateReveal,
+                          child: isSelected
+                              ? ValueListenableBuilder<int>(
+                                  valueListenable: _activeCardVoiceVersion,
+                                  builder: (context, _, _) => buildVerseCard(
+                                    isChantProcessing:
+                                        _isListening &&
+                                        _player.isProcessingVoice &&
+                                        _player.activeVerseId == verse.id,
+                                    isChantPlaying:
+                                        _isListening &&
+                                        _player.isSpeakingVoice &&
+                                        _player.activeVerseId == verse.id,
+                                  ),
+                                )
+                              : buildVerseCard(
+                                  isChantProcessing: false,
+                                  isChantPlaying: false,
+                                ),
                         ),
-                        isBookShloka: _isBookShlokaMode,
-                        isSaved: app.savedIds.contains(verse.id),
-                        onTap: () => _selectVerseIndex(globalIdx),
-                        onOpenInReader: () {
-                          if (_isBookShlokaMode) {
-                            _returnToBookChapter();
-                            return;
-                          }
-                          app.openPassage(verse.id);
-                        },
-                        onToggleSave: () {
-                          if (app.isGuest) {
-                            showFeatureUnavailableSheet(
-                              context: context,
-                              app: app,
-                              feature: RestrictedFeature.saved,
-                            );
-                            return;
-                          }
-                          app.toggleSaved(verse.id);
-                        },
                       ),
                     ),
                   );
@@ -1512,7 +1657,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     required int activeChapterPageIndex,
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final actionGradient = AtmaColors.actionGradient(context);
 
     // For Book-type chapter body: no chanting controls — keep reading minimal!
     if (isBookPage) {
@@ -1657,27 +1801,23 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
           ),
         const SizedBox(height: 6),
 
-        // Main Frosted Glass Bottom Bar with Prev, Center Start Listening, Next
-        ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 3.0, sigmaY: 3.0),
-            child: Container(
-              key: const ValueKey('grantha_vaani_bottom_bar'),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: dark
-                    ? const Color(0xFF231610).withValues(alpha: 0.82)
-                    : Colors.white.withValues(alpha: 0.88),
-                borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: dark ? 0.26 : 0.06),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
+        // Main Bottom Bar with Prev, Center Start Listening, Next
+        // Crisp frosted tint without live BackdropFilter blur over the
+        // scrolling verse list (avoids per-frame GPU texture copies).
+        Container(
+          key: const ValueKey('grantha_vaani_bottom_bar'),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: dark
+                ? const Color(0xFF231610).withValues(alpha: 0.94)
+                : Colors.white.withValues(alpha: 0.95),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(
+              color: AtmaColors.glassEdge(
+                context,
+              ).withValues(alpha: dark ? 0.28 : 0.45),
+            ),
+          ),
               child: Row(
                 children: [
                   // Previous Verse Button
@@ -1690,17 +1830,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                                 ? Colors.white.withValues(alpha: 0.04)
                                 : Colors.black.withValues(alpha: 0.03)),
                       shape: const CircleBorder(),
-                      shadows: hasPrev
-                          ? [
-                              BoxShadow(
-                                color: actionGradient[0].withValues(
-                                  alpha: dark ? 0.14 : 0.08,
-                                ),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : null,
                     ),
                     child: IconButton(
                       key: const ValueKey('grantha_vaani_prev_button'),
@@ -1803,17 +1932,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                                 ? Colors.white.withValues(alpha: 0.04)
                                 : Colors.black.withValues(alpha: 0.03)),
                       shape: const CircleBorder(),
-                      shadows: hasNext
-                          ? [
-                              BoxShadow(
-                                color: actionGradient[0].withValues(
-                                  alpha: dark ? 0.14 : 0.08,
-                                ),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : null,
                     ),
                     child: IconButton(
                       key: const ValueKey('grantha_vaani_next_button'),
@@ -1838,10 +1956,8 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                 ],
               ),
             ),
-          ),
-        ),
-      ],
-    );
+          ],
+        );
   }
 
   void _handleMenu(BuildContext context, String value) {
@@ -2616,10 +2732,12 @@ class _QuickSettingPill extends StatelessWidget {
 class _MeasuredVerseItem extends StatefulWidget {
   const _MeasuredVerseItem({
     super.key,
+    required this.measurementToken,
     required this.child,
     required this.onHeightMeasured,
   });
 
+  final int measurementToken;
   final Widget child;
   final ValueChanged<double> onHeightMeasured;
 
@@ -2629,22 +2747,29 @@ class _MeasuredVerseItem extends StatefulWidget {
 
 class _MeasuredVerseItemState extends State<_MeasuredVerseItem> {
   double? _lastHeight;
+  int? _lastMeasuredToken;
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final renderObject = context.findRenderObject();
-      if (renderObject is RenderBox &&
-          renderObject.hasSize &&
-          !renderObject.debugNeedsLayout) {
-        final h = renderObject.size.height;
-        if (h > 0 && h != _lastHeight) {
-          _lastHeight = h;
-          widget.onHeightMeasured(h);
+    if (_lastMeasuredToken != widget.measurementToken &&
+        !(Scrollable.maybeOf(context) != null &&
+            Scrollable.recommendDeferredLoadingForContext(context))) {
+      final token = widget.measurementToken;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final renderObject = context.findRenderObject();
+        if (renderObject is RenderBox &&
+            renderObject.hasSize &&
+            !renderObject.debugNeedsLayout) {
+          _lastMeasuredToken = token;
+          final h = renderObject.size.height;
+          if (h > 0 && h != _lastHeight) {
+            _lastHeight = h;
+            widget.onHeightMeasured(h);
+          }
         }
-      }
-    });
+      });
+    }
     return widget.child;
   }
 }
@@ -2668,6 +2793,7 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
     required this.isMahavakya,
     this.isBookShloka = false,
     required this.isSaved,
+    this.animateTransitions = true,
     required this.onTap,
     required this.onOpenInReader,
     required this.onToggleSave,
@@ -2690,6 +2816,7 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
   final bool isMahavakya;
   final bool isBookShloka;
   final bool isSaved;
+  final bool animateTransitions;
   final VoidCallback onTap;
   final VoidCallback onOpenInReader;
   final VoidCallback onToggleSave;
@@ -2702,6 +2829,9 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
 
     final opacity = isActive ? 1.0 : (isListening ? 0.30 : 0.45);
     final scale = isActive ? 1.0 : 0.96;
+    final animDuration = animateTransitions
+        ? const Duration(milliseconds: 320)
+        : Duration.zero;
 
     final effectiveMainCount = mainChapterCount ?? chapterCount;
     final isChapterSection = chapter?.isChapter ?? true;
@@ -2715,30 +2845,26 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
     return AnimatedOpacity(
       key: ValueKey('grantha_vaani_opacity_${verse.id}'),
       opacity: opacity,
-      duration: const Duration(milliseconds: 320),
+      duration: animDuration,
       curve: Curves.easeOutCubic,
       child: AnimatedScale(
         scale: scale,
-        duration: const Duration(milliseconds: 320),
+        duration: animDuration,
         curve: Curves.easeOutCubic,
-        child: Material(
-          color: Colors.transparent,
-          child: GestureDetector(
-            key: ValueKey('grantha_vaani_card_${verse.id}'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
-                color: isActive
-                    ? (dark
-                          ? AtmaColors.accentTintDark
-                          : AtmaColors.accentTintLight)
-                    : (dark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight),
-              ),
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+        child: GestureDetector(
+          key: ValueKey('grantha_vaani_card_${verse.id}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+              color: isActive
+                  ? (dark
+                        ? AtmaColors.accentTintDark
+                        : AtmaColors.accentTintLight)
+                  : (dark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight),
+            ),
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -2898,8 +3024,7 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -2920,26 +3045,25 @@ class _GranthaVaaniSkeletonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = dark ? const Color(0xFF2B1D16) : const Color(0xFFEBE1D6);
-    final highlightColor = dark
-        ? const Color(0xFF422E23)
-        : const Color(0xFFF8F2EB);
+    final cardAlpha = isListening ? 0.36 : 0.65;
+    final baseColor = (dark ? const Color(0xFF2B1D16) : const Color(0xFFEBE1D6))
+        .withValues(alpha: cardAlpha);
+    final highlightColor =
+        (dark ? const Color(0xFF422E23) : const Color(0xFFF8F2EB))
+            .withValues(alpha: cardAlpha);
 
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
-    return Opacity(
-      opacity: isListening ? 0.36 : 0.65,
-      child: Transform.scale(
-        scale: 0.96,
-        child: RepaintBoundary(
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(26),
-              color: dark
-                  ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
-                  : AtmaColors.surfaceLight.withValues(alpha: 0.78),
-            ),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+    return Transform.scale(
+      scale: 0.96,
+      child: RepaintBoundary(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            color: (dark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight)
+                .withValues(alpha: (dark ? 0.65 : 0.78) * cardAlpha),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             child: AnimatedBuilder(
               animation: shimmer,
               builder: (context, _) {
@@ -3029,7 +3153,6 @@ class _GranthaVaaniSkeletonCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

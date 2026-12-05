@@ -1275,6 +1275,7 @@ class _InnerStateWheelSectionState extends State<InnerStateWheelSection>
                             child: CloudAssetManager.instance.buildImage(
                               assetPath: focusedState.assetForGender(gender),
                               fit: BoxFit.cover,
+                              cacheWidth: 320,
                               errorBuilder: (_, _, _) => Container(
                                 color: accent.withValues(alpha: 0.2),
                                 child: Icon(
@@ -1422,11 +1423,14 @@ class _InnerStateWheelSectionState extends State<InnerStateWheelSection>
                   clipBehavior: Clip.none,
                   children: [
                     ClipOval(
-                      child: CloudAssetManager.instance.buildImage(
-                        assetPath: state.assetForGender(gender),
-                        fit: BoxFit.cover,
-                        width: nodeSize,
-                        height: nodeSize,
+                      child: RepaintBoundary(
+                        child: CloudAssetManager.instance.buildImage(
+                          assetPath: state.assetForGender(gender),
+                          fit: BoxFit.cover,
+                          width: nodeSize,
+                          height: nodeSize,
+                          cacheWidth: 180,
+                        ),
                       ),
                     ),
                     Positioned(

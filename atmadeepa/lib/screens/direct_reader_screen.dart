@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import '../app_controller.dart';
@@ -11,6 +12,7 @@ import '../content_catalog.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
 import '../widgets/atma_loading_indicator.dart';
+import '../widgets/atma_skeletons.dart';
 
 /// Minimalist continuous-scroll reader for Direct-Reading texts (Kathas,
 /// Lok Kathas, prose Puranas/Itihasa) and step-by-step Ritual Vidhi guides.
@@ -31,6 +33,8 @@ class DirectReaderScreen extends StatefulWidget {
 class _DirectReaderScreenState extends State<DirectReaderScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
+  Timer? _scrollDebounce;
+  bool _isActivelyScrolling = false;
   String? _markedChapterKey;
 
   AppController get app => widget.app;
@@ -38,7 +42,6 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_checkScrollCompletion);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && widget.scriptureId.isNotEmpty) {
         unawaited(app.ensureScriptureLoaded(widget.scriptureId));
@@ -49,10 +52,33 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
 
   @override
   void dispose() {
-    _scrollController
-      ..removeListener(_checkScrollCompletion)
-      ..dispose();
+    _scrollDebounce?.cancel();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scheduleScrollCompletion() {
+    _scrollDebounce?.cancel();
+    _scrollDebounce = Timer(const Duration(milliseconds: 160), () {
+      if (!mounted) return;
+      _isActivelyScrolling = false;
+      _checkScrollCompletion();
+    });
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification) {
+      _isActivelyScrolling = true;
+      _scrollDebounce?.cancel();
+    } else if (notification is ScrollUpdateNotification) {
+      _isActivelyScrolling = true;
+      _scheduleScrollCompletion();
+    } else if (notification is ScrollEndNotification) {
+      _isActivelyScrolling = false;
+      _scrollDebounce?.cancel();
+      _checkScrollCompletion();
+    }
+    return false;
   }
 
   void _checkScrollCompletion() {
@@ -314,12 +340,15 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 780),
-              child: CustomScrollView(
-                key: ValueKey(
-                  'direct_reader_${scripture.id}_ch$activeChapterNum',
-                ),
-                controller: _scrollController,
-                physics: AtmaScrollPhysics.elastic,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _handleScrollNotification,
+                child: CustomScrollView(
+                  key: ValueKey(
+                    'direct_reader_${scripture.id}_ch$activeChapterNum',
+                  ),
+                  controller: _scrollController,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(350),
+                  physics: AtmaScrollPhysics.elastic,
                 slivers: [
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
@@ -388,14 +417,21 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
                         : SliverPadding(
                             padding: const EdgeInsets.symmetric(horizontal: 18),
                             sliver: SliverList.builder(
+                              addAutomaticKeepAlives: false,
+                              addRepaintBoundaries: true,
                               itemCount: steps.length,
                               itemBuilder: (context, index) => Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
-                                child: _VidhiStepCard(
-                                  step: steps[index],
-                                  langCode: langCode,
-                                  fontScale: app.fontScale,
-                                  sanskritFont: app.sanskritFont,
+                                child: RepaintBoundary(
+                                  child: AtmaSmoothReveal(
+                                    animate: !_isActivelyScrolling,
+                                    child: _VidhiStepCard(
+                                      step: steps[index],
+                                      langCode: langCode,
+                                      fontScale: app.fontScale,
+                                      sanskritFont: app.sanskritFont,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -416,14 +452,21 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       sliver: SliverList.builder(
+                        addAutomaticKeepAlives: false,
+                        addRepaintBoundaries: true,
                         itemCount: blocks.length,
                         itemBuilder: (context, index) => Padding(
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: _ReadingBlockView(
-                            block: blocks[index],
-                            langCode: langCode,
-                            fontScale: app.fontScale,
-                            sanskritFont: app.sanskritFont,
+                          child: RepaintBoundary(
+                            child: AtmaSmoothReveal(
+                              animate: !_isActivelyScrolling,
+                              child: _ReadingBlockView(
+                                block: blocks[index],
+                                langCode: langCode,
+                                fontScale: app.fontScale,
+                                sanskritFont: app.sanskritFont,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -462,6 +505,7 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           ),

@@ -988,14 +988,23 @@ class AtmaCalendarRepository {
     }
   }
 
+  DateTime? _lastFirestoreSyncAt;
+
   /// Fetches live `calendar_events` directly from Firestore (published by Studio).
-  Future<bool> syncFromFirestore(AppDatabase? db) async {
+  Future<bool> syncFromFirestore(AppDatabase? db, {bool force = false}) async {
     if (Firebase.apps.isEmpty) return false;
+    final now = DateTime.now();
+    if (!force &&
+        _lastFirestoreSyncAt != null &&
+        now.difference(_lastFirestoreSyncAt!) < const Duration(minutes: 10)) {
+      return false;
+    }
     try {
       final snap = await FirebaseFirestore.instance
           .collection('calendar_events')
           .get(const GetOptions(source: Source.serverAndCache))
           .timeout(const Duration(seconds: 10));
+      _lastFirestoreSyncAt = now;
       if (snap.docs.isEmpty) return false;
       final list = <Map<String, dynamic>>[];
       for (final doc in snap.docs) {

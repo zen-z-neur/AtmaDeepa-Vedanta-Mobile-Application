@@ -68,7 +68,7 @@ void main() {
 
       final headingFinder = find.descendant(
         of: firstVerseTile,
-        matching: find.text('Verse 2.1'),
+        matching: find.text('VERSE 2.1'),
       );
       expect(headingFinder, findsOneWidget);
       expect(tester.widget<Text>(headingFinder).textAlign, TextAlign.center);
@@ -211,7 +211,7 @@ void main() {
       final ishaTile = find.byKey(const ValueKey('quick_read_verse_isha_1'));
       expect(ishaTile, findsOneWidget);
       expect(
-        find.descendant(of: ishaTile, matching: find.text('Verse 1')),
+        find.descendant(of: ishaTile, matching: find.text('VERSE 1')),
         findsOneWidget,
       );
 

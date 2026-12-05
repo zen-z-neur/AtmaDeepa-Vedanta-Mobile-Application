@@ -899,28 +899,10 @@ class _FloatingChantHeadState extends State<FloatingChantHead>
                     color: accent,
                   ),
                 )
-              : Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    AnimatedSpeakerBars(
-                      isPlaying: isPlaying,
-                      color: accent,
-                      size: 21,
-                    ),
-                    if (isPaused)
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: accent.withValues(alpha: 0.75),
-                          ),
-                        ),
-                      ),
-                  ],
+              : AnimatedSpeakerBars(
+                  isPlaying: isPlaying,
+                  color: accent,
+                  size: 21,
                 ),
         ),
       ),

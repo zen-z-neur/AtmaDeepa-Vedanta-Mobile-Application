@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -294,10 +293,10 @@ class _AtmaToastOverlayState extends State<_AtmaToastOverlay>
 
     final bgColor = dark
         ? Color.alphaBlend(
-            accent.withValues(alpha: 0.07),
+            accent.withValues(alpha: 0.08),
             AtmaColors.elevatedDark,
-          ).withValues(alpha: solid ? 1.0 : 0.92)
-        : AtmaColors.elevatedLight.withValues(alpha: solid ? 1.0 : 0.96);
+          ).withValues(alpha: solid ? 1.0 : 0.96)
+        : AtmaColors.elevatedLight.withValues(alpha: solid ? 1.0 : 0.98);
 
     final textColor = dark
         ? AtmaColors.textPrimaryDark
@@ -322,6 +321,11 @@ class _AtmaToastOverlayState extends State<_AtmaToastOverlay>
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: AtmaColors.glassEdge(
+            context,
+          ).withValues(alpha: dark ? 0.24 : 0.36),
+        ),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -436,22 +440,13 @@ class _AtmaToastOverlayState extends State<_AtmaToastOverlay>
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.36 : 0.11),
-            blurRadius: 20,
-            spreadRadius: -2,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: dark ? 0.24 : 0.07),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: solid
-            ? pillContent
-            : BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: pillContent,
-              ),
-      ),
+      child: pillContent,
     );
 
     return Positioned(

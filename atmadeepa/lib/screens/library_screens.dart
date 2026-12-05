@@ -1,5 +1,6 @@
 import 'dart:io' as io;
 
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
@@ -30,11 +31,9 @@ const Set<String> _principalUpanishadIds = {
   'kaivalya',
 };
 
-/// Splits image-heavy grids into independent top-level list rows. A [Wrap]
-/// makes every cover part of one very tall render object, so Flutter must lay
-/// out and raster-cache the entire bookshelf even when most rows are offscreen.
-/// These rows remain lazy children of the surrounding [ContentList].
-List<Widget> _lazyGridRows({
+/// Splits image-heavy grids into lazy row builders so offscreen cover rows
+/// never construct [Widget]s or decode images until approaching the viewport.
+List<WidgetBuilder> _lazyGridRowBuilders({
   required BuildContext context,
   required int itemCount,
   required String keyPrefix,
@@ -43,7 +42,7 @@ List<Widget> _lazyGridRows({
   double spacing = 12,
   double wideBreakpoint = 600,
 }) {
-  if (itemCount == 0) return const <Widget>[];
+  if (itemCount == 0) return const <WidgetBuilder>[];
 
   final viewportWidth = MediaQuery.sizeOf(context).width;
   final contentWidth = (viewportWidth - 32).clamp(0.0, 780.0);
@@ -52,7 +51,7 @@ List<Widget> _lazyGridRows({
 
   return [
     for (var row = 0; row < rowCount; row++)
-      KeyedSubtree(
+      (BuildContext context) => KeyedSubtree(
         key: ValueKey('${keyPrefix}_row_$row'),
         child: Padding(
           padding: EdgeInsets.only(bottom: spacing),
@@ -80,6 +79,27 @@ List<Widget> _lazyGridRows({
       ),
   ];
 }
+
+/// Eager [Widget] list variant of [_lazyGridRowBuilders] for short sub-lists.
+List<Widget> _lazyGridRows({
+  required BuildContext context,
+  required int itemCount,
+  required String keyPrefix,
+  required Widget Function(BuildContext context, int index, double width)
+  itemBuilder,
+  double spacing = 12,
+  double wideBreakpoint = 600,
+}) => [
+  for (final builder in _lazyGridRowBuilders(
+    context: context,
+    itemCount: itemCount,
+    keyPrefix: keyPrefix,
+    itemBuilder: itemBuilder,
+    spacing: spacing,
+    wideBreakpoint: wideBreakpoint,
+  ))
+    Builder(builder: builder),
+];
 
 class DarshanamScreen extends StatefulWidget {
   const DarshanamScreen({super.key, required this.app});
@@ -339,7 +359,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
                                     scrollDirection: Axis.horizontal,
                                     clipBehavior: Clip.none,
                                     scrollCacheExtent:
-                                        const ScrollCacheExtent.pixels(600),
+                                        const ScrollCacheExtent.pixels(320),
                                     itemCount: recentVerses.length,
                                     separatorBuilder: (_, index) =>
                                         const SizedBox(width: 12),
@@ -397,7 +417,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
                                     scrollDirection: Axis.horizontal,
                                     clipBehavior: Clip.none,
                                     scrollCacheExtent:
-                                        const ScrollCacheExtent.pixels(600),
+                                        const ScrollCacheExtent.pixels(320),
                                     itemCount: myBooks.length,
                                     separatorBuilder: (_, index) =>
                                         const SizedBox(width: 12),
@@ -492,136 +512,128 @@ class _DarshanamScreenState extends State<DarshanamScreen>
                 children: [
                   _KeepAliveTab(
                     child: Builder(
-                      builder: (tabContext) => ContentList(
-                        nestedScrollBody: true,
-                        pageStorageKey: const PageStorageKey<String>(
-                          'vedanta_realm_list',
-                        ),
-                        cacheExtent: 900,
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
-                        children: [
-                        // 4. Prasthāna Trayī (Major Category: Exactly 3 Thumbnails)
-                        if (_selectedFilter == 'all' ||
-                            _selectedFilter == 'prasthana' ||
-                            _selectedFilter == 'gita' ||
-                            _selectedFilter == 'sutras') ...[
-                          _buildSectionHeader(
-                            tabContext,
-                            title: app.uiLanguage == AppLanguage.english
-                                ? 'Prasthāna Trayī'
-                                : 'प्रस्थानत्रयी',
-                            onAskAcharya: () => _askAcharya(
-                              'Explain the harmony and core teachings of Prasthana Trayi (Upanishads, Bhagavad Gita, and Brahma Sutras).',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _buildPrasthanaTrayi(
-                            tabContext,
-                            upanishads: upanishadScriptures,
-                            gita: gitaScriptures.firstOrNull,
-                            sutras: sutrasScriptures.firstOrNull,
-                          ),
-                          const SizedBox(height: 26),
-                        ],
-
-                        // 5. Prakaraṇa Granthas (Major Category)
-                        if (_selectedFilter == 'all' ||
-                            _selectedFilter == 'prakarana') ...[
-                          _buildSectionHeader(
-                            tabContext,
-                            title: app.uiLanguage == AppLanguage.english
-                                ? 'Prakaraṇa Granthas'
-                                : 'प्रकरणग्रन्थाः',
-                            onAskAcharya: () => _askAcharya(
-                              'Guide me through the foundational Prakarana Granthas like Vivekachudamani, Tattvabodha and Atmabodha.',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ..._buildThumbnailGridRows(
-                            tabContext,
-                            prakaranaScriptures,
-                            keyPrefix: 'prakarana',
-                          ),
-                          const SizedBox(height: 26),
-                        ],
-
-                        // 6. Upanishads (Sacred Revelations, Veda Lineage & Authentic Vedantic Classification)
-                        if (_selectedFilter == 'all' ||
-                            _selectedFilter == 'upanishads') ...[
-                          Container(
-                            key: _upanishadsSectionKey,
-                            child: _buildSectionHeader(
-                              tabContext,
+                      builder: (tabContext) {
+                        final vedantaBuilders = <WidgetBuilder>[
+                          if (_selectedFilter == 'all' ||
+                              _selectedFilter == 'prasthana' ||
+                              _selectedFilter == 'gita' ||
+                              _selectedFilter == 'sutras') ...[
+                            (ctx) => _buildSectionHeader(
+                              ctx,
                               title: app.uiLanguage == AppLanguage.english
-                                  ? 'Upanishads'
-                                  : 'उपनिषदः',
+                                  ? 'Prasthāna Trayī'
+                                  : 'प्रस्थानत्रयी',
                               onAskAcharya: () => _askAcharya(
-                                'Teach me about the Upanishadic inquiry into pure consciousness and the Mahavakyas.',
+                                'Explain the harmony and core teachings of Prasthana Trayi (Upanishads, Bhagavad Gita, and Brahma Sutras).',
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          ..._buildThumbnailGridRows(
-                            tabContext,
-                            upanishadScriptures,
-                            showVeda: true,
-                            keyPrefix: 'upanishads',
-                          ),
-                          const SizedBox(height: 24),
-                          _buildSectionHeader(
-                            tabContext,
-                            title: app.uiLanguage == AppLanguage.english
-                                ? 'Vedantic Classification'
-                                : 'वेदान्त-विषय-वर्गीकरणम्',
-                            onAskAcharya: () => _askAcharya(
-                              'Explain the traditional classification of the Upanishads according to Advaita Vedanta and the Muktika canon.',
+                            (_) => const SizedBox(height: 12),
+                            (ctx) => _buildPrasthanaTrayi(
+                              ctx,
+                              upanishads: upanishadScriptures,
+                              gita: gitaScriptures.firstOrNull,
+                              sutras: sutrasScriptures.firstOrNull,
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              _GroupingPill(
-                                label: 'By theme',
-                                selected: _upanishadGroup == 'theme',
-                                onTap: () =>
-                                    setState(() => _upanishadGroup = 'theme'),
+                            (_) => const SizedBox(height: 26),
+                          ],
+                          if (_selectedFilter == 'all' ||
+                              _selectedFilter == 'prakarana') ...[
+                            (ctx) => _buildSectionHeader(
+                              ctx,
+                              title: app.uiLanguage == AppLanguage.english
+                                  ? 'Prakaraṇa Granthas'
+                                  : 'प्रकरणग्रन्थाः',
+                              onAskAcharya: () => _askAcharya(
+                                'Guide me through the foundational Prakarana Granthas like Vivekachudamani, Tattvabodha and Atmabodha.',
                               ),
-                              const SizedBox(width: 8),
-                              _GroupingPill(
-                                label: 'By Veda',
-                                selected: _upanishadGroup == 'veda',
-                                onTap: () =>
-                                    setState(() => _upanishadGroup = 'veda'),
+                            ),
+                            (_) => const SizedBox(height: 12),
+                            ..._buildThumbnailGridRowBuilders(
+                              tabContext,
+                              prakaranaScriptures,
+                              keyPrefix: 'prakarana',
+                            ),
+                            (_) => const SizedBox(height: 26),
+                          ],
+                          if (_selectedFilter == 'all' ||
+                              _selectedFilter == 'upanishads') ...[
+                            (ctx) => Container(
+                              key: _upanishadsSectionKey,
+                              child: _buildSectionHeader(
+                                ctx,
+                                title: app.uiLanguage == AppLanguage.english
+                                    ? 'Upanishads'
+                                    : 'उपनिषदः',
+                                onAskAcharya: () => _askAcharya(
+                                  'Teach me about the Upanishadic inquiry into pure consciousness and the Mahavakyas.',
+                                ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          if (_upanishadGroup == 'theme')
-                            ..._buildUpanishadThemeDrawers(
+                            ),
+                            (_) => const SizedBox(height: 12),
+                            ..._buildThumbnailGridRowBuilders(
                               tabContext,
                               upanishadScriptures,
-                            )
-                          else
-                            ..._buildUpanishadVedaDrawers(
-                              tabContext,
-                              upanishadScriptures,
+                              showVeda: true,
+                              keyPrefix: 'upanishads',
                             ),
-                          const SizedBox(height: 20),
-                        ],
-                      ],
-                    ),
+                            (_) => const SizedBox(height: 24),
+                            (ctx) => _buildSectionHeader(
+                              ctx,
+                              title: app.uiLanguage == AppLanguage.english
+                                  ? 'Vedantic Classification'
+                                  : 'वेदान्त-विषय-वर्गीकरणम्',
+                              onAskAcharya: () => _askAcharya(
+                                'Explain the traditional classification of the Upanishads according to Advaita Vedanta and the Muktika canon.',
+                              ),
+                            ),
+                            (_) => const SizedBox(height: 10),
+                            (_) => Row(
+                              children: [
+                                _GroupingPill(
+                                  label: 'By theme',
+                                  selected: _upanishadGroup == 'theme',
+                                  onTap: () =>
+                                      setState(() => _upanishadGroup = 'theme'),
+                                ),
+                                const SizedBox(width: 8),
+                                _GroupingPill(
+                                  label: 'By Veda',
+                                  selected: _upanishadGroup == 'veda',
+                                  onTap: () =>
+                                      setState(() => _upanishadGroup = 'veda'),
+                                ),
+                              ],
+                            ),
+                            (_) => const SizedBox(height: 14),
+                            if (_upanishadGroup == 'theme')
+                              ..._buildUpanishadThemeDrawerBuilders(
+                                upanishadScriptures,
+                              )
+                            else
+                              ..._buildUpanishadVedaDrawerBuilders(
+                                upanishadScriptures,
+                              ),
+                            (_) => const SizedBox(height: 20),
+                          ],
+                        ];
+                        return _buildLazyTabBody(
+                          tabContext,
+                          pageStorageKey: const PageStorageKey<String>(
+                            'vedanta_realm_list',
+                          ),
+                          itemBuilders: vedantaBuilders,
+                        );
+                      },
                     ),
                   ),
                   _KeepAliveTab(
                     child: Builder(
-                      builder: (tabContext) => ContentList(
-                        nestedScrollBody: true,
+                      builder: (tabContext) => _buildLazyTabBody(
+                        tabContext,
                         pageStorageKey: const PageStorageKey<String>(
                           'heritage_realm_list',
                         ),
-                        cacheExtent: 900,
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
-                        children: _buildSacredHeritageBody(
+                        itemBuilders: _buildSacredHeritageBuilders(
                           tabContext,
                           allScriptures,
                         ),
@@ -844,7 +856,23 @@ class _DarshanamScreenState extends State<DarshanamScreen>
     );
   }
 
-  List<Widget> _buildSacredHeritageBody(
+  Widget _buildLazyTabBody(
+    BuildContext tabContext, {
+    required PageStorageKey<String> pageStorageKey,
+    required List<WidgetBuilder> itemBuilders,
+  }) {
+    return ContentList.builder(
+      nestedScrollBody: true,
+      pageStorageKey: pageStorageKey,
+      cacheExtent: 450,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+      itemCount: itemBuilders.length,
+      addAutomaticKeepAlives: false,
+      itemBuilder: (context, index) => itemBuilders[index](context),
+    );
+  }
+
+  List<WidgetBuilder> _buildSacredHeritageBuilders(
     BuildContext context,
     List<Scripture> allScriptures,
   ) {
@@ -869,7 +897,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
     if (filtered.isEmpty) {
       final hasAnyHeritage = heritageAll.isNotEmpty;
       return [
-        EmptyState(
+        (_) => EmptyState(
           icon: Icons.auto_stories_outlined,
           title: hasAnyHeritage
               ? 'No matching texts'
@@ -895,20 +923,20 @@ class _DarshanamScreenState extends State<DarshanamScreen>
 
     return [
       for (final g in groups) ...[
-        _buildSectionHeader(
-          context,
+        (ctx) => _buildSectionHeader(
+          ctx,
           title: g.title,
           onAskAcharya: () => _askAcharya(
             'Explain the spiritual significance of ${g.askLabel} and how it relates to Vedanta.',
           ),
         ),
-        const SizedBox(height: 12),
-        ..._buildThumbnailGridRows(
+        (_) => const SizedBox(height: 12),
+        ..._buildThumbnailGridRowBuilders(
           context,
           filtered.where((s) => _heritageGroupCode(s) == g.code).toList(),
           keyPrefix: 'heritage_${g.code}',
         ),
-        const SizedBox(height: 24),
+        (_) => const SizedBox(height: 24),
       ],
     ];
   }
@@ -1011,8 +1039,13 @@ class _DarshanamScreenState extends State<DarshanamScreen>
               AtmaText(
                 title,
                 translate: false,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                uppercase: true,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: AtmaColors.muted(context),
+                ),
               ),
             ],
           ),
@@ -1049,14 +1082,14 @@ class _DarshanamScreenState extends State<DarshanamScreen>
     );
   }
 
-  List<Widget> _buildThumbnailGridRows(
+  List<WidgetBuilder> _buildThumbnailGridRowBuilders(
     BuildContext context,
     List<Scripture> scriptures, {
     bool showVeda = false,
     required String keyPrefix,
   }) {
     final isSanskrit = context.appLanguage != AppLanguage.english;
-    return _lazyGridRows(
+    return _lazyGridRowBuilders(
       context: context,
       itemCount: scriptures.length,
       keyPrefix: keyPrefix,
@@ -1075,6 +1108,21 @@ class _DarshanamScreenState extends State<DarshanamScreen>
       },
     );
   }
+
+  List<Widget> _buildThumbnailGridRows(
+    BuildContext context,
+    List<Scripture> scriptures, {
+    bool showVeda = false,
+    required String keyPrefix,
+  }) => [
+    for (final builder in _buildThumbnailGridRowBuilders(
+      context,
+      scriptures,
+      showVeda: showVeda,
+      keyPrefix: keyPrefix,
+    ))
+      Builder(builder: builder),
+  ];
 
   Widget _buildPrasthanaTrayi(
     BuildContext context, {
@@ -1140,7 +1188,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
-            scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+            scrollCacheExtent: const ScrollCacheExtent.pixels(320),
             itemCount: cards.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (context, index) =>
@@ -1151,8 +1199,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
     );
   }
 
-  List<Widget> _buildUpanishadThemeDrawers(
-    BuildContext context,
+  List<WidgetBuilder> _buildUpanishadThemeDrawerBuilders(
     List<Scripture> allUpanishads,
   ) {
     final themeGroups = [
@@ -1196,7 +1243,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
 
     return [
       for (final group in themeGroups) ...[
-        _ExpandableDrawerCard(
+        (BuildContext context) => _ExpandableDrawerCard(
           title: group.title,
           subtitle: group.subtitle,
           isExpanded: _expandedDrawers.contains(group.id),
@@ -1221,13 +1268,12 @@ class _DarshanamScreenState extends State<DarshanamScreen>
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        (_) => const SizedBox(height: 12),
       ],
     ];
   }
 
-  List<Widget> _buildUpanishadVedaDrawers(
-    BuildContext context,
+  List<WidgetBuilder> _buildUpanishadVedaDrawerBuilders(
     List<Scripture> allUpanishads,
   ) {
     final vedaGroups = [
@@ -1273,7 +1319,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
 
     return [
       for (final group in vedaGroups) ...[
-        _ExpandableDrawerCard(
+        (BuildContext context) => _ExpandableDrawerCard(
           title: group.title,
           subtitle: group.subtitle,
           isExpanded: _expandedDrawers.contains(group.id),
@@ -1298,7 +1344,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        (_) => const SizedBox(height: 12),
       ],
     ];
   }
@@ -1334,24 +1380,43 @@ class _ScriptureThumbnailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final thumb = customThumbnail ?? scripture?.effectiveThumbnail ?? '';
+    final initialCached = CloudAssetManager.instance.getCachedFile(thumb);
+    if (initialCached != null) {
+      return _buildWithRevision(context, thumb, initialCached, 0);
+    }
     return ValueListenableBuilder<int>(
       valueListenable: CloudAssetManager.instance.assetRevision,
-      builder: (context, rev, _) => _buildWithRevision(context, rev),
+      builder: (context, rev, _) => _buildWithRevision(
+        context,
+        thumb,
+        CloudAssetManager.instance.getCachedFile(thumb),
+        rev,
+      ),
     );
   }
 
-  Widget _buildWithRevision(BuildContext context, int rev) {
-    final thumb = customThumbnail ?? scripture?.effectiveThumbnail ?? '';
+  Widget _buildWithRevision(
+    BuildContext context,
+    String thumb,
+    io.File? cached,
+    int rev,
+  ) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final targetW = width ?? 140.0;
     final targetH = targetW / aspectRatio;
     final cWidth = (targetW * dpr).round();
     final cHeight = (targetH * dpr).round();
 
+    Widget decodeBackdrop(BuildContext ctx) =>
+        AtmaImageSurfacePlaceholder(width: targetW, height: targetH);
+
+    Widget loadingSkeleton(BuildContext ctx) =>
+        AtmaBookCoverSkeleton(width: targetW, height: targetH, radius: 0);
+
     final resolvedThumb = BookCoverRegistry.resolveCoverPath(thumb);
-    final cached = CloudAssetManager.instance.getCachedFile(thumb);
     Widget imageWidget;
-    if (cached != null && cached.existsSync()) {
+    if (cached != null) {
       imageWidget = Image.file(
         cached,
         key: ValueKey('card-file:${cached.path}#$rev'),
@@ -1360,7 +1425,17 @@ class _ScriptureThumbnailCard extends StatelessWidget {
         cacheWidth: cWidth,
         cacheHeight: cHeight,
         gaplessPlayback: true,
-        errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
+        errorBuilder: (context, error, stackTrace) {
+          CloudAssetManager.instance.invalidateCachedFile(thumb);
+          return _fallbackCover(context);
+        },
       );
     } else if (thumb.startsWith('http://') || thumb.startsWith('https://')) {
       CloudAssetManager.instance.cacheAssetInBackground(thumb);
@@ -1373,49 +1448,36 @@ class _ScriptureThumbnailCard extends StatelessWidget {
         cacheHeight: cHeight,
         gaplessPlayback: true,
         loadingBuilder: (context, child, loadingProgress) =>
-            loadingProgress == null
-            ? child
-            : AtmaBookCoverSkeleton(
-                width: targetW,
-                height: targetH,
-                radius: 16,
-              ),
+            loadingProgress == null ? child : loadingSkeleton(context),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
         errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
       );
-    } else if (BookCoverRegistry.isAssetAvailable(resolvedThumb)) {
-      final diskFile = io.File(resolvedThumb);
-      if (diskFile.existsSync()) {
-        imageWidget = Image.file(
-          diskFile,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          cacheWidth: cWidth,
-          cacheHeight: cHeight,
-          gaplessPlayback: true,
-          errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
-        );
-      } else {
-        CloudAssetManager.instance.cacheAssetInBackground(thumb);
-        final cloudUrl = CloudAssetManager.instance.getCloudUrl(thumb);
-        imageWidget = Image.network(
-          cloudUrl,
-          key: ValueKey('card-cloud:$cloudUrl#$rev'),
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          cacheWidth: cWidth,
-          cacheHeight: cHeight,
-          gaplessPlayback: true,
-          loadingBuilder: (context, child, loadingProgress) =>
-              loadingProgress == null
-              ? child
-              : AtmaBookCoverSkeleton(
-                  width: targetW,
-                  height: targetH,
-                  radius: 16,
-                ),
-          errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
-        );
-      }
+    } else if (BookCoverRegistry.isAssetAvailable(resolvedThumb) &&
+        !kIsWeb &&
+        (kDebugMode || io.Platform.environment.containsKey('FLUTTER_TEST')) &&
+        io.File(resolvedThumb).existsSync()) {
+      imageWidget = Image.file(
+        io.File(resolvedThumb),
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        cacheWidth: cWidth,
+        cacheHeight: cHeight,
+        gaplessPlayback: true,
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
+        errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
+      );
     } else {
       CloudAssetManager.instance.cacheAssetInBackground(thumb);
       final cloudUrl = CloudAssetManager.instance.getCloudUrl(thumb);
@@ -1428,13 +1490,14 @@ class _ScriptureThumbnailCard extends StatelessWidget {
         cacheHeight: cHeight,
         gaplessPlayback: true,
         loadingBuilder: (context, child, loadingProgress) =>
-            loadingProgress == null
-            ? child
-            : AtmaBookCoverSkeleton(
-                width: targetW,
-                height: targetH,
-                radius: 16,
-              ),
+            loadingProgress == null ? child : loadingSkeleton(context),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
         errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
       );
     }
@@ -1498,9 +1561,6 @@ class _ScriptureThumbnailCard extends StatelessWidget {
                                   : Icons.star_border_rounded,
                               size: 22,
                               color: isSaved ? AtmaColors.gold : Colors.white,
-                              shadows: const [
-                                Shadow(color: Colors.black87, blurRadius: 6),
-                              ],
                             ),
                           ),
                         ),
@@ -1513,9 +1573,6 @@ class _ScriptureThumbnailCard extends StatelessWidget {
                               Icons.star_rounded,
                               size: 20,
                               color: AtmaColors.gold,
-                              shadows: [
-                                Shadow(color: Colors.black87, blurRadius: 6),
-                              ],
                             ),
                           )
                         : const SizedBox.shrink()),
@@ -1563,13 +1620,6 @@ class _ScriptureThumbnailCard extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       height: 1.22,
-                      shadows: [
-                        Shadow(
-                          color: Colors.black,
-                          offset: Offset(0, 1),
-                          blurRadius: 4,
-                        ),
-                      ],
                     ),
                   ),
                   if (customBadge != null) ...[
@@ -1619,12 +1669,14 @@ class _ScriptureThumbnailCard extends StatelessWidget {
       ),
     );
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: width != null
-          ? SizedBox(width: width, height: width! / aspectRatio, child: card)
-          : AspectRatio(aspectRatio: aspectRatio, child: card),
+    return RepaintBoundary(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: width != null
+            ? SizedBox(width: width, height: width! / aspectRatio, child: card)
+            : AspectRatio(aspectRatio: aspectRatio, child: card),
+      ),
     );
   }
 
@@ -1675,15 +1727,30 @@ class _ScriptureArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final thumbnail = scripture.effectiveThumbnail;
+    final initialCached = CloudAssetManager.instance.getCachedFile(thumbnail);
+    if (initialCached != null) {
+      return _buildArtwork(context, 0, initialCachedThumb: initialCached);
+    }
     return ValueListenableBuilder<int>(
       valueListenable: CloudAssetManager.instance.assetRevision,
       builder: (context, rev, _) => _buildArtwork(context, rev),
     );
   }
 
-  Widget _buildArtwork(BuildContext context, int rev) {
+  Widget _buildArtwork(
+    BuildContext context,
+    int rev, {
+    io.File? initialCachedThumb,
+  }) {
     final cacheWidth = (width * MediaQuery.devicePixelRatioOf(context)).round();
     final thumbnail = scripture.effectiveThumbnail;
+
+    Widget decodeBackdrop(BuildContext ctx) =>
+        AtmaImageSurfacePlaceholder(width: width);
+
+    Widget buildSkeleton(BuildContext ctx) =>
+        AtmaBookCoverSkeleton(width: width, radius: 0);
 
     Widget placeholder() => ColoredBox(
       color: AtmaColors.tint(context),
@@ -1714,25 +1781,35 @@ class _ScriptureArtwork extends StatelessWidget {
         }
         return placeholder();
       }
-      final diskFile = io.File(resolved);
-      if (diskFile.existsSync()) {
-        return Image.file(
-          diskFile,
-          fit: fit,
-          alignment: alignment,
-          cacheWidth: cacheWidth,
-          gaplessPlayback: true,
-          excludeFromSemantics: true,
-          errorBuilder: (context, error, stackTrace) => categoryFallback
-              ? asset(
-                  scripture.category.coverAssetPath,
-                  categoryFallback: false,
-                )
-              : placeholder(),
-        );
+      if (!kIsWeb &&
+          (kDebugMode || io.Platform.environment.containsKey('FLUTTER_TEST'))) {
+        final diskFile = io.File(resolved);
+        if (diskFile.existsSync()) {
+          return Image.file(
+            diskFile,
+            fit: fit,
+            alignment: alignment,
+            cacheWidth: cacheWidth,
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+            frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+              context: ctx,
+              child: child,
+              frame: frame,
+              wasSynchronouslyLoaded: sync,
+              placeholder: decodeBackdrop,
+            ),
+            errorBuilder: (context, error, stackTrace) => categoryFallback
+                ? asset(
+                    scripture.category.coverAssetPath,
+                    categoryFallback: false,
+                  )
+                : placeholder(),
+          );
+        }
       }
       final cached = CloudAssetManager.instance.getCachedFile(path);
-      if (cached != null && cached.existsSync()) {
+      if (cached != null) {
         return Image.file(
           cached,
           fit: fit,
@@ -1740,12 +1817,22 @@ class _ScriptureArtwork extends StatelessWidget {
           cacheWidth: cacheWidth,
           gaplessPlayback: true,
           excludeFromSemantics: true,
-          errorBuilder: (context, error, stackTrace) => categoryFallback
-              ? asset(
-                  scripture.category.coverAssetPath,
-                  categoryFallback: false,
-                )
-              : placeholder(),
+          frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+            context: ctx,
+            child: child,
+            frame: frame,
+            wasSynchronouslyLoaded: sync,
+            placeholder: decodeBackdrop,
+          ),
+          errorBuilder: (context, error, stackTrace) {
+            CloudAssetManager.instance.invalidateCachedFile(path);
+            return categoryFallback
+                ? asset(
+                    scripture.category.coverAssetPath,
+                    categoryFallback: false,
+                  )
+                : placeholder();
+          },
         );
       }
       CloudAssetManager.instance.cacheAssetInBackground(path);
@@ -1759,9 +1846,14 @@ class _ScriptureArtwork extends StatelessWidget {
         gaplessPlayback: true,
         excludeFromSemantics: true,
         loadingBuilder: (context, child, loadingProgress) =>
-            loadingProgress == null
-            ? child
-            : AtmaBookCoverSkeleton(width: width, radius: 0),
+            loadingProgress == null ? child : buildSkeleton(context),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
         errorBuilder: (context, error, stackTrace) => categoryFallback
             ? asset(scripture.category.coverAssetPath, categoryFallback: false)
             : placeholder(),
@@ -1774,8 +1866,9 @@ class _ScriptureArtwork extends StatelessWidget {
           : scripture.category.coverAssetPath,
     );
 
-    final cachedThumb = CloudAssetManager.instance.getCachedFile(thumbnail);
-    if (cachedThumb != null && cachedThumb.existsSync()) {
+    final cachedThumb =
+        initialCachedThumb ?? CloudAssetManager.instance.getCachedFile(thumbnail);
+    if (cachedThumb != null) {
       return Image.file(
         cachedThumb,
         key: ValueKey('art-file:${cachedThumb.path}#$rev'),
@@ -1784,7 +1877,17 @@ class _ScriptureArtwork extends StatelessWidget {
         cacheWidth: cacheWidth,
         gaplessPlayback: true,
         excludeFromSemantics: true,
-        errorBuilder: (context, error, stackTrace) => bundledCover(),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
+        errorBuilder: (context, error, stackTrace) {
+          CloudAssetManager.instance.invalidateCachedFile(thumbnail);
+          return bundledCover();
+        },
       );
     }
 
@@ -1799,9 +1902,14 @@ class _ScriptureArtwork extends StatelessWidget {
         gaplessPlayback: true,
         excludeFromSemantics: true,
         loadingBuilder: (context, child, loadingProgress) =>
-            loadingProgress == null
-            ? child
-            : AtmaBookCoverSkeleton(width: width, radius: 0),
+            loadingProgress == null ? child : buildSkeleton(context),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
         errorBuilder: (context, error, stackTrace) => bundledCover(),
       );
     }
@@ -2691,7 +2799,10 @@ class _ScriptureDescriptionScreenState
                     20,
                     4,
                     20,
-                    24 + MediaQuery.paddingOf(context).bottom,
+                    chapters.isNotEmpty &&
+                            (scripture.hasChapters || chapters.length > 1)
+                        ? 8
+                        : 24 + MediaQuery.paddingOf(context).bottom,
                   ),
                   sliver: SliverList.list(
                     children: [
@@ -2816,103 +2927,123 @@ class _ScriptureDescriptionScreenState
                           padding: EdgeInsets.symmetric(vertical: 4),
                         ),
                       ] else if (chapters.isNotEmpty &&
-                          (scripture.hasChapters || chapters.length > 1)) ...[
+                          (scripture.hasChapters || chapters.length > 1))
                         const SectionLabel('Chapter Outline'),
-                        for (final c in chapters) ...[
-                          ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                            ),
-                            leading: SizedBox(
-                              width: 44,
-                              child: Center(
-                                child: AtmaText(
-                                  c.shortTag(app.uiLanguage),
-                                  translate: false,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: AtmaColors.accent(context),
-                                    fontSize: c.isChapter ? 19 : 11.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            title: AtmaText(
-                              c.titleFor(app.uiLanguage),
-                              translate: false,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Builder(
-                              builder: (context) {
-                                final chSummary = c.summaryFor(app.uiLanguage);
-                                final chEngine = c.effectiveEngineFor(scripture);
-                                final countLabel = switch (chEngine) {
-                                  ContentEngine.ritualVidhi =>
-                                    '${context.localizeNumbers(c.unitCount)} ${context.tr('steps')}',
-                                  ContentEngine.directReading =>
-                                    c.unitCount > 0
-                                        ? '${context.localizeNumbers(c.unitCount)} ${context.tr('sections')}'
-                                        : context.tr('Book reading'),
-                                  ContentEngine.shlokaStudy =>
-                                    '${context.localizeNumbers(c.verses.length)} ${context.tr(c.verses.length == 1 ? 'verse' : 'verses')}',
-                                };
-                                return Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(text: countLabel),
-                                      if (chSummary.isNotEmpty)
-                                        TextSpan(
-                                          text:
-                                              ' · ${c.hasLocalizedSummary(app.uiLanguage) ? chSummary : context.tr(chSummary)}',
-                                        ),
-                                    ],
-                                  ),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                );
-                              },
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (c.isVerseChapterFor(scripture) &&
-                                    c.verses.isNotEmpty)
-                                  IconButton(
-                                    tooltip: context.tr(
-                                      'Listen to Grantha Vaani',
-                                    ),
-                                    onPressed: () => app.openGranthaVaani(
-                                      scriptureId: scripture.id,
-                                      verseId: c.verses.first.id,
-                                    ),
-                                    icon: Icon(
-                                      Icons.headphones_rounded,
-                                      size: 20,
-                                      color: AtmaColors.accent(context),
-                                    ),
-                                  ),
-                                const Icon(Icons.chevron_right_rounded),
-                              ],
-                            ),
-                            onTap: !c.isVerseChapterFor(scripture)
-                                ? () => app.openChapter(scripture.id, c.number)
-                                : (c.verses.isEmpty
-                                      ? null
-                                      : () => app.openChapter(
-                                          scripture.id,
-                                          c.number,
-                                        )),
-                          ),
-                          const Divider(height: 1),
-                        ],
-                      ],
                     ],
                   ),
                 ),
+                if (chapters.isNotEmpty &&
+                    (scripture.hasChapters || chapters.length > 1))
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      0,
+                      20,
+                      24 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    sliver: SliverList.builder(
+                      itemCount: chapters.length,
+                      addAutomaticKeepAlives: false,
+                      addRepaintBoundaries: true,
+                      itemBuilder: (context, index) {
+                        final c = chapters[index];
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                              leading: SizedBox(
+                                width: 44,
+                                child: Center(
+                                  child: AtmaText(
+                                    c.shortTag(app.uiLanguage),
+                                    translate: false,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AtmaColors.accent(context),
+                                      fontSize: c.isChapter ? 19 : 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              title: AtmaText(
+                                c.titleFor(app.uiLanguage),
+                                translate: false,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Builder(
+                                builder: (context) {
+                                  final chSummary = c.summaryFor(app.uiLanguage);
+                                  final chEngine = c.effectiveEngineFor(scripture);
+                                  final countLabel = switch (chEngine) {
+                                    ContentEngine.ritualVidhi =>
+                                      '${context.localizeNumbers(c.unitCount)} ${context.tr('steps')}',
+                                    ContentEngine.directReading =>
+                                      c.unitCount > 0
+                                          ? '${context.localizeNumbers(c.unitCount)} ${context.tr('sections')}'
+                                          : context.tr('Book reading'),
+                                    ContentEngine.shlokaStudy =>
+                                      '${context.localizeNumbers(c.verses.length)} ${context.tr(c.verses.length == 1 ? 'verse' : 'verses')}',
+                                  };
+                                  return Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(text: countLabel),
+                                        if (chSummary.isNotEmpty)
+                                          TextSpan(
+                                            text:
+                                                ' · ${c.hasLocalizedSummary(app.uiLanguage) ? chSummary : context.tr(chSummary)}',
+                                          ),
+                                      ],
+                                    ),
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                  );
+                                },
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (c.isVerseChapterFor(scripture) &&
+                                      c.verses.isNotEmpty)
+                                    IconButton(
+                                      tooltip: context.tr(
+                                        'Listen to Grantha Vaani',
+                                      ),
+                                      onPressed: () => app.openGranthaVaani(
+                                        scriptureId: scripture.id,
+                                        verseId: c.verses.first.id,
+                                      ),
+                                      icon: Icon(
+                                        Icons.headphones_rounded,
+                                        size: 20,
+                                        color: AtmaColors.accent(context),
+                                      ),
+                                    ),
+                                  const Icon(Icons.chevron_right_rounded),
+                                ],
+                              ),
+                              onTap: !c.isVerseChapterFor(scripture)
+                                  ? () => app.openChapter(scripture.id, c.number)
+                                  : (c.verses.isEmpty
+                                        ? null
+                                        : () => app.openChapter(
+                                            scripture.id,
+                                            c.number,
+                                          )),
+                            ),
+                            const Divider(height: 1),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
               ],
             ),
             Positioned(

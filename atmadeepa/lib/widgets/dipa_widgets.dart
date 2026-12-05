@@ -22,6 +22,7 @@ class DipaIcon extends StatelessWidget {
     this.adaptiveToTheme = false,
     this.animate = true,
     this.forceGifInTest = false,
+    this.opacity = 1.0,
   });
 
   static const String gifAssetPath = 'assets/branding/dipa_flame.gif';
@@ -32,6 +33,7 @@ class DipaIcon extends StatelessWidget {
   final bool adaptiveToTheme;
   final bool animate;
   final bool forceGifInTest;
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +54,8 @@ class DipaIcon extends StatelessWidget {
         fit: BoxFit.contain,
         gaplessPlayback: true,
         filterQuality: FilterQuality.medium,
+        color: opacity < 1.0 ? Colors.white.withValues(alpha: opacity) : null,
+        colorBlendMode: opacity < 1.0 ? BlendMode.modulate : null,
         errorBuilder: (_, _, _) => paintedFallback,
       ),
     );

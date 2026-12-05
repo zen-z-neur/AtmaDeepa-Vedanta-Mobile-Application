@@ -707,10 +707,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: AtmaText(
               title,
               translate: false,
+              uppercase: true,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontSize: 13,
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
+                letterSpacing: 0.8,
                 color: sectionColor,
               ),
             ),

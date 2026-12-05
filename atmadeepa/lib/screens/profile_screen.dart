@@ -620,11 +620,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Expanded(
             child: AtmaText(
               label,
+              uppercase: true,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
                 color: AtmaColors.muted(context),
               ),

@@ -24,7 +24,7 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  static const Duration defaultCheckInterval = Duration(seconds: 15);
+  static const Duration defaultCheckInterval = Duration(seconds: 45);
   static const bool _isWeb = bool.fromEnvironment('dart.library.js_interop');
 
   bool _isOnline = true;

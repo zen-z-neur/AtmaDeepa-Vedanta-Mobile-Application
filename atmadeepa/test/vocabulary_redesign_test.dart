@@ -91,12 +91,12 @@ void main() {
           expect(find.text('Literal Meaning'), findsOneWidget);
           expect(find.text('Vedantic Purport'), findsOneWidget);
           await tester.scrollUntilVisible(
-            find.text('Related Vocabulary'),
+            find.text('RELATED VOCABULARY'),
             300,
             scrollable: find.byType(Scrollable).first,
           );
           await tester.pumpAndSettle();
-          expect(find.text('Related Vocabulary'), findsOneWidget);
+          expect(find.text('RELATED VOCABULARY'), findsOneWidget);
         },
       );
     },

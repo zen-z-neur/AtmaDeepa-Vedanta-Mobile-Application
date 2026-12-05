@@ -305,6 +305,12 @@ function isMainChapter(ch) {
   return true;
 }
 
+function isGenericChapterTitle(ch) {
+  if (!ch || ch.is_chapter === false) return false;
+  const en = String(ch.titleEnglish || ch.titles?.en || '').trim();
+  return !en || /^(?:chapter|adhyaya|adhyay|sarga|skandha|section)\s*\.?\s*\d*$/i.test(en);
+}
+
 const VALID_CONTENT_ENGINES = new Set(['SHLOKA_STUDY', 'DIRECT_READING', 'RITUAL_VIDHI']);
 
 function normalizeEngineOrNull(val) {
@@ -1404,8 +1410,8 @@ class StudioStore {
     if (idx >= 0) this.data.scriptures[idx] = record;
     else this.data.scriptures.push(record);
 
-    // If new scripture and createFirstChapter requested (default true for manual UI)
-    if (isNew && input.createFirstChapter !== false && !this.data.chapters.some(c => c.scriptureId === id)) {
+    // Leave chapters empty by default when creating a scripture; only seed Chapter 1 if explicitly requested.
+    if (isNew && input.createFirstChapter === true && !this.data.chapters.some(c => c.scriptureId === id)) {
       this.data.chapters.push({
         id: `${id}_ch1`,
         scriptureId: id,
@@ -1474,6 +1480,7 @@ class StudioStore {
       this.createBackup(`ai_add_chapter_outlines_${scriptureId}`);
 
       const inserted = [];
+      const updated = [];
       let maxNum = this.data.chapters
         .filter(c => c.scriptureId === scriptureId && c.is_chapter !== false)
         .reduce((m, c) => Math.max(m, Number(c.chapterNumber) || 0), 0);
@@ -1489,14 +1496,21 @@ class StudioStore {
         }
       }
       maxNum = Math.max(maxNum, ...occupiedNumbers);
-      const existingMainNumbers = new Set(this.data.chapters
-        .filter(c => c.scriptureId === scriptureId && c.is_chapter !== false)
-        .map(c => Number(c.chapterNumber)));
-      const existingMainTitleNumbers = new Set(this.data.chapters
-        .filter(c => c.scriptureId === scriptureId && c.is_chapter !== false)
-        .map(c => String(c.titleEnglish || c.titles?.en || '').match(/^(?:chapter|adhyaya)\s*\.?\s*(\d+)\b/i))
-        .filter(Boolean)
-        .map(match => Number(match[1])));
+      const existingMainByNum = new Map();
+      const existingMainNumbers = new Set();
+      const existingMainTitleNumbers = new Set();
+      for (const ch of this.data.chapters) {
+        if (ch.scriptureId !== scriptureId || ch.is_chapter === false) continue;
+        const n = Number(ch.chapterNumber);
+        existingMainNumbers.add(n);
+        if (!existingMainByNum.has(n)) existingMainByNum.set(n, ch);
+        const match = String(ch.titleEnglish || ch.titles?.en || '').match(/^(?:chapter|adhyaya)\s*\.?\s*(\d+)\b/i);
+        if (match) {
+          const tn = Number(match[1]);
+          existingMainTitleNumbers.add(tn);
+          if (!existingMainByNum.has(tn)) existingMainByNum.set(tn, ch);
+        }
+      }
       const seenMainNumbers = new Set();
       const prelimTypes = new Set(['MANGALACHARANAM', 'PURVANGA', 'INTRODUCTION', 'PRELIMINARY', 'DHYANA', 'NYASA', 'KAVACHA']);
       const conclTypes = new Set(['PHALASHRUTI', 'UTTARANGA', 'CONCLUDING', 'AARTI', 'KSAMAPRARTHANA']);
@@ -1515,8 +1529,35 @@ class StudioStore {
         if (isMain) {
           const titleMatch = String(input.titleEnglish || input.titles?.en || '').match(/^\s*chapter\s+(\d+)\b/i);
           const wanted = Math.max(1, (titleMatch ? Number(titleMatch[1]) : Number(input.chapterNumber)) || maxNum + 1);
-          // A matching main chapter is already present. Never alter it.
           const titleNumber = titleMatch ? Number(titleMatch[1]) : 0;
+          const existingTarget = existingMainByNum.get(wanted) || (titleNumber ? existingMainByNum.get(titleNumber) : null);
+          // If the matching chapter is only a generic placeholder ("Chapter 1")
+          // and the incoming outline has a real descriptive name, fill its
+          // titles & summaries in place while keeping its ID, order, and units.
+          if (existingTarget && isGenericChapterTitle(existingTarget) && !isGenericChapterTitle(input) && !seenMainNumbers.has(wanted)) {
+            const idx = this.data.chapters.indexOf(existingTarget);
+            if (idx >= 0) {
+              const patched = normalizeChapterMetadata({
+                ...existingTarget,
+                titleEnglish: String(input.titleEnglish || existingTarget.titleEnglish || '').trim(),
+                titleSanskrit: String(input.titleSanskrit || existingTarget.titleSanskrit || '').trim(),
+                titles: {
+                  ...(existingTarget.titles || {}),
+                  ...(input.titles && typeof input.titles === 'object' ? input.titles : {}),
+                },
+                summary: String(input.summary || existingTarget.summary || '').trim(),
+                summaries: {
+                  ...(existingTarget.summaries || {}),
+                  ...(input.summaries && typeof input.summaries === 'object' ? input.summaries : {}),
+                },
+              }, scripture);
+              this.data.chapters[idx] = patched;
+              updated.push(patched);
+              seenMainNumbers.add(wanted);
+            }
+            continue;
+          }
+          // A named main chapter is already present. Never alter it.
           if (existingMainNumbers.has(wanted) || existingMainTitleNumbers.has(wanted) || (titleNumber && existingMainNumbers.has(titleNumber)) || seenMainNumbers.has(wanted)) continue;
           // Chapter numbers are also used by verses and sections in this store;
           // choose a free slot if another record occupies the requested number.
@@ -1557,8 +1598,13 @@ class StudioStore {
         this.data.chapters.push(record);
         inserted.push(record);
       }
-      if (inserted.length) this.save();
-      return { inserted: inserted.length, chapters: inserted.map(ch => this.getChapter(ch.id)) };
+      if (inserted.length || updated.length) this.save();
+      return {
+        inserted: inserted.length,
+        updated: updated.length,
+        addedCount: inserted.length + updated.length,
+        chapters: [...updated, ...inserted].map(ch => this.getChapter(ch.id)),
+      };
     });
   }
 
@@ -2988,6 +3034,7 @@ module.exports = {
   DEFAULT_CATEGORIES,
   SECTION_TYPES,
   isMainChapter,
+  isGenericChapterTitle,
   compareChaptersOrder,
   REPO_ROOT,
   DATA_DIR,

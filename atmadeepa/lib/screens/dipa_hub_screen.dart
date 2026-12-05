@@ -571,35 +571,43 @@ class _DipaHubScreenState extends State<DipaHubScreen>
     for (var i = 0; i < packs.length; i += 2) {
       rows.add(packs.sublist(i, (i + 2).clamp(0, packs.length)));
     }
+    final scaledSample = MediaQuery.textScalerOf(context).scale(14);
+    final useIntrinsicForLargeText = scaledSample > 16.0;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
         for (var r = 0; r < rows.length; r++) ...[
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var c = 0; c < rows[r].length; c++) ...[
-                  if (c > 0) const SizedBox(width: 12),
-                  Expanded(
-                    child: KeyedSubtree(
-                      key: ValueKey('dipa_pack_${rows[r][c].id}'),
-                      child: _DipaPriceTagCard(
-                        pack: rows[r][c],
-                        isDark: isDark,
-                        titleColor: titleColor,
-                        onBuy: () => _purchasePack(rows[r][c]),
+          Builder(
+            builder: (context) {
+              final row = Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var c = 0; c < rows[r].length; c++) ...[
+                    if (c > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: KeyedSubtree(
+                        key: ValueKey('dipa_pack_${rows[r][c].id}'),
+                        child: _DipaPriceTagCard(
+                          pack: rows[r][c],
+                          isDark: isDark,
+                          titleColor: titleColor,
+                          onBuy: () => _purchasePack(rows[r][c]),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
+                  if (rows[r].length == 1) ...[
+                    const SizedBox(width: 12),
+                    const Expanded(child: SizedBox.shrink()),
+                  ],
                 ],
-                if (rows[r].length == 1) ...[
-                  const SizedBox(width: 12),
-                  const Expanded(child: SizedBox.shrink()),
-                ],
-              ],
-            ),
+              );
+              if (useIntrinsicForLargeText) {
+                return IntrinsicHeight(child: row);
+              }
+              return SizedBox(height: 212, child: row);
+            },
           ),
           if (r < rows.length - 1) const SizedBox(height: 12),
         ],

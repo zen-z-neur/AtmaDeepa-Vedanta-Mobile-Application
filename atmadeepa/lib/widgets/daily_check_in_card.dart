@@ -475,10 +475,7 @@ class _CalendarCheckInTile extends StatelessWidget {
                 else if (isToday)
                   const DipaIcon(size: 18, glow: true)
                 else if (isFuture)
-                  Opacity(
-                    opacity: 0.55,
-                    child: const DipaIcon(size: 14, glow: false),
-                  )
+                  const DipaIcon(size: 14, glow: false, opacity: 0.55)
                 else
                   Container(
                     width: 5,

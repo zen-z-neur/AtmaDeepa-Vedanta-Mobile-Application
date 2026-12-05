@@ -167,6 +167,17 @@ class SeekerAvatar extends StatelessWidget {
           cacheWidth: targetPixels,
           cacheHeight: targetPixels,
           gaplessPlayback: true,
+          frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+            context: ctx,
+            child: child,
+            frame: frame,
+            wasSynchronouslyLoaded: sync,
+            placeholder: (_) => AtmaImageSurfacePlaceholder(
+              width: size,
+              height: size,
+              shape: BoxShape.circle,
+            ),
+          ),
           errorBuilder: (_, _, _) => fallbackToEmblem
               ? _buildMeditationFallback(context, isDark)
               : _buildCleanProfileAvatar(context, isDark),
@@ -187,6 +198,17 @@ class SeekerAvatar extends StatelessWidget {
               loadingProgress == null
               ? child
               : AtmaAvatarSkeleton(size: size),
+          frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+            context: ctx,
+            child: child,
+            frame: frame,
+            wasSynchronouslyLoaded: sync,
+            placeholder: (_) => AtmaImageSurfacePlaceholder(
+              width: size,
+              height: size,
+              shape: BoxShape.circle,
+            ),
+          ),
           errorBuilder: (_, _, _) => fallbackToEmblem
               ? _buildMeditationFallback(context, isDark)
               : _buildCleanProfileAvatar(context, isDark),

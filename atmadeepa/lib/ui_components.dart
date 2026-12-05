@@ -104,6 +104,7 @@ class AtmaText extends StatelessWidget {
     this.textHeightBehavior,
     this.selectionColor,
     this.translate = true,
+    this.uppercase = false,
   });
 
   final String data;
@@ -122,10 +123,12 @@ class AtmaText extends StatelessWidget {
   final TextHeightBehavior? textHeightBehavior;
   final Color? selectionColor;
   final bool translate;
+  final bool uppercase;
 
   @override
   Widget build(BuildContext context) {
-    final display = context.displayText(data, translate: translate);
+    final translated = context.displayText(data, translate: translate);
+    final display = uppercase ? translated.toUpperCase() : translated;
     return Text(
       display,
       style: AtmaType.forText(display, style),
@@ -265,6 +268,14 @@ class _AtmaPressableState extends State<AtmaPressable> {
   bool _pressed = false;
   bool _hovered = false;
   Alignment _light = Alignment.center;
+  Timer? _touchPressTimer;
+  Offset? _touchDownPosition;
+
+  @override
+  void dispose() {
+    _touchPressTimer?.cancel();
+    super.dispose();
+  }
 
   void _track(Offset localPosition) {
     final box = context.findRenderObject() as RenderBox?;
@@ -279,7 +290,14 @@ class _AtmaPressableState extends State<AtmaPressable> {
   }
 
   void _setPressed(bool value) {
+    if (!mounted) return;
     if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  void _cancelPendingTouchPress() {
+    _touchPressTimer?.cancel();
+    _touchPressTimer = null;
+    _touchDownPosition = null;
   }
 
   @override
@@ -304,13 +322,37 @@ class _AtmaPressableState extends State<AtmaPressable> {
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (event) {
-          if (event.kind == PointerDeviceKind.mouse) {
+          final inScrollable = Scrollable.maybeOf(context) != null;
+          if (event.kind == PointerDeviceKind.mouse || !inScrollable) {
             _track(event.localPosition);
+            _setPressed(true);
+            return;
           }
-          _setPressed(true);
+          // Defer touch-press visual feedback inside scrollables so starting a
+          // scroll gesture never triggers a scale/gradient repaint on frame 1.
+          _cancelPendingTouchPress();
+          _touchDownPosition = event.position;
+          _touchPressTimer = Timer(const Duration(milliseconds: 60), () {
+            if (mounted && _touchDownPosition != null) {
+              _setPressed(true);
+            }
+          });
         },
-        onPointerUp: (_) => _setPressed(false),
-        onPointerCancel: (_) => _setPressed(false),
+        onPointerMove: (event) {
+          final start = _touchDownPosition;
+          if (start != null && (event.position - start).distanceSquared > 64) {
+            _cancelPendingTouchPress();
+            _setPressed(false);
+          }
+        },
+        onPointerUp: (_) {
+          _cancelPendingTouchPress();
+          _setPressed(false);
+        },
+        onPointerCancel: (_) {
+          _cancelPendingTouchPress();
+          _setPressed(false);
+        },
         child: RepaintBoundary(
           child: AnimatedScale(
             scale: scale,
@@ -673,27 +715,26 @@ class GlassCard extends StatelessWidget {
         : null;
     final corners = rounded?.borderRadius.resolve(Directionality.of(context));
     final radius = corners?.topLeft.x ?? AtmaTokens.radiusLg;
-    return Padding(
-      padding: margin,
-      child: AtmaGlass(
-        radius: radius,
-        dense: dense,
-        tint: color,
-        shadow: false,
-        border: false,
-        child: Card(
-          color: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          clipBehavior: clipBehavior,
-          shape: RoundedRectangleBorder(
-            borderRadius: corners ?? BorderRadius.circular(radius),
-          ),
-          child: child,
-        ),
-      ),
+    final resolvedCorners = corners ?? BorderRadius.circular(radius);
+    final content = clipBehavior == Clip.none
+        ? child
+        : Material(
+            type: MaterialType.transparency,
+            borderRadius: resolvedCorners,
+            clipBehavior: clipBehavior,
+            child: child,
+          );
+    final glass = AtmaGlass(
+      radius: radius,
+      dense: dense,
+      tint: color,
+      shadow: false,
+      border: false,
+      child: content,
     );
+    return margin == EdgeInsets.zero
+        ? glass
+        : Padding(padding: margin, child: glass);
   }
 }
 
@@ -1459,7 +1500,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
 class ContentList extends StatefulWidget {
   const ContentList({
     super.key,
-    required this.children,
+    required List<Widget> this.children,
     this.controller,
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 32),
     this.cacheExtent = 1000.0,
@@ -1467,10 +1508,32 @@ class ContentList extends StatefulWidget {
     this.pageStorageKey,
     this.reverse = false,
     this.nestedScrollBody = false,
-  });
+  }) : itemBuilder = null,
+       itemCount = null,
+       addAutomaticKeepAlives = true;
+
+  /// Lazy-building variant backed by [SliverList.builder] / [ListView.builder]
+  /// so long scrollable screens avoid instantiating offscreen rows upfront.
+  const ContentList.builder({
+    super.key,
+    required NullableIndexedWidgetBuilder this.itemBuilder,
+    required int this.itemCount,
+    this.controller,
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 32),
+    this.cacheExtent = 1000.0,
+    this.physics,
+    this.pageStorageKey,
+    this.reverse = false,
+    this.nestedScrollBody = false,
+    this.addAutomaticKeepAlives = false,
+  }) : children = null;
+
   final bool reverse;
   final bool nestedScrollBody;
-  final List<Widget> children;
+  final List<Widget>? children;
+  final NullableIndexedWidgetBuilder? itemBuilder;
+  final int? itemCount;
+  final bool addAutomaticKeepAlives;
   final ScrollController? controller;
   final EdgeInsets padding;
   final double? cacheExtent;
@@ -1494,10 +1557,8 @@ class _ContentListState extends State<ContentList> {
 
   @override
   Widget build(BuildContext context) {
+    final builder = widget.itemBuilder;
     if (widget.nestedScrollBody) {
-      final items = widget.reverse
-          ? widget.children.reversed.toList()
-          : widget.children;
       return Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -1508,7 +1569,7 @@ class _ContentListState extends State<ContentList> {
             physics: widget.physics ?? AtmaScrollPhysics.elastic,
             scrollCacheExtent: widget.cacheExtent != null
                 ? ScrollCacheExtent.pixels(widget.cacheExtent!)
-                : const ScrollCacheExtent.pixels(1000),
+                : const ScrollCacheExtent.pixels(450),
             slivers: [
               SliverOverlapInjector(
                 handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
@@ -1517,13 +1578,49 @@ class _ContentListState extends State<ContentList> {
               ),
               SliverPadding(
                 padding: widget.padding,
-                sliver: SliverList(delegate: SliverChildListDelegate(items)),
+                sliver: builder != null
+                    ? SliverList.builder(
+                        itemCount: widget.itemCount,
+                        itemBuilder: builder,
+                        addAutomaticKeepAlives: widget.addAutomaticKeepAlives,
+                        addRepaintBoundaries: true,
+                      )
+                    : SliverList(
+                        delegate: SliverChildListDelegate(
+                          widget.reverse
+                              ? widget.children!.reversed.toList()
+                              : widget.children!,
+                        ),
+                      ),
               ),
             ],
           ),
         ),
       );
     }
+    if (builder != null) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: ListView.builder(
+            key: widget.pageStorageKey,
+            reverse: widget.reverse,
+            controller: _effectiveController,
+            physics: widget.physics ?? AtmaScrollPhysics.elastic,
+            padding: widget.padding,
+            scrollCacheExtent: widget.cacheExtent != null
+                ? ScrollCacheExtent.pixels(widget.cacheExtent!)
+                : const ScrollCacheExtent.pixels(450),
+            itemCount: widget.itemCount,
+            itemBuilder: builder,
+            addAutomaticKeepAlives: widget.addAutomaticKeepAlives,
+            addRepaintBoundaries: true,
+          ),
+        ),
+      );
+    }
+    final items = widget.children!;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -1537,9 +1634,7 @@ class _ContentListState extends State<ContentList> {
           scrollCacheExtent: widget.cacheExtent != null
               ? ScrollCacheExtent.pixels(widget.cacheExtent!)
               : const ScrollCacheExtent.pixels(1000),
-          children: widget.reverse
-              ? widget.children.reversed.toList()
-              : widget.children,
+          children: widget.reverse ? items.reversed.toList() : items,
         ),
       ),
     );
@@ -1566,28 +1661,32 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return AtmaPressable(
-      enabled: onTap != null,
-      radius: AtmaTokens.radiusLg,
-      child: GlassCard(
-        dense: tone != null,
-        elevation: 0,
-        color:
-            tone?.surface(context) ??
-            (tinted
-                ? (dark
-                      ? AtmaColors.accentTintDark
-                      : AtmaColors.accentTintLight)
-                : null),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
+    final card = GlassCard(
+      dense: tone != null,
+      elevation: 0,
+      color:
+          tone?.surface(context) ??
+          (tinted
+              ? (dark
+                    ? AtmaColors.accentTintDark
+                    : AtmaColors.accentTintLight)
+              : null),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
+      clipBehavior: onTap == null ? Clip.none : Clip.antiAlias,
+      child: onTap == null
+          ? Padding(padding: padding, child: child)
+          : InkWell(
+              onTap: onTap,
+              child: Padding(padding: padding, child: child),
+            ),
+    );
+    if (onTap == null) return card;
+    return AtmaPressable(
+      enabled: true,
+      radius: AtmaTokens.radiusLg,
+      child: card,
     );
   }
 }
@@ -1609,10 +1708,11 @@ class SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final labelContent = AtmaText(
       title,
+      uppercase: true,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        letterSpacing: 0.6,
-        fontWeight: FontWeight.w600,
-        fontSize: 13,
+        letterSpacing: 0.8,
+        fontWeight: FontWeight.w700,
+        fontSize: 15,
         color: AtmaColors.muted(context),
       ),
     );
@@ -1736,17 +1836,21 @@ class BookThumbnail extends StatelessWidget {
                 ]
               : null,
         ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // 1. Genuine Book Cover Art or Elegant Vedic Placeholder
-              ValueListenableBuilder<int>(
-                valueListenable: CloudAssetManager.instance.assetRevision,
-                builder: (context, rev, _) =>
-                    _buildCoverContent(context, width, computedHeight, rev),
-              ),
+        child: RepaintBoundary(
+          child: ClipRRect(
+            borderRadius: radius,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // 1. Genuine Book Cover Art or Elegant Vedic Placeholder
+                if (CloudAssetManager.instance.getCachedFile(assetPath) != null)
+                  _buildCoverContent(context, width, computedHeight, 0)
+                else
+                  ValueListenableBuilder<int>(
+                    valueListenable: CloudAssetManager.instance.assetRevision,
+                    builder: (context, rev, _) =>
+                        _buildCoverContent(context, width, computedHeight, rev),
+                  ),
 
               // 2. Realistic 3D Left Spine Lighting
               if (showSpine)
@@ -1781,7 +1885,8 @@ class BookThumbnail extends StatelessWidget {
                 width: 1.5,
                 child: Container(color: Colors.white.withValues(alpha: 0.18)),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1806,6 +1911,9 @@ class BookThumbnail extends StatelessWidget {
     final cWidth = (w * dpr).round();
     final cHeight = (h * dpr).round();
 
+    Widget decodeBackdrop(BuildContext ctx) =>
+        AtmaImageSurfacePlaceholder(width: w, height: h);
+
     // 1. Check local device cache filesystem (already existence-verified/memoized)
     final cached = CloudAssetManager.instance.getCachedFile(assetPath);
     if (cached != null) {
@@ -1817,8 +1925,17 @@ class BookThumbnail extends StatelessWidget {
         cacheWidth: cWidth,
         cacheHeight: cHeight,
         gaplessPlayback: true,
-        errorBuilder: (context, error, stackTrace) =>
-            _buildPlaceholder(context, w, h),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
+        errorBuilder: (context, error, stackTrace) {
+          CloudAssetManager.instance.invalidateCachedFile(assetPath);
+          return _buildPlaceholder(context, w, h);
+        },
       );
     }
 
@@ -1837,8 +1954,17 @@ class BookThumbnail extends StatelessWidget {
             loadingProgress == null
             ? child
             : AtmaBookCoverSkeleton(width: w, height: h, radius: 0),
-        errorBuilder: (context, error, stackTrace) =>
-            _buildPlaceholder(context, w, h),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdrop,
+        ),
+        errorBuilder: (context, error, stackTrace) {
+          CloudAssetManager.instance.invalidateCachedFile(assetPath);
+          return _buildPlaceholder(context, w, h);
+        },
       );
     }
 
@@ -1858,6 +1984,13 @@ class BookThumbnail extends StatelessWidget {
             cacheWidth: cWidth,
             cacheHeight: cHeight,
             gaplessPlayback: true,
+            frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+              context: ctx,
+              child: child,
+              frame: frame,
+              wasSynchronouslyLoaded: sync,
+              placeholder: decodeBackdrop,
+            ),
             errorBuilder: (context, error, stackTrace) =>
                 _buildPlaceholder(context, w, h),
           );
@@ -1885,6 +2018,13 @@ class BookThumbnail extends StatelessWidget {
           loadingProgress == null
           ? child
           : AtmaBookCoverSkeleton(width: w, height: h, radius: 0),
+      frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+        context: ctx,
+        child: child,
+        frame: frame,
+        wasSynchronouslyLoaded: sync,
+        placeholder: decodeBackdrop,
+      ),
       errorBuilder: (context, error, stackTrace) =>
           _buildPlaceholder(context, w, h),
     );

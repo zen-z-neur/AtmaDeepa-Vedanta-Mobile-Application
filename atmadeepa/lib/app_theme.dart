@@ -364,14 +364,22 @@ abstract final class AtmaType {
     'NotoSerifDevanagari',
   ];
 
-  static final _devanagari = RegExp(
-    r'[\u0900-\u097F\u1CD0-\u1CFF\uA8E0-\uA8FF]',
-  );
+  static bool _containsDevanagari(String text) {
+    for (var i = 0; i < text.length; i++) {
+      final c = text.codeUnitAt(i);
+      if ((c >= 0x0900 && c <= 0x097F) ||
+          (c >= 0x1CD0 && c <= 0x1CFF) ||
+          (c >= 0xA8E0 && c <= 0xA8FF)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   /// Match the actual content script, independently of the interface locale.
   /// Preserve explicit Sanskrit font choices in the Reader.
   static TextStyle forText(String text, TextStyle? style) {
-    final hasDevanagari = _devanagari.hasMatch(text);
+    final hasDevanagari = _containsDevanagari(text);
     final family = style?.fontFamily;
     final explicitScripture =
         hasDevanagari &&
@@ -387,6 +395,11 @@ abstract final class AtmaType {
         : uiFamily;
 
     if (!hasDevanagari || explicitScripture) {
+      if (style != null &&
+          style.fontFamily == effectiveFamily &&
+          identical(style.fontFamilyFallback, fallbacks)) {
+        return style;
+      }
       return (style ?? const TextStyle()).copyWith(
         fontFamily: effectiveFamily,
         fontFamilyFallback: fallbacks,

@@ -54,7 +54,7 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
   String _activeScriptureId = '';
   int _lastSettledChapterNum = 1;
   String _drawerQuery = '';
-  double _readProgress = 0.0;
+  final ValueNotifier<double> _readProgressNotifier = ValueNotifier<double>(0.0);
 
   AppController get app => widget.app;
 
@@ -76,7 +76,7 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
       _disposeScrollControllers();
       _drawerSearch.clear();
       _drawerQuery = '';
-      _readProgress = 0.0;
+      _readProgressNotifier.value = 0.0;
       _initPageController();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.scriptureId.isNotEmpty) {
@@ -88,6 +88,7 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
 
   @override
   void dispose() {
+    _readProgressNotifier.dispose();
     _pageController?.dispose();
     _disposeScrollControllers();
     _drawerSearch.dispose();
@@ -139,7 +140,7 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
     if (targetIdx < 0) return;
     _lastSettledChapterNum = activeNum;
     _currentPageIndex = targetIdx;
-    _readProgress = 0.0;
+    _readProgressNotifier.value = 0.0;
     if (_pageController!.hasClients && !_isAnimatingPage) {
       final current = _pageController!.page?.round() ?? _currentPageIndex;
       if (current != targetIdx) {
@@ -159,7 +160,7 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
     HapticFeedback.lightImpact();
     _lastSettledChapterNum = targetCh.number;
     _currentPageIndex = targetIndex;
-    _readProgress = 0.0;
+    _readProgressNotifier.value = 0.0;
     app.openBookChapter(widget.scriptureId, chapterNumber: targetCh.number);
 
     if (_pageController != null && _pageController!.hasClients) {
@@ -579,7 +580,7 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
                         final newCh = chapters[newIndex];
                         if (_lastSettledChapterNum != newCh.number) {
                           _lastSettledChapterNum = newCh.number;
-                          _readProgress = 0.0;
+                          _readProgressNotifier.value = 0.0;
                           if (!_isAnimatingPage) {
                             HapticFeedback.lightImpact();
                           }
@@ -606,8 +607,8 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
                           onUnregisterScroll: _unregisterScrollController,
                           onProgressChanged: (p) {
                             if (ch.number == activeChapterNum &&
-                                (p - _readProgress).abs() >= 0.02) {
-                              setState(() => _readProgress = p);
+                                (p - _readProgressNotifier.value).abs() >= 0.015) {
+                              _readProgressNotifier.value = p;
                             }
                           },
                           onOpenToc: () =>
@@ -761,12 +762,15 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(2),
-        child: LinearProgressIndicator(
-          value: _readProgress,
-          minHeight: 2,
-          backgroundColor: AtmaColors.glassEdge(context)
-              .withValues(alpha: 0.25),
-          valueColor: AlwaysStoppedAnimation<Color>(AtmaColors.accent(context)),
+        child: ValueListenableBuilder<double>(
+          valueListenable: _readProgressNotifier,
+          builder: (context, progress, _) => LinearProgressIndicator(
+            value: progress,
+            minHeight: 2,
+            backgroundColor: AtmaColors.glassEdge(context)
+                .withValues(alpha: 0.25),
+            valueColor: AlwaysStoppedAnimation<Color>(AtmaColors.accent(context)),
+          ),
         ),
       ),
     );
@@ -925,7 +929,7 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
                     child: AtmaChapterOutlineSkeleton(itemCount: 7),
                   )
                 : ListView.builder(
-              scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+              scrollCacheExtent: const ScrollCacheExtent.pixels(450),
               itemCount: filtered.length,
               itemBuilder: (context, index) {
                 final ch = filtered[index];
@@ -1041,11 +1045,13 @@ class _BookChapterContentPage extends StatefulWidget {
 class _BookChapterContentPageState extends State<_BookChapterContentPage>
     with AutomaticKeepAliveClientMixin {
   late final ScrollController _scrollController;
+  Timer? _scrollDebounce;
+  bool _isActivelyScrolling = false;
   bool _sawTop = false;
   bool _recordedRead = false;
 
   @override
-  bool get wantKeepAlive => true;
+  bool get wantKeepAlive => widget.isCurrent;
 
   String get _scrollOffsetKey =>
       'book:${widget.scripture.id}:ch${widget.chapter.number}';
@@ -1057,35 +1063,69 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
     final initialOffset = savedOffset > 0 ? savedOffset : 0.0;
     _sawTop = initialOffset <= 48.0;
     _scrollController = ScrollController(initialScrollOffset: initialOffset);
-    _scrollController.addListener(_onScroll);
     widget.onRegisterScroll(widget.chapter.number, _scrollController);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _flushScrollState());
   }
 
   @override
   void didUpdateWidget(covariant _BookChapterContentPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.isCurrent != widget.isCurrent) {
+      updateKeepAlive();
+    }
     if (oldWidget.chapter.number != widget.chapter.number ||
         oldWidget.scripture.id != widget.scripture.id) {
       _recordedRead = false;
+      _scrollDebounce?.cancel();
       _sawTop =
           !_scrollController.hasClients ||
           _scrollController.position.pixels <=
               _scrollController.position.minScrollExtent + 48.0;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flushScrollState());
     } else if (!oldWidget.isCurrent && widget.isCurrent) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flushScrollState());
     }
   }
 
   @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
+    _scrollDebounce?.cancel();
+    if (_scrollController.hasClients) {
+      final px = _scrollController.position.pixels;
+      if (px >= 0) {
+        widget.app.saveScrollOffset(_scrollOffsetKey, px);
+      }
+    }
     widget.onUnregisterScroll(widget.chapter.number);
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _onScroll() {
+  void _scheduleScrollSettle() {
+    _scrollDebounce?.cancel();
+    _scrollDebounce = Timer(const Duration(milliseconds: 160), () {
+      if (!mounted) return;
+      _isActivelyScrolling = false;
+      _flushScrollState();
+    });
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification) {
+      _isActivelyScrolling = true;
+      _scrollDebounce?.cancel();
+    } else if (notification is ScrollUpdateNotification) {
+      _isActivelyScrolling = true;
+      _scheduleScrollSettle();
+    } else if (notification is ScrollEndNotification) {
+      _isActivelyScrolling = false;
+      _scrollDebounce?.cancel();
+      _flushScrollState();
+    }
+    return false;
+  }
+
+  void _flushScrollState() {
     if (!mounted || !_scrollController.hasClients) return;
     final pos = _scrollController.position;
     if (!pos.hasContentDimensions) return;
@@ -1218,11 +1258,13 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 780),
-        child: CustomScrollView(
-          key: PageStorageKey<String>('book_storage_$noteId'),
-          controller: _scrollController,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
-          physics: AtmaScrollPhysics.elastic,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _handleScrollNotification,
+          child: CustomScrollView(
+            key: PageStorageKey<String>('book_storage_$noteId'),
+            controller: _scrollController,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+            physics: AtmaScrollPhysics.elastic,
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -1488,7 +1530,12 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                   }
                   return Padding(
                     padding: EdgeInsets.only(bottom: isVerse ? 20 : 16),
-                    child: child,
+                    child: RepaintBoundary(
+                      child: AtmaSmoothReveal(
+                        animate: !_isActivelyScrolling,
+                        child: child,
+                      ),
+                    ),
                   );
                 }
 
@@ -1497,7 +1544,7 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                     if (bodySegments.isNotEmpty)
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-                        sliver: bodySegments.length <= 16
+                        sliver: bodySegments.length <= 12
                             ? SliverToBoxAdapter(
                                 child: Column(
                                   crossAxisAlignment:
@@ -1520,13 +1567,14 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                                 ),
                               )
                             : SliverList.builder(
+                                addAutomaticKeepAlives: false,
+                                addRepaintBoundaries: true,
                                 itemCount: bodySegments.length,
                                 itemBuilder: (context, index) {
                                   final seg = bodySegments[index];
                                   final verse = segmentVerses.putIfAbsent(
                                     index,
-                                    () => (seg.kind ==
-                                                BookSegmentKind.shloka ||
+                                    () => (seg.kind == BookSegmentKind.shloka ||
                                             seg.kind == BookSegmentKind.mantra)
                                         ? takeShloka(seg.text)
                                         : null,
@@ -1539,6 +1587,8 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
                         sliver: SliverList.builder(
+                          addAutomaticKeepAlives: false,
+                          addRepaintBoundaries: true,
                           itemCount: blocks.length,
                           itemBuilder: (context, index) {
                             final block = blocks[index];
@@ -1556,23 +1606,28 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                             });
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 16),
-                              child: _BookReadingBlock(
-                                block: block,
-                                langCode: langCode,
-                                fontScale: app.fontScale,
-                                sanskritFont: app.sanskritFont,
-                                speechListenable: Listenable.merge([
-                                  app.speechService,
-                                  app,
-                                ]),
-                                shlokaVerse: blockVerse,
-                                isVersePlaying: (verse) =>
-                                    app.isChanting &&
-                                    app.activeChantingVerseId == verse.id,
-                                isVerseProcessing: (verse) =>
-                                    app.isChantProcessing &&
-                                    app.activeChantingVerseId == verse.id,
-                                onPlayVerse: playShloka,
+                              child: RepaintBoundary(
+                                child: AtmaSmoothReveal(
+                                  animate: !_isActivelyScrolling,
+                                  child: _BookReadingBlock(
+                                    block: block,
+                                    langCode: langCode,
+                                    fontScale: app.fontScale,
+                                    sanskritFont: app.sanskritFont,
+                                    speechListenable: Listenable.merge([
+                                      app.speechService,
+                                      app,
+                                    ]),
+                                    shlokaVerse: blockVerse,
+                                    isVersePlaying: (verse) =>
+                                        app.isChanting &&
+                                        app.activeChantingVerseId == verse.id,
+                                    isVerseProcessing: (verse) =>
+                                        app.isChantProcessing &&
+                                        app.activeChantingVerseId == verse.id,
+                                    onPlayVerse: playShloka,
+                                  ),
+                                ),
                               ),
                             );
                           },
@@ -1734,7 +1789,8 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }
 

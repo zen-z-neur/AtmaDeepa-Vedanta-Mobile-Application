@@ -12,6 +12,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/atma_loading_indicator.dart';
+import '../widgets/atma_skeletons.dart';
 import 'cloud_asset_manifest.g.dart';
 
 /// Summary of a delta asset sync against remote `cloud_data/manifest.json`.
@@ -443,6 +445,12 @@ class CloudAssetManager {
     '.bmp',
   ];
 
+  /// Removes [pathOrUrl] from the in-memory file memo (e.g. if evicted from disk).
+  void invalidateCachedFile(String pathOrUrl) {
+    if (kIsWeb || pathOrUrl.trim().isEmpty) return;
+    _fileMemo.remove(normalizeKey(pathOrUrl));
+  }
+
   /// Synchronously checks if an asset exists in App Data (or local dev workspace).
   File? getCachedFile(String pathOrUrl) {
     if (kIsWeb || pathOrUrl.trim().isEmpty) return null;
@@ -453,7 +461,7 @@ class CloudAssetManager {
           !ignoreWorkspaceFiles ||
           _cacheDirPath == null ||
           p.isWithin(_cacheDirPath!, memo.path);
-      if (allowedByScope && memo.existsSync() && memo.lengthSync() > 0) {
+      if (allowedByScope) {
         return memo;
       }
       _fileMemo.remove(key);
@@ -1162,7 +1170,7 @@ class CloudAssetManager {
     final effectiveCacheWidth =
         cacheWidth ??
         (width != null && width.isFinite && width > 0
-            ? (width * 2.5).round().clamp(64, 1024)
+            ? (((width * 2.5) / 64).ceil() * 64).clamp(128, 1024)
             : null);
     final effectiveCacheHeight =
         cacheHeight ??
@@ -1170,34 +1178,30 @@ class CloudAssetManager {
                 height != null &&
                 height.isFinite &&
                 height > 0
-            ? (height * 2.5).round().clamp(64, 1024)
+            ? (((height * 2.5) / 64).ceil() * 64).clamp(128, 1024)
             : null);
 
-    return ValueListenableBuilder<int>(
-      valueListenable: assetRevision,
-      builder: (context, rev, _) {
-        final cached = getCachedFile(assetPath);
-        if (cached != null) {
-          return Image.file(
-            cached,
-            key: ValueKey('cam-file:${cached.path}#$rev'),
-            width: width,
-            height: height,
-            fit: fit,
-            alignment: alignment,
-            cacheWidth: effectiveCacheWidth,
-            cacheHeight: effectiveCacheHeight,
-            gaplessPlayback: true,
-            excludeFromSemantics: true,
-            errorBuilder: errorBuilder,
-          );
-        }
+    Widget loadingPlaceholderFor(BuildContext ctx) {
+      if (placeholderBuilder != null) return placeholderBuilder(ctx);
+      final block = AtmaSkeletonBlock(
+        width: width,
+        height: height ?? (width != null && width.isFinite ? width : 120),
+        radius: 12,
+      );
+      return AtmaShimmerScope.maybeOf(ctx) != null
+          ? block
+          : AtmaShimmerScope(child: block);
+    }
 
-        cacheAssetInBackground(assetPath);
-        final cloudUrl = getCloudUrl(assetPath);
-        return Image.network(
-          cloudUrl,
-          key: ValueKey('cam-net:$cloudUrl#$rev'),
+    Widget decodeBackdropFor(BuildContext ctx) =>
+        placeholderBuilder?.call(ctx) ??
+        AtmaImageSurfacePlaceholder(width: width, height: height, radius: 12);
+
+    Widget buildContent(File? cached, int rev) {
+      if (cached != null) {
+        return Image.file(
+          cached,
+          key: rev > 0 ? ValueKey('cam-file-rev:$rev') : null,
           width: width,
           height: height,
           fit: fit,
@@ -1205,25 +1209,68 @@ class CloudAssetManager {
           cacheWidth: effectiveCacheWidth,
           cacheHeight: effectiveCacheHeight,
           gaplessPlayback: true,
-          loadingBuilder: (context, child, progress) {
-            if (progress == null) return child;
-            if (placeholderBuilder != null) {
-              return placeholderBuilder(context);
-            }
-            return SizedBox(width: width, height: height);
-          },
           excludeFromSemantics: true,
+          frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+            context: ctx,
+            child: child,
+            frame: frame,
+            wasSynchronouslyLoaded: sync,
+            placeholder: decodeBackdropFor,
+          ),
           errorBuilder: (context, error, stackTrace) {
+            invalidateCachedFile(assetPath);
             if (errorBuilder != null) {
               return errorBuilder(context, error, stackTrace);
             }
-            if (placeholderBuilder != null) {
-              return placeholderBuilder(context);
-            }
-            return SizedBox(width: width, height: height);
+            return loadingPlaceholderFor(context);
           },
         );
-      },
+      }
+
+      cacheAssetInBackground(assetPath);
+      final cloudUrl = getCloudUrl(assetPath);
+      return Image.network(
+        cloudUrl,
+        key: ValueKey('cam-net:$cloudUrl#$rev'),
+        width: width,
+        height: height,
+        fit: fit,
+        alignment: alignment,
+        cacheWidth: effectiveCacheWidth,
+        cacheHeight: effectiveCacheHeight,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : loadingPlaceholderFor(context),
+        frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
+          context: ctx,
+          child: child,
+          frame: frame,
+          wasSynchronouslyLoaded: sync,
+          placeholder: decodeBackdropFor,
+        ),
+        errorBuilder: (context, error, stackTrace) {
+          if (errorBuilder != null) {
+            return errorBuilder(context, error, stackTrace);
+          }
+          if (placeholderBuilder != null) {
+            return placeholderBuilder(context);
+          }
+          return SizedBox(width: width, height: height);
+        },
+      );
+    }
+
+    final initialCached = getCachedFile(assetPath);
+    if (initialCached != null) {
+      return buildContent(initialCached, 0);
+    }
+
+    return ValueListenableBuilder<int>(
+      valueListenable: assetRevision,
+      builder: (context, rev, _) =>
+          buildContent(getCachedFile(assetPath), rev),
     );
   }
 }

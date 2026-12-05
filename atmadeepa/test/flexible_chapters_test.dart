@@ -266,7 +266,7 @@ void main() {
         250,
         scrollable: scrollable,
       );
-      expect(find.text('Commentary & Vedantic Purport'), findsOneWidget);
+      expect(find.text('COMMENTARY & VEDANTIC PURPORT'), findsOneWidget);
       expect(
         find.textContaining('changeless non-dual Self'),
         findsOneWidget,
@@ -281,7 +281,7 @@ void main() {
         250,
         scrollable: scrollable,
       );
-      expect(find.text('Nididhyāsana'), findsOneWidget);
+      expect(find.text('NIDIDHYĀSANA'), findsOneWidget);
       expect(
         find.text('Bring this chapter into daily life'),
         findsOneWidget,

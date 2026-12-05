@@ -289,13 +289,13 @@ class AtmaBookCoverSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AtmaShimmerScope(
-      child: AtmaSkeletonBlock(
-        width: width,
-        height: height ?? 120,
-        radius: radius,
-      ),
+    final block = AtmaSkeletonBlock(
+      width: width,
+      height: height ?? 120,
+      radius: radius,
     );
+    if (AtmaShimmerScope.maybeOf(context) != null) return block;
+    return AtmaShimmerScope(child: block);
   }
 }
 
@@ -307,11 +307,13 @@ class AtmaAvatarSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AtmaSkeletonBlock(
+    final block = AtmaSkeletonBlock(
       width: size,
       height: size,
       shape: BoxShape.circle,
     );
+    if (AtmaShimmerScope.maybeOf(context) != null) return block;
+    return AtmaShimmerScope(child: block);
   }
 }
 
@@ -439,6 +441,250 @@ class AtmaCalendarSkeleton extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Static warm surface placeholder used under faded image decode transitions
+/// so local or pre-decoded images never mount an infinite shimmer ticker.
+class AtmaImageSurfacePlaceholder extends StatelessWidget {
+  const AtmaImageSurfacePlaceholder({
+    super.key,
+    this.width,
+    this.height,
+    this.radius = 0,
+    this.shape = BoxShape.rectangle,
+    this.color,
+  });
+
+  final double? width;
+  final double? height;
+  final double radius;
+  final BoxShape shape;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill =
+        color ??
+        (dark ? const Color(0xFF281C16) : const Color(0xFFEDE2D6));
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: fill,
+        shape: shape,
+        borderRadius: shape == BoxShape.rectangle && radius > 0
+            ? BorderRadius.circular(radius)
+            : null,
+      ),
+    );
+  }
+}
+
+/// Simple one-shot fade and upward slide from the bottom into position used
+/// when a verse container's content finishes loading.
+class AtmaSmoothReveal extends StatefulWidget {
+  const AtmaSmoothReveal({
+    super.key,
+    required this.child,
+    this.animate = true,
+    this.beginOffset = const Offset(0, 0.06),
+    this.duration = const Duration(milliseconds: 220),
+  });
+
+  final Widget child;
+  final bool animate;
+  final Offset beginOffset;
+  final Duration duration;
+
+  @override
+  State<AtmaSmoothReveal> createState() => _AtmaSmoothRevealState();
+}
+
+class _AtmaSmoothRevealState extends State<AtmaSmoothReveal>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+  CurvedAnimation? _curve;
+  Animation<double>? _opacity;
+  Animation<Offset>? _offset;
+  bool _settled = false;
+  bool _initialized = false;
+
+  void _startRevealAnimation() {
+    _settled = false;
+    final controller =
+        _controller ??= AnimationController(
+          vsync: this,
+          duration: widget.duration,
+        );
+    controller.duration = widget.duration;
+    _curve?.dispose();
+    final curve = _curve = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeOutCubic,
+    );
+    _opacity = curve;
+    _offset = Tween<Offset>(
+      begin: widget.beginOffset,
+      end: Offset.zero,
+    ).animate(curve);
+    controller.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() => _settled = true);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final deferDuringFling =
+        Scrollable.maybeOf(context) != null &&
+        Scrollable.recommendDeferredLoadingForContext(context);
+    if (!widget.animate || deferDuringFling) {
+      _settled = true;
+      return;
+    }
+    _startRevealAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant AtmaSmoothReveal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.animate && widget.animate) {
+      _startRevealAnimation();
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve?.dispose();
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_settled ||
+        _controller == null ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      return widget.child;
+    }
+    return FadeTransition(
+      opacity: _opacity!,
+      child: SlideTransition(position: _offset!, child: widget.child),
+    );
+  }
+}
+
+/// Frame-aware shimmer-to-image fade helper for Flutter `Image.frameBuilder`.
+///
+/// Returns [child] directly with zero extra widgets or animations when the
+/// decoded frame was already in RAM (`wasSynchronouslyLoaded`), shows
+/// [placeholder] while bytes are downloading/decoding, and smoothly fades
+/// [child] in once decoded before dropping the placeholder stack.
+Widget atmaImageFrameTransition({
+  required BuildContext context,
+  required Widget child,
+  required int? frame,
+  required bool wasSynchronouslyLoaded,
+  required WidgetBuilder placeholder,
+  Duration duration = const Duration(milliseconds: 220),
+}) {
+  if (wasSynchronouslyLoaded) return child;
+  return AtmaImageFrameTransition(
+    frame: frame,
+    wasSynchronouslyLoaded: wasSynchronouslyLoaded,
+    placeholder: placeholder,
+    duration: duration,
+    child: child,
+  );
+}
+
+/// Stateful transition backing [atmaImageFrameTransition].
+class AtmaImageFrameTransition extends StatefulWidget {
+  const AtmaImageFrameTransition({
+    super.key,
+    required this.child,
+    required this.frame,
+    required this.wasSynchronouslyLoaded,
+    required this.placeholder,
+    this.duration = const Duration(milliseconds: 220),
+  });
+
+  final Widget child;
+  final int? frame;
+  final bool wasSynchronouslyLoaded;
+  final WidgetBuilder placeholder;
+  final Duration duration;
+
+  @override
+  State<AtmaImageFrameTransition> createState() =>
+      _AtmaImageFrameTransitionState();
+}
+
+class _AtmaImageFrameTransitionState extends State<AtmaImageFrameTransition> {
+  bool _ready = false;
+  bool _settled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.wasSynchronouslyLoaded) {
+      _ready = true;
+      _settled = true;
+    } else if (widget.frame != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_ready) {
+          setState(() => _ready = true);
+        }
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AtmaImageFrameTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.wasSynchronouslyLoaded) {
+      _ready = true;
+      _settled = true;
+      return;
+    }
+    if (widget.frame != null && !_ready) {
+      _ready = true;
+    } else if (widget.frame == null && oldWidget.frame != null && !_settled) {
+      _ready = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.wasSynchronouslyLoaded || _settled) {
+      return widget.child;
+    }
+
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return widget.frame == null ? widget.placeholder(context) : widget.child;
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        widget.placeholder(context),
+        AnimatedOpacity(
+          opacity: _ready ? 1.0 : 0.0,
+          duration: widget.duration,
+          curve: Curves.easeOutCubic,
+          onEnd: () {
+            if (mounted && _ready && !_settled) {
+              setState(() => _settled = true);
+            }
+          },
+          child: widget.child,
+        ),
+      ],
     );
   }
 }

@@ -1898,7 +1898,7 @@ function openNewScriptureModal(defaultCatCode) {
           realm: $('newScRealm').value, category: $('newScCat').value, contentEngine: $('newScEngine').value,
           authenticityTier: $('newScTier').value, regionOrigin: $('newScRegion').value, primaryLanguage: $('newScLang').value,
           hasSanskrit: $('newScHasSanskrit').checked, hasShlokas: $('newScHasShlokas').checked, hasChapters: $('newScHasChapters').checked, isLocalized: $('newScLocalized').checked,
-          authorOrRishi: $('newScAuthor').value, centralTheme: $('newScTheme').value, summary: $('newScSummary').value, createFirstChapter: true,
+          authorOrRishi: $('newScAuthor').value, centralTheme: $('newScTheme').value, summary: $('newScSummary').value, createFirstChapter: false,
         }),
       });
       closeModal();
@@ -5734,7 +5734,7 @@ function openAiChapterOutlinesModal(sc) {
               ${generatedChapters.map((c, idx) => `
                 <tr>
                   <td><input type="checkbox" class="ol-chk" data-ol-idx="${idx}" checked /></td>
-                  <td><span class="tree-num-tag ${c.is_chapter ? '' : 'extra'}">${esc(sectionBadgeText(c))}</span>${c.existsAlready ? '<div class="muted" style="font-size:10px">Exists</div>' : ''}</td>
+                  <td><span class="tree-num-tag ${c.is_chapter ? '' : 'extra'}">${esc(sectionBadgeText(c))}</span>${c.isGenericPlaceholder ? '<div class="muted" style="font-size:10px;color:var(--ok)">Fill Title</div>' : (c.existsAlready ? '<div class="muted" style="font-size:10px">Exists</div>' : '')}</td>
                   <td><strong>${esc(c.titleEnglish)}</strong><div class="muted" style="font-size:11.5px">${esc((c.summary || '').slice(0, 120))}</div></td>
                   <td class="devanagari" style="font-size:12px"><div>${esc(c.titleSanskrit)}</div><div class="muted">${esc([c.titles?.ne, c.titles?.hi].filter(Boolean).join(' · '))}</div></td>
                 </tr>
@@ -5765,7 +5765,7 @@ function openAiChapterOutlinesModal(sc) {
           let appendNum = maxChapter;
           let appendSectionNum = existing.reduce((max, ch) => Math.max(max, Number(ch.chapterNumber) || 0), 0);
           let appendSortOrder = existing.reduce((max, ch) => Math.max(max, Number(ch.sortOrder) || 0), 0);
-          const payloadChapters = selected.map(({ existsAlready, ...rest }) => {
+          const payloadChapters = selected.map(({ existsAlready, isGenericPlaceholder, ...rest }) => {
             // Preserve-only mode must never send an existing record to the
             // upsert endpoint. That protects its titles, summaries and body.
             if (mode === 'missing' && existsAlready) return null;
@@ -5796,7 +5796,9 @@ function openAiChapterOutlinesModal(sc) {
           closeModal();
           await refreshTree();
           await openScripture(sc.id);
-          const appliedCount = isAddOnly ? Number(applyResult?.inserted) || 0 : payloadChapters.length;
+          const appliedCount = isAddOnly
+            ? (Number(applyResult?.addedCount) || Number(applyResult?.inserted) || 0)
+            : payloadChapters.length;
           toast(`${mode === 'replace' ? 'Updated' : 'Added'} ${appliedCount} chapter outline(s) in ${sc.titleEnglish}.`, 'ok');
         } catch (err) {
           toast(err.message, 'err');

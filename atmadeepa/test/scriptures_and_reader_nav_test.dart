@@ -39,11 +39,11 @@ void main() {
       // 3. Verify systematic and elegant Scriptures page elements
       expect(find.text('Scriptures'), findsWidgets);
       expect(find.text('Search sacred texts'), findsOneWidget);
-      expect(find.text('Continue Reading'), findsOneWidget);
-      expect(find.text('My Books'), findsOneWidget);
+      expect(find.text('CONTINUE READING'), findsOneWidget);
+      expect(find.text('MY BOOKS'), findsOneWidget);
       expect(find.text('Bookmarks & Notes'), findsOneWidget);
-      expect(find.textContaining('Prasthāna Trayī'), findsWidgets);
-      expect(find.textContaining('Prakaraṇa Granthas'), findsWidgets);
+      expect(find.textContaining('PRASTHĀNA TRAYĪ'), findsWidgets);
+      expect(find.textContaining('PRAKARAṆA GRANTHAS'), findsWidgets);
 
       // Tap "Upanishads" category pill to filter to Upanishads section
       final upanishadsChip = find.text('Upanishads').first;

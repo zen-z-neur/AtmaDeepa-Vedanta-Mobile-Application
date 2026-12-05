@@ -42,7 +42,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
   final scaffold = GlobalKey<ScaffoldState>();
   final _quickReadKey = GlobalKey<QuickReadViewState>();
   final drawerSearch = TextEditingController();
-  final readerIsScrolling = ValueNotifier<bool>(false);
   PageStorageBucket _sessionBucket = PageStorageBucket();
   PageController? _pageController;
   int _currentPageIndex = 0;
@@ -51,9 +50,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
   String? _pendingVerseId;
   String _lastSettledVerseId = '';
   final Map<String, ScrollController> _verseScrollControllers = {};
+  final Set<String> _revealedContainerKeys = {};
   String lastId = '', drawerQuery = '';
   AppLanguage? lastLanguage;
   int? selectedWord;
+  Timer? _preloadTimer;
   AppController get app => widget.app;
 
   @override
@@ -83,7 +84,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   void dispose() {
-    readerIsScrolling.dispose();
+    _preloadTimer?.cancel();
     _pageController?.dispose();
     for (final controller in _verseScrollControllers.values) {
       controller.dispose();
@@ -205,6 +206,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _pendingVerseId = null;
       _pageController = PageController(initialPage: _currentPageIndex);
       _sessionBucket = PageStorageBucket();
+      _revealedContainerKeys.clear();
       widget.app.clearVerseScrollOffsets();
       if (oldController != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -250,11 +252,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
       lastLanguage = app.readingLanguage;
       if (idChanged) {
         selectedWord = null;
+      } else {
+        _revealedContainerKeys.clear();
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        app.fetchVerseForLanguage(targetVerseId, targetLangCode);
-        app.preloadAdjacentVerses(targetVerseId);
+        _preloadTimer?.cancel();
+        _preloadTimer = Timer(const Duration(milliseconds: 140), () {
+          if (mounted && app.currentId == targetVerseId) {
+            app.fetchVerseForLanguage(targetVerseId, targetLangCode);
+            app.preloadAdjacentVerses(targetVerseId);
+          }
+        });
       });
     }
     final toolbarHeight = math.max(
@@ -570,21 +579,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         onRegisterScrollController: _registerVerseScrollController,
         onUnregisterScrollController: _unregisterVerseScrollController,
         builder: (context, scrollController) {
-          final isHydratingVerse =
-              app.isVerseLoading(verse.id) ||
-              app.isScriptureLoading(scripture.id);
-          if (!isHydratingVerse &&
-              !app.isVerseHydrated(verse.id, app.readingLanguage.code)) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              unawaited(
-                app.fetchVerseForLanguage(
-                  verse.id,
-                  app.readingLanguage.code,
-                ),
-              );
-            });
-          }
+          final langCode = app.readingLanguage.code;
           final hasRenderableContent = scripture.isCoreVedanta
               ? verse.original.trim().isNotEmpty
               : (verse.original.trim().isNotEmpty ||
@@ -611,22 +606,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
             key: ValueKey('reader_verse_${verse.id}'),
             child: NotificationListener<ScrollNotification>(
               onNotification: (notification) {
-                if (notification.depth == 0) {
-                  if (notification is ScrollStartNotification) {
-                    readerIsScrolling.value = true;
-                  }
-                  if (notification is ScrollUpdateNotification) {
-                    final px = notification.metrics.pixels;
-                    if (px >= 0) {
-                      app.saveScrollOffset('verse:${verse.id}', px);
-                    }
-                  }
-                  if (notification is ScrollEndNotification) {
-                    readerIsScrolling.value = false;
-                    final px = notification.metrics.pixels;
-                    if (px >= 0) {
-                      app.saveScrollOffset('verse:${verse.id}', px);
-                    }
+                if (notification.depth == 0 &&
+                    notification is ScrollEndNotification) {
+                  final px = notification.metrics.pixels;
+                  if (px >= 0) {
+                    app.saveScrollOffset('verse:${verse.id}', px);
                   }
                 }
                 return false;
@@ -639,7 +623,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   child: CustomScrollView(
                     key: PageStorageKey<String>('verse_storage_${verse.id}'),
                     controller: scrollController,
-                    scrollCacheExtent: const ScrollCacheExtent.pixels(400),
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(350),
                     physics: AtmaScrollPhysics.elastic,
                     slivers: [
                       SliverPadding(
@@ -784,7 +768,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                           verse.original
                                               .trim()
                                               .isNotEmpty))) ...[
-                                _layer(context, VerseLayer.original, verse),
+                                AtmaSmoothReveal(
+                                  key: ValueKey(
+                                    'reader_reveal_${verse.id}_${langCode}_original',
+                                  ),
+                                  animate:
+                                      verse.original.trim().isNotEmpty &&
+                                      _claimContainerReveal(
+                                        '${verse.id}:$langCode:original',
+                                      ),
+                                  child: _layer(
+                                    context,
+                                    VerseLayer.original,
+                                    verse,
+                                  ),
+                                ),
                                 const SizedBox(height: 6),
                               ],
                             ],
@@ -805,144 +803,175 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         ),
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 132),
-                        sliver: SliverToBoxAdapter(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final layer in app.layerOrder)
-                                if (layer != VerseLayer.original &&
-                                    app.visibleLayers.contains(layer) &&
-                                    _shouldShowLayerForScripture(
-                                      scripture,
-                                      layer,
-                                      verse,
-                                    )) ...[
-                                  if (!scripture.isCoreVedanta &&
-                                      layer == VerseLayer.commentary)
-                                    _OptionalVedanticExplanationCard(
-                                      key: ValueKey(
-                                        'non_vedantic_explanation_${verse.id}',
-                                      ),
-                                      commentaryText: verse.commentaryStrict(
-                                        app.readingLanguage.code,
-                                      ),
-                                      app: app,
-                                      verse: verse,
-                                    )
-                                  else
-                                    _layer(context, layer, verse),
-                                  const SizedBox(height: 12),
-                                ],
-                              if (verse.concepts.isNotEmpty) ...[
-                                const SectionLabel(
-                                  'Key concepts',
-                                  padding: EdgeInsets.only(top: 22, bottom: 10),
-                                ),
-                                Wrap(
-                                  spacing: 7,
-                                  runSpacing: 5,
-                                  children: [
-                                    for (final concept in verse.concepts)
-                                      ActionChip(
-                                        side: BorderSide.none,
-                                        backgroundColor:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? Colors.white.withValues(
-                                                alpha: 0.06,
-                                              )
-                                            : Colors.black.withValues(
-                                                alpha: 0.04,
-                                              ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            20,
+                        sliver: () {
+                          final visibleLayers = <VerseLayer>[
+                            for (final layer in app.layerOrder)
+                              if (layer != VerseLayer.original &&
+                                  app.visibleLayers.contains(layer) &&
+                                  _shouldShowLayerForScripture(
+                                    scripture,
+                                    layer,
+                                    verse,
+                                  ))
+                                layer,
+                          ];
+                          final sections = <Widget Function(BuildContext)>[
+                            for (final layer in visibleLayers)
+                              (ctx) {
+                                final ready = _isLayerLoaded(
+                                  verse,
+                                  layer,
+                                  langCode,
+                                );
+                                final animateContainer =
+                                    ready &&
+                                    _claimContainerReveal(
+                                      '${verse.id}:$langCode:${layer.id}',
+                                    );
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: AtmaSmoothReveal(
+                                    key: ValueKey(
+                                      'reader_reveal_${verse.id}_${langCode}_${layer.id}',
+                                    ),
+                                    animate: animateContainer,
+                                    child:
+                                        (!scripture.isCoreVedanta &&
+                                            layer == VerseLayer.commentary)
+                                        ? _OptionalVedanticExplanationCard(
+                                            key: ValueKey(
+                                              'non_vedantic_explanation_${verse.id}',
+                                            ),
+                                            commentaryText: verse
+                                                .commentaryStrict(langCode),
+                                            app: app,
+                                            verse: verse,
+                                          )
+                                        : _layer(ctx, layer, verse),
+                                  ),
+                                );
+                              },
+                            if (verse.concepts.isNotEmpty)
+                              (ctx) => Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const SectionLabel(
+                                    'Key concepts',
+                                    padding: EdgeInsets.only(
+                                      top: 22,
+                                      bottom: 10,
+                                    ),
+                                  ),
+                                  Wrap(
+                                    spacing: 7,
+                                    runSpacing: 5,
+                                    children: [
+                                      for (final concept in verse.concepts)
+                                        ActionChip(
+                                          side: BorderSide.none,
+                                          backgroundColor:
+                                              Theme.of(ctx).brightness ==
+                                                  Brightness.dark
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.06,
+                                                )
+                                              : Colors.black.withValues(
+                                                  alpha: 0.04,
+                                                ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
                                           ),
+                                          label: AtmaText(concept),
+                                          onPressed: () {
+                                            if (app.isLimitedAccessMode) {
+                                              app.go(
+                                                Destination.search,
+                                                id: concept,
+                                              );
+                                              return;
+                                            }
+                                            final match = app.catalog.concepts
+                                                .where(
+                                                  (c) =>
+                                                      (c['titleEnglish']
+                                                              as String)
+                                                          .toLowerCase() ==
+                                                      concept.toLowerCase(),
+                                                )
+                                                .firstOrNull;
+                                            if (match != null) {
+                                              app.go(
+                                                Destination.concept,
+                                                id: match['id'] as String,
+                                              );
+                                            } else {
+                                              app.go(
+                                                Destination.search,
+                                                id: concept,
+                                              );
+                                            }
+                                          },
                                         ),
-                                        label: AtmaText(concept),
-                                        onPressed: () {
-                                          if (app.isLimitedAccessMode) {
-                                            app.go(
-                                              Destination.search,
-                                              id: concept,
-                                            );
-                                            return;
-                                          }
-                                          final match = app.catalog.concepts
-                                              .where(
-                                                (c) =>
-                                                    (c['titleEnglish']
-                                                            as String)
-                                                        .toLowerCase() ==
-                                                    concept.toLowerCase(),
-                                              )
-                                              .firstOrNull;
-                                          if (match != null) {
-                                            app.go(
-                                              Destination.concept,
-                                              id: match['id'] as String,
-                                            );
-                                          } else {
-                                            app.go(
-                                              Destination.search,
-                                              id: concept,
-                                            );
-                                          }
-                                        },
-                                      ),
-                                  ],
-                                ),
-                              ],
-                              const SizedBox(height: 18),
-                              VerseNoteSection(
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            (ctx) => Padding(
+                              padding: const EdgeInsets.only(top: 18),
+                              child: VerseNoteSection(
                                 key: ValueKey('verse_note_${verse.id}'),
                                 app: app,
                                 verse: verse,
                               ),
-                              const SizedBox(height: 22),
-                              Align(
+                            ),
+                            (ctx) => Padding(
+                              padding: const EdgeInsets.only(top: 22),
+                              child: Align(
                                 alignment: Alignment.center,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    AtmaFilledButton.icon(
-                                      key: const ValueKey(
-                                        'nididhyasana_ask_acharya',
-                                      ),
-                                      onPressed: () {
-                                        if (app.isLimitedAccessMode) {
-                                          showFeatureUnavailableSheet(
-                                            context: context,
-                                            app: app,
-                                            feature: RestrictedFeature.acharya,
-                                          );
-                                          return;
-                                        }
-                                        app.go(
-                                          Destination.acharya,
-                                          id: verse.id,
-                                        );
-                                      },
-                                      icon: const Icon(
-                                        Icons.chat_bubble_outline_rounded,
-                                        size: 18,
-                                      ),
-                                      label: const AtmaText('Ask Acharya'),
-                                    ),
-                                  ],
+                                child: AtmaFilledButton.icon(
+                                  key: const ValueKey(
+                                    'nididhyasana_ask_acharya',
+                                  ),
+                                  onPressed: () {
+                                    if (app.isLimitedAccessMode) {
+                                      showFeatureUnavailableSheet(
+                                        context: ctx,
+                                        app: app,
+                                        feature: RestrictedFeature.acharya,
+                                      );
+                                      return;
+                                    }
+                                    app.go(
+                                      Destination.acharya,
+                                      id: verse.id,
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.chat_bubble_outline_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const AtmaText('Ask Acharya'),
                                 ),
                               ),
-                              const SizedBox(height: 32),
-                              VerseSanghaButton(
+                            ),
+                            (ctx) => Padding(
+                              padding: const EdgeInsets.only(top: 32),
+                              child: VerseSanghaButton(
                                 key: ValueKey('verse_sangha_${verse.id}'),
                                 app: app,
                                 verse: verse,
                               ),
-                            ],
-                          ),
-                        ),
+                            ),
+                          ];
+                          return SliverList.builder(
+                            addAutomaticKeepAlives: false,
+                            addRepaintBoundaries: true,
+                            itemCount: sections.length,
+                            itemBuilder: (ctx, index) => sections[index](ctx),
+                          );
+                        }(),
                       ),
                     ],
                   ),
@@ -1402,6 +1431,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ),
       ),
     );
+  }
+
+  bool _claimContainerReveal(String key) {
+    if (_revealedContainerKeys.length > 160) {
+      _revealedContainerKeys.clear();
+    }
+    return _revealedContainerKeys.add(key);
+  }
+
+  bool _isLayerLoaded(Passage verse, VerseLayer layer, String langCode) {
+    return switch (layer) {
+      VerseLayer.original => verse.original.trim().isNotEmpty,
+      VerseLayer.transliteration => verse.transliteration.trim().isNotEmpty,
+      VerseLayer.anvaya => verse.anvayaStrict(langCode).isNotEmpty,
+      VerseLayer.meaning => verse.meaningStrict(langCode).isNotEmpty,
+      VerseLayer.words =>
+        verse.words.isNotEmpty && verse.hasWordsForLanguage(langCode),
+      VerseLayer.commentary => verse.commentaryStrict(langCode).isNotEmpty,
+      VerseLayer.contemplation =>
+        verse.contemplationStrict(langCode).isNotEmpty,
+    };
   }
 
   Widget _layer(BuildContext context, VerseLayer layer, Passage verse) {
@@ -2078,11 +2128,12 @@ class _VerseContentPage extends StatefulWidget {
 class _VerseContentPageState extends State<_VerseContentPage>
     with AutomaticKeepAliveClientMixin {
   late final ScrollController _scrollController;
+  Timer? _scrollDebounce;
   bool _sawTop = false;
   bool _recordedRead = false;
 
   @override
-  bool get wantKeepAlive => true;
+  bool get wantKeepAlive => widget.isCurrent;
 
   @override
   void initState() {
@@ -2091,15 +2142,19 @@ class _VerseContentPageState extends State<_VerseContentPage>
     final initialOffset = savedOffset > 0 ? savedOffset : 0.0;
     _sawTop = initialOffset <= 48.0;
     _scrollController = ScrollController(initialScrollOffset: initialOffset);
-    _scrollController.addListener(_checkScrollCompletion);
+    _scrollController.addListener(_scheduleScrollCheck);
     widget.onRegisterScrollController(widget.verse.id, _scrollController);
   }
 
   @override
   void didUpdateWidget(covariant _VerseContentPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.isCurrent != widget.isCurrent) {
+      updateKeepAlive();
+    }
     if (oldWidget.verse.id != widget.verse.id) {
       _recordedRead = false;
+      _scrollDebounce?.cancel();
       _sawTop =
           !_scrollController.hasClients ||
           _scrollController.position.pixels <=
@@ -2111,20 +2166,26 @@ class _VerseContentPageState extends State<_VerseContentPage>
     }
   }
 
+  void _scheduleScrollCheck() {
+    _scrollDebounce?.cancel();
+    _scrollDebounce = Timer(const Duration(milliseconds: 160), _checkScrollCompletion);
+  }
+
   void _checkScrollCompletion() {
+    _scrollDebounce?.cancel();
     if (!mounted || !widget.isCurrent || _recordedRead) return;
-    if (widget.verse.original.trim().isEmpty) return;
     if (!_scrollController.hasClients) return;
     final pos = _scrollController.position;
     if (!pos.hasContentDimensions) return;
 
-    if (pos.pixels <= pos.minScrollExtent + 48.0) {
+    if (!_sawTop && pos.pixels <= pos.minScrollExtent + 48.0) {
       _sawTop = true;
     }
 
-    if (pos.maxScrollExtent > 4.0 &&
-        _sawTop &&
-        pos.pixels >= pos.maxScrollExtent - 24.0) {
+    if (_sawTop &&
+        pos.maxScrollExtent > 4.0 &&
+        pos.pixels >= pos.maxScrollExtent - 24.0 &&
+        widget.verse.original.trim().isNotEmpty) {
       _recordedRead = true;
       widget.app.markVerseRead(widget.verse);
     }
@@ -2132,7 +2193,14 @@ class _VerseContentPageState extends State<_VerseContentPage>
 
   @override
   void dispose() {
-    _scrollController.removeListener(_checkScrollCompletion);
+    _scrollDebounce?.cancel();
+    if (_scrollController.hasClients) {
+      final px = _scrollController.position.pixels;
+      if (px >= 0) {
+        widget.app.saveScrollOffset('verse:${widget.verse.id}', px);
+      }
+    }
+    _scrollController.removeListener(_scheduleScrollCheck);
     widget.onUnregisterScrollController(widget.verse.id);
     _scrollController.dispose();
     super.dispose();
@@ -2141,7 +2209,19 @@ class _VerseContentPageState extends State<_VerseContentPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return widget.builder(context, _scrollController);
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.depth != 0) return false;
+        if (notification is ScrollStartNotification ||
+            notification is ScrollUpdateNotification) {
+          _scrollDebounce?.cancel();
+        } else if (notification is ScrollEndNotification) {
+          _checkScrollCompletion();
+        }
+        return false;
+      },
+      child: widget.builder(context, _scrollController),
+    );
   }
 }
 

@@ -87,8 +87,8 @@ loadInitialUiSettings() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  PaintingBinding.instance.imageCache.maximumSize = 80;
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 48 << 20;
+  PaintingBinding.instance.imageCache.maximumSize = 150;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 64 << 20;
   // Launch independent startup initializers before awaiting UI preferences so
   // the first splash frame paints immediately and overlaps background setup.
   final assetsReady = CloudAssetManager.instance.initialize();
@@ -205,7 +205,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
   AppController? _listeningController;
   late AppLanguage _materialLanguage;
   late ThemeMode _materialThemeMode;
-  bool _materialReady = false;
+  StartupStage? _materialStage;
   String _materialOwner = 'guest';
   Timer? timer;
   Object? error;
@@ -215,7 +215,9 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _scheduleDailyVisit();
     _notificationTick = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          app?.stage == StartupStage.ready &&
+          app?.route.destination == Destination.home) {
         app?.notifyContentUpdated();
       }
     });
@@ -243,7 +245,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     if (controller != null) {
       _materialLanguage = controller.uiLanguage;
       _materialThemeMode = controller.themeMode;
-      _materialReady = controller.stage == StartupStage.ready;
+      _materialStage = controller.stage;
       _materialOwner = controller.auth.currentUser?.id ?? 'guest';
       controller.addListener(_onControllerChanged);
     }
@@ -253,16 +255,16 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     final controller = _listeningController;
     if (!mounted || controller == null) return;
     final themeChanged = _materialThemeMode != controller.themeMode;
-    final nextReady = controller.stage == StartupStage.ready;
+    final nextStage = controller.stage;
     final nextOwner = controller.auth.currentUser?.id ?? 'guest';
     if (_materialLanguage != controller.uiLanguage ||
         themeChanged ||
-        _materialReady != nextReady ||
+        _materialStage != nextStage ||
         _materialOwner != nextOwner) {
       setState(() {
         _materialLanguage = controller.uiLanguage;
         _materialThemeMode = controller.themeMode;
-        _materialReady = nextReady;
+        _materialStage = nextStage;
         _materialOwner = nextOwner;
       });
       if (themeChanged) {
@@ -358,8 +360,6 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
     // Keep one widget tree while the catalog loads so the centered splash
     // animation is preserved instead of starting over at the loading handoff.
     final effectiveController = app ?? widget.controller;
-    final animation =
-        effectiveController ?? const AlwaysStoppedAnimation<double>(0);
     return MaterialApp(
       title: 'ĀtmaDīpa — Light Yourself',
       debugShowCheckedModeBanner: false,
@@ -397,52 +397,52 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
       home: Builder(
         builder: (context) => GlassSceneBlur(
           observer: overlayObserver,
-          child: AnimatedBuilder(
-            animation: animation,
-            builder: (context, _) => AnnotatedRegion<SystemUiOverlayStyle>(
-              value: Theme.of(context).brightness == Brightness.dark
-                  ? SystemUiOverlayStyle.light
-                  : SystemUiOverlayStyle.dark,
-              child: AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 340),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.easeOutCubic,
-                  ),
-                  child: RepaintBoundary(child: child),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: Theme.of(context).brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 340),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
                 ),
-                child: KeyedSubtree(
-                  key: ValueKey(error ?? app?.stage ?? StartupStage.splash),
-                  child: error != null
-                      ? _loadError()
-                      : switch (app?.stage ?? StartupStage.splash) {
-                          StartupStage.splash => SplashScreen(
-                            app: app,
-                            settingsReady: _settingsReady.future,
-                            onRevealComplete: () {
-                              if (!_splashRevealDone.isCompleted) {
-                                _splashRevealDone.complete();
-                              }
-                            },
-                          ),
-                          StartupStage.language => LanguageSelectionScreen(
-                            app: app!,
-                          ),
-                          StartupStage.onboarding => OnboardingScreen(
-                            app: app!,
-                          ),
-                          StartupStage.welcome => WelcomeScreen(app: app!),
-                          StartupStage.auth => LoginScreen(app: app!),
-                          StartupStage.preparingSanctuary =>
-                            PreparingSanctuaryScreen(app: app!),
-                          StartupStage.ready => ApplicationShell(app: app!),
-                        },
+                child: RepaintBoundary(child: child),
+              ),
+              child: KeyedSubtree(
+                key: ValueKey(
+                  error ?? effectiveController?.stage ?? StartupStage.splash,
                 ),
+                child: error != null
+                    ? _loadError()
+                    : switch (effectiveController?.stage ??
+                          StartupStage.splash) {
+                        StartupStage.splash => SplashScreen(
+                          app: app,
+                          settingsReady: _settingsReady.future,
+                          onRevealComplete: () {
+                            if (!_splashRevealDone.isCompleted) {
+                              _splashRevealDone.complete();
+                            }
+                          },
+                        ),
+                        StartupStage.language => LanguageSelectionScreen(
+                          app: app!,
+                        ),
+                        StartupStage.onboarding => OnboardingScreen(
+                          app: app!,
+                        ),
+                        StartupStage.welcome => WelcomeScreen(app: app!),
+                        StartupStage.auth => LoginScreen(app: app!),
+                        StartupStage.preparingSanctuary =>
+                          PreparingSanctuaryScreen(app: app!),
+                        StartupStage.ready => ApplicationShell(app: app!),
+                      },
               ),
             ),
           ),
@@ -510,6 +510,17 @@ class _ApplicationShellState extends State<ApplicationShell> {
   }
 
   bool _trackPageScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    // Skip scroll tracking completely when the bottom dock is not visible
+    // (Reader, Grantha Vaani, Quick Read, Scripture overview).
+    if (!_dockTabs.contains(app.route.destination) || app.fullscreen) {
+      if (_pageIsScrolling.value) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _pageIsScrolling.value = false;
+        });
+      }
+      return false;
+    }
     final bool value;
     if (notification is ScrollStartNotification) {
       value = true;
@@ -531,6 +542,13 @@ class _ApplicationShellState extends State<ApplicationShell> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) => _buildShell(context),
+    );
+  }
+
+  Widget _buildShell(BuildContext context) {
     final destination = app.route.destination;
     final showNav =
         [
@@ -584,7 +602,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
                           enabled: destination == tab,
                           child: IgnorePointer(
                             ignoring: destination != tab,
-                            child: RepaintBoundary(child: _page(AppRoute(tab))),
+                            child: RepaintBoundary(
+                              child: _OffstageTabFreeze(
+                                active: destination == tab,
+                                builder: (_) => _page(AppRoute(tab)),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -833,4 +856,32 @@ class _ApplicationShellState extends State<ApplicationShell> {
       ),
     ),
   );
+}
+
+/// Preserves an offstage dock tab's last built widget subtree so global
+/// controller updates (for example Reader/Grantha Vaani state) never rebuild
+/// invisible Home, Scriptures, Dictionary, or Sangha tabs.
+class _OffstageTabFreeze extends StatefulWidget {
+  const _OffstageTabFreeze({
+    required this.active,
+    required this.builder,
+  });
+
+  final bool active;
+  final WidgetBuilder builder;
+
+  @override
+  State<_OffstageTabFreeze> createState() => _OffstageTabFreezeState();
+}
+
+class _OffstageTabFreezeState extends State<_OffstageTabFreeze> {
+  Widget? _cached;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.active || _cached == null) {
+      _cached = widget.builder(context);
+    }
+    return _cached!;
+  }
 }

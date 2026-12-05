@@ -6,7 +6,7 @@ const { randomUUID } = require('node:crypto');
 const { GoogleGenAI } = require('@google/genai');
 const { initializeApp, getApps, applicationDefault } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const { DATA_DIR, DICTIONARY_CATEGORIES, normalizeDictionaryCategory, slugId, categoryCode } = require('./store');
+const { DATA_DIR, DICTIONARY_CATEGORIES, normalizeDictionaryCategory, slugId, categoryCode, isGenericChapterTitle } = require('./store');
 
 let firebaseKeyPoolCache = { entries: [], models: [], loadedAt: 0 };
 const firebasePoolCooldowns = new Map();
@@ -3859,13 +3859,17 @@ async function generateChapterOutlines(store, {
     throw err;
   }
 
-  const existingSummary = (sc.chapters || []).map(c =>
-    `${c.is_chapter === false ? c.sectionType || 'EXTRA' : `Ch ${c.chapterNumber}`}: ${c.titleEnglish || ''} (${c.titleSanskrit || ''})`
-  ).join('\n');
+  const existingSummary = (sc.chapters || []).map(c => {
+    const label = c.is_chapter === false ? c.sectionType || 'EXTRA' : `Ch ${c.chapterNumber}`;
+    const placeholderNote = isGenericChapterTitle(c)
+      ? ' [GENERIC PLACEHOLDER — replace with authentic Chapter title & summary]'
+      : '';
+    return `${label}: ${c.titleEnglish || ''} (${c.titleSanskrit || ''})${placeholderNote}`;
+  }).join('\n');
 
   const countDirective = Number(targetChapters) > 0
-    ? `Generate exactly ${Number(targetChapters)} main chapters (is_chapter: true, sectionType: "CHAPTER", numbered 1 to ${Number(targetChapters)}).`
-    : 'Determine the authentic traditional chapter count of this scripture (or 8-12 well-structured chapters if it is a general/compiled text) and generate all main chapters (is_chapter: true, sectionType: "CHAPTER", numbered sequentially from 1).';
+    ? `Generate ALL ${Number(targetChapters)} main chapters starting from Chapter 1 (is_chapter: true, sectionType: "CHAPTER", chapterNumber 1 to ${Number(targetChapters)}). Do NOT skip Chapter 1.`
+    : 'Determine the authentic traditional chapter count of this scripture (or 8-12 well-structured chapters if it is a general/compiled text) and generate ALL main chapters sequentially starting from Chapter 1 (is_chapter: true, sectionType: "CHAPTER", chapterNumber: 1, 2, 3...). Do NOT skip Chapter 1.';
 
   const prelimDirective = includePreliminary
     ? 'Also include 1-2 appropriate preliminary opening sections before Chapter 1 (is_chapter: false, sectionType: "MANGALACHARANAM" or "PURVANGA", chapterNumber: 0).'
@@ -3876,10 +3880,10 @@ async function generateChapterOutlines(store, {
     : 'Do NOT include concluding sections.';
 
   const existingPolicy = outlineMode === 'append'
-    ? 'The user selected APPEND. Generate a complete proposed outline for preview; the Studio will append its chapters after the current final chapter without changing existing records.'
+    ? 'The user selected APPEND. Generate a complete proposed outline starting from Chapter 1 for preview; the Studio will append its chapters after the current final chapter without changing existing records.'
     : outlineMode === 'replace'
-      ? 'The user selected REPLACE MATCHING. Generate the proposed outline at authentic traditional chapter numbers; matching existing chapter metadata may be updated only after explicit apply.'
-      : 'The user selected ADD MISSING ONLY. Keep existing chapter numbers and titles intact. Generate the proposed outline for preview; the Studio will apply only chapter numbers that do not already exist.';
+      ? 'The user selected REPLACE MATCHING. Generate the complete outline starting from Chapter 1 at authentic traditional chapter numbers; matching existing chapter metadata may be updated only after explicit apply.'
+      : 'The user selected ADD MISSING ONLY. Keep existing named chapters intact, NEVER skip Chapter 1 in chapters[], and replace any [GENERIC PLACEHOLDER] chapter (such as bare "Chapter 1") with its authentic traditional title & summary.';
 
   const prompt = `TASK: Generate a complete, authentic chapter & section outline for the scripture "${sc.titleEnglish}" (${sc.titleSanskrit || sc.id}) in AtmaDeepa Scripture Studio.
 
@@ -3890,16 +3894,16 @@ SCRIPTURE CONTEXT:
 - Origin / Veda: ${sc.vedaOrigin || 'Traditional'}
 - Central Theme: ${sc.centralTheme || 'Advaita Vedanta / Sacred Heritage'}
 - Summary: ${sc.summary || 'N/A'}
-${existingSummary ? `- Existing Chapters Already in Studio:\n${existingSummary}\n(Keep alignment with existing chapter numbers or fill in missing/full outline cleanly.)` : '- Currently EMPTY (0 chapters).'}
+${existingSummary ? `- Existing Chapters Already in Studio:\n${existingSummary}\n(Always output EVERY main chapter starting cleanly from Chapter 1; if any existing chapter is marked [GENERIC PLACEHOLDER], generate its real descriptive title & summary.)` : '- Currently EMPTY (0 chapters — generate the complete outline starting cleanly from Chapter 1).'}
 APPLY POLICY: ${existingPolicy}
 
 REQUIREMENTS:
 1. ${countDirective}
 2. ${prelimDirective} (Place preliminary sections FIRST in chapters[], before Chapter 1.)
 3. ${conclDirective} (Place concluding sections LAST in chapters[], after the final chapter.)
-4. Every single chapter/section MUST include:
+4. CRITICAL TITLE RULE: Every single chapter (especially Chapter 1!) MUST have a descriptive traditional chapter name (e.g. "Chapter 1: ..."), NEVER bare generic labels like "Chapter 1", "Adhyaya 1", or "प्रथमः अध्यायः" without the chapter's actual subject title! Include:
    - Authentic Sanskrit/Devanagari title (titleSanskrit)
-   - Clear English title (titleEnglish)
+   - Clear descriptive English title (titleEnglish)
    - Accurate Nepali Devanagari title (titleNepali)
    - Accurate Hindi Devanagari title (titleHindi)
    - Exact authentic number of shlokas/mantras/blocks in that chapter as estimatedUnits (e.g. Bhagavad Gita Ch 1=47, Ch 2=72; Isha=18; or 6-12 for prose/vidhi chapters)
@@ -3926,6 +3930,7 @@ Return ONLY valid JSON matching the schema.`;
     const secType = isMain ? 'CHAPTER' : String(ch.sectionType || 'PURVANGA').toUpperCase();
     const chNum = isMain ? Math.max(1, Number(ch.chapterNumber) || (idx + 1)) : 0;
     const existing = isMain ? (existingByNum.get(chNum) || existingByTitleNum.get(chNum)) : null;
+    const isPlaceholder = Boolean(existing && isGenericChapterTitle(existing));
     const existingExtra = isMain ? null : existingExtrasByType.get(secType);
     const id = existing?.id || (isMain
       ? `${sc.id}_ch_${chNum}`
@@ -3952,7 +3957,8 @@ Return ONLY valid JSON matching the schema.`;
         ne: String(ch.summaryNepali || '').trim(),
         hi: String(ch.summaryHindi || '').trim(),
       },
-      existsAlready: Boolean(existing || existingExtra),
+      existsAlready: Boolean((existing && !isPlaceholder) || existingExtra),
+      isGenericPlaceholder: isPlaceholder,
     };
   });
 
@@ -4511,6 +4517,7 @@ function startAgentPipelineJob(store, options = {}) {
         const savedSc = store.upsertScripture({
           ...(cur || {}),
           id: scId,
+          createFirstChapter: false,
           titleEnglish: cur?.titleEnglish || fd.titleEnglish || scriptureName || scId,
           titleSanskrit: cur?.titleSanskrit || fd.titleSanskrit || '',
           realm: cur?.realm || options.realm || fd.realm || 'SACRED_HERITAGE',

@@ -30,8 +30,12 @@ class DatabaseContentService {
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _scripturesSub;
   Future<void> _cacheWriteQueue = Future<void>.value();
   final Map<String, Passage> _verseRamCache = {};
+  final Map<String, DateTime> _lastDeltaCheckByScripture = {};
+  final Set<String> _missingVerseDocIds = {};
   bool _hasInitialScriptureSnapshot = false;
   String? _lastScripturesPayload;
+
+  static const Duration _deltaSyncCooldown = Duration(minutes: 5);
 
   FirebaseFirestore? get db {
     if (_db != null) return _db;
@@ -613,16 +617,35 @@ class DatabaseContentService {
                   }
                 }
               }
-
-              final encoded = await _canonicalScripturesSignatureAsync(rawList);
-              final cached =
-                  _lastScripturesPayload ??
-                  await _canonicalRawSignatureAsync(
-                    await _prefs?.getString(_scripturesCacheKey),
-                  );
               final removedFromCatalog =
                   removedIds.isNotEmpty &&
                   catalog.scriptures.any((s) => removedIds.contains(s.id));
+
+              // Fast path: if this initial Firestore snapshot comes from local
+              // cache and matches the last persisted sync timestamp & active IDs,
+              // skip re-encoding and comparing the entire scriptures catalog.
+              final prefs = _prefs;
+              if (snap.metadata.isFromCache &&
+                  maxUpdatedMs > 0 &&
+                  !removedFromCatalog &&
+                  prefs != null) {
+                final prevMs = await prefs.getInt(_scripturesLastSyncMsKey) ?? 0;
+                if (maxUpdatedMs <= prevMs &&
+                    activeIds.every(
+                      (id) => catalog.scriptures.any((s) => s.id == id),
+                    )) {
+                  return;
+                }
+              }
+
+              final encoded = await _canonicalScripturesSignatureAsync(rawList);
+              String? cached = _lastScripturesPayload;
+              if (cached == null && prefs != null) {
+                final rawCached = await prefs.getString(_scripturesCacheKey);
+                cached = rawCached == encoded
+                    ? rawCached
+                    : await _canonicalRawSignatureAsync(rawCached);
+              }
 
               if (encoded == cached && !removedFromCatalog) {
                 _lastScripturesPayload = encoded;
@@ -636,7 +659,6 @@ class DatabaseContentService {
                 catalog.removeScripturesByIds(removedIds);
               }
 
-              final prefs = _prefs;
               if (prefs != null) {
                 if (encoded != cached) {
                   await _writeCacheWithBackup(
@@ -833,6 +855,12 @@ class DatabaseContentService {
     final prefs = _prefs;
     if (firestore == null || prefs == null) return true;
 
+    final now = DateTime.now();
+    final lastCheck = _lastDeltaCheckByScripture[scriptureId];
+    if (lastCheck != null && now.difference(lastCheck) < _deltaSyncCooldown) {
+      return true;
+    }
+
     final syncKey = 'atmadeepa_sc_sync_ms_$scriptureId';
     final lastMs = await prefs.getInt(syncKey);
     if (lastMs == null) {
@@ -881,6 +909,7 @@ class DatabaseContentService {
           verseDocs.isEmpty &&
           blockDocs.isEmpty &&
           stepDocs.isEmpty) {
+        _lastDeltaCheckByScripture[scriptureId] = now;
         return true;
       }
 
@@ -982,6 +1011,7 @@ class DatabaseContentService {
       if (maxMs > lastMs) {
         unawaited(prefs.setInt(syncKey, maxMs).catchError((_) {}));
       }
+      _lastDeltaCheckByScripture[scriptureId] = now;
       return true;
     } catch (e) {
       debugPrint('Incremental scripture check skipped for $scriptureId: $e');
@@ -1009,7 +1039,9 @@ class DatabaseContentService {
     }
 
     final firestore = db;
-    if (firestore == null) return catalog.findPassage(verseId);
+    if (firestore == null || _missingVerseDocIds.contains(verseId)) {
+      return catalog.findPassage(verseId);
+    }
 
     try {
       final doc = await firestore
@@ -1022,7 +1054,12 @@ class DatabaseContentService {
           )
           .timeout(Duration(seconds: offlineOnly ? 2 : 8));
 
-      if (!doc.exists) return catalog.findPassage(verseId);
+      if (!doc.exists) {
+        if (!offlineOnly) {
+          _missingVerseDocIds.add(verseId);
+        }
+        return catalog.findPassage(verseId);
+      }
       final data = Map<String, dynamic>.from(doc.data()!);
       data['id'] = doc.id;
       data.remove('createdAt');
