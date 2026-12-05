@@ -89,6 +89,7 @@ class SpeechRecognitionService with ChangeNotifier {
   bool _isMockMode = false;
   bool _isInitialized = false;
   bool _isListening = false;
+  bool _disposed = false;
   String _lastWords = '';
   String? _errorMessage;
   double _soundLevel = 0.0;
@@ -478,6 +479,7 @@ class SpeechRecognitionService with ChangeNotifier {
 
   /// Stops an active speech recognition session smoothly.
   Future<void> stopListening() async {
+    if (_disposed) return;
     _errorMessage = null;
     final wasListening = _isListening;
     _isListening = false;
@@ -555,6 +557,12 @@ class SpeechRecognitionService with ChangeNotifier {
     _normalizedVolume = 0.0;
     _soundFrequency = 0.0;
     _previousNormalizedLevel = 0.0;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

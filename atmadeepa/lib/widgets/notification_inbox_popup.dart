@@ -176,12 +176,6 @@ class NotificationInboxPopup extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: glassTint.withValues(alpha: 0.94),
-                          border: Border.all(
-                            color: AtmaColors.line(context).withValues(
-                              alpha: 0.45,
-                            ),
-                            width: 1,
-                          ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.16),

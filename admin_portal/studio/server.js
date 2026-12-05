@@ -6,6 +6,7 @@ const { StudioStore, CLOUD_COVERS_DIR } = require('./store');
 const firebaseSync = require('./firebase_sync');
 const aiBot = require('./ai_bot');
 const schemaMeta = require('./schema_meta');
+const vagdhenuTts = require('./vagdhenu_tts');
 
 const PORT = Number(process.env.STUDIO_PORT || process.env.PORT || 3456);
 const HOST = '127.0.0.1';
@@ -191,6 +192,25 @@ function createApp(options = {}) {
   app.post('/api/cloud/export-bundle', wrap(() => firebaseSync.exportOfflineBundle(store)));
   app.post('/api/cloud/push-github', wrap(req => firebaseSync.pushAssetsToGitHub({ store, ...(req.body || {}) })));
   app.post('/api/cloud/publish-release', wrap(req => firebaseSync.publishFirestoreRelease(store, req.body || {})));
+
+  // ---- Vagdhenu Vaani Sanskrit TTS Studio ----
+  app.get('/api/vaani/status', wrap(() => vagdhenuTts.getServerStatus()));
+  app.post('/api/vaani/server/start', wrap(() => vagdhenuTts.startVagdhenuServer()));
+  app.post('/api/vaani/server/stop', wrap(() => vagdhenuTts.stopVagdhenuServer()));
+  app.get('/api/vaani/coverage', wrap(req => vagdhenuTts.getVaaniCoverage(store, req.query.scriptureId || '')));
+  app.post('/api/vaani/synthesize', wrap(req => vagdhenuTts.synthesizeAndOptionallySave(store, req.body || {})));
+  app.delete('/api/vaani/audio/:scriptureId/:filename', wrap(req => vagdhenuTts.deleteAudioFile(store, req.params.scriptureId, req.params.filename)));
+  app.get('/api/vaani/jobs', wrap(() => ({ jobs: vagdhenuTts.listVaaniJobs() })));
+  app.post('/api/vaani/jobs', wrap(req => vagdhenuTts.startVaaniBatchJob(store, req.body || {})));
+  app.get('/api/vaani/jobs/:id', wrap(req => {
+    const job = vagdhenuTts.getVaaniJob(req.params.id);
+    if (!job) { const e = new Error('Vaani job not found.'); e.status = 404; throw e; }
+    return job;
+  }));
+  app.post('/api/vaani/jobs/:id/pause', wrap(req => vagdhenuTts.pauseVaaniJob(req.params.id)));
+  app.post('/api/vaani/jobs/:id/resume', wrap(req => vagdhenuTts.resumeVaaniJob(req.params.id)));
+  app.post('/api/vaani/jobs/:id/cancel', wrap(req => vagdhenuTts.cancelVaaniJob(req.params.id)));
+  app.post('/api/vaani/jobs/:id/retry', wrap(req => vagdhenuTts.retryVaaniJob(store, req.params.id)));
 
   return { app, store };
 }

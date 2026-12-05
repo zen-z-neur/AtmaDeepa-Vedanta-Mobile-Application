@@ -45,14 +45,14 @@ void main() {
     test('Native Android launch resources follow light and dark modes', () {
       final lightColors = File('android/app/src/main/res/values/colors.xml')
           .readAsStringSync();
-      expect(lightColors, contains('#FBF5EF'));
+      expect(lightColors, contains('#F4F5F7'));
       expect(lightColors, contains('launch_background_light'));
       expect(lightColors, contains('launch_background_dark'));
 
       final nightColors = File(
         'android/app/src/main/res/values-night/colors.xml',
       ).readAsStringSync();
-      expect(nightColors, contains('#100B09'));
+      expect(nightColors, contains('#121315'));
 
       final nightStyles = File(
         'android/app/src/main/res/values-night/styles.xml',
@@ -102,8 +102,8 @@ void main() {
       final launchColors = File(
         'ios/Runner/Assets.xcassets/LaunchCanvas.colorset/Contents.json',
       ).readAsStringSync();
-      expect(launchColors, contains('"red": "0.9843137255"'));
-      expect(launchColors, contains('"red": "0.0627450980"'));
+      expect(launchColors, contains('"red": "0.9568627451"'));
+      expect(launchColors, contains('"red": "0.0705882353"'));
     });
 
     test('AppController defaults to the light appearance', () async {
@@ -130,7 +130,7 @@ void main() {
       );
 
       final image = tester.widget<Image>(find.byType(Image));
-      expect(assetNameOf(image.image), 'assets/branding/logo_round.png');
+      expect(assetNameOf(image.image), 'assets/branding/logo_round_opt.png');
     });
 
     testWidgets('BrandLogo uses dark logo in dark brightness', (tester) async {
@@ -147,7 +147,10 @@ void main() {
       );
 
       final image = tester.widget<Image>(find.byType(Image));
-      expect(assetNameOf(image.image), 'assets/branding/logo_round_dark.png');
+      expect(
+        assetNameOf(image.image),
+        'assets/branding/logo_round_dark_opt.png',
+      );
     });
   });
 
@@ -165,7 +168,10 @@ void main() {
       final image = tester.widget<Image>(
         find.byKey(const ValueKey('splash-shared-artwork')),
       );
-      expect(assetNameOf(image.image), 'assets/branding/logo_round_dark.png');
+      expect(
+        assetNameOf(image.image),
+        'assets/branding/logo_round_dark_opt.png',
+      );
     });
 
     testWidgets('SplashScreen displays light logo in light mode', (
@@ -183,7 +189,7 @@ void main() {
       final image = tester.widget<Image>(
         find.byKey(const ValueKey('splash-shared-artwork')),
       );
-      expect(assetNameOf(image.image), 'assets/branding/logo_round.png');
+      expect(assetNameOf(image.image), 'assets/branding/logo_round_opt.png');
     });
   });
 }

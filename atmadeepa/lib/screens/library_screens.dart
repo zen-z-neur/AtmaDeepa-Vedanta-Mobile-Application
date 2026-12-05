@@ -11,6 +11,7 @@ import '../content_catalog.dart';
 import '../services/cloud_asset_manager.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/dipa_widgets.dart';
 
 /// The twelve principal Upanishads (Daśopaniṣad + Śvetāśvatara & Kaivalya).
@@ -637,48 +638,29 @@ class _DarshanamScreenState extends State<DarshanamScreen>
     BuildContext context,
     TabController tabController,
   ) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final selectedBg = AtmaColors.actionColors[Theme.of(context).brightness]!.first;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
-        height: 46,
+        height: 44,
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: dark
-              ? AtmaColors.surfaceDark.withValues(alpha: 0.9)
-              : AtmaColors.surfaceLight,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AtmaColors.glassEdge(context)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.22 : 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          color: AtmaColors.subtleSurface(context),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: TabBar(
           controller: tabController,
           indicator: BoxDecoration(
-            gradient: AtmaColors.actionFill(context),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: AtmaColors.accent(
-                  context,
-                ).withValues(alpha: dark ? 0.35 : 0.24),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            color: selectedBg,
+            borderRadius: BorderRadius.circular(999),
           ),
           indicatorSize: TabBarIndicatorSize.tab,
           indicatorPadding: EdgeInsets.zero,
           dividerColor: Colors.transparent,
           overlayColor: WidgetStateProperty.all(Colors.transparent),
-          splashBorderRadius: BorderRadius.circular(20),
+          splashBorderRadius: BorderRadius.circular(AtmaTokens.radiusSm),
           labelColor: AtmaColors.onAction,
-          unselectedLabelColor: dark ? Colors.white70 : Colors.black87,
+          unselectedLabelColor: AtmaColors.muted(context),
           labelPadding: const EdgeInsets.symmetric(horizontal: 10),
           labelStyle: const TextStyle(
             fontWeight: FontWeight.w700,
@@ -816,7 +798,6 @@ class _DarshanamScreenState extends State<DarshanamScreen>
       ('all', 'All'),
       for (final g in activeGroups) (g.code, g.title),
     ];
-    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return SizedBox(
       height: 32,
@@ -828,34 +809,32 @@ class _DarshanamScreenState extends State<DarshanamScreen>
         itemBuilder: (context, index) {
           final f = filters[index];
           final selected = _heritageCategoryFilter == f.$1;
-          final accent = AtmaColors.accent(context);
           return InkWell(
             key: ValueKey('heritage_cat_${f.$1}'),
-            borderRadius: BorderRadius.circular(99),
+            borderRadius: BorderRadius.circular(999),
             onTap: () {
               setState(() => _heritageCategoryFilter = f.$1);
             },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 color: selected
-                    ? accent.withValues(alpha: dark ? 0.24 : 0.14)
-                    : (dark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : Colors.black.withValues(alpha: 0.045)),
-                borderRadius: BorderRadius.circular(99),
+                    ? AtmaColors.actionColors[Theme.of(context).brightness]!
+                          .first
+                    : AtmaColors.subtleSurface(context),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: AtmaText(
                 f.$2,
                 style: TextStyle(
                   color: selected
-                      ? accent
-                      : (dark ? Colors.white70 : Colors.black87),
+                      ? AtmaColors.onAction
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12.5,
                   height: 1.0,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
             ),
@@ -953,34 +932,31 @@ class _DarshanamScreenState extends State<DarshanamScreen>
         itemBuilder: (context, index) {
           final f = filters[index];
           final selected = _selectedFilter == f.$1;
-          final dark = Theme.of(context).brightness == Brightness.dark;
-          final accent = AtmaColors.accent(context);
           return InkWell(
-            borderRadius: BorderRadius.circular(99),
+            borderRadius: BorderRadius.circular(999),
             onTap: () {
               setState(() => _selectedFilter = f.$1);
             },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 color: selected
-                    ? accent.withValues(alpha: dark ? 0.24 : 0.14)
-                    : (dark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : Colors.black.withValues(alpha: 0.045)),
-                borderRadius: BorderRadius.circular(99),
+                    ? AtmaColors.actionColors[Theme.of(context).brightness]!
+                          .first
+                    : AtmaColors.subtleSurface(context),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: AtmaText(
                 f.$2,
                 style: TextStyle(
                   color: selected
-                      ? accent
-                      : (dark ? Colors.white70 : Colors.black87),
+                      ? AtmaColors.onAction
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12.5,
                   height: 1.0,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
             ),
@@ -1365,7 +1341,6 @@ class _ScriptureThumbnailCard extends StatelessWidget {
   }
 
   Widget _buildWithRevision(BuildContext context, int rev) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final thumb = customThumbnail ?? scripture?.effectiveThumbnail ?? '';
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final targetW = width ?? 140.0;
@@ -1397,6 +1372,14 @@ class _ScriptureThumbnailCard extends StatelessWidget {
         cacheWidth: cWidth,
         cacheHeight: cHeight,
         gaplessPlayback: true,
+        loadingBuilder: (context, child, loadingProgress) =>
+            loadingProgress == null
+            ? child
+            : AtmaBookCoverSkeleton(
+                width: targetW,
+                height: targetH,
+                radius: 16,
+              ),
         errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
       );
     } else if (BookCoverRegistry.isAssetAvailable(resolvedThumb)) {
@@ -1422,6 +1405,14 @@ class _ScriptureThumbnailCard extends StatelessWidget {
           cacheWidth: cWidth,
           cacheHeight: cHeight,
           gaplessPlayback: true,
+          loadingBuilder: (context, child, loadingProgress) =>
+              loadingProgress == null
+              ? child
+              : AtmaBookCoverSkeleton(
+                  width: targetW,
+                  height: targetH,
+                  radius: 16,
+                ),
           errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
         );
       }
@@ -1436,21 +1427,22 @@ class _ScriptureThumbnailCard extends StatelessWidget {
         cacheWidth: cWidth,
         cacheHeight: cHeight,
         gaplessPlayback: true,
+        loadingBuilder: (context, child, loadingProgress) =>
+            loadingProgress == null
+            ? child
+            : AtmaBookCoverSkeleton(
+                width: targetW,
+                height: targetH,
+                radius: 16,
+              ),
         errorBuilder: (context, error, stackTrace) => _fallbackCover(context),
       );
     }
 
     final card = Container(
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF1E140F) : const Color(0xFFF3ECE4),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.45 : 0.22),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AtmaColors.subtleSurface(context),
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -1493,12 +1485,8 @@ class _ScriptureThumbnailCard extends StatelessWidget {
                         key: ValueKey('fav_star_${scripture?.id ?? 'custom'}'),
                         borderRadius: BorderRadius.circular(20),
                         onTap: onToggleSave,
-                        child: Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.black.withValues(alpha: 0.32),
-                          ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
                           child: Semantics(
                             button: true,
                             label: isSaved
@@ -1508,10 +1496,10 @@ class _ScriptureThumbnailCard extends StatelessWidget {
                               isSaved
                                   ? Icons.star_rounded
                                   : Icons.star_border_rounded,
-                              size: 20,
+                              size: 22,
                               color: isSaved ? AtmaColors.gold : Colors.white,
                               shadows: const [
-                                Shadow(color: Colors.black87, blurRadius: 4),
+                                Shadow(color: Colors.black87, blurRadius: 6),
                               ],
                             ),
                           ),
@@ -1519,16 +1507,15 @@ class _ScriptureThumbnailCard extends StatelessWidget {
                       ),
                     )
                   : (isSaved
-                        ? Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.black.withValues(alpha: 0.32),
-                            ),
-                            child: const Icon(
+                        ? const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(
                               Icons.star_rounded,
-                              size: 18,
+                              size: 20,
                               color: AtmaColors.gold,
+                              shadows: [
+                                Shadow(color: Colors.black87, blurRadius: 6),
+                              ],
                             ),
                           )
                         : const SizedBox.shrink()),
@@ -1553,10 +1540,6 @@ class _ScriptureThumbnailCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AtmaColors.primaryCta,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          width: 0.5,
-                        ),
                       ),
                       child: Text(
                         vedaLabel!,
@@ -1629,21 +1612,6 @@ class _ScriptureThumbnailCard extends StatelessWidget {
                     ),
                   ],
                 ],
-              ),
-            ),
-
-            // 5. Subtle edge lighting
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: dark ? 0.12 : 0.20),
-                      width: 1.0,
-                    ),
-                  ),
-                ),
               ),
             ),
           ],
@@ -1790,6 +1758,10 @@ class _ScriptureArtwork extends StatelessWidget {
         cacheWidth: cacheWidth,
         gaplessPlayback: true,
         excludeFromSemantics: true,
+        loadingBuilder: (context, child, loadingProgress) =>
+            loadingProgress == null
+            ? child
+            : AtmaBookCoverSkeleton(width: width, radius: 0),
         errorBuilder: (context, error, stackTrace) => categoryFallback
             ? asset(scripture.category.coverAssetPath, categoryFallback: false)
             : placeholder(),
@@ -1826,6 +1798,10 @@ class _ScriptureArtwork extends StatelessWidget {
         cacheWidth: cacheWidth,
         gaplessPlayback: true,
         excludeFromSemantics: true,
+        loadingBuilder: (context, child, loadingProgress) =>
+            loadingProgress == null
+            ? child
+            : AtmaBookCoverSkeleton(width: width, radius: 0),
         errorBuilder: (context, error, stackTrace) => bundledCover(),
       );
     }
@@ -1944,7 +1920,6 @@ class _BookmarksAndNotesTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final savedCount = app.savedIds.length;
     return AtmaGlass(
       radius: 16,
@@ -1969,19 +1944,10 @@ class _BookmarksAndNotesTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AtmaColors.accent(context)
-                        .withValues(alpha: dark ? 0.25 : 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.bookmark_rounded,
-                    color: AtmaColors.accent(context),
-                    size: 20,
-                  ),
+                Icon(
+                  Icons.bookmark_rounded,
+                  color: AtmaColors.accent(context),
+                  size: 22,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -2009,7 +1975,7 @@ class _BookmarksAndNotesTile extends StatelessWidget {
                 ),
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: AtmaColors.muted(context),
+                  color: AtmaColors.accent(context).withValues(alpha: 0.65),
                   size: 22,
                 ),
               ],
@@ -2028,7 +1994,6 @@ class _GranthaVaaniLibraryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final scriptureTitle = app.currentScripture.titleFor(context.appLanguage);
     return AtmaGlass(
       radius: 16,
@@ -2047,19 +2012,10 @@ class _GranthaVaaniLibraryTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AtmaColors.accent(context)
-                        .withValues(alpha: dark ? 0.25 : 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.headphones_rounded,
-                    color: AtmaColors.accent(context),
-                    size: 20,
-                  ),
+                Icon(
+                  Icons.headphones_rounded,
+                  color: AtmaColors.touchUp(context),
+                  size: 22,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -2090,7 +2046,7 @@ class _GranthaVaaniLibraryTile extends StatelessWidget {
                 ),
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: AtmaColors.muted(context),
+                  color: AtmaColors.touchUp(context).withValues(alpha: 0.65),
                   size: 22,
                 ),
               ],
@@ -2116,32 +2072,25 @@ class _GroupingPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: selected
-              ? (dark ? const Color(0xFF4A2518) : const Color(0xFFF0DFD3))
-              : AtmaColors.glassFill(context),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected
-                ? AtmaColors.accent(context)
-                : AtmaColors.glassEdge(context),
-            width: 1.0,
-          ),
+              ? AtmaColors.tint(context)
+              : AtmaColors.subtleSurface(context),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: AtmaText(
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected
-                ? (dark ? AtmaColors.secondaryDark : AtmaColors.accent(context))
+                ? AtmaColors.accent(context)
                 : AtmaColors.muted(context),
           ),
         ),
@@ -2301,7 +2250,9 @@ class _RealmTabsHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    final bgColor = isDark ? AtmaColors.canvasDark : AtmaColors.canvasLight;
+    final bgColor = isDark
+        ? AtmaColors.canvasDarkEdge
+        : AtmaColors.canvasLight;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: bgColor,
@@ -2366,24 +2317,6 @@ class _TopProfileAvatar extends StatelessWidget {
             child: InkWell(
               onTap: () => app.go(Destination.profile),
               borderRadius: BorderRadius.circular(22),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AtmaColors.headingContrast(context)
-                        .withValues(alpha: 0.65),
-                    width: 1.6,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AtmaColors.accent(context).withValues(alpha: 0.18),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
                 child: ClipOval(
                   child: SeekerAvatar(
                     avatarUrl: user?.avatarUrl,
@@ -2392,7 +2325,6 @@ class _TopProfileAvatar extends StatelessWidget {
                     fallbackToEmblem: false,
                   ),
                 ),
-              ),
             ),
           ),
         );
@@ -2734,7 +2666,7 @@ class _ScriptureDescriptionScreenState
                     : Brightness.dark,
               ),
       child: Scaffold(
-        backgroundColor: canvas,
+        backgroundColor: dark ? Colors.transparent : canvas,
         body: Stack(
           children: [
             CustomScrollView(
@@ -2875,7 +2807,15 @@ class _ScriptureDescriptionScreenState
                         scripture.category.stream,
                         style: TextStyle(color: AtmaColors.accent(context)),
                       ),
-                      if (chapters.isNotEmpty &&
+                      if (chapters.isEmpty &&
+                          scripture.hasChapters &&
+                          app.isScriptureLoading(scripture.id)) ...[
+                        const SectionLabel('Chapter Outline'),
+                        const AtmaChapterOutlineSkeleton(
+                          itemCount: 5,
+                          padding: EdgeInsets.symmetric(vertical: 4),
+                        ),
+                      ] else if (chapters.isNotEmpty &&
                           (scripture.hasChapters || chapters.length > 1)) ...[
                         const SectionLabel('Chapter Outline'),
                         for (final c in chapters) ...[
@@ -3014,48 +2954,25 @@ class _ScriptureFavoriteButton extends StatelessWidget {
       listenable: app,
       builder: (context, _) {
         final isFavorite = app.isFavoriteScripture(scripture.id);
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        final gold = AtmaColors.gold;
+        final gold = AtmaColors.touchUp(context);
 
         final backgroundColor = isFavorite
-            ? (dark ? const Color(0xFF261D12) : const Color(0xFFFFF9ED))
-            : (dark
-                  ? Colors.white.withValues(alpha: 0.04)
-                  : Colors.black.withValues(alpha: 0.035));
-
-        final borderColor = isFavorite
-            ? (dark
-                  ? gold.withValues(alpha: 0.45)
-                  : gold.withValues(alpha: 0.40))
-            : (dark
-                  ? Colors.white.withValues(alpha: 0.10)
-                  : Colors.black.withValues(alpha: 0.08));
+            ? AtmaColors.tint(context)
+            : AtmaColors.subtleSurface(context);
 
         final textColor = isFavorite
-            ? (dark ? const Color(0xFFFDE68A) : const Color(0xFFB45309))
-            : (dark
-                  ? Colors.white.withValues(alpha: 0.85)
-                  : Colors.black.withValues(alpha: 0.75));
+            ? gold
+            : Theme.of(context).colorScheme.onSurface;
 
         final iconColor = isFavorite ? gold : AtmaColors.muted(context);
 
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           height: 46,
           decoration: BoxDecoration(
             color: backgroundColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor, width: 1.0),
-            boxShadow: isFavorite
-                ? [
-                    BoxShadow(
-                      color: gold.withValues(alpha: dark ? 0.16 : 0.08),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
           ),
           child: Material(
             color: Colors.transparent,

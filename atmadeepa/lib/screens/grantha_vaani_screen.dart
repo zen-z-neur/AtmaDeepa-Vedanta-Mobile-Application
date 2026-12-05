@@ -1747,31 +1747,9 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                           height: 44,
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: ShapeDecoration(
-                            gradient: _isListening
-                                ? LinearGradient(
-                                    colors: dark
-                                        ? const [
-                                            Color(0xFFE65100),
-                                            Color(0xFFC2410C),
-                                          ]
-                                        : const [
-                                            Color(0xFFF97316),
-                                            Color(0xFFEA580C),
-                                          ],
-                                  )
-                                : AtmaColors.actionFill(context),
+                            color: AtmaColors.actionColors[
+                                Theme.of(context).brightness]!.first,
                             shape: const StadiumBorder(),
-                            shadows: [
-                              BoxShadow(
-                                color: AtmaColors.accent(context).withValues(
-                                  alpha: _isListening
-                                      ? (dark ? 0.45 : 0.30)
-                                      : (dark ? 0.30 : 0.20),
-                                ),
-                                blurRadius: _isListening ? 14 : 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -2224,11 +2202,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                   ListTile(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: app.granthaVaaniPauseSeconds == option.$1
-                            ? Theme.of(context).colorScheme.primary
-                            : AtmaColors.line(context),
-                      ),
                     ),
                     title: AtmaText(option.$2),
                     trailing: Icon(
@@ -2306,11 +2279,6 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
                   ListTile(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: app.readingLanguage == lang
-                            ? Theme.of(context).colorScheme.primary
-                            : AtmaColors.line(context),
-                      ),
                     ),
                     title: AtmaText(
                       lang.labelFor(app.uiLanguage),
@@ -2763,49 +2731,12 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
               duration: const Duration(milliseconds: 320),
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                gradient: isActive
-                    ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: dark
-                            ? const [Color(0xFF331D14), Color(0xFF23120B)]
-                            : const [Color(0xFFFFF6EE), Color(0xFFFBE6D6)],
-                      )
-                    : null,
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                 color: isActive
-                    ? null
-                    : (dark
-                          ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
-                          : AtmaColors.surfaceLight.withValues(alpha: 0.78)),
-                boxShadow: isActive
-                    ? [
-                        BoxShadow(
-                          color: accent.withValues(
-                            alpha: isListening
-                                ? (dark ? 0.30 : 0.16)
-                                : (dark ? 0.16 : 0.08),
-                          ),
-                          blurRadius: isListening ? 28 : 22,
-                          offset: const Offset(0, 10),
-                        ),
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: dark ? 0.22 : 0.04,
-                          ),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
-                    : [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: dark ? 0.14 : 0.03,
-                          ),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                    ? (dark
+                          ? AtmaColors.accentTintDark
+                          : AtmaColors.accentTintLight)
+                    : (dark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight),
               ),
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
               child: Column(
@@ -2994,79 +2925,90 @@ class _GranthaVaaniSkeletonCard extends StatelessWidget {
         ? const Color(0xFF422E23)
         : const Color(0xFFF8F2EB);
 
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
     return Opacity(
       opacity: isListening ? 0.36 : 0.65,
       child: Transform.scale(
         scale: 0.96,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            color: dark
-                ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
-                : AtmaColors.surfaceLight.withValues(alpha: 0.78),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: AnimatedBuilder(
-            animation: shimmer,
-            builder: (context, _) {
-              final slide = (shimmer.value * 2.4) - 0.7;
-              final gradient = LinearGradient(
-                begin: Alignment(slide - 0.6, -0.2),
-                end: Alignment(slide + 0.6, 0.2),
-                colors: [baseColor, highlightColor, baseColor],
-                stops: const [0.1, 0.5, 0.9],
-              );
+        child: RepaintBoundary(
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              color: dark
+                  ? AtmaColors.surfaceDark.withValues(alpha: 0.65)
+                  : AtmaColors.surfaceLight.withValues(alpha: 0.78),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: AnimatedBuilder(
+              animation: shimmer,
+              builder: (context, _) {
+                final slide = disableAnimations
+                    ? 0.0
+                    : (shimmer.value * 2.4) - 0.7;
+                final gradient = disableAnimations
+                    ? null
+                    : LinearGradient(
+                        begin: Alignment(slide - 0.6, -0.2),
+                        end: Alignment(slide + 0.6, 0.2),
+                        colors: [baseColor, highlightColor, baseColor],
+                        stops: const [0.1, 0.5, 0.9],
+                      );
 
-              Widget bar(
-                double widthFactor,
-                double height, {
-                double radius = 8,
-              }) {
-                return FractionallySizedBox(
-                  widthFactor: widthFactor,
-                  child: Container(
-                    height: height,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(radius),
-                      gradient: gradient,
+                Widget bar(
+                  double widthFactor,
+                  double height, {
+                  double radius = 8,
+                }) {
+                  return FractionallySizedBox(
+                    widthFactor: widthFactor,
+                    child: Container(
+                      height: height,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(radius),
+                        color: gradient == null ? baseColor : null,
+                        gradient: gradient,
+                      ),
                     ),
-                  ),
-                );
-              }
+                  );
+                }
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 96,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          gradient: gradient,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 96,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            color: gradient == null ? baseColor : null,
+                            gradient: gradient,
+                          ),
                         ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: gradient,
+                        const Spacer(),
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: gradient == null ? baseColor : null,
+                            gradient: gradient,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: gradient,
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: gradient == null ? baseColor : null,
+                            gradient: gradient,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                   const SizedBox(height: 18),
                   Center(child: bar(0.84, 18, radius: 9)),
                   const SizedBox(height: 10),
@@ -3081,9 +3023,10 @@ class _GranthaVaaniSkeletonCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Center(child: bar(0.76, 13, radius: 7)),
                   ],
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

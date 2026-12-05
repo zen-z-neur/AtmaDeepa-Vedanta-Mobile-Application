@@ -12,7 +12,7 @@ double contrast(Color a, Color b) {
 
 void main() {
   test(
-    'both themes use warm earth surfaces, not the superseded plum palette',
+    'both themes use clean neutral white and blackish-grey surfaces',
     () {
       for (final color in [
         AtmaColors.canvasDark,
@@ -21,10 +21,10 @@ void main() {
         AtmaColors.canvasLight,
         AtmaColors.surfaceLight,
       ]) {
-        expect(color.r, greaterThanOrEqualTo(color.g));
-        expect(color.g, greaterThanOrEqualTo(color.b));
+        expect((color.r - color.b).abs(), lessThan(0.06));
+        expect((color.r - color.g).abs(), lessThan(0.05));
       }
-      expect(AtmaColors.canvasDark.computeLuminance(), lessThan(.01));
+      expect(AtmaColors.canvasDark.computeLuminance(), lessThan(.015));
       expect(AtmaColors.canvasLight.computeLuminance(), greaterThan(.9));
     },
   );

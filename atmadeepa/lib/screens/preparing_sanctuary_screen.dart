@@ -324,7 +324,10 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                                 widget.app.completeSanctuaryPreparation();
                               },
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: hairline, width: 1),
+                                backgroundColor: isDark
+                                    ? AtmaColors.surfaceDark
+                                    : AtmaColors.surfaceLight,
+                                side: BorderSide.none,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 18,
                                   vertical: 12,

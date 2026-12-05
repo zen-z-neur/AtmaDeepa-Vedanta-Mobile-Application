@@ -258,21 +258,13 @@ class AccessRestrictionBanner extends StatelessWidget {
             color: isDark
                 ? accent.withValues(alpha: 0.12)
                 : accent.withValues(alpha: 0.08),
-            border: Border.all(
-              color: accent.withValues(alpha: isDark ? 0.34 : 0.25),
-            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: compact ? 28 : 34,
-                height: compact ? 28 : 34,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: isDark ? 0.22 : 0.14),
-                ),
-                child: Icon(icon, size: compact ? 16 : 18, color: accent),
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(icon, size: compact ? 18 : 20, color: accent),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -534,20 +526,12 @@ class FeatureUnavailableView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: accent.withValues(alpha: isDark ? 0.18 : 0.11),
-                    ),
-                    child: Icon(
-                      mode == _AccessModeState.guestOnly
-                          ? Icons.lock_outline_rounded
-                          : Icons.cloud_off_rounded,
-                      size: 32,
-                      color: accent,
-                    ),
+                  Icon(
+                    mode == _AccessModeState.guestOnly
+                        ? Icons.lock_outline_rounded
+                        : Icons.cloud_off_rounded,
+                    size: 40,
+                    color: accent,
                   ),
                   const SizedBox(height: 14),
                   if (badgeLabel.isNotEmpty) ...[
@@ -690,7 +674,6 @@ Future<void> showFeatureUnavailableSheet({
       builder: (context, _) {
         final mode = _modeFor(app, requireOnline: feature.requiresOnline);
         final lang = context.appLanguage;
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         final accent = AtmaColors.accent(context);
         final isChecking = app.connectivity.isChecking;
 
@@ -730,15 +713,7 @@ Future<void> showFeatureUnavailableSheet({
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: accent.withValues(alpha: isDark ? 0.20 : 0.12),
-                      ),
-                      child: Icon(feature.icon, size: 22, color: accent),
-                    ),
+                    Icon(feature.icon, size: 24, color: accent),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

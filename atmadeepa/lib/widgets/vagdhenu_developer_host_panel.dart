@@ -130,40 +130,126 @@ class _VagdhenuDeveloperHostPanelState
           '',
         );
         final useCloudflare = app.useVagdhenuCloudflareUrl;
+        final useOnlineAtmadeep = app.useOnlineAtmadeepAudio;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.25),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    useOnlineAtmadeep
+                        ? Icons.cloud_queue_rounded
+                        : (useCloudflare
+                              ? Icons.public_rounded
+                              : Icons.lan_rounded),
+                    size: 16,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AtmaText(
+                      'Active Chanting Source: ${app.activeVagdhenuSourceLabel}',
+                      translate: false,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (!app.isVagdhenuSelected)
+                    TextButton(
+                      key: const ValueKey('vagdhenu_enable_engine_btn'),
+                      onPressed: () {
+                        app.speechEngine = SanskritSpeechService.engineVagdhenu;
+                        app.changed();
+                      },
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: AtmaText(
+                        'Use Vāgdhenu',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
             Material(
               type: MaterialType.transparency,
               child: CheckboxListTile(
-                key: const ValueKey('vagdhenu_cloudflare_checkbox'),
+                key: const ValueKey('vagdhenu_online_atmadeep_checkbox'),
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 title: AtmaText(
-                  'Use Cloudflare Tunnel URL (Default)',
+                  SanskritSpeechService.sourceOnlineAtmadeep,
+                  translate: false,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 subtitle: AtmaText(
-                  SanskritSpeechService.defaultVagdhenuCloudflareUrl,
-                  translate: false,
+                  'Stream pre-generated Shloka Vaani .ogg directly from cloud storage without downloading onto phone.',
                   style: TextStyle(fontSize: 11.5, color: muted),
                 ),
-                value: useCloudflare,
+                value: useOnlineAtmadeep,
                 onChanged: (value) {
-                  app.useVagdhenuCloudflareUrl = value ?? true;
+                  app.useOnlineAtmadeepAudio = value ?? false;
                   app.changed();
                 },
               ),
             ),
+            IgnorePointer(
+              ignoring: useOnlineAtmadeep,
+              child: Opacity(
+                opacity: useOnlineAtmadeep ? 0.45 : 1.0,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: CheckboxListTile(
+                    key: const ValueKey('vagdhenu_cloudflare_checkbox'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: AtmaText(
+                      'Use Cloudflare Tunnel URL (Default)',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: AtmaText(
+                      SanskritSpeechService.defaultVagdhenuCloudflareUrl,
+                      translate: false,
+                      style: TextStyle(fontSize: 11.5, color: muted),
+                    ),
+                    value: useCloudflare,
+                    onChanged: (value) {
+                      app.useVagdhenuCloudflareUrl = value ?? true;
+                      app.changed();
+                    },
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
             IgnorePointer(
-              ignoring: useCloudflare,
+              ignoring: useOnlineAtmadeep || useCloudflare,
               child: Opacity(
-                opacity: useCloudflare ? 0.45 : 1.0,
+                opacity: (useOnlineAtmadeep || useCloudflare) ? 0.45 : 1.0,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -194,8 +280,9 @@ class _VagdhenuDeveloperHostPanelState
                         ),
                         OutlinedButton.icon(
                           key: const ValueKey('vagdhenu_scan_hosts_btn'),
-                          onPressed:
-                              (useCloudflare || _scanning) ? null : _scanHosts,
+                          onPressed: (useOnlineAtmadeep || useCloudflare || _scanning)
+                              ? null
+                              : _scanHosts,
                           style: OutlinedButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                             padding: const EdgeInsets.symmetric(
@@ -242,9 +329,6 @@ class _VagdhenuDeveloperHostPanelState
                 decoration: BoxDecoration(
                   color: theme.colorScheme.error.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: theme.colorScheme.error.withValues(alpha: 0.28),
-                  ),
                 ),
                 child: AtmaText(
                   'No Vāgdhenu servers responded on port 7860. Start start_vagdhenu.bat on your PC (bind 0.0.0.0 for Wi-Fi, or use adb reverse tcp:7860 tcp:7860 over USB).',
@@ -278,6 +362,7 @@ class _VagdhenuDeveloperHostPanelState
                       hintText: SanskritSpeechService.defaultVagdhenuBaseUrl,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
                       ),
                     ),
                     onChanged: (value) {
@@ -349,13 +434,11 @@ class _HostTile extends StatelessWidget {
       child: ListTile(
         key: ValueKey('vagdhenu_host_$url'),
         dense: true,
+        tileColor: selected
+            ? AtmaColors.tint(context)
+            : AtmaColors.subtleSurface(context),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: selected
-                ? theme.colorScheme.primary
-                : AtmaColors.line(context).withValues(alpha: 0.3),
-          ),
         ),
         leading: Icon(
           Icons.dns_rounded,
@@ -422,7 +505,6 @@ class _ManualStatusBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [

@@ -6,6 +6,8 @@ import 'package:atmadeepa/ui_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/backend_fakes.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late LocalCatalog catalog;
@@ -56,9 +58,9 @@ void main() {
     final glass = tester.widget<AtmaGlass>(
       find.byKey(const ValueKey('tonal-navigation-dock')),
     );
-    expect(glass.fillOpacity, 0.40);
-    expect(glass.blurBackground, isTrue);
-    expect(glass.blurSigma, 3);
+    expect(glass.fillOpacity, 1.0);
+    expect(glass.blurBackground, isFalse);
+    expect(glass.border, isFalse);
     expect(
       tester
           .getSize(find.byKey(const ValueKey('tonal-navigation-dock')))
@@ -94,7 +96,7 @@ void main() {
         : mark.image;
     expect(
       (markProvider as AssetImage).assetName,
-      'assets/branding/logo_mark_transparent.png',
+      'assets/branding/logo_mark_transparent.webp',
     );
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();
@@ -103,7 +105,8 @@ void main() {
   testWidgets('Acharya medallion expands and opens a bottom-up full page', (
     tester,
   ) async {
-    final app = AppController(catalog)..enterPreview();
+    final app = AppController(catalog, auth: signedInTestAuth())
+      ..enterPreview();
     await tester.pumpWidget(AtmadipaApp(controller: app));
     await tester.pumpAndSettle();
 
@@ -158,7 +161,7 @@ void main() {
     final surface = tester.widget<AtmaGlass>(
       find.byKey(const ValueKey('opaque-bottom-sheet-surface')),
     );
-    expect(surface.fillOpacity, 0.90);
+    expect(surface.fillOpacity, 1.0);
     expect(surface.blurBackground, isFalse);
     expect(find.text('Source verse size'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());

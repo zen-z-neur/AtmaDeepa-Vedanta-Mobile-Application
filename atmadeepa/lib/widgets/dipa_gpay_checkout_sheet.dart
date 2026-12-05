@@ -8,6 +8,7 @@ import '../services/atma_ai_config.dart';
 import '../services/dipa_payment_service.dart';
 import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
+import 'atma_loading_indicator.dart';
 import 'dipa_widgets.dart';
 
 /// Displays the Google Pay / Test GPay checkout sheet for [pack].
@@ -145,7 +146,6 @@ class _DipaGpayCheckoutSheetState extends State<_DipaGpayCheckoutSheet> {
         ? AtmaColors.textPrimaryDark
         : AtmaColors.textPrimaryLight;
     final mutedColor = AtmaColors.muted(context);
-    final accent = AtmaColors.accent(context);
     final isTestMode = widget.paymentService.isTestEnvironment;
     final pack = widget.pack;
 
@@ -191,9 +191,6 @@ class _DipaGpayCheckoutSheetState extends State<_DipaGpayCheckoutSheet> {
                           alpha: isDark ? 0.22 : 0.16,
                         ),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: Colors.amber.withValues(alpha: 0.45),
-                        ),
                       ),
                       child: AtmaText(
                         'TEST MODE',
@@ -229,13 +226,8 @@ class _DipaGpayCheckoutSheetState extends State<_DipaGpayCheckoutSheet> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF211713)
-                      : const Color(0xFFFFF8F1),
+                  color: AtmaColors.tint(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: accent.withValues(alpha: isDark ? 0.30 : 0.22),
-                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,9 +323,6 @@ class _DipaGpayCheckoutSheetState extends State<_DipaGpayCheckoutSheet> {
                   decoration: BoxDecoration(
                     color: Colors.red.withValues(alpha: isDark ? 0.18 : 0.10),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.red.withValues(alpha: 0.40),
-                    ),
                   ),
                   child: Row(
                     children: [
@@ -364,8 +353,10 @@ class _DipaGpayCheckoutSheetState extends State<_DipaGpayCheckoutSheet> {
 
               if (_checkingAvailability)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 18),
-                  child: Center(child: CircularProgressIndicator()),
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: AtmaShimmerScope(
+                    child: AtmaSkeletonBlock(height: 50, radius: 14),
+                  ),
                 )
               else ...[
                 if (_nativeAvailable) ...[
@@ -476,9 +467,6 @@ class _GooglePayActionButton extends StatelessWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(25),
-            side: BorderSide(
-              color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.12),
-            ),
           ),
         ),
         child: busy
@@ -556,13 +544,8 @@ class _TestGpaySimulatorCard extends StatelessWidget {
       key: const ValueKey('gpay-simulator-card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A191B) : const Color(0xFFF6F6F8),
+        color: AtmaColors.subtleSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : Colors.black.withValues(alpha: 0.10),
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

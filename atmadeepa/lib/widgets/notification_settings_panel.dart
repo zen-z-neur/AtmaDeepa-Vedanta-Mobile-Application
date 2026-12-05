@@ -394,7 +394,6 @@ class _NotificationSettingsPanelState extends State<NotificationSettingsPanel>
             settings.enabled && _osNotificationsEnabled == false;
 
         final cardBackground = AtmaColors.tint(context);
-        final cardBorder = AtmaColors.line(context).withValues(alpha: 0.55);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,33 +440,19 @@ class _NotificationSettingsPanelState extends State<NotificationSettingsPanel>
 
             const SizedBox(height: 16),
 
-            // Top Card: "On your device" styled with AtmaDeepa warm tint & glass tokens
+            // Top Card: "On your device"
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: cardBackground,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: cardBorder, width: 1),
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: AtmaColors.badgeMass(context),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: Center(
-                          child: NotificationLampIcon(size: 21, color: accent),
-                        ),
-                      ),
+                      NotificationLampIcon(size: 21, color: accent),
                       const SizedBox(width: 12),
                       Expanded(
                         child: AtmaText(

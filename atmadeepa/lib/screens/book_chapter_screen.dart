@@ -14,6 +14,7 @@ import '../services/dipti_credit_service.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
 import '../widgets/atma_loading_indicator.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/ai_verse_study.dart';
 import '../widgets/book_markup_view.dart';
 import '../widgets/dipa_widgets.dart';
@@ -919,7 +920,11 @@ class _BookChapterScreenState extends State<BookChapterScreen> {
               ),
             ),
           Expanded(
-            child: ListView.builder(
+            child: chapters.isEmpty && app.isScriptureLoading(scripture.id)
+                ? const SingleChildScrollView(
+                    child: AtmaChapterOutlineSkeleton(itemCount: 7),
+                  )
+                : ListView.builder(
               scrollCacheExtent: const ScrollCacheExtent.pixels(800),
               itemCount: filtered.length,
               itemBuilder: (context, index) {
@@ -1149,20 +1154,7 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
       chapter.number,
       languageCode: langCode,
     );
-    final usedShlokaIndexes = <int>{};
 
-    Passage? passageForShloka(String text) {
-      final normalized = text.trim();
-      if (normalized.isEmpty) return null;
-      for (var i = 0; i < chapterShlokas.length; i++) {
-        if (usedShlokaIndexes.contains(i)) continue;
-        if (chapterShlokas[i].original.trim() == normalized) {
-          usedShlokaIndexes.add(i);
-          return chapterShlokas[i];
-        }
-      }
-      return null;
-    }
 
     void playShloka(Passage verse) {
       final isActive =
@@ -1435,50 +1427,37 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                   child: EmptyState(
                     icon: Icons.auto_stories_outlined,
                     title: 'Chapter text coming soon',
-                    message:
-                        'The reading text for this chapter has not been added yet.',
+                    message: 'The reading text for this chapter has not been added yet.',
                   ),
                 ),
               )
             else ...[
               () {
-                final resolvedSegments = <(BookContentSegment, Passage?)>[
-                  for (final seg in bodySegments)
-                    (
-                      seg,
-                      (seg.kind == BookSegmentKind.shloka ||
-                              seg.kind == BookSegmentKind.mantra)
-                          ? passageForShloka(seg.text)
-                          : null,
-                    ),
-                ];
-                final resolvedBlocks = <(ReadingBlock, Passage?)>[
-                  for (final block in blocks)
-                    () {
-                      final shlokaSourceText =
-                          (block.blockType == 'EMBEDDED_SHLOKA' ||
-                              block.blockType == 'PHALASHRUTI')
-                          ? (block.sanskritText.trim().isNotEmpty
-                                ? block.sanskritText
-                                : block.textFor(langCode))
-                          : block.sanskritText;
-                      final blockVerse = shlokaSourceText.trim().isNotEmpty
-                          ? passageForShloka(shlokaSourceText)
-                          : null;
-                      return (block, blockVerse);
-                    }(),
-                ];
-                Widget buildSegmentWidget(BookContentSegment seg, Passage? verse) {
+                final shlokaBuckets = <String, List<Passage>>{};
+                for (final shloka in chapterShlokas) {
+                  final key = shloka.original.trim();
+                  if (key.isNotEmpty) {
+                    (shlokaBuckets[key] ??= <Passage>[]).add(shloka);
+                  }
+                }
+                final segmentVerses = <int, Passage?>{};
+                final blockVerses = <int, Passage?>{};
+                Passage? takeShloka(String text) {
+                  final bucket = shlokaBuckets[text.trim()];
+                  if (bucket == null || bucket.isEmpty) return null;
+                  return bucket.removeAt(0);
+                }
+                Widget buildSegmentWidget(
+                  BookContentSegment seg,
+                  Passage? verse,
+                ) {
                   final isVerse =
                       seg.kind == BookSegmentKind.shloka ||
                       seg.kind == BookSegmentKind.mantra;
                   final Widget child;
                   if (isVerse) {
                     child = AnimatedBuilder(
-                      animation: Listenable.merge([
-                        app.speechService,
-                        app,
-                      ]),
+                      animation: Listenable.merge([app.speechService, app]),
                       builder: (context, _) {
                         final isPlaying =
                             verse != null &&
@@ -1512,37 +1491,69 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                     child: child,
                   );
                 }
+
                 return SliverMainAxisGroup(
                   slivers: [
-                    if (resolvedSegments.isNotEmpty)
+                    if (bodySegments.isNotEmpty)
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-                        sliver: resolvedSegments.length <= 16
+                        sliver: bodySegments.length <= 16
                             ? SliverToBoxAdapter(
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    for (final entry in resolvedSegments)
-                                      buildSegmentWidget(entry.$1, entry.$2),
+                                    for (var i = 0; i < bodySegments.length; i++)
+                                      buildSegmentWidget(
+                                        bodySegments[i],
+                                        segmentVerses.putIfAbsent(i, () {
+                                          final seg = bodySegments[i];
+                                          return (seg.kind ==
+                                                      BookSegmentKind.shloka ||
+                                                  seg.kind ==
+                                                      BookSegmentKind.mantra)
+                                              ? takeShloka(seg.text)
+                                              : null;
+                                        }),
+                                      ),
                                   ],
                                 ),
                               )
                             : SliverList.builder(
-                                itemCount: resolvedSegments.length,
+                                itemCount: bodySegments.length,
                                 itemBuilder: (context, index) {
-                                  final (seg, verse) = resolvedSegments[index];
+                                  final seg = bodySegments[index];
+                                  final verse = segmentVerses.putIfAbsent(
+                                    index,
+                                    () => (seg.kind ==
+                                                BookSegmentKind.shloka ||
+                                            seg.kind == BookSegmentKind.mantra)
+                                        ? takeShloka(seg.text)
+                                        : null,
+                                  );
                                   return buildSegmentWidget(seg, verse);
                                 },
                               ),
                       ),
-                    if (resolvedBlocks.isNotEmpty)
+                    if (blocks.isNotEmpty)
                       SliverPadding(
-                        padding: EdgeInsets.fromLTRB(18, 0, 18, 0),
+                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
                         sliver: SliverList.builder(
-                          itemCount: resolvedBlocks.length,
+                          itemCount: blocks.length,
                           itemBuilder: (context, index) {
-                            final (block, blockVerse) = resolvedBlocks[index];
+                            final block = blocks[index];
+                            final blockVerse = blockVerses.putIfAbsent(index, () {
+                              final shlokaSourceText =
+                                  (block.blockType == 'EMBEDDED_SHLOKA' ||
+                                      block.blockType == 'PHALASHRUTI')
+                                  ? (block.sanskritText.trim().isNotEmpty
+                                        ? block.sanskritText
+                                        : block.textFor(langCode))
+                                  : block.sanskritText;
+                              return shlokaSourceText.trim().isNotEmpty
+                                  ? takeShloka(shlokaSourceText)
+                                  : null;
+                            });
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 16),
                               child: _BookReadingBlock(
@@ -1605,6 +1616,12 @@ class _BookChapterContentPageState extends State<_BookChapterContentPage>
                               text: reflectionText,
                               fontSize: 16,
                               lineHeight: 1.65,
+                            ),
+                            const SizedBox(height: 16),
+                          ] else if (isLoading) ...[
+                            const AtmaTextSkeleton(
+                              lines: 3,
+                              lastLineFraction: 0.72,
                             ),
                             const SizedBox(height: 16),
                           ],

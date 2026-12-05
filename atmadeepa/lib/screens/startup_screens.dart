@@ -157,7 +157,7 @@ class _SplashScreenState extends State<SplashScreen>
                 : Brightness.dark,
           ),
       child: Scaffold(
-        backgroundColor: canvasBg,
+        backgroundColor: isDark ? Colors.transparent : canvasBg,
         body: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxHeight < 700;
@@ -349,10 +349,6 @@ class _SplashScreenState extends State<SplashScreen>
                                   ? AtmaColors.surfaceDark
                                   : AtmaColors.surfaceLight,
                               borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: AtmaColors.line(context),
-                                width: 1,
-                              ),
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -1014,11 +1010,6 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
     required Color mutedInk,
     required Color accentColor,
   }) {
-    final borderColor = isSelected
-        ? accentColor.withValues(alpha: 0.65)
-        : (isDark
-              ? AtmaColors.outlineDark.withValues(alpha: 0.45)
-              : AtmaColors.outlineLight.withValues(alpha: 0.85));
     final rowBg = isSelected
         ? (isDark
               ? accentColor.withValues(alpha: 0.10)
@@ -1045,10 +1036,6 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
           decoration: BoxDecoration(
             color: rowBg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: borderColor,
-              width: isSelected ? 1.3 : 1.0,
-            ),
           ),
           child: Row(
             children: [
@@ -1141,9 +1128,6 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
     final trackBg = isDark
         ? AtmaColors.surfaceDark.withValues(alpha: 0.75)
         : AtmaColors.accentTintLight.withValues(alpha: 0.55);
-    final trackBorder = isDark
-        ? AtmaColors.outlineDark.withValues(alpha: 0.45)
-        : AtmaColors.outlineLight.withValues(alpha: 0.75);
 
     const items = [
       (ThemeMode.light, 'Light', Icons.light_mode_outlined),
@@ -1156,7 +1140,6 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
       decoration: BoxDecoration(
         color: trackBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: trackBorder, width: 1),
       ),
       child: Row(
         children: [
@@ -1213,14 +1196,6 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                   ? (isDark ? AtmaColors.elevatedDark : Colors.white)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
-              border: isSelected
-                  ? Border.all(
-                      color: isDark
-                          ? AtmaColors.outlineDark.withValues(alpha: 0.6)
-                          : AtmaColors.outlineLight.withValues(alpha: 0.7),
-                      width: 0.8,
-                    )
-                  : null,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -1326,10 +1301,6 @@ class WelcomeScreen extends StatelessWidget {
                               ? AtmaColors.surfaceDark.withValues(alpha: 0.7)
                               : AtmaColors.surfaceLight,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AtmaColors.line(context),
-                            width: 1,
-                          ),
                         ),
                         child: Column(
                           children: [

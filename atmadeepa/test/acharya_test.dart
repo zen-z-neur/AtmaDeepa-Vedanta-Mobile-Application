@@ -1033,6 +1033,11 @@ void main() {
         );
 
         expect(find.text('Acharya-AI is responding…'), findsOneWidget);
+        final statusText = tester.widget<Text>(
+          find.byKey(const ValueKey('status_english')),
+        );
+        expect(statusText.style?.fontStyle, FontStyle.italic);
+        expect(statusText.style?.color?.a ?? 1.0, lessThan(0.8));
         expect(
           find.byKey(const ValueKey('acharya-total-elapsed')),
           findsOneWidget,
@@ -1072,6 +1077,11 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Retrying 2/3'), findsOneWidget);
+        final retryText = tester.widget<Text>(
+          find.byKey(const ValueKey('retry_2_3')),
+        );
+        expect(retryText.style?.fontStyle, FontStyle.italic);
+        expect(retryText.style?.color?.a ?? 1.0, lessThan(0.9));
         expect(
           find.byKey(const ValueKey('acharya-retry-elapsed')),
           findsOneWidget,

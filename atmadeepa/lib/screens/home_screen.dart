@@ -17,6 +17,7 @@ import '../services/sadhana_journey.dart';
 import '../services/vedantic_concepts_data.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/dipa_widgets.dart';
 import '../widgets/home_explore_section.dart';
 import '../widgets/home_sadhana_section.dart';
@@ -195,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
         pageStorageKey: const PageStorageKey('home-scroll'),
         controller: _scrollController,
         cacheExtent: 1500,
-        padding: const EdgeInsets.fromLTRB(18, 6, 18, 130),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         children: [
           // 0. Minimal Scripture Update Banner (only shown when update is available)
           _ScriptureUpdateAvailableBanner(app: app),
@@ -310,8 +311,7 @@ class _ScriptureUpdateAvailableBanner extends StatelessWidget {
           child: Material(
             color: accent.withValues(alpha: isDark ? 0.14 : 0.08),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: accent.withValues(alpha: 0.25)),
+              borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -394,32 +394,13 @@ class _TopProfileAvatarButton extends StatelessWidget {
             child: InkWell(
               onTap: () => app.go(Destination.profile),
               borderRadius: BorderRadius.circular(22),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AtmaColors.headingContrast(context)
-                        .withValues(alpha: 0.65),
-                    width: 1.6,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AtmaColors.accent(context).withValues(alpha: 0.18),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: ClipOval(
-                  child: SeekerAvatar(
-                    avatarUrl: user?.avatarUrl,
-                    displayName: name,
-                    gender: user?.gender,
-                    size: 34,
-                    fallbackToEmblem: false,
-                  ),
+              child: ClipOval(
+                child: SeekerAvatar(
+                  avatarUrl: user?.avatarUrl,
+                  displayName: name,
+                  gender: user?.gender,
+                  size: 36,
+                  fallbackToEmblem: false,
                 ),
               ),
             ),
@@ -465,11 +446,11 @@ class _SeekerGreetingBanner extends StatelessWidget {
               AtmaText(
                 greetingText,
                 translate: false,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                  height: 1.2,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                  height: 1.25,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
@@ -528,10 +509,8 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
             repo.eventsOn(snap, region: region).isNotEmpty ||
             repo.activeEarlyReminders(fromDate: snap.ad, region: region).isNotEmpty;
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final textColor = isDark
-            ? const Color(0xFFC4B8AC)
-            : const Color(0xFF6B635A);
-        final dotColor = isDark ? Colors.white24 : Colors.black26;
+        final textColor = AtmaColors.muted(context);
+        final dotColor = Theme.of(context).colorScheme.outlineVariant;
         final isEnglish = widget.app.uiLanguage == AppLanguage.english;
         final lunarCompact = isEnglish
             ? snap.lunar.fullLabelEn
@@ -592,16 +571,9 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        _MoonPhaseGlyph(
+                        MoonPhaseIcon(
                           elongationDeg: snap.lunar.elongationDeg,
-                          size: 13,
-                          litColor: isDark
-                              ? const Color(0xFFE8C882)
-                              : const Color(0xFFB57F1E),
-                          shadowColor: isDark
-                              ? const Color(0xFF2C231D)
-                              : const Color(0xFFE7DDD0),
-                          ringColor: textColor.withValues(alpha: 0.45),
+                          size: 15,
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -634,8 +606,7 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                       Icon(
                         Icons.access_time_rounded,
                         size: 13,
-                        color: AtmaColors.headingContrast(context)
-                            .withValues(alpha: 0.8),
+                        color: AtmaColors.accent(context),
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -652,17 +623,17 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                   InkWell(
                     key: const ValueKey('home-open-calendar'),
                     onTap: () => widget.app.go(Destination.calendar),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AtmaTokens.radiusSm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
                         vertical: 3.5,
                       ),
                       decoration: BoxDecoration(
-                        color: AtmaColors.accent(context).withValues(
-                          alpha: isDark ? 0.16 : 0.10,
-                        ),
-                        borderRadius: BorderRadius.circular(14),
+                        color: isDark
+                            ? AtmaColors.surfaceDark
+                            : AtmaColors.surfaceLight,
+                        borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -670,16 +641,16 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                           Icon(
                             Icons.calendar_month_outlined,
                             size: 13,
-                            color: AtmaColors.headingContrast(context),
+                            color: AtmaColors.accent(context),
                           ),
                           const SizedBox(width: 4.5),
                           Text(
                             calendarLabel,
                             style: TextStyle(
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               letterSpacing: 0.15,
-                              color: AtmaColors.headingContrast(context),
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                           if (hasCalendarHighlight) ...[
@@ -687,9 +658,9 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
                             Container(
                               width: 5.5,
                               height: 5.5,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Color(0xFFD49B35),
+                                color: AtmaColors.touchUp(context),
                               ),
                             ),
                           ],
@@ -705,113 +676,6 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
       },
     );
   }
-}
-
-/// Minimal astronomical moon phase disc rendered from Moon-Sun elongation
-/// (0° = New Moon, 90° = First Quarter, 180° = Full Moon, 270° = Last Quarter).
-class _MoonPhaseGlyph extends StatelessWidget {
-  const _MoonPhaseGlyph({
-    required this.elongationDeg,
-    this.size = 13,
-    required this.litColor,
-    required this.shadowColor,
-    required this.ringColor,
-  });
-
-  final double elongationDeg;
-  final double size;
-  final Color litColor;
-  final Color shadowColor;
-  final Color ringColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _MoonPhasePainter(
-          elongationDeg: elongationDeg,
-          litColor: litColor,
-          shadowColor: shadowColor,
-          ringColor: ringColor,
-        ),
-      ),
-    );
-  }
-}
-
-class _MoonPhasePainter extends CustomPainter {
-  const _MoonPhasePainter({
-    required this.elongationDeg,
-    required this.litColor,
-    required this.shadowColor,
-    required this.ringColor,
-  });
-
-  final double elongationDeg;
-  final Color litColor;
-  final Color shadowColor;
-  final Color ringColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.shortestSide / 2;
-    final center = Offset(size.width / 2, size.height / 2);
-    final circleRect = Rect.fromCircle(center: center, radius: r);
-    final deg = ((elongationDeg % 360.0) + 360.0) % 360.0;
-    final waxing = deg < 180.0;
-    final cosPhase = math.cos(deg * math.pi / 180.0); // 1 at New, -1 at Full
-
-    canvas.save();
-    canvas.clipPath(Path()..addOval(circleRect));
-
-    // Base shadow disc
-    canvas.drawCircle(center, r, Paint()..color = shadowColor);
-
-    if (deg >= 3.0 && deg <= 357.0) {
-      final litPaint = Paint()..color = litColor;
-      final shadowPaint = Paint()..color = shadowColor;
-
-      // Lit half (right side when waxing, left side when waning)
-      final halfPath = Path()
-        ..addArc(
-          circleRect,
-          waxing ? -math.pi / 2 : math.pi / 2,
-          math.pi,
-        )
-        ..close();
-      canvas.drawPath(halfPath, litPaint);
-
-      // Terminator ellipse (gibbous adds lit ellipse; crescent carves shadow ellipse)
-      final rx = r * cosPhase.abs();
-      final terminatorRect = Rect.fromCenter(
-        center: center,
-        width: rx * 2,
-        height: r * 2,
-      );
-      final isGibbous = deg > 90.0 && deg < 270.0;
-      canvas.drawOval(terminatorRect, isGibbous ? litPaint : shadowPaint);
-    }
-
-    canvas.restore();
-
-    // Subtle crisp outline
-    canvas.drawCircle(
-      center,
-      r - 0.4,
-      Paint()
-        ..color = ringColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MoonPhasePainter oldDelegate) =>
-      (oldDelegate.elongationDeg - elongationDeg).abs() > 0.5 ||
-      oldDelegate.litColor != litColor ||
-      oldDelegate.shadowColor != shadowColor;
 }
 
 /// 1b. Minimal, DB-driven Homepage Spotlight for culturally & scripturally
@@ -928,251 +792,189 @@ class _HomeScriptureOccasionBannerState
       if (primaryScripture != null) break;
     }
 
-    const gold = Color(0xFFD49B35);
-    const deepGold = Color(0xFF9A6208);
-    final accentGold = isDark ? const Color(0xFFF0C872) : deepGold;
-    final gradientColors = isDark
-        ? (isTodayHighlight
-            ? const [Color(0xFF4E3613), Color(0xFF2E1E09)]
-            : const [Color(0xFF3A2913), Color(0xFF24190B)])
-        : (isTodayHighlight
-            ? const [Color(0xFFFFF2CE), Color(0xFFFCE09B)]
-            : const [Color(0xFFFFF6DC), Color(0xFFFAE9BE)]);
+    final accentGold = AtmaColors.touchUp(context);
+    final touchTint = AtmaColors.touchUpTint(context);
+    final surfaceBg = isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight;
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: gradientColors,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: surfaceBg,
+            border: isTodayHighlight
+                ? Border(left: BorderSide(color: accentGold, width: 3.5))
+                : null,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark
-                  ? Colors.black.withValues(alpha: 0.38)
-                  : gold.withValues(alpha: isTodayHighlight ? 0.24 : 0.14),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: () => widget.app.go(Destination.calendar),
-              borderRadius: BorderRadius.circular(20),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -24,
-                    top: -28,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 110,
-                        height: 110,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              gold.withValues(
-                                alpha: isDark
-                                    ? (isTodayHighlight ? 0.22 : 0.12)
-                                    : (isTodayHighlight ? 0.30 : 0.18),
-                              ),
-                              gold.withValues(alpha: 0.0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    key: const ValueKey('home-scripture-occasion-banner'),
-                    padding: const EdgeInsets.fromLTRB(16, 13, 12, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              child: Container(
+                key: const ValueKey('home-scripture-occasion-banner'),
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        // Top eyebrow + luminous temporary badge + quiet dismiss
-                        Row(
-                          children: [
-                            Icon(
-                              isUserCard
-                                  ? Icons.bookmark_added_outlined
-                                  : (isLunar
-                                        ? Icons.nightlight_round
-                                        : Icons.wb_sunny_rounded),
-                              size: 13.5,
+                        Icon(
+                          isUserCard
+                              ? Icons.bookmark_added_outlined
+                              : (isLunar
+                                    ? Icons.nightlight_round
+                                    : Icons.wb_sunny_rounded),
+                          size: 14,
+                          color: accentGold,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            eyebrowText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
                               color: accentGold,
                             ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                eyebrowText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: touchTint,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
                                   color: accentGold,
                                 ),
                               ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? gold.withValues(
-                                        alpha: isTodayHighlight ? 0.30 : 0.20,
-                                      )
-                                    : (isTodayHighlight
-                                          ? const Color(0xFFD99826)
-                                          : gold.withValues(alpha: 0.24)),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 5,
-                                    height: 5,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: (!isDark && isTodayHighlight)
-                                          ? Colors.white
-                                          : accentGold,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    pillText,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: (!isDark && isTodayHighlight)
-                                          ? Colors.white
-                                          : accentGold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            InkWell(
-                              onTap: () => setState(
-                                () => _dismissedIds.add(dismissKey),
-                              ),
-                              borderRadius: BorderRadius.circular(10),
-                              child: Padding(
-                                padding: const EdgeInsets.all(3),
-                                child: Icon(
-                                  Icons.close_rounded,
-                                  size: 15,
-                                  color: accentGold.withValues(alpha: 0.72),
+                              const SizedBox(width: 5),
+                              Text(
+                                pillText,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: accentGold,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 7),
-                        // Main special day headline (no description)
-                        Text(
-                          headlineText,
-                          style: TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
-                            height: 1.26,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                        // Minimal borderless action strip
-                        if (primaryScripture != null || extraCount > 0) ...[
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              if (primaryScripture != null)
-                                Flexible(
-                                  child: InkWell(
-                                    onTap: () => widget.app.openScripture(
-                                      primaryScripture!.id,
-                                    ),
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 11,
-                                        vertical: 5.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isDark
-                                            ? Colors.white.withValues(
-                                                alpha: 0.11,
-                                              )
-                                            : Colors.white.withValues(
-                                                alpha: 0.72,
-                                              ),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.menu_book_rounded,
-                                            size: 12.5,
-                                            color: accentGold,
-                                          ),
-                                          const SizedBox(width: 5.5),
-                                          Flexible(
-                                            child: Text(
-                                              primaryScripture
-                                                  .localizedTitle(lang),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 11.5,
-                                            color: accentGold,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              const Spacer(),
-                              if (extraCount > 0)
-                                Text(
-                                  '+$extraCount',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: accentGold.withValues(alpha: 0.8),
-                                  ),
-                                ),
                             ],
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: 4),
+                        InkWell(
+                          onTap: () => setState(
+                            () => _dismissedIds.add(dismissKey),
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(3),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 15,
+                              color: AtmaColors.muted(context),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      headlineText,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
+                        height: 1.3,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                    if (primaryScripture != null || extraCount > 0) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          if (primaryScripture != null)
+                            Flexible(
+                              child: InkWell(
+                                onTap: () => widget.app.openScripture(
+                                  primaryScripture!.id,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  AtmaTokens.radiusSm,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AtmaColors.subtleSurface(context),
+                                    borderRadius: BorderRadius.circular(
+                                      AtmaTokens.radiusSm,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.menu_book_rounded,
+                                        size: 13,
+                                        color: accentGold,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          primaryScripture.localizedTitle(lang),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 12,
+                                        color: accentGold,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          const Spacer(),
+                          if (extraCount > 0)
+                            Text(
+                              '+$extraCount',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: accentGold,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1205,6 +1007,7 @@ class _TodaysSadhanaCard extends StatelessWidget {
         app.isChanting && app.activeChantingVerseId == verse.id;
 
     return RepaintBoundary(
+      key: const ValueKey('todays-shloka-hero-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1243,27 +1046,16 @@ class _TodaysSadhanaCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          // Divine manuscript verse card with matching gradient and zero border
+          // Clean borderless flat verse card
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? const [Color(0xFF381F15), Color(0xFF26130B)]
-                    : const [Color(0xFFFFF1E5), Color(0xFFF9D8C2)],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: isDark
+                  ? AtmaColors.surfaceDark
+                  : AtmaColors.surfaceLight,
+              borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -1291,25 +1083,18 @@ class _TodaysSadhanaCard extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.9,
-                              color: isDark
-                                  ? AtmaColors.primaryDark
-                                  : AtmaColors.primaryLight,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.7,
+                              color: AtmaColors.accent(context),
                             ),
                           ),
                           const SizedBox(height: 10),
                           Container(
                             height: 1,
-                            width: 40,
-                            decoration: BoxDecoration(
-                              color:
-                                  (isDark
-                                          ? AtmaColors.primaryDark
-                                          : AtmaColors.primaryLight)
-                                      .withValues(alpha: 0.3),
-                              borderRadius: BorderRadius.circular(1),
-                            ),
+                            width: 36,
+                            color: AtmaColors.accent(
+                              context,
+                            ).withValues(alpha: 0.30),
                           ),
                           const SizedBox(height: 14),
                         ],
@@ -1318,41 +1103,50 @@ class _TodaysSadhanaCard extends StatelessWidget {
                   ),
 
                   // ── Sanskrit verse only ──
-                  Text(
-                    verse.original,
-                    textAlign: TextAlign.center,
-                    style: AtmaType.scripture(
-                      size: 18.5,
-                      weight: FontWeight.w600,
-                      height: 1.55,
-                      color: isDark
-                          ? const Color(0xFFFFF6EE)
-                          : const Color(0xFF1E1008),
+                  if (verse.original.trim().isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: AtmaTextSkeleton(
+                        lines: 2,
+                        lineHeight: 16,
+                        gap: 10,
+                        lastLineFraction: 0.72,
+                        centered: true,
+                      ),
+                    )
+                  else
+                    ListenableBuilder(
+                      listenable: AtmaType.pendingFontVersion,
+                      builder: (context, _) => Text(
+                        verse.original,
+                        locale: const Locale('sa'),
+                        textAlign: TextAlign.center,
+                        style: AtmaType.scripture(
+                          fontName: app.sanskritFont,
+                          size: 18.5,
+                          weight: FontWeight.w600,
+                          height: 1.55,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
 
                   // ── Action Row ──
                   Row(
                     children: [
-                      // "Read" — icon + label, rounded shape
+                      // "Read" — primary contrasting orange button
                       Expanded(
                         child: AtmaFilledButton.icon(
                           onPressed: () => app.openPassage(verse.id),
                           icon: const Icon(Icons.menu_book_outlined, size: 18),
                           label: const AtmaText('Read'),
-                          style: FilledButton.styleFrom(
-                            shape: const StadiumBorder(),
-                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
 
-                      // Audio recitation toggle — consistent shape
-                      IconButton.filledTonal(
-                        style: IconButton.styleFrom(
-                          shape: const StadiumBorder(),
-                        ),
+                      // Audio recitation toggle — bare icon
+                      IconButton(
                         tooltip: isCurrentlyChanting
                             ? context.tr('Stop recitation')
                             : context.tr('Listen to recitation'),
@@ -1401,13 +1195,9 @@ class _TodaysSadhanaCard extends StatelessWidget {
                               : Theme.of(context).colorScheme.primary,
                         ),
                       ),
-                      const SizedBox(width: 8),
 
-                      // AI Acharya — auto_awesome icon, consistent shape
-                      IconButton.filledTonal(
-                        style: IconButton.styleFrom(
-                          shape: const StadiumBorder(),
-                        ),
+                      // AI Acharya — bare icon
+                      IconButton(
                         tooltip: context.tr('Inquire with Acharya'),
                         onPressed: () {
                           if (app.isLimitedAccessMode) {
@@ -1420,13 +1210,14 @@ class _TodaysSadhanaCard extends StatelessWidget {
                           }
                           app.go(Destination.acharya, id: verse.id);
                         },
-                        icon: const Icon(Icons.auto_awesome, size: 20),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        style: IconButton.styleFrom(
-                          shape: const StadiumBorder(),
+                        icon: Icon(
+                          Icons.auto_awesome,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
+                      ),
+
+                      IconButton(
                         tooltip: isRandom
                             ? context.tr('Another Random Shloka')
                             : context.tr("Today's Shloka"),
@@ -1531,25 +1322,22 @@ class _ResumeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return RepaintBoundary(
       child: Semantics(
         button: true,
         label: context.tr('Continue reading'),
         child: AtmaPressable(
-          radius: 20,
+          radius: AtmaTokens.radiusLg,
           child: AtmaGlass(
-            radius: 20,
+            radius: AtmaTokens.radiusLg,
             dense: true,
             child: Material(
               color: Colors.transparent,
               child: InkWell(
                 onTap: app.resumeReading,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                   child: Builder(
                     builder: (context) {
                       final lastScripture =
@@ -1699,66 +1487,27 @@ class _ResumeCard extends StatelessWidget {
                             ),
                           ),
                           if (!isBookOrRitual) ...[
-                            const SizedBox(width: 10),
-                            Tooltip(
-                              message: context.tr('Listen to Grantha Vaani'),
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  key: const ValueKey(
-                                    'home_resume_grantha_vaani',
-                                  ),
-                                  borderRadius: BorderRadius.circular(20),
-                                  onTap: () => app.openGranthaVaani(
-                                    scriptureId: lastScripture.id,
-                                    verseId: app.current.id,
-                                  ),
-                                  child: Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: isDark
-                                          ? AtmaColors.elevatedDark
-                                          : AtmaColors.elevatedLight,
-                                      border: Border.all(
-                                        color: AtmaColors.accent(
-                                          context,
-                                        ).withValues(alpha: 0.3),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      Icons.headphones_rounded,
-                                      color: scheme.primary,
-                                      size: 19,
-                                    ),
-                                  ),
-                                ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              key: const ValueKey(
+                                'home_resume_grantha_vaani',
+                              ),
+                              tooltip: context.tr('Listen to Grantha Vaani'),
+                              onPressed: () => app.openGranthaVaani(
+                                scriptureId: lastScripture.id,
+                                verseId: app.current.id,
+                              ),
+                              icon: Icon(
+                                Icons.headphones_rounded,
+                                color: AtmaColors.touchUp(context),
+                                size: AtmaTokens.iconMd,
                               ),
                             ),
                           ],
-                          const SizedBox(width: 8),
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isDark
-                                  ? AtmaColors.elevatedDark
-                                  : AtmaColors.elevatedLight,
-                              border: Border.all(
-                                color: AtmaColors.accent(
-                                  context,
-                                ).withValues(alpha: 0.3),
-                                width: 1,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              color: scheme.primary,
-                              size: 19,
-                            ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: AtmaColors.muted(context),
+                            size: AtmaTokens.iconLg,
                           ),
                         ],
                       );
@@ -1814,23 +1563,50 @@ class _SacredBookshelfSection extends StatelessWidget {
         ),
         SizedBox(
           height: 175,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: AtmaScrollPhysics.elastic,
-            scrollCacheExtent: const ScrollCacheExtent.pixels(600),
-            itemCount: math.min(8, scriptures.length),
-            separatorBuilder: (context, index) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final scripture = scriptures[index];
-              return KeyedSubtree(
-                key: ValueKey('bookshelf_${scripture.id}'),
-                child: _BookShelfItem(
-                  scripture: scripture,
-                  onTap: () => app.go(Destination.scripture, id: scripture.id),
+          child: scriptures.isEmpty
+              ? ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: 4,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 10),
+                  itemBuilder: (context, index) => SizedBox(
+                    width: 112,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: const [
+                        AtmaBookCoverSkeleton(width: 62, height: 90, radius: 10),
+                        SizedBox(height: 8),
+                        AtmaTextSkeleton(
+                          lines: 2,
+                          lineHeight: 10,
+                          gap: 5,
+                          lastLineFraction: 0.6,
+                          centered: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: AtmaScrollPhysics.elastic,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                  itemCount: math.min(8, scriptures.length),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final scripture = scriptures[index];
+                    return KeyedSubtree(
+                      key: ValueKey('bookshelf_${scripture.id}'),
+                      child: _BookShelfItem(
+                        scripture: scripture,
+                        onTap: () =>
+                            app.go(Destination.scripture, id: scripture.id),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
       ],
     );
@@ -1944,10 +1720,10 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final accent = AtmaColors.accent(context);
+    final touchAccent = AtmaColors.touchUp(context);
     final surfaceBg = isDark
-        ? const Color(0xFF211B17)
-        : const Color(0xFFFFFAF2);
+        ? AtmaColors.surfaceDark
+        : AtmaColors.surfaceLight;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1964,14 +1740,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
           height: 140,
           decoration: BoxDecoration(
             color: surfaceBg,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -2034,7 +1803,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                                       Icon(
                                         concept.category.icon,
                                         size: 11.5,
-                                        color: accent,
+                                        color: touchAccent,
                                       ),
                                       const SizedBox(width: 4.5),
                                       Text(
@@ -2045,7 +1814,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
-                                          color: accent,
+                                          color: touchAccent,
                                           letterSpacing: 0.2,
                                         ),
                                       ),
@@ -2090,7 +1859,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                             Icon(
                               Icons.arrow_forward_ios_rounded,
                               size: 14,
-                              color: accent.withValues(alpha: 0.7),
+                              color: touchAccent.withValues(alpha: 0.7),
                             ),
                           ],
                         ),
@@ -2116,7 +1885,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                           height: 4,
                           decoration: BoxDecoration(
                             color: active
-                                ? accent
+                                ? touchAccent
                                 : AtmaColors.muted(context)
                                       .withValues(alpha: 0.28),
                             borderRadius: BorderRadius.circular(4),
@@ -2140,7 +1909,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                       icon: Icon(
                         Icons.arrow_forward_rounded,
                         size: 14,
-                        color: accent,
+                        color: touchAccent,
                       ),
                       iconAlignment: IconAlignment.end,
                       label: Text(
@@ -2153,7 +1922,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: accent,
+                          color: touchAccent,
                         ),
                       ),
                       style: TextButton.styleFrom(

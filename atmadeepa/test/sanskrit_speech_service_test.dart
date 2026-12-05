@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:atmadeepa/app_controller.dart';
 import 'package:atmadeepa/app_localizations.dart';
 import 'package:atmadeepa/content_catalog.dart';
@@ -595,5 +596,166 @@ void main() {
         expect(app.speechEngine, SanskritSpeechService.engineVagdhenu);
       },
     );
+
+    test(
+      'cloudShlokaAudioUrl & resolveOnlineAtmadeepAudioUrl resolve Shloka Vaani cloud asset without local writes',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final url = SanskritSpeechService.cloudShlokaAudioUrl(
+          scriptureId: 'nirvana_shatkam',
+          chapterNumber: 1,
+          verseNumber: 3,
+        );
+        expect(
+          url,
+          'https://raw.githubusercontent.com/zen-z-neur/AtmaDeepa-Vedanta-Mobile-Application/main/cloud_data/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_003.ogg',
+        );
+
+        final requests = <http.BaseRequest>[];
+        final tempDir = Directory.systemTemp.createTempSync('atmadeepa_online_test_');
+        addTearDown(() {
+          if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+        });
+        const channel = MethodChannel('plugins.flutter.io/path_provider');
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async => tempDir.path);
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null),
+        );
+
+        final fakePlayer = _FakeAudioPlayer();
+        final onlineSvc = SanskritSpeechService(
+          enableBackgroundTanpura: false,
+          audioPlayer: fakePlayer,
+          httpClient: MockClient((req) async {
+            requests.add(req);
+            if (req.url.toString().endsWith('nirvana_shatkam_01_003.ogg')) {
+              return http.Response('', 200);
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        final found = await onlineSvc.resolveOnlineAtmadeepAudioUrl(
+          scriptureId: 'nirvana_shatkam',
+          chapterNumber: 1,
+          verseNumber: 3,
+        );
+        expect(found.url, url);
+        expect(found.error, isNull);
+        expect(requests.single.method, 'HEAD');
+
+        final missing = await onlineSvc.resolveOnlineAtmadeepAudioUrl(
+          scriptureId: 'gita',
+          chapterNumber: 2,
+          verseNumber: 47,
+        );
+        expect(missing.url, isNull);
+        expect(missing.error, contains('not yet synced'));
+
+        final spoke = await onlineSvc.speakVerse(
+          verseId: 'ns_1_3',
+          sanskritText: 'न मे द्वेषरागौ न मे लोभमोहौ',
+          speechEngine: SanskritSpeechService.engineVagdhenu,
+          speechVoice: 'steer',
+          pace: 'Balanced',
+          scriptureId: 'nirvana_shatkam',
+          chapterNumber: 1,
+          verseNumber: 3,
+          useOnlineAtmadeep: true,
+          tanpuraEnabled: false,
+        );
+        expect(spoke, isTrue);
+        expect(fakePlayer.lastPlayedSource, isA<UrlSource>());
+        expect((fakePlayer.lastPlayedSource! as UrlSource).url, url);
+        // Zero audio files downloaded onto phone storage
+        expect(tempDir.listSync(recursive: true), isEmpty);
+        onlineSvc.dispose();
+      },
+    );
+
+    testWidgets(
+      'VagdhenuDeveloperHostPanel toggles From Online Atmadeep streaming mode',
+      (tester) async {
+        final catalog = await tester.runAsync(() => LocalCatalog.load());
+        final app = AppController(catalog!);
+        addTearDown(app.dispose);
+
+        expect(app.useOnlineAtmadeepAudio, isFalse);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: AtmaLocaleScope(
+                  language: app.uiLanguage,
+                  child: VagdhenuDeveloperHostPanel(app: app),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final onlineCheckboxFinder = find.byKey(
+          const ValueKey('vagdhenu_online_atmadeep_checkbox'),
+        );
+        expect(onlineCheckboxFinder, findsOneWidget);
+
+        await tester.tap(onlineCheckboxFinder);
+        await tester.pump();
+
+        expect(app.useOnlineAtmadeepAudio, isTrue);
+        expect(
+          app.activeVagdhenuSourceLabel,
+          SanskritSpeechService.sourceOnlineAtmadeep,
+        );
+        expect(
+          find.textContaining('Active Chanting Source: From Online Atmadeep'),
+          findsOneWidget,
+        );
+
+        final scanButton = tester.widget<OutlinedButton>(
+          find.byKey(const ValueKey('vagdhenu_scan_hosts_btn')),
+        );
+        expect(scanButton.onPressed, isNull);
+      },
+    );
   });
+}
+
+class _FakeAudioPlayer extends Fake implements AudioPlayer {
+  Source? lastPlayedSource;
+
+  @override
+  Stream<void> get onPlayerComplete => const Stream<void>.empty();
+
+  @override
+  Stream<PlayerState> get onPlayerStateChanged => const Stream<PlayerState>.empty();
+
+  @override
+  Future<void> setVolume(double volume) async {}
+
+  @override
+  Future<void> setPlaybackRate(double playbackRate) async {}
+
+  @override
+  Future<void> play(
+    Source source, {
+    double? volume,
+    double? balance,
+    AudioContext? ctx,
+    Duration? position,
+    PlayerMode? mode,
+  }) async {
+    lastPlayedSource = source;
+  }
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> dispose() async {}
 }

@@ -10,6 +10,7 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../services/auth_service.dart';
 import '../ui_components.dart';
+import 'atma_skeletons.dart';
 
 /// Renders a sacred symbol, custom user photo, or initial badge for a seeker.
 class SeekerAvatar extends StatelessWidget {
@@ -182,6 +183,10 @@ class SeekerAvatar extends StatelessWidget {
           cacheWidth: targetPixels,
           cacheHeight: targetPixels,
           gaplessPlayback: true,
+          loadingBuilder: (context, child, loadingProgress) =>
+              loadingProgress == null
+              ? child
+              : AtmaAvatarSkeleton(size: size),
           errorBuilder: (_, _, _) => fallbackToEmblem
               ? _buildMeditationFallback(context, isDark)
               : _buildCleanProfileAvatar(context, isDark),

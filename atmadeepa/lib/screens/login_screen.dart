@@ -274,11 +274,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             alpha: isDark ? .35 : .6,
                           ),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: theme.colorScheme.error.withValues(
-                              alpha: .5,
-                            ),
-                          ),
                         ),
                         child: Row(
                           children: [
@@ -686,13 +681,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             horizontal: 16,
                           ),
                           backgroundColor: isDark
-                              ? Colors.white.withValues(alpha: 0.05)
-                              : Colors.white,
-                          side: BorderSide(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.18)
-                                : Colors.black.withValues(alpha: 0.15),
-                          ),
+                              ? AtmaColors.elevatedDark
+                              : AtmaColors.surfaceLight,
+                          side: BorderSide.none,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),

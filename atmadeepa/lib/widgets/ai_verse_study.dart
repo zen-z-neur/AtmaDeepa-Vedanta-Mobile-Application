@@ -396,36 +396,18 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                     ),
                     onPressed: !app.aiReady || busy ? null : _generate,
                     style: OutlinedButton.styleFrom(
-                      backgroundColor:
-                          Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF381F15)
-                          : const Color(0xFFFFF2E7),
+                      backgroundColor: AtmaColors.tint(context),
                       foregroundColor: AtmaColors.accent(context),
                       disabledForegroundColor: AtmaColors.accent(context),
-                      disabledBackgroundColor:
-                          Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF301A11)
-                          : const Color(0xFFFAF0E6),
-                      side: BorderSide(
-                        color: AtmaColors.accent(context).withValues(
-                          alpha: Theme.of(context).brightness == Brightness.dark
-                              ? 0.85
-                              : 0.70,
-                        ),
-                        width: 1.5,
-                      ),
-                      elevation: 1,
-                      shadowColor: AtmaColors.accent(context).withValues(
-                        alpha: Theme.of(context).brightness == Brightness.dark
-                            ? 0.35
-                            : 0.20,
-                      ),
+                      disabledBackgroundColor: AtmaColors.subtleSurface(context),
+                      side: BorderSide.none,
+                      elevation: 0,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 22,
                         vertical: 12,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
                     child: Row(
@@ -484,15 +466,8 @@ class _AiVerseStudyState extends State<AiVerseStudy> {
                     selected: length == option,
                     selectedColor: AtmaColors.primaryCta,
                     checkmarkColor: AtmaColors.onAction,
-                    backgroundColor:
-                        Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF261912)
-                        : const Color(0xFFF2E6DC),
-                    side: BorderSide(
-                      color: length == option
-                          ? AtmaColors.accent(context)
-                          : AtmaColors.line(context).withValues(alpha: 0.3),
-                    ),
+                    backgroundColor: AtmaColors.subtleSurface(context),
+                    side: BorderSide.none,
                     onSelected: busy
                         ? null
                         : (_) => setState(() {

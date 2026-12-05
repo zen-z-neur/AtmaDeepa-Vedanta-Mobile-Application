@@ -164,7 +164,7 @@ function syncAiPaneVisibility() {
   const aiPane = $('aiPane');
   const btnAi = $('btnToggleAi');
   if (!aiPane || !btnAi) return;
-  const onFullAgentTab = state.tab === 'ai_agent';
+  const onFullAgentTab = state.tab === 'ai_agent' || state.tab === 'vaani';
   const aiHidden = onFullAgentTab || state.prefs.aiPaneOpen === false;
   aiPane.classList.toggle('hidden', aiHidden);
   $('resizerRight')?.classList.toggle('hidden', aiHidden);
@@ -329,6 +329,7 @@ async function restoreNavEntry(entry) {
 
     if (mappedTab === 'home') { await renderHomeDashboard(); return; }
     if (mappedTab === 'assets') { state.assetFolder = entry.folder || 'all'; await loadAssetsManager(); return; }
+    if (mappedTab === 'vaani') { await openVaaniTab({ mode: entry.mode, scriptureId: entry.scriptureId }); return; }
     if (mappedTab === 'ai_agent') { await openAiAgentTab({ mode: entry.mode }); return; }
     if (mappedTab === 'database' && state.prefs.devMode) { await openDatabaseTab(); return; }
     if (mappedTab === 'workflows' && state.prefs.devMode) { await openWorkflowsTab(); return; }
@@ -845,6 +846,7 @@ function bindGlobalEvents() {
     $('btnClearTreeFilter').classList.add('hidden');
     if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
     else if (state.tab === 'assets') loadAssetsManager();
+    else if (state.tab === 'vaani') window.AtmaVaaniStudio?.renderVaaniSidebar(getAiAgentCtx());
     else if (state.tab === 'ai_agent') window.AtmaAiAgentStudio?.renderAgentSidebar(getAiAgentCtx());
     else if (state.tab === 'database') openDatabaseTab();
     else renderGenericSidebar();
@@ -881,6 +883,8 @@ function bindGlobalEvents() {
       recordNav({ tab: 'calendar_events', type: 'list' });
     } else if (tab === 'assets') {
       await loadAssetsManager();
+    } else if (tab === 'vaani') {
+      await openVaaniTab();
     } else if (tab === 'ai_agent') {
       await openAiAgentTab();
     } else if (tab === 'database') {
@@ -900,6 +904,7 @@ function bindGlobalEvents() {
       renderSidebar();
       if (!state.selection || state.selection.type === 'library') await renderLibraryWorkspace();
     } else if (state.tab === 'assets') renderAssetsWorkspace();
+    else if (state.tab === 'vaani') await openVaaniTab();
     else if (state.tab === 'ai_agent') await openAiAgentTab();
     else if (state.tab === 'knowledge') {
       renderGenericSidebar();
@@ -921,6 +926,7 @@ function bindGlobalEvents() {
     $('btnClearTreeFilter')?.classList.toggle('hidden', !$('treeFilter').value.trim());
     if (state.tab === 'scriptures' || state.tab === 'home') renderSidebar();
     else if (state.tab === 'assets') loadAssetsManager();
+    else if (state.tab === 'vaani') window.AtmaVaaniStudio?.renderVaaniSidebar(getAiAgentCtx());
     else if (state.tab === 'ai_agent') window.AtmaAiAgentStudio?.renderAgentSidebar(getAiAgentCtx());
     else if (state.tab === 'database') openDatabaseTab();
     else renderGenericSidebar();
@@ -1137,6 +1143,19 @@ async function openAiAgentTab(opts = {}) {
   recordNav({ tab: 'ai_agent', mode: opts.mode || window.AtmaAiAgentStudio?.state?.mode || 'mission' });
   if (window.AtmaAiAgentStudio) {
     await window.AtmaAiAgentStudio.renderAiAgentStudio(getAiAgentCtx(), opts);
+  }
+}
+
+async function openVaaniTab(opts = {}) {
+  await flushPendingSave();
+  switchTab('vaani');
+  recordNav({
+    tab: 'vaani',
+    mode: opts.mode || window.AtmaVaaniStudio?.state?.mode || 'generator',
+    scriptureId: opts.scriptureId || window.AtmaVaaniStudio?.state?.selectedScriptureId || '',
+  });
+  if (window.AtmaVaaniStudio) {
+    await window.AtmaVaaniStudio.renderVaaniStudio(getAiAgentCtx(), opts);
   }
 }
 

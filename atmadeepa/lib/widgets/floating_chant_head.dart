@@ -615,7 +615,6 @@ class _FloatingChantHeadState extends State<FloatingChantHead>
               ? const [Color(0xFF3A2116), Color(0xFF23130C)]
               : const [Color(0xFFFFF8F2), Color(0xFFFDE6D4)],
         );
-        final borderColor = accent.withValues(alpha: isDark ? 0.48 : 0.42);
         final titleColor = isDark
             ? const Color(0xFFFFF2E8)
             : const Color(0xFF2E1508);
@@ -685,14 +684,12 @@ class _FloatingChantHeadState extends State<FloatingChantHead>
                           color: _overCloseTarget
                               ? Theme.of(context).colorScheme.error
                               : (isDark
-                                    ? const Color(0xDD2B1810)
-                                    : const Color(0xEEFFF6EE)),
-                          border: Border.all(
-                            color: _overCloseTarget
-                                ? Theme.of(context).colorScheme.error
-                                : borderColor,
-                            width: _overCloseTarget ? 2.0 : 1.4,
-                          ),
+                                    ? AtmaColors.surfaceDark.withValues(
+                                        alpha: 0.94,
+                                      )
+                                    : AtmaColors.surfaceLight.withValues(
+                                        alpha: 0.96,
+                                      )),
                           boxShadow: [
                             BoxShadow(
                               color:
@@ -793,10 +790,6 @@ class _FloatingChantHeadState extends State<FloatingChantHead>
                                     (_expanded && visible)
                                         ? _capsuleHeight / 2
                                         : _headSize / 2,
-                                  ),
-                                  border: Border.all(
-                                    color: borderColor,
-                                    width: 1.1,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
@@ -1185,12 +1178,10 @@ class _FirstTimeChantTooltip extends StatelessWidget {
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF2F1B12) : const Color(0xFFFFFAF5),
+              color: isDark
+                  ? AtmaColors.surfaceDark
+                  : AtmaColors.surfaceLight,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: accent.withValues(alpha: isDark ? 0.45 : 0.36),
-                width: 1,
-              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),

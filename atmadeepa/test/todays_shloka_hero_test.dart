@@ -35,9 +35,15 @@ void main() {
       await tester.pumpAndSettle();
 
       // 1. Initial State: Today's Shloka
+      final heroCard = find.byKey(const ValueKey('todays-shloka-hero-card'));
+      expect(heroCard, findsOneWidget);
       expect(find.text("TODAY'S SHLOKA"), findsOneWidget);
+      final heroExchangeButton = find.descendant(
+        of: heroCard,
+        matching: find.byIcon(Icons.shuffle_rounded),
+      );
       expect(
-        find.byIcon(Icons.shuffle_rounded),
+        heroExchangeButton,
         findsOneWidget,
       ); // Exchange button icon
 
@@ -55,7 +61,7 @@ void main() {
       expect(initialReloadButton.onPressed, isNull);
 
       // 2. Tap Exchange button to switch to Random Shloka
-      await tester.tap(find.byIcon(Icons.shuffle_rounded));
+      await tester.tap(heroExchangeButton);
       await tester.pumpAndSettle();
 
       // Heading updates to RANDOM SHLOKA and exchange button offers switch back to Today's
@@ -80,7 +86,7 @@ void main() {
 
       // Heading reverts to TODAY'S SHLOKA
       expect(find.text("TODAY'S SHLOKA"), findsOneWidget);
-      expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
+      expect(heroExchangeButton, findsOneWidget);
 
       // Reload button is disabled again
       final IconButton revertedReloadButton = tester.widget(reloadButtonFinder);

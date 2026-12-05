@@ -42,6 +42,10 @@ class _FakeSpeechService extends SanskritSpeechService {
     String vagdhenuMeter = '__auto__',
     int vagdhenuNfe = 12,
     int vagdhenuSeed = 60,
+    String? scriptureId,
+    int? chapterNumber,
+    int? verseNumber,
+    bool useOnlineAtmadeep = false,
     bool tanpuraEnabled = true,
     bool keepTanpuraAlive = false,
   }) async {

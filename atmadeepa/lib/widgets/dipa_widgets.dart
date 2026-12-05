@@ -332,7 +332,6 @@ class DipaCostBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryTextColor = Theme.of(context).colorScheme.onSurface;
 
     final textWidget = AtmaText(
@@ -360,21 +359,8 @@ class DipaCostBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF381F12) : const Color(0xFFFFF0E0),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFE88A3C)
-              .withValues(alpha: isDark ? 0.55 : 0.45),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE88A3C)
-                .withValues(alpha: isDark ? 0.18 : 0.08),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
+        color: AtmaColors.tint(context),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: showIcon
           ? Row(
@@ -411,7 +397,6 @@ class DipaOfferingStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final remaining = dipaRemaining ?? app.diptiBalance;
     final effectiveLang = app.uiLanguage != AppLanguage.english
         ? app.uiLanguage
@@ -452,13 +437,8 @@ class DipaOfferingStatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF261912) : const Color(0xFFF9F2E9),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFFE88A3C)
-              .withValues(alpha: isDark ? 0.35 : 0.25),
-          width: 0.8,
-        ),
+        color: AtmaColors.subtleSurface(context),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -470,10 +450,8 @@ class DipaOfferingStatusBadge extends StatelessWidget {
               text,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: isDark
-                    ? const Color(0xFFDFCEBE)
-                    : const Color(0xFF6E5646),
+                fontWeight: FontWeight.w500,
+                color: AtmaColors.muted(context),
                 letterSpacing: 0.1,
               ),
             ),
@@ -512,22 +490,9 @@ class CapsuleSwitch extends StatelessWidget {
           padding: const EdgeInsets.all(2.5),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(13),
-            gradient: value
-                ? const LinearGradient(
-                    colors: [Color(0xFFE88A3C), Color(0xFFD93E1A)],
-                  )
-                : null,
             color: value
-                ? null
-                : (isDark ? const Color(0xFF2E2018) : const Color(0xFFEDE0D4)),
-            border: Border.all(
-              color: value
-                  ? const Color(0xFFE88A3C).withValues(alpha: 0.8)
-                  : (isDark
-                        ? const Color(0xFF452E20)
-                        : const Color(0xFFD8C7B8)),
-              width: 1.0,
-            ),
+                ? AtmaColors.actionColors[Theme.of(context).brightness]!.first
+                : AtmaColors.subtleSurface(context),
           ),
           child: AnimatedAlign(
             duration: const Duration(milliseconds: 220),
@@ -702,16 +667,8 @@ class _ConfirmDipaOfferingDialogState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF261A14)
-                    : const Color(0xFFF7F0E6),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF452D20)
-                      : const Color(0xFFE5D7C7),
-                  width: 1,
-                ),
+                color: AtmaColors.subtleSurface(context),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
@@ -777,16 +734,8 @@ class _ConfirmDipaOfferingDialogState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF221610).withValues(alpha: 0.6)
-                    : const Color(0xFFF3ECE2).withValues(alpha: 0.7),
+                color: AtmaColors.subtleSurface(context),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF382318)
-                      : const Color(0xFFE6D8CA),
-                  width: 0.8,
-                ),
               ),
               child: Row(
                 children: [
@@ -843,12 +792,6 @@ class _ConfirmDipaOfferingDialogState
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
-                      ),
-                      side: BorderSide(
-                        color: isDark
-                            ? const Color(0xFF4A3528)
-                            : const Color(0xFFDCCFBF),
-                        width: 1.0,
                       ),
                     ),
                     onPressed: () => Navigator.of(context).pop(false),
@@ -1053,16 +996,8 @@ class InsufficientDipaDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF261A14)
-                    : const Color(0xFFF7F0E6),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF452D20)
-                      : const Color(0xFFE5D7C7),
-                  width: 1,
-                ),
+                color: AtmaColors.subtleSurface(context),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
@@ -1095,12 +1030,6 @@ class InsufficientDipaDialog extends StatelessWidget {
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
-                      ),
-                      side: BorderSide(
-                        color: isDark
-                            ? const Color(0xFF5A3D2C)
-                            : const Color(0xFFDCCFBF),
-                        width: 1.1,
                       ),
                     ),
                     onPressed: () {
@@ -1138,21 +1067,14 @@ class InsufficientDipaDialog extends StatelessWidget {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: AtmaColors.actionFill(context),
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFD93E1A)
-                              .withValues(alpha: isDark ? 0.35 : 0.22),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: AtmaColors.actionColors[
+                          Theme.of(context).brightness]!.first,
+                      borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
                     ),
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
                         onTap: () {
                           Navigator.of(context).pop();
                           app.openDipaHub(initialTab: 1);
@@ -1203,12 +1125,6 @@ class InsufficientDipaDialog extends StatelessWidget {
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
-                    ),
-                    side: BorderSide(
-                      color: isDark
-                          ? const Color(0xFF4A3528)
-                          : const Color(0xFFDCCFBF),
-                      width: 1.1,
                     ),
                   ),
                   onPressed: () {

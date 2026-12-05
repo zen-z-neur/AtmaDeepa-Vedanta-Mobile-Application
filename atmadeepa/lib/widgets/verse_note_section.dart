@@ -303,18 +303,18 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                   color: AtmaColors.muted(context).withValues(alpha: 0.7),
                 ),
                 filled: true,
-                fillColor: dark
-                    ? Colors.black.withValues(alpha: 0.20)
-                    : Colors.white.withValues(alpha: 0.60),
+                fillColor: AtmaColors.subtleSurface(context),
                 contentPadding: const EdgeInsets.all(14),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: AtmaColors.line(context).withValues(alpha: 0.4),
-                  ),
+                  borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
+                  borderSide: BorderSide.none,
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
                   borderSide: BorderSide(color: primaryCta, width: 1.4),
                 ),
               ),
@@ -347,13 +347,8 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: dark
-                    ? Colors.white.withValues(alpha: 0.03)
-                    : Colors.black.withValues(alpha: 0.02),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AtmaColors.line(context).withValues(alpha: 0.2),
-                ),
+                color: AtmaColors.subtleSurface(context),
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
               ),
               child: SelectableText(
                 widget.app.getVerseNote(widget.noteId),
@@ -407,14 +402,8 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                   vertical: 14,
                 ),
                 decoration: BoxDecoration(
-                  color: dark
-                      ? Colors.white.withValues(alpha: 0.02)
-                      : Colors.black.withValues(alpha: 0.015),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AtmaColors.line(context).withValues(alpha: 0.25),
-                    style: BorderStyle.solid,
-                  ),
+                  color: AtmaColors.subtleSurface(context),
+                  borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,15 +427,8 @@ class _VerseNoteSectionState extends State<VerseNoteSection> {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: primaryCta.withValues(
-                            alpha: dark ? 0.20 : 0.12,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: primaryCta.withValues(
-                              alpha: dark ? 0.50 : 0.35,
-                            ),
-                          ),
+                          color: AtmaColors.tint(context),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,

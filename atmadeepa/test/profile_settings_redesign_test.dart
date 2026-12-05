@@ -73,8 +73,8 @@ void main() {
         // 1. Reading & Study (Profile / Synced)
         await openAndCloseSheet(const ValueKey('profile_reading_option'), [
           find.text('Synced with your account'),
-          find.text('Verse Study Language'),
           find.text('Sanskrit Verse Font'),
+          find.text('Source Verse Font Size'),
           find.text('Verse Layout'),
         ]);
 
@@ -168,7 +168,6 @@ void main() {
         final syncedSettings = syncedDoc['settings'] as Map<String, dynamic>;
 
         // Profile settings ARE synced
-        expect(syncedSettings['readingLanguage'], 'ne');
         expect(syncedSettings['sanskritFont'], 'Yatra One');
         expect(syncedSettings['age'], '30');
         expect(syncedSettings['occupation'], 'Educator');

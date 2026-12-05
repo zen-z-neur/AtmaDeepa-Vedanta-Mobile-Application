@@ -155,7 +155,7 @@ class SanghaCircle {
     this.code, {
     this.category = 'General',
     this.icon = Icons.spa_outlined,
-    this.color = const Color(0xFFE78B77),
+    this.color = const Color(0xFFC2460C),
   });
   final String id, title, description, code, category;
   final IconData icon;
@@ -169,7 +169,7 @@ class SanghaCircle {
       'SANGHA-WELCOME',
       category: 'General',
       icon: Icons.waving_hand_outlined,
-      color: Color(0xFF699B79),
+      color: Color(0xFFC2460C),
     ),
     SanghaCircle(
       'gita',
@@ -178,7 +178,7 @@ class SanghaCircle {
       'SANGHA-GITA',
       category: 'Scriptures',
       icon: Icons.menu_book_outlined,
-      color: Color(0xFFE78B77),
+      color: Color(0xFFD6B26E),
     ),
     SanghaCircle(
       'upanishads',
@@ -187,7 +187,7 @@ class SanghaCircle {
       'SANGHA-UPANISHADS',
       category: 'Scriptures',
       icon: Icons.auto_stories_outlined,
-      color: Color(0xFF9A7DDD),
+      color: Color(0xFFD6B26E),
     ),
     SanghaCircle(
       'questions',
@@ -196,7 +196,7 @@ class SanghaCircle {
       'SANGHA-QUESTIONS',
       category: 'Philosophy',
       icon: Icons.question_answer_outlined,
-      color: Color(0xFF5B8DEF),
+      color: Color(0xFFC2460C),
     ),
     SanghaCircle(
       'sadhana',
@@ -205,7 +205,7 @@ class SanghaCircle {
       'SANGHA-SADHANA',
       category: 'Sadhana',
       icon: Icons.self_improvement_rounded,
-      color: Color(0xFFD97706),
+      color: Color(0xFFC2460C),
     ),
     SanghaCircle(
       'contemplation',
@@ -214,7 +214,7 @@ class SanghaCircle {
       'SANGHA-CONTEMPLATION',
       category: 'Contemplation',
       icon: Icons.wb_sunny_outlined,
-      color: Color(0xFFD67353),
+      color: Color(0xFFD6B26E),
     ),
   ];
 

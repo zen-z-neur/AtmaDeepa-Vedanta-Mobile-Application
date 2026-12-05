@@ -3,16 +3,20 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import 'package:atmadeepa/app_controller.dart';
 import 'package:atmadeepa/app_localizations.dart';
 import 'package:atmadeepa/app_theme.dart';
+import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/main.dart';
 import 'package:atmadeepa/screens/startup_screens.dart';
+import 'package:atmadeepa/ui_components.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,22 +65,43 @@ void main() {
     );
   });
 
-  group('Google Sans application fonts and sizing', () {
-    test('Google Sans is bundled with its license and Noto fallback', () {
+  group('Inter and Google Sans Devanagari UI fonts and sizing', () {
+    late LocalCatalog catalog;
+    late bool prevFetching;
+    setUpAll(() async {
+      catalog = await LocalCatalog.load();
+      prevFetching = GoogleFonts.config.allowRuntimeFetching;
+      GoogleFonts.config.allowRuntimeFetching = false;
+    });
+    tearDownAll(() {
+      GoogleFonts.config.allowRuntimeFetching = prevFetching;
+    });
+
+    test('Inter and GoogleSans are bundled with Noto fallbacks', () {
+      expect(AtmaType.uiFamily, 'Inter');
       expect(AtmaType.devanagariFamily, 'GoogleSans');
       expect(
-        File('assets/fonts/GoogleSans-Variable.ttf').lengthSync(),
-        greaterThan(1000000),
+        File('assets/fonts/Inter-Variable.ttf').lengthSync(),
+        greaterThan(500000),
       );
-      expect(File('assets/fonts/OFL-GoogleSans.txt').existsSync(), isTrue);
+      expect(
+        File('assets/fonts/GoogleSans-Variable.ttf').lengthSync(),
+        greaterThan(100000),
+      );
+      expect(File('assets/fonts/OFL-Inter.txt').existsSync(), isTrue);
+      expect(
+        File('pubspec.yaml').readAsStringSync(),
+        contains('family: Inter'),
+      );
       expect(
         File('pubspec.yaml').readAsStringSync(),
         contains('family: GoogleSans'),
       );
+      expect(AtmaType.fallbacks, contains('GoogleSans'));
       expect(AtmaType.fallbacks, contains('NotoSansDevanagari'));
     });
 
-    test('AtmaType.forText applies Google Sans and appropriate sizing to Devanagari', () {
+    test('AtmaType.forText applies GoogleSans and appropriate sizing to Devanagari', () {
       const nepaliText = 'आत्मदीप';
       const originalStyle = TextStyle(
         fontSize: 14.0,
@@ -95,7 +120,7 @@ void main() {
     });
 
     test(
-      'atmaTheme applies Google Sans and scaled textTheme for Nepali UI',
+      'atmaTheme applies GoogleSans and scaled textTheme for Nepali UI',
       () {
         final theme = atmaTheme(Brightness.dark, AppLanguage.nepali);
         expect(theme.textTheme.bodyMedium?.fontFamily, 'GoogleSans');
@@ -107,7 +132,7 @@ void main() {
       },
     );
 
-    test('atmaTheme applies Google Sans for Hindi UI too', () {
+    test('atmaTheme applies GoogleSans for Hindi UI too', () {
       final theme = atmaTheme(Brightness.dark, AppLanguage.hindi);
       expect(theme.textTheme.bodyMedium?.fontFamily, 'GoogleSans');
     });
@@ -116,9 +141,103 @@ void main() {
       expect(AtmaType.scripture().fontFamily, 'NotoSerifDevanagari');
     });
 
-    test('atmaTheme maintains Mulish for English UI', () {
+    test(
+      'AtmaType.scripture resolves selectable Sanskrit fonts distinctly from UI font',
+      () async {
+        final serif = AtmaType.scripture(fontName: 'Noto Serif Devanagari');
+        final sans = AtmaType.scripture(fontName: 'Noto Sans Devanagari');
+        final martel = AtmaType.scripture(fontName: 'Martel');
+        final rozha = AtmaType.scripture(fontName: 'Rozha One');
+        final tiro = AtmaType.scripture(fontName: 'Tiro Devanagari Sanskrit');
+
+        expect(serif.fontFamily, 'NotoSerifDevanagari');
+        expect(sans.fontFamily, 'NotoSansDevanagari');
+        expect(martel.fontFamily, isNot('Martel'));
+        expect(martel.fontFamily, isNot('GoogleSans'));
+        expect(martel.fontFamilyFallback, contains('NotoSerifDevanagari'));
+        expect(rozha.fontFamily, isNot('RozhaOne'));
+        expect(rozha.fontFamily, isNot('GoogleSans'));
+        expect(tiro.fontFamily, isNot('GoogleSans'));
+        expect(tiro.fontFamily, isNot(serif.fontFamily));
+
+        await GoogleFonts.pendingFonts().then<void>((_) {}, onError: (_) {});
+      },
+    );
+
+    testWidgets(
+      'Sanskrit font picker and verse size preview follow app.sanskritFont',
+      (tester) async {
+        final app = AppController(catalog)..enterPreview();
+        addTearDown(app.dispose);
+
+        await tester.pumpWidget(
+          AtmaLocaleScope(
+            language: AppLanguage.nepali,
+            child: MaterialApp(
+              theme: atmaTheme(Brightness.light, AppLanguage.nepali),
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => Column(
+                    children: [
+                      TextButton(
+                        key: const ValueKey('open_font_picker'),
+                        onPressed: () => showSanskritFontPicker(context, app),
+                        child: const Text('Fonts'),
+                      ),
+                      TextButton(
+                        key: const ValueKey('open_size_picker'),
+                        onPressed: () => showSizePicker(context, app),
+                        child: const Text('Size'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const ValueKey('open_font_picker')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('sanskrit_font_live_preview')),
+          findsOneWidget,
+        );
+        final initialPreview = tester.widget<Text>(
+          find.text('कर्मण्येवाधिकारस्ते मा फलेषु कदाचन'),
+        );
+        expect(initialPreview.style?.fontFamily, 'NotoSerifDevanagari');
+
+        await tester.dragUntilVisible(
+          find.text('Noto Sans Devanagari'),
+          find.byType(ListView),
+          const Offset(0, -300),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Noto Sans Devanagari').last);
+        await tester.pumpAndSettle();
+
+        expect(app.sanskritFont, 'Noto Sans Devanagari');
+        final updatedPreview = tester.widget<Text>(
+          find.text('कर्मण्येवाधिकारस्ते मा फलेषु कदाचन'),
+        );
+        expect(updatedPreview.style?.fontFamily, 'NotoSansDevanagari');
+
+        Navigator.of(tester.element(find.byType(ListView))).pop();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('open_size_picker')));
+        await tester.pumpAndSettle();
+
+        final sizePreview = tester.widget<Text>(find.text('अयमात्मा ब्रह्म'));
+        expect(sizePreview.style?.fontFamily, 'NotoSansDevanagari');
+      },
+    );
+
+    test('atmaTheme applies Inter for English UI', () {
       final theme = atmaTheme(Brightness.dark, AppLanguage.english);
-      expect(theme.textTheme.bodyMedium?.fontFamily, 'Mulish');
+      expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
       expect(theme.textTheme.bodyMedium?.fontSize, 14);
       expect(theme.textTheme.bodySmall?.fontSize, 12);
     });

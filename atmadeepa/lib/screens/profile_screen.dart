@@ -378,73 +378,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _confirmSignOut() async {
-    final confirmed = await showGlassDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const AtmaText('Sign Out?'),
-        content: const AtmaText(
-          'Your spiritual sadhana, Dipa offerings, and progress are saved in your account. You can sign in anytime.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const AtmaText('Cancel'),
-          ),
-          AtmaFilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const AtmaText('Sign Out'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      showGlassDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => const PopScope(
-          canPop: false,
-          child: AlertDialog(
-            content: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.2),
-                ),
-                SizedBox(width: 16),
-                AtmaText(
-                  'Signing out...',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      try {
-        await Future.wait([
-          app.signOut(preserveRoute: true),
-          Future<void>.delayed(const Duration(milliseconds: 700)),
-        ]);
-      } finally {
-        if (mounted) {
-          final nav = Navigator.of(context, rootNavigator: true);
-          if (nav.canPop()) {
-            nav.pop();
-          }
-        }
-      }
-
-      if (mounted) {
-        setState(() {});
-      }
-    }
-  }
-
   Future<void> _openAvatarPickerDirectly() async {
     final user = auth.currentUser;
     await showAvatarPickerSheet(
@@ -637,24 +570,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     IconData icon, {
     Color? iconColor,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = iconColor ?? AtmaColors.actionGradient(context).first;
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(11),
-        color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
-      ),
-      child: Icon(icon, size: 19, color: accent),
+    final color = iconColor ?? Theme.of(context).colorScheme.onSurfaceVariant;
+    return SizedBox(
+      width: 24,
+      child: Center(child: Icon(icon, size: AtmaTokens.iconMd, color: color)),
     );
   }
 
   Widget _rowDivider(BuildContext context) => Divider(
     height: 1,
-    indent: 66,
+    indent: 52,
     endIndent: 16,
-    color: AtmaColors.line(context).withValues(alpha: 0.09),
+    color: Theme.of(context).colorScheme.outlineVariant,
   );
 
   Widget _settingsGroupCard({
@@ -664,22 +591,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.055)
-            : Colors.white.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.035),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Material(
         color: Colors.transparent,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+        ),
         child: child,
       ),
     );
@@ -692,10 +612,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData scopeIcon,
     Color? scopeColor,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = scopeColor ?? AtmaColors.muted(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 18, 6, 8),
+      padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
       child: Row(
         children: [
           Expanded(
@@ -705,36 +624,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.9,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
                 color: AtmaColors.muted(context),
               ),
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: muted.withValues(alpha: isDark ? 0.14 : 0.09),
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(scopeIcon, size: 11.5, color: muted),
-                const SizedBox(width: 4),
-                AtmaText(
-                  scopeCaption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: muted,
-                  ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(scopeIcon, size: 12, color: muted),
+              const SizedBox(width: 4),
+              AtmaText(
+                scopeCaption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: muted,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
@@ -794,7 +706,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final titleStyle = _rowTitleStyle(context);
     final subtitleStyle = _rowSubtitleStyle(context);
 
@@ -811,7 +722,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final user = auth.currentUser;
           final isAuthenticated = auth.isAuthenticated;
           final isOffline = app.isOffline;
-          final onlineColor = isDark ? Colors.greenAccent : Colors.green[800]!;
+          final onlineColor = AtmaColors.touchUp(context);
+          final sectionAccent = AtmaColors.accent(context);
 
           final readingSummary = app.sanskritFont;
           final chantingSummary = '${app.speechEngine} · ${context.tr(app.pace)}';
@@ -854,42 +766,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Center(
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AtmaColors.actionGradient(context)
-                                        .first
-                                        .withValues(alpha: 0.55),
-                                    width: 2.0,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AtmaColors.actionGradient(context)
-                                          .first
-                                          .withValues(
-                                            alpha: isDark ? 0.22 : 0.12,
-                                          ),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: SeekerAvatar(
-                                  avatarUrl: user?.avatarUrl,
-                                  displayName:
-                                      user?.displayName.isNotEmpty ?? false
-                                      ? user!.displayName
-                                      : 'Guest Seeker',
-                                  gender: user?.gender,
-                                  size: 92,
-                                  showEditBadge: true,
-                                  isOffline: isOffline,
-                                  showOfflineBadge: isOffline,
-                                  fallbackToEmblem: false,
-                                  onTap: _openAvatarPickerDirectly,
-                                ),
+                              child: SeekerAvatar(
+                                avatarUrl: user?.avatarUrl,
+                                displayName:
+                                    user?.displayName.isNotEmpty ?? false
+                                    ? user!.displayName
+                                    : 'Guest Seeker',
+                                gender: user?.gender,
+                                size: 92,
+                                showEditBadge: true,
+                                isOffline: isOffline,
+                                showOfflineBadge: isOffline,
+                                fallbackToEmblem: false,
+                                onTap: _openAvatarPickerDirectly,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -1014,27 +903,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       children: [
                                         Row(
                                           children: [
-                                              Container(
-                                                width: 38,
-                                                height: 38,
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                      BorderRadius.circular(11),
-                                                  color:
-                                                      (isAuthenticated
-                                                              ? (isOffline
-                                                                    ? AtmaColors
-                                                                          .gold
-                                                                    : Colors
-                                                                          .green)
-                                                              : AtmaColors
-                                                                    .primaryCta)
-                                                          .withValues(
-                                                            alpha: isDark
-                                                                ? .20
-                                                                : .12,
-                                                          ),
-                                                ),
+                                            SizedBox(
+                                              width: 24,
+                                              child: Center(
                                                 child: Icon(
                                                   isAuthenticated
                                                       ? (isOffline
@@ -1042,18 +913,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                                   .cloud_off_rounded
                                                             : Icons
                                                                   .cloud_done_rounded)
-                                                      : Icons.person_outline_rounded,
+                                                      : Icons
+                                                            .person_outline_rounded,
                                                   color: isAuthenticated
                                                       ? (isOffline
-                                                            ? AtmaColors.gold
+                                                            ? AtmaColors.touchUp(
+                                                                context,
+                                                              )
                                                             : onlineColor)
                                                       : AtmaColors.accent(
                                                           context,
                                                         ),
-                                                  size: 18,
+                                                  size: AtmaTokens.iconMd,
                                                 ),
                                               ),
-                                              const SizedBox(width: 12),
+                                            ),
+                                            const SizedBox(width: 14),
                                               Expanded(
                                                 child: Column(
                                                   crossAxisAlignment:
@@ -1100,79 +975,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               ),
                                           ],
                                         ),
-                                        const SizedBox(height: 10),
-                                        SizedBox(
-                                          width: double.infinity,
-                                          child: isAuthenticated
-                                              ? TextButton.icon(
-                                                  onPressed: _confirmSignOut,
-                                                  icon: const Icon(
-                                                    Icons.logout_rounded,
-                                                    size: 16,
-                                                  ),
-                                                  label: const AtmaText(
-                                                    'Sign Out',
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                                  ),
-                                                  style: TextButton.styleFrom(
-                                                    minimumSize: const Size(
-                                                      0,
-                                                      42,
-                                                    ),
-                                                    backgroundColor: theme
-                                                        .colorScheme
-                                                        .error
-                                                        .withValues(
-                                                          alpha: isDark
-                                                              ? 0.16
-                                                              : 0.08,
-                                                        ),
-                                                    foregroundColor:
-                                                        theme.colorScheme.error,
-                                                    shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            14,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                )
-                                              : AtmaFilledButton.icon(
-                                                  onPressed: _openLogin,
-                                                  icon: const Icon(
-                                                    Icons.login_rounded,
-                                                    size: 17,
-                                                  ),
-                                                  label: const AtmaText(
-                                                    'Sign In',
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                                  ),
-                                                  style:
-                                                      FilledButton.styleFrom(
-                                                        minimumSize: const Size(
-                                                          0,
-                                                          40,
-                                                        ),
-                                                        shape: RoundedRectangleBorder(
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                12,
-                                                              ),
-                                                        ),
-                                                      ),
+                                        if (!isAuthenticated) ...[
+                                          const SizedBox(height: 10),
+                                          SizedBox(
+                                            width: double.infinity,
+                                            child: AtmaFilledButton.icon(
+                                              onPressed: _openLogin,
+                                              icon: const Icon(
+                                                Icons.login_rounded,
+                                                size: 17,
+                                              ),
+                                              label: const AtmaText(
+                                                'Sign In',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
                                                 ),
-                                        ),
+                                              ),
+                                              style: FilledButton.styleFrom(
+                                                minimumSize: const Size(0, 40),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -1184,17 +1013,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         .withValues(alpha: 0.09),
                                   ),
                                   ListTile(
-                                    leading: Container(
-                                      width: 38,
-                                      height: 38,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(11),
-                                        color: AtmaColors.gold.withValues(
-                                          alpha: isDark ? 0.18 : 0.12,
-                                        ),
-                                      ),
-                                      child: const DipaIcon(size: 19),
+                                    leading: const SizedBox(
+                                      width: 24,
+                                      child: Center(child: DipaIcon(size: 20)),
                                     ),
                                     title: const AtmaText(
                                       'Dipa Hub',
@@ -1257,6 +1078,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     context: context,
                                     icon: Icons.auto_stories_outlined,
+                                    iconColor: sectionAccent,
                                     title: 'Reading & Study',
                                     summary: readingSummary,
                                     translateSummary: false,
@@ -1270,6 +1092,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     context: context,
                                     icon: Icons.record_voice_over_outlined,
+                                    iconColor: sectionAccent,
                                     title: 'Chanting & Audio',
                                     summary: chantingSummary,
                                     translateSummary: false,
@@ -1283,6 +1106,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     context: context,
                                     icon: Icons.verified_user_outlined,
+                                    iconColor: sectionAccent,
                                     title: 'Study Data & Privacy',
                                     summary: studyDataSummary,
                                     translateSummary: false,
@@ -1309,6 +1133,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               label: 'APP & DEVICE SETTINGS',
                               scopeCaption: 'This device only',
                               scopeIcon: Icons.smartphone_rounded,
+                              scopeColor: onlineColor,
                             ),
                             _settingsGroupCard(
                               context: context,
@@ -1320,6 +1145,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     context: context,
                                     icon: Icons.palette_outlined,
+                                    iconColor: onlineColor,
                                     title: 'Appearance & Language',
                                     summary: appearanceSummary,
                                     translateSummary: false,
@@ -1333,6 +1159,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     key: widget.notificationOptionKey,
                                     context: context,
                                     icon: Icons.notifications_none_rounded,
+                                    iconColor: onlineColor,
                                     title: 'Notifications & Reminders',
                                     summary: app.notificationSettings.enabled
                                         ? 'Enabled'
@@ -1350,6 +1177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     context: context,
                                     icon: Icons.download_for_offline_outlined,
+                                    iconColor: onlineColor,
                                     title: 'Offline Scriptures',
                                     summary: 'Manage editions & local storage',
                                     onTap: () => showOfflineScripturesSheet(
@@ -1362,6 +1190,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     key: const ValueKey('device_about_option'),
                                     context: context,
                                     icon: Icons.info_outline_rounded,
+                                    iconColor: onlineColor,
                                     title: 'About & Legal',
                                     summary: 'ĀtmaDīpa v1.0.0 · Light Yourself',
                                     onTap: _openAboutHubSheet,
@@ -1392,7 +1221,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 label: 'DEVELOPER OPTIONS',
                                 scopeCaption: 'Advanced · Local',
                                 scopeIcon: Icons.code_rounded,
-                                scopeColor: AtmaColors.gold,
+                                scopeColor: AtmaColors.touchUp(context),
                               ),
                               _settingsGroupCard(
                                 context: context,
@@ -1402,7 +1231,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   context: context,
                                   icon: Icons.developer_mode_rounded,
-                                  iconColor: AtmaColors.gold,
+                                  iconColor: AtmaColors.touchUp(context),
                                   title: 'Developer Options & AI',
                                   summary:
                                       '${app.selectedAiProvider.name} · ${app.aiAccessMode == AiAccessMode.diptiCredits ? context.tr('Managed') : context.tr('Custom Key')}',
@@ -1413,9 +1242,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AtmaColors.gold.withValues(
-                                        alpha: 0.16,
-                                      ),
+                                      color: AtmaColors.touchUpTint(context),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -1424,7 +1251,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 0.5,
-                                        color: AtmaColors.gold,
+                                        color: AtmaColors.touchUpTintText(
+                                          context,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1474,7 +1303,6 @@ class _ErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.errorContainer,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.error.withValues(alpha: .35)),
       ),
       child: Row(
         children: [
@@ -1613,15 +1441,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: isDark ? Colors.white12 : Colors.black12,
-        ),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: isDark ? Colors.white12 : Colors.black12,
-        ),
+        borderSide: BorderSide.none,
       ),
     );
   }
@@ -1916,9 +1740,6 @@ class _InfoSectionCard extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.04)
             : Colors.black.withValues(alpha: 0.025),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AtmaColors.line(context).withValues(alpha: 0.16),
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2134,7 +1955,7 @@ class _PrivacyPolicySheet extends StatelessWidget {
                       icon: Icons.delete_sweep_outlined,
                       title: '6. Your Control & Data Deletion',
                       body:
-                          'You may sign out, clear local preferences, or update your profile at any time from the Profile screen. Signing out immediately isolates your cloud data from the active guest session.',
+                          'You may update your profile, clear local preferences, sign out, or permanently delete your account and cloud data anytime under Profile → Study Data & Privacy → Account & Session.',
                     ),
                   ],
                 ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:atmadeepa/app_controller.dart';
@@ -44,66 +44,96 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(app.route.destination, Destination.profile);
-        expect(find.text('Sign Out of Account'), findsOneWidget);
         expect(find.text('Rajarshi Janaka'), findsOneWidget);
+        // Sign out is not prominently exposed on the profile hero card.
+        expect(find.text('Sign Out of Account'), findsNothing);
+        expect(find.byKey(const ValueKey('profile_sign_out_button')), findsNothing);
 
-        // 3. Tap Sign Out -> Confirmation prompt appears
-        await tester.tap(find.text('Sign Out of Account'));
+        Future<void> openAccountSession() async {
+          final opt = find.byKey(const ValueKey('profile_study_data_option'));
+          await tester.ensureVisible(opt);
+          await tester.tap(opt);
+          await tester.pumpAndSettle();
+          final disc = find.byKey(const ValueKey('account_session_disclosure'));
+          await tester.ensureVisible(disc);
+          await tester.tap(disc);
+          await tester.pumpAndSettle();
+        }
+
+        // Stay signed in via retention dialog
+        await openAccountSession();
+        final signOut = find.byKey(const ValueKey('profile_sign_out_button'));
+        await tester.ensureVisible(signOut);
+        await tester.tap(signOut);
         await tester.pumpAndSettle();
-
-        expect(find.text('Sign Out?'), findsOneWidget);
-
-        // 4. Cancel confirmation -> User remains signed in and on profile
-        await tester.tap(find.text('Cancel'));
+        await tester.tap(find.byKey(const ValueKey('stay_signed_in_button')));
         await tester.pumpAndSettle();
-
         expect(app.auth.isAuthenticated, isTrue);
-        expect(app.route.destination, Destination.profile);
-        expect(find.text('Sign Out of Account'), findsOneWidget);
 
-        // 5. Tap Sign Out again -> Confirm sign out
-        await tester.tap(find.text('Sign Out of Account'));
+        // Sign out anyway
+        await tester.tap(signOut);
         await tester.pumpAndSettle();
-        expect(find.text('Sign Out?'), findsOneWidget);
-
-        await tester.tap(find.widgetWithText(FilledButton, 'Sign Out'));
-
-        // Pump frame to finish confirmation dialog dismissal and show "Signing out..." popup
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(find.textContaining('Signing out'), findsOneWidget);
-
-        // Wait for sign out and dismiss animation to settle
+        await tester.tap(find.byKey(const ValueKey('confirm_sign_out_button')));
         await tester.pumpAndSettle();
 
-        // 6. Verify user is signed out, pop up is gone, and NOT returned to home
         expect(app.auth.isAuthenticated, isFalse);
         expect(app.route.destination, Destination.profile);
-        expect(find.text('Guest Seeker'), findsOneWidget);
-        expect(find.text('Sign In to Sync Data'), findsOneWidget);
-
-        // 7. Test signing in from the profile screen
-        await tester.tap(find.text('Sign In to Sync Data'));
-        await tester.pumpAndSettle();
-
-        // Fill in email and password
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'seeker@vedanta.org'),
-          'janaka@vedanta.org',
-        );
-        await tester.enterText(
-          find.widgetWithText(TextFormField, '••••••••'),
-          'videha_mukti_123',
-        );
-        await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
-        await tester.pumpAndSettle();
-
-        // 8. After sign in, does not return to home, goes back to profile page with updated user
-        expect(app.auth.isAuthenticated, isTrue);
-        expect(app.route.destination, Destination.profile);
-        expect(find.text('Rajarshi Janaka'), findsOneWidget);
-        expect(find.text('Sign Out of Account'), findsOneWidget);
+        expect(find.text('Guest Seeker', skipOffstage: false), findsOneWidget);
+        expect(find.text('Sign In', skipOffstage: false), findsWidgets);
       },
     );
+
+    testWidgets('permanently deletes account after typing DELETE', (
+      tester,
+    ) async {
+      final identity = TestIdentity();
+      final app = AppController(
+        catalog,
+        auth: AuthService(identity: identity),
+        syncService: CloudSyncService(store: TestStore()),
+      )..enterPreview();
+      final user = await app.auth.signUp(
+        email: 'janaka@vedanta.org',
+        password: 'videha_mukti_123',
+        displayName: 'Rajarshi Janaka',
+      );
+      app.completeAuth(user.user!);
+
+      await tester.pumpWidget(AtmadipaApp(controller: app));
+      await tester.pumpAndSettle();
+      app.go(Destination.profile);
+      await tester.pumpAndSettle();
+
+      final opt = find.byKey(const ValueKey('profile_study_data_option'));
+      await tester.ensureVisible(opt);
+      await tester.tap(opt);
+      await tester.pumpAndSettle();
+      final disc = find.byKey(const ValueKey('account_session_disclosure'));
+      await tester.ensureVisible(disc);
+      await tester.tap(disc);
+      await tester.pumpAndSettle();
+      final del = find.byKey(const ValueKey('delete_account_permanently_button'));
+      await tester.ensureVisible(del);
+      await tester.tap(del);
+      await tester.pumpAndSettle();
+
+      final confirm = find.byKey(const ValueKey('confirm_delete_account_button'));
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      await tester.enterText(
+        find.byKey(const ValueKey('delete_account_confirm_input')),
+        'DELETE',
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+
+      expect(app.auth.isAuthenticated, isFalse);
+      expect(identity.users, isEmpty);
+      expect(app.diptiBalance, 0);
+    });
   });
 }
+
+
+

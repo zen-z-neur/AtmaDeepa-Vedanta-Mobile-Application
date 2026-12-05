@@ -5,6 +5,7 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../services/practice_milestone.dart';
 import '../ui_components.dart';
+import '../widgets/atma_skeletons.dart';
 import '../widgets/practice_badges.dart';
 import 'circle_practice.dart';
 import 'sangha_service.dart';
@@ -51,7 +52,12 @@ class _CirclePracticeViewState extends State<CirclePracticeView> {
             ),
           );
         }
-        if (!snapshot.hasData) return const LinearProgressIndicator();
+        if (!snapshot.hasData) {
+          return const AtmaListSkeleton(
+            itemCount: 3,
+            padding: EdgeInsets.symmetric(vertical: 8),
+          );
+        }
         final now = app.dipti.streak.now;
         final members =
             snapshot.requireData

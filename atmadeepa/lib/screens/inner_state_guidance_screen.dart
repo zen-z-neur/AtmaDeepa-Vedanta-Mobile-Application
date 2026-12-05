@@ -249,20 +249,9 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                     key: ValueKey('sanctuary_card_${focusedState.id}_$gender'),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF1E1814)
-                          : const Color(0xFFFFFBF5),
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: accent.withValues(alpha: isDark ? 0.35 : 0.22),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
-                          blurRadius: 28,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
+                          ? AtmaColors.surfaceDark
+                          : AtmaColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(24),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
@@ -297,8 +286,8 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                                       Colors.black.withValues(alpha: 0.45),
                                       Colors.transparent,
                                       isDark
-                                          ? const Color(0xFF1E1814)
-                                          : const Color(0xFFFFFBF5),
+                                          ? AtmaColors.surfaceDark
+                                          : AtmaColors.surfaceLight,
                                     ],
                                     stops: const [0.0, 0.45, 1.0],
                                   ),
@@ -430,18 +419,8 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                                       vertical: 11,
                                     ),
                                     decoration: BoxDecoration(
-                                      color:
-                                          (isDark ? Colors.white : Colors.black)
-                                              .withValues(
-                                                alpha: isDark ? 0.05 : 0.035,
-                                              ),
+                                      color: AtmaColors.subtleSurface(context),
                                       borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: accent.withValues(
-                                          alpha: isDark ? 0.35 : 0.22,
-                                        ),
-                                        width: 1.0,
-                                      ),
                                     ),
                                     child: Row(
                                       crossAxisAlignment:
@@ -796,15 +775,9 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: isDark
-                    ? const Color(0xFF1D1714).withValues(alpha: 0.90)
-                    : Colors.white.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isFocused
-                      ? accent
-                      : AtmaColors.muted(context).withValues(alpha: 0.2),
-                  width: isFocused ? 1.2 : 0.6,
-                ),
+                    ? AtmaColors.surfaceDark.withValues(alpha: 0.92)
+                    : Colors.white.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 state.titleFor(lang),
@@ -929,10 +902,11 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
               ] else ...[
                 Text(
                   state.sankalpaSanskrit,
-                  style: TextStyle(
-                    fontFamily: widget.app.sanskritFont,
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
+                  locale: const Locale('sa'),
+                  style: AtmaType.scripture(
+                    fontName: widget.app.sanskritFont,
+                    size: 16.5,
+                    weight: FontWeight.w700,
                     color: accent,
                     height: 1.5,
                   ),
@@ -1007,12 +981,13 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
               // Sanskrit text with sanskrit font
               Text(
                 verse.original,
+                locale: const Locale('sa'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: widget.app.sanskritFont,
-                  fontSize: 16,
+                style: AtmaType.scripture(
+                  fontName: widget.app.sanskritFont,
+                  size: 16,
                   height: 1.70,
-                  fontWeight: FontWeight.w600,
+                  weight: FontWeight.w600,
                   color: isDark
                       ? const Color(0xFFFFFAED)
                       : const Color(0xFF2C241E),
@@ -1121,19 +1096,14 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: isDone
-                              ? accent
-                              : (isDark ? Colors.white10 : Colors.black12),
-                          shape: BoxShape.circle,
-                        ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
                         child: Icon(
-                          isDone ? Icons.check_rounded : step.icon,
-                          size: 17,
-                          color: isDone ? Colors.white : accent,
+                          isDone ? Icons.check_circle_rounded : step.icon,
+                          size: 20,
+                          color: isDone
+                              ? AtmaColors.touchUp(context)
+                              : accent,
                         ),
                       ),
                       const SizedBox(width: 12),

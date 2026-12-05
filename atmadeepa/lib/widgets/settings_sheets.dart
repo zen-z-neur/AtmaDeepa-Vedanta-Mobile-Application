@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
@@ -104,19 +105,10 @@ class _SheetIconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = scope == SettingsScope.developer
-        ? Theme.of(context).colorScheme.tertiary
-        : AtmaColors.actionGradient(context).first;
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(11),
-        color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
-      ),
-      child: Icon(icon, size: 19, color: accent),
-    );
+        ? AtmaColors.touchUp(context)
+        : AtmaColors.accent(context);
+    return Icon(icon, size: AtmaTokens.iconLg, color: accent);
   }
 }
 
@@ -127,12 +119,11 @@ class _ScopePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final (label, icon, color) = switch (scope) {
       SettingsScope.profile => (
         'Synced with your account',
         Icons.cloud_done_outlined,
-        isDark ? Colors.greenAccent : Colors.green[800]!,
+        AtmaColors.accent(context),
       ),
       SettingsScope.device => (
         'Native to this device',
@@ -142,7 +133,7 @@ class _ScopePill extends StatelessWidget {
       SettingsScope.developer => (
         'Developer · This device only',
         Icons.code_rounded,
-        AtmaColors.gold,
+        AtmaColors.touchUp(context),
       ),
     };
 
@@ -172,22 +163,15 @@ Widget _sheetCard(BuildContext context, {required Widget child}) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return Container(
     decoration: BoxDecoration(
-      color: isDark
-          ? Colors.white.withValues(alpha: 0.055)
-          : Colors.white.withValues(alpha: 0.90),
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.035),
-          blurRadius: 14,
-          offset: const Offset(0, 3),
-        ),
-      ],
+      color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+      borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
     ),
     child: Material(
       color: Colors.transparent,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+      ),
       child: child,
     ),
   );
@@ -474,10 +458,403 @@ Future<void> showStudyDataPrivacySheet(
               ],
             ),
           ),
+          if (app.auth.isAuthenticated) ...[
+            const SizedBox(height: 12),
+            _sheetCard(
+              ctx,
+              child: Theme(
+                data: theme.copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: const ValueKey('account_session_disclosure'),
+                  initiallyExpanded: false,
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  childrenPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.manage_accounts_outlined,
+                    size: 19,
+                    color: AtmaColors.muted(ctx),
+                  ),
+                  title: AtmaText(
+                    'Account & Session',
+                    style: titleStyle?.copyWith(
+                      fontSize: 13.5,
+                      color: AtmaColors.muted(ctx),
+                    ),
+                  ),
+                  subtitle: AtmaText(
+                    'Session & permanent account deletion',
+                    style: subtitleStyle.copyWith(fontSize: 11.5),
+                  ),
+                  iconColor: AtmaColors.muted(ctx),
+                  collapsedIconColor: AtmaColors.muted(ctx),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                      child: Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.06,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.spa_outlined,
+                              size: 17,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: AtmaText(
+                                'Staying signed in keeps your daily Sadhana streak, Dipa offerings, personal verse notes, and Sangha circles synced automatically.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.82,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      key: const ValueKey('profile_sign_out_button'),
+                      dense: true,
+                      leading: Icon(
+                        Icons.logout_rounded,
+                        size: 18,
+                        color: AtmaColors.muted(ctx),
+                      ),
+                      title: AtmaText(
+                        'Sign out of this device',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: AtmaColors.muted(ctx),
+                        ),
+                      ),
+                      onTap: () => _confirmSignOutWithRetention(ctx, app),
+                    ),
+                    divider,
+                    ListTile(
+                      key: const ValueKey('delete_account_permanently_button'),
+                      leading: Icon(
+                        Icons.delete_forever_outlined,
+                        size: 20,
+                        color: theme.colorScheme.error,
+                      ),
+                      title: AtmaText(
+                        'Delete Account Permanently',
+                        style: titleStyle?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                      subtitle: AtmaText(
+                        'Permanently erase your account, cloud data, and Sangha profile.',
+                        style: subtitleStyle,
+                      ),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: theme.colorScheme.error,
+                      ),
+                      onTap: () => _confirmDeleteAccountPermanently(ctx, app),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       );
     },
   );
+}
+
+Future<void> _confirmSignOutWithRetention(
+  BuildContext sheetContext,
+  AppController app,
+) async {
+  final signOutConfirmed = await showGlassDialog<bool>(
+    context: sheetContext,
+    builder: (dialogCtx) => AlertDialog(
+      title: const AtmaText('Stay in your sanctuary?'),
+      content: const AtmaText(
+        'Signing out pauses cloud sync on this device. Your Sadhana streak, Dipa offerings, and personal notes remain safe—staying signed in keeps your daily practice seamless.',
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('confirm_sign_out_button'),
+          onPressed: () => Navigator.of(dialogCtx).pop(true),
+          child: AtmaText(
+            'Sign Out Anyway',
+            style: TextStyle(
+              color: AtmaColors.muted(dialogCtx),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        AtmaFilledButton(
+          key: const ValueKey('stay_signed_in_button'),
+          onPressed: () => Navigator.of(dialogCtx).pop(false),
+          child: const AtmaText('Stay Signed In'),
+        ),
+      ],
+    ),
+  );
+
+  if (signOutConfirmed != true || !sheetContext.mounted) return;
+
+  showGlassDialog<void>(
+    context: sheetContext,
+    barrierDismissible: false,
+    builder: (_) => const PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2.2),
+            ),
+            SizedBox(width: 16),
+            AtmaText(
+              'Signing out...',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  try {
+    await Future.wait([
+      app.signOut(preserveRoute: true),
+      Future<void>.delayed(const Duration(milliseconds: 500)),
+    ]);
+  } finally {
+    if (sheetContext.mounted) {
+      final rootNav = Navigator.of(sheetContext, rootNavigator: true);
+      if (rootNav.canPop()) {
+        rootNav.pop();
+      }
+      final sheetNav = Navigator.of(sheetContext);
+      if (sheetNav.canPop()) {
+        sheetNav.pop();
+      }
+    }
+  }
+}
+
+Future<void> _confirmDeleteAccountPermanently(
+  BuildContext sheetContext,
+  AppController app,
+) async {
+  final confirmController = TextEditingController();
+  var busy = false;
+  String? errorText;
+
+  try {
+    final deleted = await showGlassDialog<bool>(
+      context: sheetContext,
+      barrierDismissible: false,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final typedDelete =
+              confirmController.text.trim().toUpperCase() == 'DELETE';
+          final errorColor = Theme.of(ctx).colorScheme.error;
+
+          Future<void> handleDelete() async {
+            if (!typedDelete || busy) return;
+            setDialogState(() {
+              busy = true;
+              errorText = null;
+            });
+            try {
+              await app.deleteAccount();
+              if (ctx.mounted) Navigator.of(ctx).pop(true);
+            } on FirebaseAuthException catch (e) {
+              if (e.code == 'requires-recent-login' && ctx.mounted) {
+                final password = await _promptReauthPasswordDialog(ctx);
+                if (password == null || password.isEmpty) {
+                  if (ctx.mounted) {
+                    setDialogState(() {
+                      busy = false;
+                      errorText =
+                          'Re-authentication is required before deleting your account.';
+                    });
+                  }
+                  return;
+                }
+                try {
+                  await app.deleteAccount(password: password);
+                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                } catch (innerError) {
+                  if (ctx.mounted) {
+                    setDialogState(() {
+                      busy = false;
+                      errorText =
+                          'Could not verify credentials ($innerError). Try again.';
+                    });
+                  }
+                }
+              } else if (ctx.mounted) {
+                setDialogState(() {
+                  busy = false;
+                  errorText =
+                      e.message ??
+                      'Could not delete account right now. Please try again.';
+                });
+              }
+            } catch (e) {
+              if (ctx.mounted) {
+                setDialogState(() {
+                  busy = false;
+                  errorText = 'Could not delete account: $e';
+                });
+              }
+            }
+          }
+
+          return AlertDialog(
+            key: const ValueKey('delete_account_dialog'),
+            title: Row(
+              children: [
+                Icon(Icons.delete_forever_outlined, color: errorColor),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: AtmaText('Delete Account Permanently?'),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AtmaText(
+                    'This permanently erases your AtmaDeepa account, synced bookmarks, verse notes, Dipa balance, and Sangha profile. This action cannot be undone.',
+                    style: TextStyle(height: 1.45),
+                  ),
+                  const SizedBox(height: 12),
+                  const AtmaText(
+                    'Type DELETE to confirm permanent deletion:',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    key: const ValueKey('delete_account_confirm_input'),
+                    controller: confirmController,
+                    enabled: !busy,
+                    autocorrect: false,
+                    textCapitalization: TextCapitalization.characters,
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: const InputDecoration(
+                      hintText: 'DELETE',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  if (errorText != null) ...[
+                    const SizedBox(height: 8),
+                    AtmaText(
+                      errorText!,
+                      style: TextStyle(fontSize: 12, color: errorColor),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => Navigator.of(ctx).pop(false),
+                child: const AtmaText('Cancel'),
+              ),
+              FilledButton(
+                key: const ValueKey('confirm_delete_account_button'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: errorColor,
+                  foregroundColor: Theme.of(ctx).colorScheme.onError,
+                ),
+                onPressed: (!typedDelete || busy) ? null : handleDelete,
+                child: AtmaText(busy ? 'Deleting…' : 'Delete Permanently'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (deleted == true && sheetContext.mounted) {
+      final nav = Navigator.of(sheetContext);
+      if (nav.canPop()) {
+        nav.pop();
+      }
+      showMessage(
+        sheetContext,
+        'Your account and synced data have been permanently deleted.',
+      );
+    }
+  } finally {
+    // Controller intentionally not disposed: the dialog's exit animation still
+    // references it after the route future completes.
+  }
+}
+
+Future<String?> _promptReauthPasswordDialog(BuildContext context) async {
+  final controller = TextEditingController();
+  try {
+    return await showGlassDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const AtmaText('Confirm Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AtmaText(
+              'For your security, enter your account password to complete permanent deletion.',
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('delete_account_password_input'),
+              controller: controller,
+              obscureText: true,
+              decoration: const InputDecoration(
+                hintText: 'Password',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(null),
+            child: const AtmaText('Cancel'),
+          ),
+          AtmaFilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const AtmaText('Continue'),
+          ),
+        ],
+      ),
+    );
+  } finally {
+    // See note above: avoid disposing while the exit animation runs.
+  }
 }
 
 // =============================================================================
@@ -748,22 +1125,19 @@ class _ThemeSelectionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final selectedBg = AtmaColors.actionColors[theme.brightness]!.first;
 
     return Semantics(
       button: true,
       selected: isSelected,
       label: '$label theme',
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         constraints: const BoxConstraints(minHeight: 46),
         decoration: BoxDecoration(
-          gradient: isSelected ? AtmaColors.actionFill(context) : null,
-          color: isSelected ? null : AtmaColors.glassFill(context),
-          borderRadius: BorderRadius.circular(12),
-          border: isSelected
-              ? null
-              : Border.all(color: AtmaColors.glassEdge(context), width: 1.0),
+          color: isSelected ? selectedBg : AtmaColors.subtleSurface(context),
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
         ),
         child: Material(
           color: Colors.transparent,
@@ -808,3 +1182,4 @@ class _ThemeSelectionChip extends StatelessWidget {
     );
   }
 }
+

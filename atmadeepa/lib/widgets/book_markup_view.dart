@@ -168,18 +168,10 @@ class BookSegmentWidget extends StatelessWidget {
             : (isEnglish ? 'SHLOKA' : 'श्लोकः');
         return Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: dark
-                  ? const [Color(0xFF381F15), Color(0xFF26130B)]
-                  : const [Color(0xFFFFF1E5), Color(0xFFF9D8C2)],
-            ),
-            border: Border.all(
-              color: accent.withValues(alpha: dark ? 0.28 : 0.18),
-              width: 1,
-            ),
+            color: dark
+                ? AtmaColors.accentTintDark
+                : AtmaColors.accentTintLight,
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           child: Column(
@@ -225,9 +217,7 @@ class BookSegmentWidget extends StatelessWidget {
                   size: 19 * fontScale,
                   weight: FontWeight.w600,
                   height: 1.58,
-                  color: dark
-                      ? const Color(0xFFFFF6EE)
-                      : const Color(0xFF1E1008),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               if (onPlay != null) ...[
@@ -246,33 +236,9 @@ class BookSegmentWidget extends StatelessWidget {
                             vertical: 12,
                           ),
                           decoration: ShapeDecoration(
-                            gradient: isPlaying
-                                ? LinearGradient(
-                                    colors: dark
-                                        ? const [
-                                            Color(0xFFE65100),
-                                            Color(0xFFC2410C),
-                                          ]
-                                        : const [
-                                            Color(0xFFF97316),
-                                            Color(0xFFEA580C),
-                                          ],
-                                  )
-                                : AtmaColors.actionFill(context),
+                            color: AtmaColors.actionColors[
+                                Theme.of(context).brightness]!.first,
                             shape: const StadiumBorder(),
-                            shadows: [
-                              BoxShadow(
-                                color:
-                                    (isPlaying
-                                            ? const Color(0xFFF97316)
-                                            : AtmaColors.accent(context))
-                                        .withValues(
-                                          alpha: dark ? 0.45 : 0.32,
-                                        ),
-                                blurRadius: isPlaying ? 16 : 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,

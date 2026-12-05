@@ -65,7 +65,6 @@ class HomeSadhanaSection extends StatelessWidget {
     final lang = context.appLanguage;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final primary = theme.colorScheme.primary;
     final doneToday =
         !app.isLimitedAccessMode && app.isSadhanaDoneToday(practice.id);
     final repeatCount = app.sadhanaCountFor(practice.id);
@@ -77,37 +76,20 @@ class HomeSadhanaSection extends StatelessWidget {
     };
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
 
-    final inkColor = isDark ? const Color(0xFFFFF6EE) : const Color(0xFF1E1008);
-    final mutedColor = isDark
-        ? SadhanaPalette.muted
-        : const Color(0xFF6B4E3B);
-    final accentColor = isDark ? SadhanaPalette.gold : primary;
-    final softAccentColor = isDark
-        ? SadhanaPalette.goldSoft
-        : const Color(0xFF8C4A22);
-    final sageColor = isDark ? SadhanaPalette.sage : const Color(0xFF3E6B48);
+    final inkColor = theme.colorScheme.onSurface;
+    final mutedColor = AtmaColors.muted(context);
+    final softAccentColor = AtmaColors.muted(context);
+    final sageColor = AtmaColors.touchUp(context);
 
-    return Container(
+    return ClipRRect(
       key: const ValueKey('home-daily-practice-card'),
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? const [Color(0xFF381F15), Color(0xFF26130B)]
-              : const [Color(0xFFFFF1E5), Color(0xFFF9D8C2)],
+      borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+          border: Border(left: BorderSide(color: sageColor, width: 3.5)),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: AnimatedSwitcher(
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
@@ -155,7 +137,7 @@ class HomeSadhanaSection extends StatelessWidget {
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.1,
-                                  color: accentColor,
+                                  color: sageColor,
                                 ),
                               ),
                             ),
@@ -256,9 +238,6 @@ class HomeSadhanaSection extends StatelessWidget {
                           const SizedBox(height: 16),
                           AtmaFilledButton.icon(
                             key: const ValueKey('home-practice-begin-btn'),
-                            style: FilledButton.styleFrom(
-                              shape: const StadiumBorder(),
-                            ),
                             onPressed: () {
                               if (app.isLimitedAccessMode) {
                                 showFeatureUnavailableSheet(
@@ -303,14 +282,14 @@ class HomeSadhanaSection extends StatelessWidget {
                             icon: Icon(
                               Icons.explore_outlined,
                               size: 15,
-                              color: accentColor,
+                              color: sageColor,
                             ),
                             label: AtmaText(
                               'Explore Practices',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: accentColor,
+                                color: sageColor,
                               ),
                             ),
                           ),
@@ -323,6 +302,7 @@ class HomeSadhanaSection extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

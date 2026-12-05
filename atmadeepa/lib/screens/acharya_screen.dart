@@ -1436,12 +1436,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         final subtitleColor = isDark
             ? const Color(0xFFB5ABA2)
             : const Color(0xFF5C554F);
-        final cardBg = isDark
-            ? const Color(0xFF1E1713)
-            : const Color(0xFFFFFFFF);
-        final cardBorder = isDark
-            ? const Color(0xFF38261D)
-            : const Color(0xFFEBE3D8);
+        final cardBg = isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight;
+        final cardBorder = Theme.of(context).colorScheme.outlineVariant;
         final contextVerse = app.catalog.findPassage(widget.verseId ?? '');
 
         final filteredInquiries = selectedStreamId == 'all'
@@ -1648,6 +1644,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                               icon: app.aiReady
                                   ? Icons.auto_awesome_rounded
                                   : Icons.offline_bolt_outlined,
+                              tone: app.aiReady ? AtmaTone.contemplation : null,
                             ),
                           ],
                         ),
@@ -2140,10 +2137,6 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         decoration: BoxDecoration(
           color: errorColor.withValues(alpha: isDark ? 0.16 : 0.08),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: errorColor.withValues(alpha: isDark ? 0.40 : 0.28),
-            width: 1,
-          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2251,32 +2244,15 @@ class _AcharyaScreenState extends State<AcharyaScreen>
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            gradient: isUser
-                ? LinearGradient(
-                    colors: AtmaColors.actionGradient(context),
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null,
-            color: isUser ? null : AtmaColors.acharyaBubbleMass(context),
+            color: isUser
+                ? AtmaColors.actionColors[Theme.of(context).brightness]!.first
+                : AtmaColors.acharyaBubbleMass(context),
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(20),
-              topRight: const Radius.circular(20),
-              bottomLeft: Radius.circular(isUser ? 20 : 5),
-              bottomRight: Radius.circular(isUser ? 5 : 20),
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(isUser ? 18 : 5),
+              bottomRight: Radius.circular(isUser ? 5 : 18),
             ),
-            boxShadow: [
-              if (isUser)
-                BoxShadow(
-                  color:
-                      (isDark
-                              ? const Color(0xFFB94728)
-                              : const Color(0xFFC84926))
-                          .withValues(alpha: 0.28),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2611,54 +2587,19 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     height: isSelected ? 54 : 46,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isSelected
-                            ? color
-                            : color.withValues(alpha: isDark ? 0.40 : 0.28),
-                        width: isSelected ? 2.5 : 1.5,
-                      ),
-                      boxShadow: [
-                        if (isSelected)
-                          BoxShadow(
-                            color: color.withValues(
-                              alpha: isDark ? 0.55 : 0.40,
-                            ),
-                            blurRadius: 10,
-                            spreadRadius: 2,
-                          )
-                        else
-                          BoxShadow(
-                            color: Colors.black.withValues(
-                              alpha: isDark ? 0.25 : 0.07,
-                            ),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                      ],
+                      color: isSelected
+                          ? color.withValues(alpha: 0.16)
+                          : AtmaColors.subtleSurface(context),
                     ),
                     child: ClipOval(
                       child: asset != null
                           ? CloudAssetManager.instance.buildImage(
                               assetPath: asset,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                color: color.withValues(alpha: 0.2),
-                                child: Icon(topic.icon, color: color, size: 22),
-                              ),
+                              errorBuilder: (_, _, _) =>
+                                  Icon(topic.icon, color: color, size: 22),
                             )
-                          : Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    color.withValues(alpha: 0.28),
-                                    color.withValues(alpha: 0.12),
-                                  ],
-                                ),
-                              ),
-                              child: Icon(topic.icon, color: color, size: 22),
-                            ),
+                          : Icon(topic.icon, color: color, size: 22),
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -2811,32 +2752,15 @@ class _AcharyaScreenState extends State<AcharyaScreen>
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            gradient: isUser
-                ? LinearGradient(
-                    colors: AtmaColors.actionGradient(context),
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null,
-            color: isUser ? null : AtmaColors.acharyaBubbleMass(context),
+            color: isUser
+                ? AtmaColors.actionColors[Theme.of(context).brightness]!.first
+                : AtmaColors.acharyaBubbleMass(context),
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(20),
-              topRight: const Radius.circular(20),
-              bottomLeft: Radius.circular(isUser ? 20 : 5),
-              bottomRight: Radius.circular(isUser ? 5 : 20),
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(isUser ? 18 : 5),
+              bottomRight: Radius.circular(isUser ? 5 : 18),
             ),
-            boxShadow: [
-              if (isUser)
-                BoxShadow(
-                  color:
-                      (isDark
-                              ? const Color(0xFFB94728)
-                              : const Color(0xFFC84926))
-                          .withValues(alpha: 0.28),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2972,21 +2896,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         isInner ? 'inner-rounded-composer' : 'acharya-rounded-composer',
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1713) : Colors.white,
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: focusNode.hasFocus
-              ? AtmaColors.accent(context)
-              : (isDark ? const Color(0xFF38261D) : const Color(0xFFE8DDD4)),
-          width: focusNode.hasFocus ? 1.5 : 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
@@ -3005,10 +2916,6 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                   color: Theme.of(context).colorScheme.error
                       .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.error
-                        .withValues(alpha: 0.3),
-                  ),
                 ),
                 child: Row(
                   children: [
@@ -3754,21 +3661,10 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? const [Color(0xFF381F15), Color(0xFF26130B)]
-              : const [Color(0xFFFFF1E5), Color(0xFFF9D8C2)],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: isDark
+            ? AtmaColors.accentTintDark
+            : AtmaColors.accentTintLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3810,11 +3706,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     vertical: 4.5,
                   ),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFFF37735), Color(0xFFD93E1A)],
-                    ),
+                    color: AtmaColors.actionColors[
+                        Theme.of(context).brightness]!.first,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -3851,11 +3744,11 @@ class _AcharyaScreenState extends State<AcharyaScreen>
             SelectableText(
               scrollPhysics: const NeverScrollableScrollPhysics(),
               firstLineSanskrit,
-              style: TextStyle(
-                fontFamily: app.sanskritFont,
-                fontSize: 14.8,
+              style: AtmaType.scripture(
+                fontName: app.sanskritFont,
+                size: 14.8,
                 height: 1.48,
-                fontWeight: FontWeight.w600,
+                weight: FontWeight.w600,
                 color: isDark
                     ? const Color(0xFFF5D0A9)
                     : const Color(0xFF6B2D14),
@@ -4012,9 +3905,6 @@ class _FaqSheetState extends State<_FaqSheet> {
         ? const Color(0xFF9E8A78)
         : const Color(0xFF756254);
     final cardBg = isDark ? const Color(0xFF1B1410) : const Color(0xFFF9F5F0);
-    final cardBorder = isDark
-        ? const Color(0xFF38291F)
-        : const Color(0xFFE9DFD5);
 
     final results = widget.app.catalog.faqs
         .where(
@@ -4189,10 +4079,6 @@ class _FaqSheetState extends State<_FaqSheet> {
                                 decoration: BoxDecoration(
                                   color: cardBg,
                                   borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: cardBorder,
-                                    width: 1,
-                                  ),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,

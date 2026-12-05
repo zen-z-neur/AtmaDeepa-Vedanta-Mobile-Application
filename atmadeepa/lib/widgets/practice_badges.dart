@@ -1101,7 +1101,6 @@ class _BadgeDetailsState extends State<_BadgeDetails> {
           insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(26),
-            side: BorderSide(color: AtmaColors.line(context)),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(

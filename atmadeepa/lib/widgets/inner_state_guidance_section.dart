@@ -1148,18 +1148,6 @@ class _InnerStateWheelSectionState extends State<InnerStateWheelSection>
               focusedState: focusedState,
               accent: accent,
             ),
-
-            const SizedBox(height: 12),
-
-            // Minimal Preview Card on Home Screen
-            _buildMinimalHomePreviewCard(
-              context: context,
-              state: focusedState,
-              isDark: isDark,
-              lang: lang,
-              gender: gender,
-              accent: accent,
-            ),
           ],
         );
       },
@@ -1472,15 +1460,9 @@ class _InnerStateWheelSectionState extends State<InnerStateWheelSection>
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: isDark
-                    ? const Color(0xFF1D1714).withValues(alpha: 0.90)
-                    : Colors.white.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isFocused
-                      ? accent
-                      : AtmaColors.muted(context).withValues(alpha: 0.2),
-                  width: isFocused ? 1.2 : 0.6,
-                ),
+                    ? AtmaColors.surfaceDark.withValues(alpha: 0.92)
+                    : Colors.white.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 state.titleFor(lang),
@@ -1498,200 +1480,6 @@ class _InnerStateWheelSectionState extends State<InnerStateWheelSection>
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  /// Minimal Preview Card matching the user's home screen screenshot:
-  /// Hero Picture + Active Language Badge + Expand Button + Heading.
-  Widget _buildMinimalHomePreviewCard({
-    required BuildContext context,
-    required InnerStateItem state,
-    required bool isDark,
-    required AppLanguage lang,
-    required String gender,
-    required Color accent,
-  }) {
-    final theme = Theme.of(context);
-    final assetPath = state.assetForGender(gender);
-    final surfaceBg = isDark
-        ? const Color(0xFF211B17)
-        : const Color(0xFFFFFAF2);
-
-    return InkWell(
-      onTap: () =>
-          _openDedicatedSanctuaryScreen(context, state, gender, lang, isDark),
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        key: ValueKey('preview_guidance_${state.id}_$gender'),
-        decoration: BoxDecoration(
-          color: surfaceBg,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: accent.withValues(alpha: isDark ? 0.30 : 0.18),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Expressive Vedic Anime Hero Art Banner
-            AspectRatio(
-              aspectRatio: 16 / 9.2,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CloudAssetManager.instance.buildImage(
-                    assetPath: assetPath,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      color: accent.withValues(alpha: 0.18),
-                      child: Center(
-                        child: Icon(state.icon, size: 48, color: accent),
-                      ),
-                    ),
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.45),
-                          Colors.transparent,
-                          isDark
-                              ? const Color(0xFF211B17)
-                              : const Color(0xFFFFFAF2),
-                        ],
-                        stops: const [0.0, 0.45, 1.0],
-                      ),
-                    ),
-                  ),
-                  // Top-left State Badge in active language
-                  Positioned(
-                    top: 12,
-                    left: 14,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 5.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.58),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            state.icon,
-                            size: 13,
-                            color: const Color(0xFFFFDF94),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            state.titleFor(lang),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFFFFEAB5),
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Top-right Expand Button
-                  Positioned(
-                    top: 10,
-                    right: 12,
-                    child: _HeroIconBadge(
-                      icon: Icons.open_in_full_rounded,
-                      tooltip: context.tr('Open Sanctuary View'),
-                      onTap: () => _openDedicatedSanctuaryScreen(
-                        context,
-                        state,
-                        gender,
-                        lang,
-                        isDark,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Heading below Picture matching user screenshot
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      state.fullTitleFor(lang),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        height: 1.25,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14,
-                    color: accent.withValues(alpha: 0.8),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroIconBadge extends StatelessWidget {
-  const _HeroIconBadge({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.black.withValues(alpha: 0.52),
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Tooltip(
-          message: tooltip,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Icon(icon, size: 16, color: Colors.white),
-          ),
         ),
       ),
     );

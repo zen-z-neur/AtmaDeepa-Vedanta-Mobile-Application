@@ -86,6 +86,15 @@ class TestIdentity implements IdentityProvider {
   }
 
   @override
+  Future<void> deleteAccount({String? password}) async {
+    final email = currentUser?.email;
+    if (email != null) {
+      users.remove(email);
+    }
+    currentUser = null;
+  }
+
+  @override
   Future<void> updateName(String name) async {
     currentUser = currentUser?.copyWith(displayName: name);
   }

@@ -104,21 +104,10 @@ Future<SadhanaPractice?> showSadhanaPathPicker(
                   child: ListTile(
                     key: ValueKey('sadhana-path-${entry.$1}'),
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    leading: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: SadhanaPalette.gold.withValues(alpha: 0.12),
-                        border: Border.all(
-                          color: SadhanaPalette.gold.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Icon(
-                        entry.$2,
-                        size: 18,
-                        color: SadhanaPalette.gold,
-                      ),
+                    leading: Icon(
+                      entry.$2,
+                      size: 20,
+                      color: SadhanaPalette.gold,
                     ),
                     title: AtmaText(
                       entry.$3,

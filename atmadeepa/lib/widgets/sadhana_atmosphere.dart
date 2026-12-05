@@ -11,20 +11,20 @@ import '../app_theme.dart';
 /// Identical across both Light and Dark app appearances so entering Sādhana
 /// always feels like stepping into a serene, lamp-lit contemplation hall.
 abstract final class SadhanaPalette {
-  static const canvasDeep = Color(0xFF0B0705);
-  static const canvasMid = Color(0xFF150D09);
-  static const canvasWarm = Color(0xFF21130D);
-  static const surface = Color(0xFF1C110C);
-  static const sheetSurface = Color(0xFF19100B);
-  static const cardTint = Color(0xFF261710);
-  static const ink = Color(0xFFFAF2E6);
-  static const muted = Color(0xFFBCAEA0);
-  static const subtle = Color(0xFF8B7B6E);
-  static const gold = Color(0xFFE5C38B);
-  static const goldSoft = Color(0xFFD4AD73);
-  static const amber = Color(0xFFE9783D);
-  static const sage = Color(0xFFC2CFB5);
-  static const hairline = Color(0xFF432E23);
+  static const canvasDeep = AtmaColors.canvasDarkEdge;
+  static const canvasMid = AtmaColors.canvasDarkCenter;
+  static const canvasWarm = Color(0xFF1B1C1F);
+  static const surface = Color(0xFF1B1C1F);
+  static const sheetSurface = Color(0xFF232428);
+  static const cardTint = Color(0xFF232428);
+  static const ink = Color(0xFFF3F4F6);
+  static const muted = Color(0xFF9CA3AF);
+  static const subtle = Color(0xFF7C8594);
+  static const gold = Color(0xFFD6B26E);
+  static const goldSoft = Color(0xFFC5A15C);
+  static const amber = Color(0xFFFF7A2F);
+  static const sage = Color(0xFF2DD4BF);
+  static const hairline = Color(0xFF28292C);
 
   static ThemeData themeFor(AppLanguage language) {
     final base = atmaTheme(Brightness.dark, language);
@@ -36,7 +36,6 @@ abstract final class SadhanaPalette {
         color: sheetSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: hairline),
         ),
       ),
     );
@@ -323,56 +322,20 @@ class _SanctuaryLandscape extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
+    final rect = Offset.zero & size;
     canvas.drawRect(
-      bounds,
+      rect,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
+          stops: [0.0, 0.5, 1.0],
           colors: [
-            SadhanaPalette.canvasDeep,
-            SadhanaPalette.canvasMid,
-            SadhanaPalette.canvasWarm,
+            AtmaColors.canvasDarkEdge,
+            AtmaColors.canvasDarkCenter,
+            AtmaColors.canvasDarkEdge,
           ],
-          stops: [0.0, 0.56, 1.0],
-        ).createShader(bounds),
-    );
-
-    // Upper subtle Ātma-Dīpa crown aura
-    final crown = Offset(size.width * .5, size.height * .18);
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader =
-            RadialGradient(
-              colors: [
-                SadhanaPalette.gold.withValues(alpha: .085 * intensity),
-                SadhanaPalette.amber.withValues(alpha: .035 * intensity),
-                Colors.transparent,
-              ],
-              stops: const [0.0, 0.45, 1.0],
-            ).createShader(
-              Rect.fromCircle(center: crown, radius: size.width * .85),
-            ),
-    );
-
-    // Warm sacred horizon glow
-    final horizon = Offset(size.width * .5, size.height * .76);
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader =
-            RadialGradient(
-              colors: [
-                SadhanaPalette.amber.withValues(alpha: .11 * intensity),
-                SadhanaPalette.gold.withValues(alpha: .04 * intensity),
-                Colors.transparent,
-              ],
-              stops: const [0.0, 0.52, 1.0],
-            ).createShader(
-              Rect.fromCircle(center: horizon, radius: size.width * .95),
-            ),
+        ).createShader(rect),
     );
   }
 

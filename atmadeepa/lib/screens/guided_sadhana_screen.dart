@@ -568,13 +568,8 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     color: _timer.selectedMinutes == minutes
-                        ? _gold.withValues(alpha: 0.18)
-                        : SadhanaPalette.surface.withValues(alpha: 0.55),
-                    border: Border.all(
-                      color: _timer.selectedMinutes == minutes
-                          ? _gold.withValues(alpha: 0.68)
-                          : SadhanaPalette.hairline,
-                    ),
+                        ? _gold.withValues(alpha: 0.22)
+                        : SadhanaPalette.surface,
                   ),
                   child: Text(
                     context.appLanguage == AppLanguage.english
@@ -1334,9 +1329,8 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             decoration: BoxDecoration(
-              color: SadhanaPalette.surface.withValues(alpha: 0.64),
+              color: SadhanaPalette.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _gold.withValues(alpha: 0.18)),
             ),
             child: Column(
               children: [
@@ -1406,9 +1400,8 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
           decoration: BoxDecoration(
-            color: SadhanaPalette.surface.withValues(alpha: 0.72),
+            color: SadhanaPalette.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _gold.withValues(alpha: 0.24)),
           ),
           child: Column(
             children: [
@@ -1447,13 +1440,8 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
-        color: SadhanaPalette.surface.withValues(alpha: 0.82),
+        color: SadhanaPalette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: _experienceShared
-              ? SadhanaPalette.sage.withValues(alpha: 0.48)
-              : _gold.withValues(alpha: 0.26),
-        ),
       ),
       child: AnimatedSwitcher(
         duration: MediaQuery.disableAnimationsOf(context)
@@ -1563,15 +1551,11 @@ class _GuidedSadhanaScreenState extends State<GuidedSadhanaScreen>
                       contentPadding: const EdgeInsets.all(14),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: SadhanaPalette.hairline,
-                        ),
+                        borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: SadhanaPalette.hairline,
-                        ),
+                        borderSide: BorderSide.none,
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),

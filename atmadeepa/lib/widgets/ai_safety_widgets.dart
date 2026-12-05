@@ -210,18 +210,10 @@ class _AiReportSheetState extends State<_AiReportSheet> {
             children: [
               Align(
                 alignment: Alignment.center,
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: accent.withValues(alpha: 0.14),
-                  ),
-                  child: Icon(
-                    Icons.check_circle_rounded,
-                    color: accent,
-                    size: 32,
-                  ),
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  color: accent,
+                  size: 40,
                 ),
               ),
               const SizedBox(height: 14),
@@ -271,15 +263,7 @@ class _AiReportSheetState extends State<_AiReportSheet> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: accent.withValues(alpha: 0.12),
-                      ),
-                      child: Icon(Icons.flag_outlined, color: accent, size: 19),
-                    ),
+                    Icon(Icons.flag_outlined, color: accent, size: 22),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -321,10 +305,6 @@ class _AiReportSheetState extends State<_AiReportSheet> {
                             decoration: BoxDecoration(
                               color: surfaceBg,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: theme.colorScheme.outlineVariant
-                                    .withValues(alpha: 0.45),
-                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,9 +520,6 @@ class _AiReportCategoryTile extends StatelessWidget {
     final accent = AtmaColors.accent(context);
     final muted = AtmaColors.muted(context);
     final isDark = theme.brightness == Brightness.dark;
-    final borderColor = selected
-        ? accent
-        : theme.colorScheme.outlineVariant.withValues(alpha: 0.45);
     final fillColor = selected
         ? accent.withValues(alpha: isDark ? 0.16 : 0.08)
         : (isDark ? Colors.white : Colors.black).withValues(alpha: 0.025);
@@ -557,10 +534,6 @@ class _AiReportCategoryTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: fillColor,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: borderColor,
-              width: selected ? 1.5 : 1,
-            ),
           ),
           child: Row(
             children: [

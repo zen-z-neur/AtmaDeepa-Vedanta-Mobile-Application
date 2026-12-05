@@ -570,6 +570,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
         onRegisterScrollController: _registerVerseScrollController,
         onUnregisterScrollController: _unregisterVerseScrollController,
         builder: (context, scrollController) {
+          final isHydratingVerse =
+              app.isVerseLoading(verse.id) ||
+              app.isScriptureLoading(scripture.id);
+          if (!isHydratingVerse &&
+              !app.isVerseHydrated(verse.id, app.readingLanguage.code)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              unawaited(
+                app.fetchVerseForLanguage(
+                  verse.id,
+                  app.readingLanguage.code,
+                ),
+              );
+            });
+          }
           final hasRenderableContent = scripture.isCoreVedanta
               ? verse.original.trim().isNotEmpty
               : (verse.original.trim().isNotEmpty ||
@@ -1118,7 +1133,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
           ),
           Expanded(
-            child: drawerQuery.trim().isNotEmpty
+            child: chapters.isEmpty && app.isScriptureLoading(scripture.id)
+                ? const SingleChildScrollView(
+                    child: AtmaChapterOutlineSkeleton(itemCount: 7),
+                  )
+                : drawerQuery.trim().isNotEmpty
                 ? ListView(
                     children: [
                       Padding(
@@ -1412,6 +1431,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _getLayerTitle(layer),
       padding: const EdgeInsets.only(top: 22, bottom: 8),
     );
+    final isVerseHydrating =
+        app.isVerseLoading(verse.id) ||
+        app.isScriptureLoading(verse.scriptureId);
     Widget body;
     switch (layer) {
       case VerseLayer.original:
@@ -1419,7 +1441,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
       case VerseLayer.transliteration:
         final text = verse.transliteration.trim();
         body = text.isEmpty
-            ? _emptySectionPlaceholder(context)
+            ? (isVerseHydrating
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                      child: AtmaTextSkeleton(
+                        lines: 2,
+                        lineHeight: 13,
+                        lastLineFraction: 0.65,
+                        centered: true,
+                      ),
+                    )
+                  : _emptySectionPlaceholder(context))
             : Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(
@@ -1438,7 +1470,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
               );
       case VerseLayer.meaning:
         final meaningText = verse.meaningStrict(app.readingLanguage.code);
-        final isVerseHydrating = app.isVerseLoading(verse.id);
         body = meaningText.isEmpty
             ? (isVerseHydrating
                   ? const Padding(
@@ -1463,12 +1494,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
       case VerseLayer.anvaya:
         final anvayaText = verse.anvayaStrict(app.readingLanguage.code);
         body = anvayaText.isEmpty
-            ? _emptySectionPlaceholder(context)
+            ? (isVerseHydrating
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                      child: AtmaTextSkeleton(lines: 2, lastLineFraction: 0.7),
+                    )
+                  : _emptySectionPlaceholder(context))
             : Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(
                   anvayaText,
+                  locale: const Locale('sa'),
                   style: AtmaType.scripture(
+                    fontName: app.sanskritFont,
                     size: 17.5,
                     height: 1.6,
                     color: dark
@@ -1481,7 +1519,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
         body =
             (verse.words.isEmpty ||
                 !verse.hasWordsForLanguage(app.readingLanguage.code))
-            ? _emptySectionPlaceholder(context)
+            ? (isVerseHydrating
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                      child: AtmaWordChipsSkeleton(),
+                    )
+                  : _emptySectionPlaceholder(context))
             : _wordStudy(context, verse);
       case VerseLayer.commentary:
         final commentaryText = verse.commentaryStrict(app.readingLanguage.code);
@@ -1491,7 +1534,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (commentaryText.isEmpty)
-                app.isVerseLoading(verse.id)
+                isVerseHydrating
                     ? const AtmaTextSkeleton(lines: 4, lastLineFraction: 0.72)
                     : _emptySectionPlaceholder(context)
               else
@@ -1521,7 +1564,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (contemplationText.isEmpty)
-                _emptySectionPlaceholder(context)
+                isVerseHydrating
+                    ? const AtmaTextSkeleton(lines: 2, lastLineFraction: 0.68)
+                    : _emptySectionPlaceholder(context)
               else
                 AtmaText(
                   contemplationText,
@@ -1593,16 +1638,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
     return Container(
       key: const ValueKey('manuscript_verse_card'),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark
-              ? [const Color(0xFF381F15), const Color(0xFF26130B)]
-              : [const Color(0xFFFFF1E5), const Color(0xFFF9D8C2)],
-        ),
+        color: dark ? AtmaColors.accentTintDark : AtmaColors.accentTintLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -1688,21 +1727,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
           // 4. Centered Canonical Sanskrit Verse in Deep Contrasting Ink
           Align(
             alignment: Alignment.center,
-            child: SelectableText(
-              _numbered(verse),
-              key: const ValueKey('canonical_sanskrit_verse'),
-              textAlign: TextAlign.center,
-              scrollPhysics: const NeverScrollableScrollPhysics(),
-              textHeightBehavior: const TextHeightBehavior(
-                applyHeightToFirstAscent: false,
-                applyHeightToLastDescent: false,
-              ),
-              style: AtmaType.scripture(
-                fontName: app.sanskritFont,
-                size: 21 * app.fontScale,
-                weight: FontWeight.w600,
-                height: 1.48,
-                color: dark ? const Color(0xFFFFF6EE) : const Color(0xFF1E1008),
+            child: ListenableBuilder(
+              listenable: AtmaType.pendingFontVersion,
+              builder: (context, _) => SelectableText(
+                _numbered(verse),
+                key: const ValueKey('canonical_sanskrit_verse'),
+                textAlign: TextAlign.center,
+                scrollPhysics: const NeverScrollableScrollPhysics(),
+                textHeightBehavior: const TextHeightBehavior(
+                  applyHeightToFirstAscent: false,
+                  applyHeightToLastDescent: false,
+                ),
+                style: AtmaType.scripture(
+                  fontName: app.sanskritFont,
+                  size: 21 * app.fontScale,
+                  weight: FontWeight.w600,
+                  height: 1.48,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ),
           ),
@@ -1770,33 +1812,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               vertical: 12,
                             ),
                             decoration: ShapeDecoration(
-                              gradient: isPlaying
-                                  ? LinearGradient(
-                                      colors: dark
-                                          ? const [
-                                              Color(0xFFE65100),
-                                              Color(0xFFC2410C),
-                                            ]
-                                          : const [
-                                              Color(0xFFF97316),
-                                              Color(0xFFEA580C),
-                                            ],
-                                    )
-                                  : AtmaColors.actionFill(context),
+                              color: AtmaColors.actionColors[
+                                  Theme.of(context).brightness]!.first,
                               shape: const StadiumBorder(),
-                              shadows: [
-                                BoxShadow(
-                                  color:
-                                      (isPlaying
-                                              ? const Color(0xFFF97316)
-                                              : AtmaColors.accent(context))
-                                          .withValues(
-                                            alpha: dark ? 0.45 : 0.32,
-                                          ),
-                                  blurRadius: isPlaying ? 16 : 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1911,6 +1929,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   word['sanskritWord'] as String? ?? '',
                   translate: false,
                   style: AtmaType.scripture(
+                    fontName: app.sanskritFont,
                     size: 22,
                     height: 1.4,
                     color: accent,
@@ -1955,6 +1974,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           _WordMeaningRow(
             key: ValueKey('word_row_$index'),
             sanskrit: item['sanskritWord'] as String? ?? '',
+            sanskritFont: app.sanskritFont,
             transliteration: item['transliteration'] as String? ?? '',
             meaning:
                 verse
@@ -2131,6 +2151,7 @@ class _WordMeaningRow extends StatelessWidget {
   const _WordMeaningRow({
     super.key,
     required this.sanskrit,
+    this.sanskritFont,
     required this.transliteration,
     required this.meaning,
     required this.grammar,
@@ -2140,6 +2161,7 @@ class _WordMeaningRow extends StatelessWidget {
   });
 
   final String sanskrit, transliteration, meaning, grammar;
+  final String? sanskritFont;
   final bool selected;
   final bool isCompact;
   final VoidCallback onTap;
@@ -2154,6 +2176,7 @@ class _WordMeaningRow extends StatelessWidget {
           sanskrit,
           locale: const Locale('sa'),
           style: AtmaType.scripture(
+            fontName: sanskritFont,
             size: 17,
             height: 1.35,
             weight: FontWeight.w600,

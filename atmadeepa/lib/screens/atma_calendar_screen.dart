@@ -8,22 +8,12 @@ import '../content_catalog.dart';
 import '../services/atma_calendar_repository.dart';
 import '../services/atma_calendar_service.dart';
 import '../ui_components.dart';
+import '../widgets/atma_skeletons.dart';
 
 Color _calSurface(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? AtmaColors.surfaceDark
     : AtmaColors.surfaceLight;
-
-List<BoxShadow> _calShadow(BuildContext context) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  return [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.045),
-      blurRadius: 18,
-      offset: const Offset(0, 4),
-    ),
-  ];
-}
 
 Color _calGold(BuildContext context) => AtmaTone.scripture.accent(context);
 
@@ -84,12 +74,19 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
 
   Future<void> _refreshFromCloud() async {
     if (_syncing) return;
-    _syncing = true;
-    final updated = await AtmaCalendarRepository.instance.syncFromFirestore(
-      widget.app.database,
-    );
-    _syncing = false;
-    if (updated && mounted) setState(() {});
+    if (mounted) {
+      setState(() => _syncing = true);
+    } else {
+      _syncing = true;
+    }
+    try {
+      await AtmaCalendarRepository.instance.syncFromFirestore(
+        widget.app.database,
+      );
+    } finally {
+      _syncing = false;
+      if (mounted) setState(() {});
+    }
   }
 
   void _jumpToToday() {
@@ -774,8 +771,7 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                   padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
                   decoration: BoxDecoration(
                     color: _calSurface(context),
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: _calShadow(context),
+                    borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                   ),
                   child: Column(
                     children: [
@@ -1013,8 +1009,7 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                 Container(
                   decoration: BoxDecoration(
                     color: _calSurface(context),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: _calShadow(context),
+                    borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                   ),
                   child: Column(
                     children: [
@@ -1038,6 +1033,18 @@ class _AtmaCalendarScreenState extends State<AtmaCalendarScreen> {
                     ],
                   ),
                 ),
+              ] else if (_syncing) ...[
+                const SizedBox(height: 16),
+                SectionLabel(
+                  _calCopy(
+                    context,
+                    en: 'UPCOMING OCCASIONS',
+                    hi: 'आगामी पावन अवसर',
+                    ne: 'आगामी पावन पर्वहरू',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const AtmaCalendarSkeleton(itemCount: 3),
               ],
             ],
           ),
@@ -1058,7 +1065,6 @@ class _CalendarSystemPillBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final items = [
       (
         CalendarSystemView.bs,
@@ -1082,10 +1088,8 @@ class _CalendarSystemPillBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.05)
-            : Colors.black.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(16),
+        color: AtmaColors.subtleSurface(context),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
@@ -1094,25 +1098,14 @@ class _CalendarSystemPillBar extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => onChanged(item.$1),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: selected == item.$1
                         ? _calSurface(context)
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: selected == item.$1
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: isDark ? 0.25 : 0.06,
-                              ),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     item.$2,
@@ -1455,9 +1448,9 @@ class _SelectedDayCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  snap.lunar.moonPhaseEmoji,
-                  style: const TextStyle(fontSize: 13),
+                MoonPhaseIcon(
+                  elongationDeg: snap.lunar.elongationDeg,
+                  size: 15,
                 ),
                 const SizedBox(width: 5),
                 Text(
@@ -1573,11 +1566,10 @@ class _OccasionCard extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
         color: _calSurface(context),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: _calShadow(context),
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1702,8 +1694,8 @@ class _EarlyReminderCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: AtmaColors.tint(context),
-        borderRadius: BorderRadius.circular(20),
+        color: _calSurface(context),
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

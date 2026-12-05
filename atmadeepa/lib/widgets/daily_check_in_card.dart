@@ -107,26 +107,8 @@ class _DailyCheckInCardState extends State<DailyCheckInCard> {
         final todayReward = streak.todayReward;
         final accent = AtmaColors.accent(context);
 
-        final claimedGreen = isDark
-            ? const Color(0xFF66BB6A)
-            : const Color(0xFF2E7D32);
-        final cardGradient = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: claimedToday
-              ? (isDark
-                    ? const [Color(0xFF182C1E), Color(0xFF111F15)]
-                    : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)])
-              : (isDark
-                    ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
-                    : [
-                        AtmaColors.surfaceLight,
-                        AtmaColors.accentTintLight.withValues(alpha: 0.65),
-                      ]),
-        );
-        final titleColor = isDark
-            ? AtmaColors.textPrimaryDark
-            : AtmaColors.textPrimaryLight;
+        final claimedGreen = AtmaColors.touchUp(context);
+        final titleColor = Theme.of(context).colorScheme.onSurface;
         final subtitleColor = AtmaColors.muted(context);
 
         void handleClaim() {
@@ -148,17 +130,10 @@ class _DailyCheckInCardState extends State<DailyCheckInCard> {
 
         return Container(
           key: const ValueKey('daily-check-in-entry'),
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: cardGradient,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,20 +141,10 @@ class _DailyCheckInCardState extends State<DailyCheckInCard> {
               // Header Row: Icon + Title + Streak & Controls + Claim Button
               Row(
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: (claimedToday ? claimedGreen : accent).withValues(
-                        alpha: isDark ? 0.20 : 0.12,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.event_available_outlined,
-                      size: 20,
-                      color: claimedToday ? claimedGreen : accent,
-                    ),
+                  Icon(
+                    Icons.event_available_outlined,
+                    size: 21,
+                    color: claimedToday ? claimedGreen : accent,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -447,17 +412,19 @@ class _CalendarCheckInTile extends StatelessWidget {
               ? Colors.white.withValues(alpha: 0.05)
               : Colors.black.withValues(alpha: 0.04));
 
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final dayColor = isTodayActive
         ? Colors.white
         : isClaimed
         ? claimedGreen
-        : (isDark ? const Color(0xFFE6DDD5) : const Color(0xFF2B241F));
+        : onSurface;
 
     final subColor = isTodayActive
         ? Colors.white.withValues(alpha: 0.88)
         : isClaimed
         ? claimedGreen
-        : (isDark ? const Color(0xFF8C7E73) : const Color(0xFF8D8177));
+        : muted;
 
     return Material(
       color: Colors.transparent,
@@ -468,8 +435,9 @@ class _CalendarCheckInTile extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
           decoration: BoxDecoration(
-            gradient: isTodayActive ? AtmaColors.actionFill(context) : null,
-            color: isTodayActive ? null : bg,
+            color: isTodayActive
+                ? AtmaColors.actionColors[Theme.of(context).brightness]!.first
+                : bg,
             borderRadius: BorderRadius.circular(14),
           ),
           child: FittedBox(

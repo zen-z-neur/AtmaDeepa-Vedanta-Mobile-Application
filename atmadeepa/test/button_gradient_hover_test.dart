@@ -7,6 +7,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/backend_fakes.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late LocalCatalog catalog;
@@ -40,7 +42,7 @@ void main() {
       final gradient = decoration.gradient as LinearGradient;
       expect(
         gradient.colors,
-        equals(const [Color(0xFFE9783D), Color(0xFFB94728)]),
+        equals(AtmaColors.actionColors[Brightness.dark]),
       );
 
       // Hover over button
@@ -84,7 +86,7 @@ void main() {
       final unhoveredGradient = unhoveredDecoration.gradient as LinearGradient;
       expect(
         unhoveredGradient.colors,
-        equals(const [Color(0xFFE9783D), Color(0xFFB94728)]),
+        equals(AtmaColors.actionColors[Brightness.dark]),
       );
     },
   );
@@ -117,7 +119,7 @@ void main() {
       final gradient = decoration.gradient as LinearGradient;
       expect(
         gradient.colors,
-        equals(const [Color(0xFFE86A35), Color(0xFFC84926)]),
+        equals(AtmaColors.actionColors[Brightness.light]),
       );
 
       // Hover over icon button
@@ -150,7 +152,9 @@ void main() {
   testWidgets(
     'AcharyaScreen features refined action buttons with hover support',
     (tester) async {
-      final app = AppController(catalog)..enterPreview();
+      final app = AppController(catalog, auth: signedInTestAuth())
+        ..enterPreview();
+      addTearDown(app.dispose);
       await tester.pumpWidget(
         MaterialApp(
           theme: atmaTheme(Brightness.dark),

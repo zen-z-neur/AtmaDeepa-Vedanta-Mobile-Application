@@ -232,7 +232,8 @@ service cloud.firestore {
 
     match /sanghaMembers/{uid} {
       allow get: if owner(uid);
-      allow list, delete: if false;
+      allow list: if false;
+      allow delete: if owner(uid);
       allow create, update: if owner(uid)
         && request.resource.data.keys().hasAll(['nickname', 'joined', 'saved', 'blocked', 'agreementVersion', 'updatedAt'])
         && request.resource.data.keys().hasOnly(['nickname', 'joined', 'saved', 'blocked', 'agreementVersion', 'updatedAt', 'lastPostAt', 'lastReplyAt', 'lastReportAt', 'lastPostId', 'lastReplyId', 'lastReportId', 'usesProfileName'])
@@ -492,7 +493,8 @@ service cloud.firestore {
 
     match /sanghaProfiles/{uid} {
       allow get: if seeker();
-      allow list, delete: if false;
+      allow list: if false;
+      allow delete: if owner(uid);
       allow create, update: if owner(uid)
         && request.resource.data.keys().hasOnly(['nickname', 'displayName', 'avatarUrl', 'updatedAt'])
         && nickname(request.resource.data.nickname)

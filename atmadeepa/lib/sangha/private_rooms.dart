@@ -575,9 +575,9 @@ class _FriendsTabViewState extends State<FriendsTabView> {
                         style: TextStyle(color: muted),
                       ),
                       const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: const LinearProgressIndicator(minHeight: 3),
+                      const AtmaListSkeleton(
+                        itemCount: 2,
+                        padding: EdgeInsets.zero,
                       ),
                     ],
                   ),
@@ -1107,13 +1107,24 @@ class _PrivateCircleChatScreenState extends State<PrivateCircleChatScreen>
                   }
                   final canLoadMore =
                       remoteMessages.length >= _limit && _limit < 100;
+                  final loadingEarlier =
+                      snapshot.connectionState == ConnectionState.waiting &&
+                      messages.isNotEmpty;
                   return ListView.builder(
                     controller: _scrollController,
                     physics: AtmaScrollPhysics.elastic,
                     scrollCacheExtent: const ScrollCacheExtent.pixels(250),
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                    itemCount: messages.length + (canLoadMore ? 1 : 0),
+                    itemCount:
+                        messages.length +
+                        ((canLoadMore || loadingEarlier) ? 1 : 0),
                     itemBuilder: (context, index) {
+                      if (loadingEarlier && index == 0) {
+                        return const AtmaFeedCardSkeleton(
+                          itemCount: 1,
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                        );
+                      }
                       if (canLoadMore && index == 0) {
                         return Center(
                           child: TextButton(
@@ -1125,7 +1136,8 @@ class _PrivateCircleChatScreenState extends State<PrivateCircleChatScreen>
                           ),
                         );
                       }
-                      final msgIndex = canLoadMore ? index - 1 : index;
+                      final msgIndex =
+                          (canLoadMore || loadingEarlier) ? index - 1 : index;
                       final msg = messages[msgIndex];
                       final prev = msgIndex > 0 ? messages[msgIndex - 1] : null;
                       final showDate =

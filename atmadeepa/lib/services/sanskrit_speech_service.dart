@@ -244,10 +244,25 @@ class SanskritSpeechService with ChangeNotifier {
   static const String engineDevice = 'Device TTS';
   static const String engineAi = 'AI powered TTS';
   static const String engineVagdhenu = 'Vagdhenu TTS';
+  static const String sourceOnlineAtmadeep = 'From Online Atmadeep';
   static const String defaultVagdhenuBaseUrl = 'http://127.0.0.1:7860';
   static const String defaultVagdhenuCloudflareUrl =
       'https://difficulties-luggage-tahoe-runtime.trycloudflare.com';
   static const String tanpuraAssetPath = 'audio/tanpura_chant_bg.mp3';
+
+  /// Canonical GitHub Raw URL for a Shloka Vaani `.ogg` audio clip hosted under
+  /// `cloud_data/audio/shloka_vaani/`. Streamed on demand without saving locally.
+  static String cloudShlokaAudioUrl({
+    required String scriptureId,
+    required int chapterNumber,
+    required int verseNumber,
+    String ext = 'ogg',
+  }) {
+    final sc = scriptureId.trim();
+    final ch = chapterNumber.clamp(0, 99).toString().padLeft(2, '0');
+    final vs = verseNumber.clamp(0, 999).toString().padLeft(3, '0');
+    return '${CloudAssetManager.githubRawBaseUrl}/audio/shloka_vaani/$sc/${sc}_${ch}_$vs.$ext';
+  }
   static const double _tanpuraBaseVolume = 0.28;
 
   /// Normalizes persisted or legacy engine labels to one of the canonical names.
@@ -1253,6 +1268,10 @@ class SanskritSpeechService with ChangeNotifier {
     String vagdhenuMeter = '__auto__',
     int vagdhenuNfe = 12,
     int vagdhenuSeed = 60,
+    String? scriptureId,
+    int? chapterNumber,
+    int? verseNumber,
+    bool useOnlineAtmadeep = false,
     bool tanpuraEnabled = true,
     bool keepTanpuraAlive = false,
   }) async {
@@ -1280,18 +1299,37 @@ class SanskritSpeechService with ChangeNotifier {
       if (tanpuraEnabled && !inContinuous) {
         await _startTanpuraBackground();
       }
-      final vagdhenuSuccess = await _tryVagdhenuChant(
-        verseId: verseId,
-        sanskritText: sanskritText,
-        baseUrl: vagdhenuBaseUrl,
-        voice: vagdhenuVoice,
-        pace: pace,
-        meter: vagdhenuMeter,
-        nfe: vagdhenuNfe,
-        seed: vagdhenuSeed,
-        expectedToken: token,
-        delayForTanpura: !inContinuous,
-      );
+      bool vagdhenuSuccess = false;
+      if (useOnlineAtmadeep) {
+        final cloudRes = await resolveOnlineAtmadeepAudioUrl(
+          scriptureId: scriptureId,
+          chapterNumber: chapterNumber,
+          verseNumber: verseNumber,
+        );
+        if (cloudRes.url != null) {
+          vagdhenuSuccess = await _playAudioSource(
+            UrlSource(cloudRes.url!),
+            verseId,
+            delayForTanpura: !inContinuous,
+            expectedToken: token,
+          );
+        } else {
+          _lastError = cloudRes.error;
+        }
+      } else {
+        vagdhenuSuccess = await _tryVagdhenuChant(
+          verseId: verseId,
+          sanskritText: sanskritText,
+          baseUrl: vagdhenuBaseUrl,
+          voice: vagdhenuVoice,
+          pace: pace,
+          meter: vagdhenuMeter,
+          nfe: vagdhenuNfe,
+          seed: vagdhenuSeed,
+          expectedToken: token,
+          delayForTanpura: !inContinuous,
+        );
+      }
       if (vagdhenuSuccess) {
         _activeEngineUsed = engineVagdhenu;
         _isProcessing = false;
@@ -1374,8 +1412,72 @@ class SanskritSpeechService with ChangeNotifier {
     return true;
   }
 
+  /// Verifies that the canonical Shloka Vaani `.ogg` asset exists on AtmaDeepa
+  /// Cloud via HTTP HEAD without downloading or persisting it on phone storage.
+  Future<({String? url, String? error})> resolveOnlineAtmadeepAudioUrl({
+    required String? scriptureId,
+    required int? chapterNumber,
+    required int? verseNumber,
+  }) async {
+    final sc = (scriptureId ?? '').trim();
+    if (sc.isEmpty || chapterNumber == null || verseNumber == null) {
+      return (
+        url: null,
+        error:
+            'Missing scripture chapter/verse metadata for From Online Atmadeep audio.',
+      );
+    }
+    final candidateUrl = cloudShlokaAudioUrl(
+      scriptureId: sc,
+      chapterNumber: chapterNumber,
+      verseNumber: verseNumber,
+    );
+    try {
+      final resp = await _httpClient
+          .head(Uri.parse(candidateUrl))
+          .timeout(const Duration(seconds: 10));
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        return (url: candidateUrl, error: null);
+      }
+      if (resp.statusCode == 404) {
+        return (
+          url: null,
+          error:
+              'Shloka Vaani audio not yet synced to Online Atmadeep for $sc $chapterNumber.$verseNumber.',
+        );
+      }
+      return (
+        url: null,
+        error: 'From Online Atmadeep returned HTTP ${resp.statusCode}.',
+      );
+    } on TimeoutException {
+      return (
+        url: null,
+        error: 'From Online Atmadeep timed out. Please check your connection.',
+      );
+    } catch (e) {
+      return (
+        url: null,
+        error: 'Unable to stream From Online Atmadeep audio: $e',
+      );
+    }
+  }
+
   Future<bool> _playCachedAudioFile(
     File file,
+    String expectedVerseId, {
+    bool delayForTanpura = false,
+    int? expectedToken,
+  }) =>
+      _playAudioSource(
+        DeviceFileSource(file.path),
+        expectedVerseId,
+        delayForTanpura: delayForTanpura,
+        expectedToken: expectedToken,
+      );
+
+  Future<bool> _playAudioSource(
+    Source source,
     String expectedVerseId, {
     bool delayForTanpura = false,
     int? expectedToken,
@@ -1404,7 +1506,7 @@ class SanskritSpeechService with ChangeNotifier {
     notifyListeners();
     await player.setVolume(1.0);
     await player.setPlaybackRate(1.0);
-    await player.play(DeviceFileSource(file.path));
+    await player.play(source);
     await player.setPlaybackRate(1.0);
     return true;
   }
@@ -1714,9 +1816,12 @@ class SanskritSpeechService with ChangeNotifier {
     String vagdhenuMeter = '__auto__',
     int vagdhenuNfe = 12,
     int vagdhenuSeed = 60,
+    bool useOnlineAtmadeep = false,
   }) async {
     final normalizedEngine = normalizeEngineName(speechEngine);
     if (normalizedEngine == engineVagdhenu) {
+      // Cloud Shloka Vaani streams on-demand from cloud storage; never download to phone.
+      if (useOnlineAtmadeep) return;
       await _tryVagdhenuChant(
         verseId: verseId,
         sanskritText: sanskritText,

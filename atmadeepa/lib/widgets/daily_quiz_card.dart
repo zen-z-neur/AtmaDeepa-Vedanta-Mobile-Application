@@ -71,7 +71,6 @@ class _DailyQuizCardState extends State<DailyQuizCard>
       final lang = context.appLanguage;
       String copy(String text) => quizCopy(lang, text);
       final isDark = Theme.of(context).brightness == Brightness.dark;
-      final accent = AtmaColors.accent(context);
 
       final isComplete = quiz.todayComplete;
       final isClaimed = quiz.todayRewardClaimed;
@@ -84,43 +83,16 @@ class _DailyQuizCardState extends State<DailyQuizCard>
           ? 'Resume'
           : 'Start';
 
-      final claimedGreen = isDark
-          ? const Color(0xFF66BB6A)
-          : const Color(0xFF2E7D32);
-      final readyAmber = isDark
-          ? const Color(0xFFFFB74D)
-          : const Color(0xFFD97706);
+      final stateAccent = isClaimed
+          ? AtmaColors.touchUp(context)
+          : AtmaColors.accent(context);
+      final String badgeText = isClaimed
+          ? copy('Reward claimed')
+          : isReadyToClaim
+          ? copy('Ready to claim')
+          : copy(status);
 
-      final List<Color> cardGradient;
-      final Color stateAccent;
-      final String badgeText;
-
-      if (isClaimed) {
-        cardGradient = isDark
-            ? const [Color(0xFF182C1E), Color(0xFF111F15)]
-            : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)];
-        stateAccent = claimedGreen;
-        badgeText = copy('Reward claimed');
-      } else if (isReadyToClaim) {
-        cardGradient = isDark
-            ? const [Color(0xFF362113), Color(0xFF24160D)]
-            : const [Color(0xFFFFF3E4), Color(0xFFFDE6CB)];
-        stateAccent = readyAmber;
-        badgeText = copy('Ready to claim');
-      } else {
-        cardGradient = isDark
-            ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
-            : [
-                AtmaColors.surfaceLight,
-                AtmaColors.accentTintLight.withValues(alpha: 0.60),
-              ];
-        stateAccent = accent;
-        badgeText = copy(status);
-      }
-
-      final titleColor = isDark
-          ? AtmaColors.textPrimaryDark
-          : AtmaColors.textPrimaryLight;
+      final titleColor = Theme.of(context).colorScheme.onSurface;
       final subtitleColor = AtmaColors.muted(context);
 
       return Semantics(
@@ -130,44 +102,30 @@ class _DailyQuizCardState extends State<DailyQuizCard>
           color: Colors.transparent,
           child: InkWell(
             key: const ValueKey('daily-quiz-entry'),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
             onTap: () => widget.app.go(Destination.dailyQuiz),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: cardGradient,
-                ),
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: isDark
+                    ? AtmaColors.surfaceDark
+                    : AtmaColors.surfaceLight,
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: stateAccent.withValues(
-                        alpha: isDark ? 0.22 : 0.13,
+                  SizedBox(
+                    width: 24,
+                    child: Center(
+                      child: Icon(
+                        isClaimed
+                            ? Icons.verified_rounded
+                            : isReadyToClaim
+                            ? Icons.redeem_rounded
+                            : Icons.quiz_outlined,
+                        color: stateAccent,
+                        size: 21,
                       ),
-                    ),
-                    child: Icon(
-                      isClaimed
-                          ? Icons.verified_rounded
-                          : isReadyToClaim
-                          ? Icons.redeem_rounded
-                          : Icons.quiz_outlined,
-                      color: stateAccent,
-                      size: 21,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -280,21 +238,21 @@ class _DailyQuizCardState extends State<DailyQuizCard>
                   else ...[
                     DipaRewardAmount(
                       amount: DailyQuizService.perfectReward,
-                      color: isClaimed ? claimedGreen : stateAccent,
+                      color: isClaimed ? AtmaColors.touchUp(context) : stateAccent,
                     ),
                     if (isClaimed)
                       Padding(
                         padding: const EdgeInsets.only(left: 4),
                         child: Icon(
                           Icons.check_rounded,
-                          color: claimedGreen,
+                          color: AtmaColors.touchUp(context),
                           size: 18,
                         ),
                       ),
                     const SizedBox(width: 2),
                     Icon(
                       Icons.chevron_right_rounded,
-                      color: isClaimed ? claimedGreen : subtitleColor,
+                      color: isClaimed ? AtmaColors.touchUp(context) : subtitleColor,
                       size: 20,
                     ),
                   ],

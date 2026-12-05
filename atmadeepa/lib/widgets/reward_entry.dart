@@ -29,46 +29,24 @@ class RewardEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AtmaColors.accent(context);
-    final cardGradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: isDark
-          ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
-          : [
-              AtmaColors.surfaceLight,
-              AtmaColors.accentTintLight.withValues(alpha: 0.55),
-            ],
-    );
 
     return Container(
       decoration: BoxDecoration(
-        gradient: cardGradient,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           onTap: busy ? null : onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: accent.withValues(alpha: isDark ? 0.20 : 0.12),
-                  ),
-                  child: Icon(icon, color: accent, size: 19),
+                SizedBox(
+                  width: 24,
+                  child: Center(child: Icon(icon, color: accent, size: 20)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

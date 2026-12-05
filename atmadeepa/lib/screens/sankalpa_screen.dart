@@ -190,24 +190,7 @@ class _SankalpaScreenState extends State<SankalpaScreen> {
     final allDone = completedCount == 3 || onCooldown;
     final triadReward = sankalpa.todayTriadReward;
     final accent = AtmaColors.accent(context);
-    final claimedGreen = isDark
-        ? const Color(0xFF66BB6A)
-        : const Color(0xFF2E7D32);
-
-    final heroGradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: onCooldown
-          ? (isDark
-                ? const [Color(0xFF182C1E), Color(0xFF111F15)]
-                : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)])
-          : (isDark
-                ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
-                : [
-                    AtmaColors.surfaceLight,
-                    AtmaColors.accentTintLight.withValues(alpha: 0.65),
-                  ]),
-    );
+    final claimedGreen = AtmaColors.touchUp(context);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
@@ -217,15 +200,8 @@ class _SankalpaScreenState extends State<SankalpaScreen> {
           key: const ValueKey('sankalpa-hero-card'),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: heroGradient,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -395,11 +371,11 @@ class _DifficultyBadge extends StatelessWidget {
   static Color colorFor(SankalpaDifficulty difficulty, bool isDark) =>
       switch (difficulty) {
         SankalpaDifficulty.easy =>
-          isDark ? const Color(0xFF66BB6A) : const Color(0xFF2E7D32),
+          isDark ? AtmaColors.textSecondaryDark : AtmaColors.textSecondaryLight,
         SankalpaDifficulty.medium =>
-          isDark ? const Color(0xFFFFB74D) : const Color(0xFFD97706),
+          isDark ? AtmaColors.goldDark : AtmaColors.goldLight,
         SankalpaDifficulty.hard =>
-          isDark ? const Color(0xFFEF5350) : const Color(0xFFC62828),
+          isDark ? AtmaColors.primaryDark : AtmaColors.primaryLight,
       };
 
   @override
@@ -453,12 +429,8 @@ class _SankalpaChallengeCard extends StatelessWidget {
     final readyToClaim = completed && !claimed;
     final inProgress = !completed && progress.current > 0;
     final accent = AtmaColors.accent(context);
-    final claimedGreen = isDark
-        ? const Color(0xFF66BB6A)
-        : const Color(0xFF2E7D32);
-    final readyAmber = isDark
-        ? const Color(0xFFFFB74D)
-        : const Color(0xFFD97706);
+    final claimedGreen = AtmaColors.touchUp(context);
+    final readyAmber = AtmaColors.accent(context);
 
     final stateColor = claimed
         ? claimedGreen
@@ -466,37 +438,11 @@ class _SankalpaChallengeCard extends StatelessWidget {
         ? readyAmber
         : accent;
 
-    final cardGradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: claimed
-          ? (isDark
-                ? const [Color(0xFF182C1E), Color(0xFF111F15)]
-                : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)])
-          : readyToClaim
-          ? (isDark
-                ? const [Color(0xFF362113), Color(0xFF24160D)]
-                : const [Color(0xFFFFF3E4), Color(0xFFFDE6CB)])
-          : (isDark
-                ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
-                : [
-                    AtmaColors.surfaceLight,
-                    AtmaColors.accentTintLight.withValues(alpha: 0.50),
-                  ]),
-    );
-
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: cardGradient,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -504,21 +450,18 @@ class _SankalpaChallengeCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: stateColor.withValues(alpha: isDark ? 0.20 : 0.12),
-                ),
-                child: Icon(
-                  claimed
-                      ? Icons.check_rounded
-                      : readyToClaim
-                      ? Icons.redeem_rounded
-                      : icon,
-                  size: 19,
-                  color: stateColor,
+              SizedBox(
+                width: 24,
+                child: Center(
+                  child: Icon(
+                    claimed
+                        ? Icons.check_rounded
+                        : readyToClaim
+                        ? Icons.redeem_rounded
+                        : icon,
+                    size: 20,
+                    color: stateColor,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

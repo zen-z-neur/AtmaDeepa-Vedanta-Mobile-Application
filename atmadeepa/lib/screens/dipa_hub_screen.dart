@@ -382,23 +382,10 @@ class _DipaHubScreenState extends State<DipaHubScreen>
                     Container(
                       margin: const EdgeInsets.only(top: 6, bottom: 6),
                       height: 40,
+                      padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: isDark
-                              ? const [
-                                  AtmaColors.elevatedDark,
-                                  AtmaColors.surfaceDark,
-                                ]
-                              : [
-                                  AtmaColors.accentTintLight.withValues(
-                                    alpha: 0.90,
-                                  ),
-                                  const Color(0xFFF3DFD2),
-                                ],
-                        ),
-                        borderRadius: BorderRadius.circular(22),
+                        color: AtmaColors.subtleSurface(context),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                       child: TabBar(
                         controller: _tabController,
@@ -408,8 +395,9 @@ class _DipaHubScreenState extends State<DipaHubScreen>
                           }
                         },
                         indicator: BoxDecoration(
-                          gradient: AtmaColors.actionFill(context),
-                          borderRadius: BorderRadius.circular(20),
+                          color: AtmaColors.actionColors[
+                              Theme.of(context).brightness]!.first,
+                          borderRadius: BorderRadius.circular(AtmaTokens.radiusSm),
                         ),
                         indicatorSize: TabBarIndicatorSize.tab,
                         dividerColor: Colors.transparent,
@@ -630,7 +618,6 @@ class _DipaHubScreenState extends State<DipaHubScreen>
             decoration: BoxDecoration(
               color: Colors.amber.withValues(alpha: isDark ? 0.14 : 0.10),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.32)),
             ),
             child: Row(
               children: [
@@ -675,71 +662,28 @@ class _PackStyle {
   final IconData emblemIcon;
 
   static _PackStyle of(BuildContext context, DipaPack pack, bool isDark) {
-    switch (pack.id) {
-      case 'pack_pradipa':
-        final accent = isDark
-            ? const Color(0xFFF2AA52)
-            : const Color(0xFFB35414);
-        return _PackStyle(
-          accent: accent,
-          tagTextColor: isDark ? const Color(0xFF1B1006) : Colors.white,
-          headingColor: isDark
-              ? const Color(0xFFFFF5E8)
-              : const Color(0xFF211309),
-          gradientColors: isDark
-              ? const [Color(0xFF362416), Color(0xFF23170E)]
-              : const [Color(0xFFFCEFD9), Color(0xFFF6DEB8)],
-          emblemIcon: Icons.wb_twilight_rounded,
-        );
-      case 'pack_sadhana':
-        final accent = AtmaColors.accent(context);
-        return _PackStyle(
-          accent: accent,
-          tagTextColor: Colors.white,
-          headingColor: isDark
-              ? const Color(0xFFFFF2EC)
-              : const Color(0xFF240F08),
-          gradientColors: isDark
-              ? const [Color(0xFF422116), Color(0xFF28130C)]
-              : const [Color(0xFFFCE4D6), Color(0xFFF8CCB6)],
-          emblemIcon: Icons.local_fire_department_rounded,
-        );
-      case 'pack_maha_jnana':
-        final accent = isDark
-            ? const Color(0xFFADC496)
-            : const Color(0xFF3E5631);
-        return _PackStyle(
-          accent: accent,
-          tagTextColor: isDark ? const Color(0xFF11180D) : Colors.white,
-          headingColor: isDark
-              ? const Color(0xFFF1F7EC)
-              : const Color(0xFF121C0D),
-          gradientColors: isDark
-              ? const [Color(0xFF232F1E), Color(0xFF161E13)]
-              : const [Color(0xFFE7EFE0), Color(0xFFD5E3CA)],
-          emblemIcon: Icons.eco_outlined,
-        );
-      case 'pack_akhanda':
-      default:
-        final accent = isDark
-            ? const Color(0xFFE7C26B)
-            : const Color(0xFF8C5E10);
-        return _PackStyle(
-          accent: accent,
-          tagTextColor: isDark ? const Color(0xFF1A1205) : Colors.white,
-          headingColor: isDark
-              ? const Color(0xFFFFF7E2)
-              : const Color(0xFF1E1504),
-          gradientColors: isDark
-              ? const [Color(0xFF382A13), Color(0xFF22190B)]
-              : const [Color(0xFFF7EACC), Color(0xFFEDD6A4)],
-          emblemIcon: Icons.temple_hindu_rounded,
-        );
-    }
+    final accent = pack.id == 'pack_sadhana'
+        ? AtmaColors.accent(context)
+        : AtmaColors.touchUp(context);
+    final surface = isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight;
+    final headingColor = Theme.of(context).colorScheme.onSurface;
+    final emblem = switch (pack.id) {
+      'pack_pradipa' => Icons.wb_twilight_rounded,
+      'pack_sadhana' => Icons.local_fire_department_rounded,
+      'pack_maha_jnana' => Icons.eco_outlined,
+      _ => Icons.temple_hindu_rounded,
+    };
+    return _PackStyle(
+      accent: accent,
+      tagTextColor: AtmaColors.onAction,
+      headingColor: headingColor,
+      gradientColors: [surface, surface],
+      emblemIcon: emblem,
+    );
   }
 }
 
-/// Minimal, jewel-toned borderless price-tag card for Dipa packs.
+/// Minimal flat price-tag card for Dipa packs.
 class _DipaPriceTagCard extends StatelessWidget {
   const _DipaPriceTagCard({
     required this.pack,
@@ -757,30 +701,17 @@ class _DipaPriceTagCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = _PackStyle.of(context, pack, isDark);
     final isPopular = pack.isPopular;
-    final bonusColor = isDark
-        ? const Color(0xFF81C784)
-        : const Color(0xFF246928);
+    final bonusColor = AtmaColors.accent(context);
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: style.gradientColors,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: style.accent.withValues(alpha: isDark ? 0.16 : 0.10),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        color: style.gradientColors.first,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           onTap: onBuy,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(13, 13, 13, 12),
@@ -792,18 +723,9 @@ class _DipaPriceTagCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: style.accent.withValues(
-                          alpha: isDark ? 0.22 : 0.16,
-                        ),
-                      ),
-                      child: const Center(
-                        child: DipaIcon(size: 21, glow: true),
-                      ),
+                    const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: DipaIcon(size: 24, glow: false),
                     ),
                     const SizedBox(width: 6),
                     if (isPopular)
@@ -1084,56 +1006,28 @@ class _GoldMembershipCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const goldBright = Color(0xFFF5CE6E);
-    const goldDeep = Color(0xFFC48B28);
-    const inkOnGold = Color(0xFF1F1507);
+    const goldBright = Color(0xFFD6B26E);
+    const inkOnGold = Color(0xFF1A1206);
 
     return Container(
       key: const ValueKey('atmadeepa-gold-card'),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? const [Color(0xFF422E12), Color(0xFF241809)]
-              : const [Color(0xFF2E200E), Color(0xFF1B1208)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: goldDeep.withValues(alpha: isDark ? 0.28 : 0.24),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: AtmaColors.surfaceDark,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [goldBright, goldDeep],
-                    ),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.workspace_premium_rounded,
-                      color: inkOnGold,
-                      size: 24,
-                    ),
-                  ),
+                const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: goldBright,
+                  size: 28,
                 ),
                 const SizedBox(width: 13),
                 Expanded(
@@ -1161,11 +1055,7 @@ class _GoldMembershipCard extends StatelessWidget {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [goldBright, Color(0xFFE5B34B)],
-                              ),
+                              color: goldBright,
                               borderRadius: BorderRadius.circular(11),
                             ),
                             child: const Row(
@@ -1259,18 +1149,10 @@ class _RecentHistorySection extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: rowAccent.withValues(alpha: isDark ? 0.18 : 0.11),
-              ),
-              child: Icon(
-                isCredit ? Icons.add_rounded : Icons.remove_rounded,
-                size: 16,
-                color: rowAccent,
-              ),
+            Icon(
+              isCredit ? Icons.add_rounded : Icons.remove_rounded,
+              size: 18,
+              color: rowAccent,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1461,58 +1343,28 @@ class _SankalpaHubSectionCard extends StatelessWidget {
         : const Color(0xFF2E7D32);
     final stateColor = onCooldown ? claimedGreen : accent;
 
-    final cardGradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: onCooldown
-          ? (isDark
-                ? const [Color(0xFF182C1E), Color(0xFF111F15)]
-                : const [Color(0xFFE8F5EC), Color(0xFFDDF0E3)])
-          : (isDark
-                ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
-                : [
-                    AtmaColors.surfaceLight,
-                    AtmaColors.accentTintLight.withValues(alpha: 0.60),
-                  ]),
-    );
-
     return Container(
       key: const ValueKey('sankalpa-hub-entry'),
       decoration: BoxDecoration(
-        gradient: cardGradient,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           key: const ValueKey('open-sankalpa-screen'),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           onTap: onOpenDedicatedPage,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             child: Row(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: stateColor.withValues(alpha: isDark ? 0.20 : 0.12),
-                  ),
-                  child: Icon(
-                    onCooldown
-                        ? Icons.verified_rounded
-                        : Icons.self_improvement_rounded,
-                    color: stateColor,
-                    size: 20,
-                  ),
+                Icon(
+                  onCooldown
+                      ? Icons.verified_rounded
+                      : Icons.self_improvement_rounded,
+                  color: stateColor,
+                  size: 22,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1634,58 +1486,28 @@ class _StreaksMilestonesHubCard extends StatelessWidget {
     final hasClaimable = unclaimedCount > 0;
     final stateColor = hasClaimable ? readyAmber : accent;
 
-    final cardGradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: hasClaimable
-          ? (isDark
-                ? const [Color(0xFF362113), Color(0xFF24160D)]
-                : const [Color(0xFFFFF3E4), Color(0xFFFDE6CB)])
-          : (isDark
-                ? const [AtmaColors.elevatedDark, AtmaColors.surfaceDark]
-                : [
-                    AtmaColors.surfaceLight,
-                    AtmaColors.accentTintLight.withValues(alpha: 0.60),
-                  ]),
-    );
-
     return Container(
       key: const ValueKey('streaks-milestones-entry'),
       decoration: BoxDecoration(
-        gradient: cardGradient,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           key: const ValueKey('open-streaks-milestones'),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             child: Row(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: stateColor.withValues(alpha: isDark ? 0.22 : 0.13),
-                  ),
-                  child: Icon(
-                    hasClaimable
-                        ? Icons.redeem_rounded
-                        : Icons.local_fire_department_rounded,
-                    color: stateColor,
-                    size: 20,
-                  ),
+                Icon(
+                  hasClaimable
+                      ? Icons.redeem_rounded
+                      : Icons.local_fire_department_rounded,
+                  color: stateColor,
+                  size: 22,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

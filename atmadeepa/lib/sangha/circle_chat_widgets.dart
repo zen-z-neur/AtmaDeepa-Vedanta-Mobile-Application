@@ -11,18 +11,18 @@ import 'sangha_widgets.dart';
 
 Color sanghaChatCanvas(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF171411)
-    : const Color(0xFFF4EEE7);
+    ? AtmaColors.canvasDark
+    : AtmaColors.canvasLight;
 
 Color sanghaIncomingBubble(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF29241F)
-    : const Color(0xFFFFFBF7);
+    ? AtmaColors.surfaceDark
+    : AtmaColors.surfaceLight;
 
 Color sanghaOutgoingBubble(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF66351F)
-    : const Color(0xFFFFDCCB);
+    ? AtmaColors.accentTintDark
+    : AtmaColors.accentTintLight;
 
 String sanghaFormatTime(BuildContext context, DateTime date) =>
     TimeOfDay.fromDateTime(date.toLocal()).format(context);
@@ -169,12 +169,11 @@ class SanghaChatBubble extends StatelessWidget {
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          color: mine
-              ? sanghaOutgoingBubble(context)
-              : sanghaIncomingBubble(context),
-          border: showFailedNotice
-              ? Border.all(color: errorColor.withValues(alpha: .48), width: 1)
-              : null,
+          color: showFailedNotice
+              ? errorColor.withValues(alpha: .12)
+              : (mine
+                    ? sanghaOutgoingBubble(context)
+                    : sanghaIncomingBubble(context)),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(18),
             topRight: const Radius.circular(18),

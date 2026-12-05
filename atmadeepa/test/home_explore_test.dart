@@ -25,7 +25,7 @@ void main() {
   late LocalCatalog catalog;
   setUpAll(() async {
     catalog = await LocalCatalog.load();
-    for (final name in ['Mulish', 'GoogleSans']) {
+    for (final name in ['Inter', 'Mulish', 'GoogleSans', 'NotoSansDevanagari']) {
       await (FontLoader(
         name,
       )..addFont(rootBundle.load('assets/fonts/$name-Variable.ttf'))).load();
@@ -136,6 +136,7 @@ void main() {
     expect(app.route.destination, Destination.home);
     expect(find.byKey(const PageStorageKey('home-scroll')), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

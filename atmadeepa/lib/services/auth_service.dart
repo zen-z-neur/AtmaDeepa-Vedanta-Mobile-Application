@@ -233,6 +233,7 @@ abstract interface class IdentityProvider {
   Future<UserModel> google();
   Future<UserModel> facebook();
   Future<void> signOut();
+  Future<void> deleteAccount({String? password});
   Future<void> updateName(String name);
   Future<void> updateProfile({
     String? displayName,
@@ -678,6 +679,76 @@ class FirebaseIdentityProvider implements IdentityProvider {
       await FacebookAuth.instance.logOut();
     } catch (_) {}
     await auth.signOut();
+  }
+
+  Future<void> _purgeCloudUserData(String uid) async {
+    if (Firebase.apps.isEmpty) return;
+    final db = FirebaseFirestore.instance;
+    final refs = <DocumentReference<Map<String, dynamic>>>[
+      db.collection('users').doc(uid).collection('userData').doc('sync'),
+      db.collection('users').doc(uid),
+      db.collection('sanghaMembers').doc(uid),
+      db.collection('sanghaProfiles').doc(uid),
+    ];
+    for (final ref in refs) {
+      try {
+        await ref.delete().timeout(const Duration(seconds: 6));
+      } catch (e) {
+        debugPrint('[AuthService] Account purge notice for ${ref.path}: $e');
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteAccount({String? password}) async {
+    final user = auth.currentUser;
+    if (user == null) return;
+    final cleanPassword = password?.trim() ?? '';
+    if (cleanPassword.isNotEmpty && user.email != null) {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(
+          email: user.email!,
+          password: cleanPassword,
+        ),
+      );
+    } else {
+      final lastSignIn = user.metadata.lastSignInTime;
+      final isRecent =
+          lastSignIn != null &&
+          DateTime.now().toUtc().difference(lastSignIn.toUtc()) <
+              const Duration(minutes: 4);
+      if (!isRecent) {
+        final hasGoogle = user.providerData.any(
+          (p) => p.providerId == 'google.com',
+        );
+        if (hasGoogle && !kIsWeb) {
+          await (_googleInitialization ??= GoogleSignIn.instance.initialize(
+            serverClientId: serverClientId,
+          ));
+          final account = await GoogleSignIn.instance.authenticate();
+          final gAuth = account.authentication;
+          await user.reauthenticateWithCredential(
+            GoogleAuthProvider.credential(idToken: gAuth.idToken),
+          );
+        } else {
+          throw FirebaseAuthException(
+            code: 'requires-recent-login',
+            message:
+                'Please confirm your password or sign in again before permanently deleting your account.',
+          );
+        }
+      }
+    }
+    await _purgeCloudUserData(user.uid);
+    await user.delete();
+    try {
+      if (!kIsWeb) {
+        await GoogleSignIn.instance.signOut();
+      }
+    } catch (_) {}
+    try {
+      await FacebookAuth.instance.logOut();
+    } catch (_) {}
   }
 
   @override
@@ -1409,6 +1480,20 @@ class AuthService extends ChangeNotifier {
   Future<void> signOut() async {
     await _clearCachedUser();
     await identity?.signOut();
+    _currentUser = null;
+    notifyListeners();
+  }
+
+  Future<void> deleteAccount({String? password}) async {
+    final deletedUid = _currentUser?.id;
+    await identity?.deleteAccount(password: password);
+    await _clearCachedUser();
+    _localProfileMeta.clear();
+    if (deletedUid != null && deletedUid.isNotEmpty) {
+      try {
+        await SharedPreferencesAsync().remove('atmadipa_profile_$deletedUid');
+      } catch (_) {}
+    }
     _currentUser = null;
     notifyListeners();
   }

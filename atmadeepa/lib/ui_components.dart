@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io' as io;
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/gestures.dart';
@@ -18,6 +17,7 @@ import 'content_catalog.dart';
 import 'services/cloud_asset_manager.dart';
 import 'services/sanskrit_speech_service.dart';
 import 'widgets/access_notice.dart';
+import 'widgets/atma_skeletons.dart';
 import 'widgets/atma_toast.dart';
 
 export 'widgets/atma_toast.dart' show AtmaToastInset;
@@ -146,6 +146,44 @@ class AtmaText extends StatelessWidget {
   }
 }
 
+/// Crisp lunar phase asset icon selected from astronomical Moon-Sun elongation.
+class MoonPhaseIcon extends StatelessWidget {
+  const MoonPhaseIcon({super.key, required this.elongationDeg, this.size = 15});
+
+  final double elongationDeg;
+  final double size;
+
+  static const _assets = <String>[
+    'assets/icons/moon/moon_0_new.png',
+    'assets/icons/moon/moon_1_waxing_crescent.png',
+    'assets/icons/moon/moon_2_first_quarter.png',
+    'assets/icons/moon/moon_3_waxing_gibbous.png',
+    'assets/icons/moon/moon_4_full.png',
+    'assets/icons/moon/moon_5_waning_gibbous.png',
+    'assets/icons/moon/moon_6_last_quarter.png',
+    'assets/icons/moon/moon_7_waning_crescent.png',
+  ];
+
+  static String assetForElongation(double elongationDeg) {
+    final deg = ((elongationDeg % 360.0) + 360.0) % 360.0;
+    final idx = (((deg + 22.5) % 360.0) ~/ 45.0).clamp(0, 7);
+    return _assets[idx];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return Image.asset(
+      assetForElongation(elongationDeg),
+      width: size,
+      height: size,
+      cacheWidth: (size * dpr).round().clamp(16, 128),
+      filterQuality: FilterQuality.medium,
+      semanticLabel: 'Lunar phase',
+    );
+  }
+}
+
 /// Shared frosted material for cards, navigation and overlays. Dense study
 /// content gets a stronger tint; accessibility modes get an opaque surface.
 class AtmaGlass extends StatelessWidget {
@@ -153,16 +191,16 @@ class AtmaGlass extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
-    this.radius = 24,
-    this.border = true,
-    this.shadow = true,
+    this.radius = 16,
+    this.border = false,
+    this.shadow = false,
     this.dense = false,
     this.tint,
     this.edgeColor,
     this.fillOpacity,
     this.blurSigma,
     this.blurBackground = false,
-    this.includeGradient = true,
+    this.includeGradient = false,
   });
 
   final Widget child;
@@ -187,62 +225,16 @@ class AtmaGlass extends StatelessWidget {
     final fill =
         tint ?? (dark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight);
     final corners = BorderRadius.circular(radius);
-    final surface = DecoratedBox(
+    final alpha = solid ? 1.0 : (fillOpacity ?? 1.0);
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: fill.withValues(
-          alpha: solid
-              ? 1
-              : fillOpacity ??
-                    (dense ? (dark ? .76 : .84) : (dark ? .68 : .80)),
-        ),
+        color: alpha >= 1.0 ? fill : fill.withValues(alpha: alpha),
         borderRadius: corners,
-        border: border
-            ? Border.all(
-                color: solid
-                    ? Theme.of(context).colorScheme.outline
-                    : edgeColor ?? AtmaColors.glassEdge(context),
-              )
-            : null,
-        gradient: (!solid && includeGradient)
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: dark ? .04 : .40),
-                  (dark ? Colors.white : const Color(0xFFFFFAF5)).withValues(
-                    alpha: dark ? .01 : .14,
-                  ),
-                ],
-              )
+        border: solid
+            ? Border.all(color: Theme.of(context).colorScheme.outline)
             : null,
       ),
       child: padding != null ? Padding(padding: padding!, child: child) : child,
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: corners,
-        boxShadow: shadow
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? .20 : .065),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
-      ),
-      child: blurBackground && !solid
-          ? ClipRRect(
-              borderRadius: corners,
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(
-                  sigmaX: blurSigma ?? 10,
-                  sigmaY: blurSigma ?? 10,
-                ),
-                child: surface,
-              ),
-            )
-          : surface,
     );
   }
 }
@@ -507,40 +499,27 @@ class _AtmaFilledButtonState extends State<AtmaFilledButton> {
               ],
             ),
           );
+    final shape =
+        widget.style?.shape?.resolve({}) ??
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
+        );
     return MouseRegion(
       onEnter: disabled ? null : (_) => setState(() => _isHovered = true),
       onExit: disabled ? null : (_) => setState(() => _isHovered = false),
       child: AtmaPressable(
         enabled: !disabled,
-        radius: 100,
+        radius: AtmaTokens.radiusMd,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
           decoration: ShapeDecoration(
-            gradient:
-                !disabled &&
-                    !widget.tonal &&
-                    (explicit == null || themedPrimary)
-                ? AtmaColors.actionFill(context, hovered: _isHovered)
-                : LinearGradient(
-                    begin: AtmaColors.actionGradientPattern.begin,
-                    end: AtmaColors.actionGradientPattern.end,
-                    colors: colors,
-                  ),
-            shape: widget.style?.shape?.resolve({}) ?? const StadiumBorder(),
-            shadows: disabled
-                ? const []
-                : [
-                    BoxShadow(
-                      color: AtmaColors.accent(context).withValues(
-                        alpha: widget.tonal
-                            ? (_isHovered ? .12 : .07)
-                            : (_isHovered ? .22 : .14),
-                      ),
-                      blurRadius: _isHovered ? 16 : 12,
-                      offset: Offset(0, _isHovered ? 5 : 3),
-                    ),
-                  ],
+            gradient: LinearGradient(
+              begin: AtmaColors.actionGradientPattern.begin,
+              end: AtmaColors.actionGradientPattern.end,
+              colors: colors,
+            ),
+            shape: shape,
           ),
           child: button,
         ),
@@ -607,29 +586,17 @@ class _AtmaFilledIconButtonState extends State<AtmaFilledIconButton> {
         enabled: !disabled,
         radius: widget.size / 2,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
           width: widget.size,
           height: widget.size,
           decoration: ShapeDecoration(
-            gradient: disabled
-                ? LinearGradient(
-                    begin: AtmaColors.actionGradientPattern.begin,
-                    end: AtmaColors.actionGradientPattern.end,
-                    colors: colors,
-                  )
-                : AtmaColors.actionFill(context, hovered: _isHovered),
+            gradient: LinearGradient(
+              begin: AtmaColors.actionGradientPattern.begin,
+              end: AtmaColors.actionGradientPattern.end,
+              colors: colors,
+            ),
             shape: const CircleBorder(),
-            shadows: disabled
-                ? const []
-                : [
-                    BoxShadow(
-                      color: AtmaColors.accent(context)
-                          .withValues(alpha: _isHovered ? .22 : .14),
-                      blurRadius: _isHovered ? 16 : 12,
-                      offset: Offset(0, _isHovered ? 6 : 4),
-                    ),
-                  ],
           ),
           child: Center(child: button),
         ),
@@ -654,18 +621,13 @@ class AtmaFloatingActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape =
         Theme.of(context).floatingActionButtonTheme.shape ??
-        const StadiumBorder();
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+        );
     return DecoratedBox(
       decoration: ShapeDecoration(
-        shape: shape,
         gradient: AtmaColors.actionFill(context),
-        shadows: [
-          BoxShadow(
-            color: AtmaColors.primaryCta.withValues(alpha: .18),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        shape: shape,
       ),
       child: FloatingActionButton.extended(
         onPressed: onPressed,
@@ -683,8 +645,7 @@ class AtmaFloatingActionButton extends StatelessWidget {
   }
 }
 
-/// Every card uses the same material; retaining Card keeps Material ink and
-/// semantics intact. The blur is clipped outside its transparent ink layer.
+/// Every card uses the same flat material with a crisp hairline contour.
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -693,7 +654,7 @@ class GlassCard extends StatelessWidget {
     this.shape,
     this.margin = EdgeInsets.zero,
     this.clipBehavior = Clip.antiAlias,
-    this.elevation = 1,
+    this.elevation = 0,
     this.shadowColor,
     this.dense = false,
   });
@@ -711,17 +672,15 @@ class GlassCard extends StatelessWidget {
         ? shape as RoundedRectangleBorder
         : null;
     final corners = rounded?.borderRadius.resolve(Directionality.of(context));
+    final radius = corners?.topLeft.x ?? AtmaTokens.radiusLg;
     return Padding(
       padding: margin,
       child: AtmaGlass(
-        radius: corners?.topLeft.x ?? 24,
+        radius: radius,
         dense: dense,
         tint: color,
-        shadow: elevation > 0,
-        border: rounded != null && rounded.side != BorderSide.none,
-        edgeColor: rounded?.side == BorderSide.none
-            ? null
-            : rounded?.side.color.withValues(alpha: .38),
+        shadow: false,
+        border: false,
         child: Card(
           color: Colors.transparent,
           surfaceTintColor: Colors.transparent,
@@ -729,7 +688,7 @@ class GlassCard extends StatelessWidget {
           margin: EdgeInsets.zero,
           clipBehavior: clipBehavior,
           shape: RoundedRectangleBorder(
-            borderRadius: corners ?? BorderRadius.circular(24),
+            borderRadius: corners ?? BorderRadius.circular(radius),
           ),
           child: child,
         ),
@@ -770,101 +729,16 @@ class AtmaPageRoute<T> extends MaterialPageRoute<T> {
   }
 }
 
-/// Layered light and quiet, deterministic twinkles behind every route.
-class AtmaBackdrop extends StatefulWidget {
+/// Flat uniform canvas behind every route.
+class AtmaBackdrop extends StatelessWidget {
   const AtmaBackdrop({super.key, required this.child});
   final Widget child;
 
   @override
-  State<AtmaBackdrop> createState() => _AtmaBackdropState();
-}
-
-class _AtmaBackdropState extends State<AtmaBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ambient;
-
-  @override
-  void initState() {
-    super.initState();
-    _ambient = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _ambient.stop();
-    } else if (!_ambient.isAnimating && !_ambient.isCompleted) {
-      _ambient.forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ambient.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: AtmaColors.backgroundGradient(context),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(1.2, .25),
-                    radius: .95,
-                    colors: [
-                      Color(dark ? 0xFF9F4C2F : 0xFFDCA785)
-                          .withValues(alpha: dark ? .24 : .12),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(-1.15, -.7),
-                    radius: .8,
-                    colors: [
-                      const Color(0xFFB17656)
-                          .withValues(alpha: dark ? .15 : .08),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: AtmaTwinkleField(
-                  animation: _ambient,
-                  reduceMotion: MediaQuery.disableAnimationsOf(context),
-                ),
-              ),
-            ),
-          ),
-          widget.child,
-        ],
-      ),
+      decoration: BoxDecoration(gradient: AtmaColors.backgroundGradient(context)),
+      child: child,
     );
   }
 }
@@ -1084,10 +958,11 @@ class AtmaNavigationDock extends StatelessWidget {
                             key: const ValueKey('tonal-navigation-dock'),
                             radius: 0,
                             border: false,
-                            tint: dark ? null : Colors.white,
-                            fillOpacity: 0.40,
-                            blurBackground: true,
-                            blurSigma: 3,
+                            tint: dark
+                                ? AtmaColors.navDark
+                                : AtmaColors.navLight,
+                            fillOpacity: 1.0,
+                            blurBackground: false,
                             shadow: false,
                             child: const SizedBox.expand(),
                           ),
@@ -1151,15 +1026,13 @@ TextStyle _dockLabelStyle(
   required bool large,
   required bool selected,
 }) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
-  final foreground = dark ? Colors.white : const Color(0xFF140E0C);
+  final primary = AtmaColors.accent(context);
+  final muted = AtmaColors.muted(context);
   return TextStyle(
     fontSize: large ? 10 : 10.5,
     height: 1.05,
-    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-    color: selected
-        ? foreground
-        : foreground.withValues(alpha: dark ? 0.72 : 0.65),
+    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+    color: selected ? primary : muted,
   );
 }
 
@@ -1231,7 +1104,8 @@ class _DockDestination extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = dark ? Colors.white : const Color(0xFF140E0C);
+    final selectedColor = AtmaColors.accent(context);
+    final unselectedColor = AtmaColors.muted(context);
     final displayLabel = label.split('\n').first;
     return Semantics(
       button: true,
@@ -1254,7 +1128,7 @@ class _DockDestination extends StatelessWidget {
             overlayColor: centerAction
                 ? const WidgetStatePropertyAll(Colors.transparent)
                 : WidgetStatePropertyAll(
-                    foreground.withValues(alpha: dark ? .16 : .10),
+                    selectedColor.withValues(alpha: dark ? .12 : .08),
                   ),
             splashColor: centerAction ? Colors.transparent : null,
             highlightColor: centerAction ? Colors.transparent : null,
@@ -1268,7 +1142,7 @@ class _DockDestination extends StatelessWidget {
                   )
                 else
                   AnimatedScale(
-                    scale: selected ? 1.10 : 1,
+                    scale: selected ? 1.06 : 1,
                     duration: MediaQuery.disableAnimationsOf(context)
                         ? Duration.zero
                         : const Duration(milliseconds: 190),
@@ -1284,11 +1158,7 @@ class _DockDestination extends StatelessWidget {
                             selected ? selectedIcon : icon,
                             key: ValueKey(selected),
                             size: large ? 23 : 22,
-                            color: selected
-                                ? foreground
-                                : foreground.withValues(
-                                    alpha: dark ? 0.72 : 0.65,
-                                  ),
+                            color: selected ? selectedColor : unselectedColor,
                           ),
                         ),
                         if (notificationCount > 0)
@@ -1365,30 +1235,15 @@ class _AcharyaMedallion extends StatelessWidget {
   const _AcharyaMedallion();
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedContainer(
       key: const ValueKey('acharya-medallion'),
       duration: const Duration(milliseconds: 200),
       width: 58,
       height: 58,
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.all(6),
+      decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark
-              ? const [Color(0xE63A2A25), Color(0xE6120D0B)]
-              : const [Color(0xF2FFFFFF), Color(0xF2EEDFD3)],
-        ),
-        border: Border.all(color: AtmaColors.glassEdge(context), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AtmaColors.accent(context).withValues(alpha: .18),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: AtmaColors.elevatedDark,
       ),
       child: Image.asset(
         'assets/branding/logo_mark_transparent.webp',
@@ -1446,7 +1301,7 @@ Future<T?> showGlassBottomSheet<T>({
   barrierColor: Colors.black.withValues(alpha: .48),
   builder: (sheet) => AtmaGlass(
     key: const ValueKey('opaque-bottom-sheet-surface'),
-    radius: 28,
+    radius: AtmaTokens.radiusSheet,
     dense: true,
     includeGradient: false,
     tint: (backgroundColor != null && backgroundColor != Colors.transparent)
@@ -1501,15 +1356,10 @@ class BrandLogo extends StatelessWidget {
     return Semantics(
       label: context.tr('ĀtmaDīpa logo'),
       image: true,
-      child: Container(
+      child: SizedBox(
         width: size,
         height: size,
-        padding: const EdgeInsets.all(1),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: AtmaColors.gold.withValues(alpha: .4)),
-        ),
-        child: ClipOval(child: BrandLogoArtwork(size: size - 2)),
+        child: ClipOval(child: BrandLogoArtwork(size: size)),
       ),
     );
   }
@@ -1563,50 +1413,47 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> actions;
   final bool logo;
   @override
-  Size get preferredSize => const Size.fromHeight(68);
+  Size get preferredSize => const Size.fromHeight(56);
   @override
-  Widget build(BuildContext context) => AppBar(
-    flexibleSpace: const AtmaGlass(
-      radius: 0,
-      border: false,
-      shadow: false,
-      child: SizedBox.expand(),
-    ),
-    toolbarHeight: 68,
-    automaticallyImplyLeading: false,
-    leading: onBack == null
-        ? null
-        : IconButton(
-            tooltip: context.tr('Back'),
-            onPressed: onBack,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-    titleSpacing: onBack == null ? 20 : 0,
-    title: Row(
-      children: [
-        if (logo) ...[const BrandLogo(size: 34), const SizedBox(width: 11)],
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AtmaText(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontSize: 18,
-                  height: 1.25,
-                  fontWeight: FontWeight.w700,
-                ),
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AppBar(
+      backgroundColor: dark
+          ? AtmaColors.canvasDarkEdge
+          : AtmaColors.canvasLight,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 56,
+      automaticallyImplyLeading: false,
+      leading: onBack == null
+          ? null
+          : IconButton(
+              tooltip: context.tr('Back'),
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+      titleSpacing: onBack == null ? 16 : 0,
+      title: Row(
+        children: [
+          if (logo) ...[const BrandLogo(size: 30), const SizedBox(width: 10)],
+          Expanded(
+            child: AtmaText(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 17,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
               ),
-            ],
+            ),
           ),
-        ),
-      ],
-    ),
-    actions: actions,
-  );
+        ],
+      ),
+      actions: actions,
+    );
+  }
 }
 
 class ContentList extends StatefulWidget {
@@ -1614,7 +1461,7 @@ class ContentList extends StatefulWidget {
     super.key,
     required this.children,
     this.controller,
-    this.padding = const EdgeInsets.fromLTRB(20, 10, 20, 32),
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 32),
     this.cacheExtent = 1000.0,
     this.physics,
     this.pageStorageKey,
@@ -1721,13 +1568,10 @@ class Panel extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AtmaPressable(
       enabled: onTap != null,
-      radius: 22,
+      radius: AtmaTokens.radiusLg,
       child: GlassCard(
         dense: tone != null,
-        elevation: divine ? 2 : 1,
-        shadowColor: divine
-            ? AtmaColors.accent(context).withValues(alpha: dark ? 0.30 : 0.16)
-            : null,
+        elevation: 0,
         color:
             tone?.surface(context) ??
             (tinted
@@ -1736,8 +1580,7 @@ class Panel extends StatelessWidget {
                       : AtmaColors.accentTintLight)
                 : null),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(tone == null ? 22 : 20),
-          side: BorderSide.none,
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -1764,36 +1607,18 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final orange = AtmaColors.headingContrast(context);
-    final labelContent = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 4,
-          height: 18,
-          margin: const EdgeInsets.only(right: 10),
-          decoration: BoxDecoration(
-            color: orange,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        Flexible(
-          child: AtmaText(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              letterSpacing: .6,
-              fontWeight: FontWeight.w800,
-              fontSize: 17,
-              color: isDark ? Colors.white : Colors.black,
-            ),
-          ),
-        ),
-      ],
+    final labelContent = AtmaText(
+      title,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        letterSpacing: 0.6,
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
+        color: AtmaColors.muted(context),
+      ),
     );
 
     return Padding(
-      padding: padding ?? const EdgeInsets.only(top: 26, bottom: 12),
+      padding: padding ?? const EdgeInsets.only(top: 22, bottom: 10),
       child: trailing == null
           ? labelContent
           : Row(
@@ -1816,7 +1641,9 @@ class Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = tone?.badgeMass(context) ?? AtmaColors.badgeMass(context);
-    final fg = tone?.accent(context) ?? Theme.of(context).colorScheme.primary;
+    final fg = tone == AtmaTone.contemplation
+        ? AtmaColors.touchUpTintText(context)
+        : (tone?.accent(context) ?? Theme.of(context).colorScheme.primary);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -2006,6 +1833,10 @@ class BookThumbnail extends StatelessWidget {
         cacheWidth: cWidth,
         cacheHeight: cHeight,
         gaplessPlayback: true,
+        loadingBuilder: (context, child, loadingProgress) =>
+            loadingProgress == null
+            ? child
+            : AtmaBookCoverSkeleton(width: w, height: h, radius: 0),
         errorBuilder: (context, error, stackTrace) =>
             _buildPlaceholder(context, w, h),
       );
@@ -2050,6 +1881,10 @@ class BookThumbnail extends StatelessWidget {
       cacheWidth: cWidth,
       cacheHeight: cHeight,
       gaplessPlayback: true,
+      loadingBuilder: (context, child, loadingProgress) =>
+          loadingProgress == null
+          ? child
+          : AtmaBookCoverSkeleton(width: w, height: h, radius: 0),
       errorBuilder: (context, error, stackTrace) =>
           _buildPlaceholder(context, w, h),
     );
@@ -2072,19 +1907,6 @@ class BookThumbnail extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Inner gold decorative border
-          Padding(
-            padding: EdgeInsets.all(math.max(3.0, w * 0.04)),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                  color: AtmaColors.gold.withValues(alpha: 0.45),
-                  width: 0.9,
-                ),
-              ),
-            ),
-          ),
           // Center symbol and title
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -2228,13 +2050,7 @@ class BookCard extends StatelessWidget {
                       color: theme.colorScheme.primaryContainer.withValues(
                         alpha: 0.5,
                       ),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: theme.colorScheme.outlineVariant.withValues(
-                          alpha: 0.5,
-                        ),
-                        width: 0.5,
-                      ),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: AtmaText(
                       badge!,
@@ -2495,7 +2311,7 @@ Future<void> showSizePicker(BuildContext context, AppController app) =>
         maxHeight: MediaQuery.sizeOf(context).height * .9,
       ),
       builder: (sheet) => AnimatedBuilder(
-        animation: app,
+        animation: Listenable.merge([app, AtmaType.pendingFontVersion]),
         builder: (context, _) => SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
@@ -2531,13 +2347,30 @@ Future<void> showSizePicker(BuildContext context, AppController app) =>
                 ),
                 const SizedBox(height: 23),
                 Center(
-                  child: AtmaText(
-                    'अयमात्मा ब्रह्म',
-                    translate: false,
-                    style: AtmaType.scripture(
-                      size: 22 * app.fontScale,
-                      height: 1.45,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'अयमात्मा ब्रह्म',
+                        locale: const Locale('sa'),
+                        textAlign: TextAlign.center,
+                        style: AtmaType.scripture(
+                          fontName: app.sanskritFont,
+                          size: 22 * app.fontScale,
+                          height: 1.45,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        app.sanskritFont,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: AtmaColors.muted(context),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 15),
@@ -2619,7 +2452,6 @@ const popularSanskritFonts = [
     sanskritSample: 'सर्वं खल्विदं ब्रह्म',
     aesthetic: 'शास्त्रीय · Scholarly Vedanta Publishing',
     category: 'Classical Serif',
-    isBundled: true,
   ),
   SanskritFontOption(
     name: 'Rozha One',
@@ -2627,7 +2459,6 @@ const popularSanskritFonts = [
     sanskritSample: 'ॐ पूर्णमदः पूर्णमिदम्',
     aesthetic: 'राजसी · Regal Temple Calligraphy',
     category: 'Calligraphic',
-    isBundled: true,
   ),
   SanskritFontOption(
     name: 'Yatra One',
@@ -2752,6 +2583,7 @@ const popularSanskritFonts = [
 ];
 
 Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
+  AtmaType.clearFailedFontCache();
   var selectedCategory = 'All';
   return showGlassBottomSheet<void>(
     context: context,
@@ -2761,8 +2593,9 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
     ),
     builder: (sheet) => StatefulBuilder(
       builder: (context, setSheetState) => AnimatedBuilder(
-        animation: app,
+        animation: Listenable.merge([app, AtmaType.pendingFontVersion]),
         builder: (context, _) {
+          final dark = Theme.of(context).brightness == Brightness.dark;
           final categories = const [
             'All',
             'Classical Serif',
@@ -2800,6 +2633,60 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
                         ],
                       ),
                       const SizedBox(height: 10),
+                      Container(
+                        key: const ValueKey('sanskrit_font_live_preview'),
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? AtmaColors.accentTintDark
+                              : AtmaColors.accentTintLight,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    app.sanskritFont,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AtmaColors.accent(context),
+                                    ),
+                                  ),
+                                ),
+                                AtmaText(
+                                  'Preview',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AtmaColors.muted(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन',
+                              locale: const Locale('sa'),
+                              textAlign: TextAlign.center,
+                              style: AtmaType.scripture(
+                                fontName: app.sanskritFont,
+                                size: 19 * app.fontScale,
+                                weight: FontWeight.w500,
+                                height: 1.42,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -2833,7 +2720,7 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
                           Theme.of(context).brightness == Brightness.dark;
 
                       return GlassCard(
-                        elevation: isSelected ? 2 : 0,
+                        elevation: 0,
                         color: isSelected
                             ? (dark
                                   ? AtmaColors.accentTintDark
@@ -2843,14 +2730,6 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
                                   : AtmaColors.surfaceLight),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
-                            color: isSelected
-                                ? AtmaColors.accent(context)
-                                : (dark
-                                      ? AtmaColors.outlineDark
-                                      : AtmaColors.outlineLight),
-                            width: isSelected ? 1.6 : 1.0,
-                          ),
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
@@ -2903,29 +2782,21 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
                                     vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: dark
-                                        ? const Color(0xFF190F0B)
-                                        : const Color(0xFFFAF2EB),
+                                    color: AtmaColors.subtleSurface(context),
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color:
-                                          (dark
-                                                  ? AtmaColors.outlineDark
-                                                  : AtmaColors.outlineLight)
-                                              .withValues(alpha: 0.6),
-                                    ),
                                   ),
                                   child: Text(
                                     font.sanskritSample,
+                                    locale: const Locale('sa'),
                                     textAlign: TextAlign.center,
                                     style: AtmaType.scripture(
                                       fontName: font.name,
                                       size: 19,
                                       weight: FontWeight.w500,
-                                      height: 1.3,
-                                      color: dark
-                                          ? const Color(0xFFFFF2E8)
-                                          : const Color(0xFF24140D),
+                                      height: 1.35,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
                                     ),
                                   ),
                                 ),
@@ -2962,7 +2833,7 @@ Future<void> showStudyLanguagePicker(BuildContext context, AppController app) =>
       context: context,
       isScrollControlled: true,
       builder: (sheet) => AnimatedBuilder(
-        animation: app,
+        animation: Listenable.merge([app, AtmaType.pendingFontVersion]),
         builder: (context, _) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -2994,13 +2865,11 @@ Future<void> showStudyLanguagePicker(BuildContext context, AppController app) =>
                 const SizedBox(height: 18),
                 for (final lang in AppLanguage.values) ...[
                   ListTile(
+                    tileColor: app.readingLanguage == lang
+                        ? AtmaColors.tint(context)
+                        : AtmaColors.subtleSurface(context),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: app.readingLanguage == lang
-                            ? Theme.of(context).colorScheme.primary
-                            : AtmaColors.line(context),
-                      ),
                     ),
                     title: AtmaText(
                       lang.labelFor(app.uiLanguage),
@@ -3339,36 +3208,20 @@ class EmptyState extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 12),
     child: Column(
       children: [
-        Container(
-          width: 76,
-          height: 76,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AtmaColors.goldGlow(context),
-            border: Border.all(
-              color: AtmaColors.gold.withValues(
-                alpha: Theme.of(context).brightness == Brightness.dark
-                    ? .36
-                    : .26,
-              ),
-              width: 1.5,
-            ),
-          ),
-          child: Icon(icon, size: 32, color: AtmaColors.gold),
-        ),
-        const SizedBox(height: 18),
+        Icon(icon, size: 36, color: AtmaColors.muted(context)),
+        const SizedBox(height: 16),
         AtmaText(
           title,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: 8),
         AtmaText(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(color: AtmaColors.muted(context), height: 1.6),
+          style: TextStyle(color: AtmaColors.muted(context), height: 1.55),
         ),
-        if (action != null) ...[const SizedBox(height: 22), action!],
+        if (action != null) ...[const SizedBox(height: 20), action!],
       ],
     ),
   );

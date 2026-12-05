@@ -628,12 +628,9 @@ class _StreakScreenState extends State<StreakScreen> {
                               horizontal: 14,
                               vertical: 6,
                             ),
+                            backgroundColor: AtmaColors.subtleSurface(context),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
-                              side: BorderSide(
-                                color: accent.withValues(alpha: 0.28),
-                                width: 0.8,
-                              ),
                             ),
                           ),
                         ),
@@ -736,22 +733,24 @@ class _StreakScreenState extends State<StreakScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: isDark
-                ? AtmaColors.elevatedDark.withValues(alpha: 0.78)
-                : AtmaColors.accentTintLight.withValues(alpha: 0.85),
+            color: AtmaColors.touchUpTint(context),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.workspace_premium_rounded, size: 16, color: accent),
+              Icon(
+                Icons.workspace_premium_rounded,
+                size: 16,
+                color: AtmaColors.touchUp(context),
+              ),
               const SizedBox(width: 6),
               AtmaText(
                 isDevanagari ? 'सर्वोत्कृष्ट' : 'Personal best',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: muted,
+                  color: AtmaColors.touchUpTintText(context),
                 ),
               ),
               const SizedBox(width: 6),
@@ -761,15 +760,16 @@ class _StreakScreenState extends State<StreakScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: isDark
-                      ? const Color(0xFFF5EFEA)
-                      : const Color(0xFF1C1410),
+                  color: AtmaColors.touchUpTintText(context),
                 ),
               ),
               const SizedBox(width: 4),
               AtmaText(
                 isDevanagari ? 'दिन' : 'days',
-                style: TextStyle(fontSize: 11.5, color: muted),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: AtmaColors.touchUpTintText(context),
+                ),
               ),
             ],
           ),
@@ -797,30 +797,18 @@ class _StreakScreenState extends State<StreakScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1B1410) : const Color(0xFFFAF6F0),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDark ? const Color(0xFF38261E) : const Color(0xFFE8DACF),
-          width: 1,
-        ),
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: isDark ? 0.22 : 0.12),
-                ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 17,
-                  color: accent,
-                ),
+              Icon(
+                Icons.auto_awesome_rounded,
+                size: 20,
+                color: accent,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -969,11 +957,8 @@ class _StreakScreenState extends State<StreakScreen> {
                   color: isFilled
                       ? null
                       : (isDark
-                            ? const Color(0xFF2C2018)
-                            : const Color(0xFFE7DDD0)),
-                  border: isFilled
-                      ? Border.all(color: const Color(0xFFFFD28F), width: 0.8)
-                      : null,
+                            ? AtmaColors.elevatedDark
+                            : AtmaColors.surfaceSubtleLight),
                 ),
               ),
             );
@@ -1098,16 +1083,8 @@ class _StreakScreenState extends State<StreakScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF1B1410).withValues(alpha: 0.88)
-            : const Color(0xFFFAF6F1).withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFF38261E).withValues(alpha: 0.60)
-              : const Color(0xFFE8DACF),
-          width: 0.8,
-        ),
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Column(
         children: [
@@ -1124,9 +1101,7 @@ class _StreakScreenState extends State<StreakScreen> {
                         fontSize: 17.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
-                        color: isDark
-                            ? const Color(0xFFFFF7ED)
-                            : const Color(0xFF1E140F),
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -1141,9 +1116,7 @@ class _StreakScreenState extends State<StreakScreen> {
               Container(
                 padding: const EdgeInsets.all(2.5),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF281C16)
-                      : const Color(0xFFECE2D6),
+                  color: AtmaColors.subtleSurface(context),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
@@ -1478,23 +1451,19 @@ class _StreakScreenState extends State<StreakScreen> {
     final dayStr = context.localizeNumbers('$day');
 
     Color? backgroundColor;
-    Border? border;
     if (opened) {
-      backgroundColor = accent.withValues(alpha: isDark ? 0.22 : 0.15);
+      backgroundColor = AtmaColors.tint(context);
     } else if (isToday) {
-      backgroundColor = accent.withValues(alpha: isDark ? 0.12 : 0.08);
-      border = Border.all(color: accent.withValues(alpha: 0.65), width: 1.0);
+      backgroundColor = AtmaColors.touchUpTint(context);
     }
 
     final textColor = opened
         ? accent
         : (isToday
-              ? accent
+              ? AtmaColors.touchUpTintText(context)
               : (isFuture
                     ? muted.withValues(alpha: 0.28)
-                    : (isDark
-                          ? const Color(0xFFE2D6CC)
-                          : const Color(0xFF382C24))));
+                    : Theme.of(context).colorScheme.onSurface));
 
     return Semantics(
       label: '$dayStr, ${opened ? 'App opened' : 'No check-in'}',
@@ -1503,7 +1472,6 @@ class _StreakScreenState extends State<StreakScreen> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: backgroundColor,
-            border: border,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1594,12 +1562,8 @@ class _StreakScreenState extends State<StreakScreen> {
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1612) : const Color(0xFFFAF6F1),
+          color: isDark ? AtmaColors.elevatedDark : AtmaColors.elevatedLight,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(
-            color: isDark ? const Color(0xFF38261E) : const Color(0xFFE8DACF),
-            width: 1,
-          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1708,15 +1672,9 @@ class _StreakScreenState extends State<StreakScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          margin: const EdgeInsets.only(top: 2),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
-          ),
-          child: Icon(icon, size: 16, color: accent),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 20, color: accent),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1769,12 +1727,8 @@ class _StreakScreenState extends State<StreakScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1B1410) : const Color(0xFFFAF6F0),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? const Color(0xFF38261E) : const Color(0xFFE8DACF),
-          width: 1,
-        ),
+        color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Column(
         children: [
@@ -1880,19 +1834,12 @@ class _StreakMilestoneCardState extends State<StreakMilestoneCard> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF36231A), Color(0xFF160E0B)],
-              ),
-              border: Border.all(
-                color: const Color(0xFF76513B).withValues(alpha: .6),
-              ),
+              borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+              color: AtmaColors.surfaceDark,
             ),
             child: DefaultTextStyle(
               style: Theme.of(context).textTheme.bodyMedium!
-                  .copyWith(color: const Color(0xFFF9EFE4)),
+                  .copyWith(color: AtmaColors.textPrimaryDark),
               child: Column(
                 children: [
                   const AtmaText(
@@ -1901,7 +1848,7 @@ class _StreakMilestoneCardState extends State<StreakMilestoneCard> {
                     style: TextStyle(
                       fontSize: 11,
                       letterSpacing: 4,
-                      color: Color(0xFFECA16C),
+                      color: AtmaColors.primaryDark,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -1912,15 +1859,15 @@ class _StreakMilestoneCardState extends State<StreakMilestoneCard> {
                     style: const TextStyle(
                       fontSize: 48,
                       height: 1.1,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFFF9EFE4),
+                      fontWeight: FontWeight.w700,
+                      color: AtmaColors.textPrimaryDark,
                     ),
                   ),
                   AtmaText(
                     isDevanagari ? 'दिनको अखण्ड साधना' : 'days in a row',
                     style: const TextStyle(
                       fontSize: 14,
-                      color: Color(0xFFF9EFE4),
+                      color: AtmaColors.textPrimaryDark,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1934,8 +1881,8 @@ class _StreakMilestoneCardState extends State<StreakMilestoneCard> {
                               : 'A week of inner light'),
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFFF9EFE4),
+                      fontWeight: FontWeight.w700,
+                      color: AtmaColors.textPrimaryDark,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -1945,7 +1892,7 @@ class _StreakMilestoneCardState extends State<StreakMilestoneCard> {
                     children: [
                       DipaRewardAmount(
                         amount: award.reward,
-                        color: const Color(0xFFF3A467),
+                        color: AtmaColors.goldDark,
                       ),
                     ],
                   ),
@@ -1954,23 +1901,29 @@ class _StreakMilestoneCardState extends State<StreakMilestoneCard> {
                     dateDisplay,
                     style: const TextStyle(
                       fontSize: 11.5,
-                      color: Color(0xFFBFA896),
+                      color: AtmaColors.textSecondaryDark,
                     ),
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 18),
-                    child: Divider(color: Color(0xFF584030), height: 1),
+                    child: Divider(color: AtmaColors.outlineDark, height: 1),
                   ),
                   const AtmaText(
                     'Keep your light alive. Join me on AtmaDeepa.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: Color(0xFFF9EFE4)),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AtmaColors.textPrimaryDark,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   const AtmaText(
                     'Bhagavad Gita · Vedanta · AI Acharya',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 10, color: Color(0xFFBFA896)),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: AtmaColors.textSecondaryDark,
+                    ),
                   ),
                 ],
               ),

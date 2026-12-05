@@ -1,4 +1,5 @@
 import 'package:atmadeepa/app_controller.dart';
+import 'package:atmadeepa/app_theme.dart';
 import 'package:atmadeepa/content_catalog.dart';
 import 'package:atmadeepa/main.dart';
 import 'package:atmadeepa/ui_components.dart';
@@ -23,7 +24,7 @@ void main() {
       final dockGlass = tester.widget<AtmaGlass>(
         find.byKey(const ValueKey('tonal-navigation-dock')),
       );
-      expect(dockGlass.fillOpacity, 0.40);
+      expect(dockGlass.fillOpacity, 1.0);
 
       // Verify dark theme foreground (Home is selected, index 0; Scriptures is unselected, index 1)
       final darkHomeIcon = tester.widget<Icon>(
@@ -32,7 +33,7 @@ void main() {
           matching: find.byType(Icon),
         ),
       );
-      expect(darkHomeIcon.color, Colors.white);
+      expect(darkHomeIcon.color, AtmaColors.accentFor(Brightness.dark));
 
       final darkScripturesIcon = tester.widget<Icon>(
         find.descendant(
@@ -40,7 +41,7 @@ void main() {
           matching: find.byType(Icon),
         ),
       );
-      expect(darkScripturesIcon.color, Colors.white.withValues(alpha: 0.72));
+      expect(darkScripturesIcon.color, AtmaColors.textSecondaryDark);
 
       // Test Light Mode
       app.setTheme(ThemeMode.light);
@@ -52,7 +53,7 @@ void main() {
           matching: find.byType(Icon),
         ),
       );
-      expect(lightHomeIcon.color, const Color(0xFF140E0C));
+      expect(lightHomeIcon.color, AtmaColors.accentFor(Brightness.light));
 
       final lightScripturesIcon = tester.widget<Icon>(
         find.descendant(
@@ -62,7 +63,7 @@ void main() {
       );
       expect(
         lightScripturesIcon.color,
-        const Color(0xFF140E0C).withValues(alpha: 0.65),
+        AtmaColors.textSecondaryLight,
       );
 
       await tester.pumpWidget(const SizedBox.shrink());

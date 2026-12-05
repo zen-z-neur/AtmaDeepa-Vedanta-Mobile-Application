@@ -419,9 +419,8 @@ class _SadhanaExperiencesPreviewSectionState
                   OutlinedButton.icon(
                     key: const ValueKey('sadhana-see-more-experiences-btn'),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                        color: SadhanaPalette.gold.withValues(alpha: 0.35),
-                      ),
+                      backgroundColor: SadhanaPalette.sheetSurface,
+                      side: BorderSide.none,
                       foregroundColor: SadhanaPalette.gold,
                     ),
                     onPressed: () =>
@@ -807,14 +806,9 @@ class _SadhanaAllExperiencesScreenState
                             );
                           }
                           if (_busyMore) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 16),
-                              child: Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: SadhanaPalette.gold,
-                                ),
-                              ),
+                            return const AtmaFeedCardSkeleton(
+                              itemCount: 1,
+                              padding: EdgeInsets.symmetric(vertical: 12),
                             );
                           }
                           return Center(
@@ -845,9 +839,8 @@ class _PracticeContextStrip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
       decoration: BoxDecoration(
-        color: SadhanaPalette.surface.withValues(alpha: 0.78),
+        color: SadhanaPalette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SadhanaPalette.gold.withValues(alpha: 0.24)),
       ),
       child: Row(
         children: [
@@ -895,9 +888,8 @@ class _ExperienceGuestCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: SadhanaPalette.surface.withValues(alpha: 0.75),
+      color: SadhanaPalette.surface,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: SadhanaPalette.hairline),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -951,9 +943,8 @@ class _ExperienceComposerCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
-        color: SadhanaPalette.surface.withValues(alpha: 0.80),
+        color: SadhanaPalette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: SadhanaPalette.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1020,11 +1011,11 @@ class _ExperienceComposerCard extends StatelessWidget {
               contentPadding: const EdgeInsets.all(14),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: SadhanaPalette.hairline),
+                borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: SadhanaPalette.hairline),
+                borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -1105,9 +1096,8 @@ class _OfflineExperiencesBanner extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SadhanaPalette.surface.withValues(alpha: 0.72),
+        color: SadhanaPalette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SadhanaPalette.hairline),
       ),
       child: Row(
         children: [
@@ -1168,9 +1158,8 @@ class _EmptyExperiencesCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
     decoration: BoxDecoration(
-      color: SadhanaPalette.surface.withValues(alpha: 0.65),
+      color: SadhanaPalette.surface,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: SadhanaPalette.hairline),
     ),
     child: const Column(
       children: [
@@ -1228,15 +1217,8 @@ class _SadhanaExperienceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
       decoration: BoxDecoration(
-        color: isMine
-            ? SadhanaPalette.cardTint.withValues(alpha: 0.85)
-            : SadhanaPalette.surface.withValues(alpha: 0.72),
+        color: isMine ? SadhanaPalette.cardTint : SadhanaPalette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isMine
-              ? SadhanaPalette.gold.withValues(alpha: 0.34)
-              : SadhanaPalette.hairline,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

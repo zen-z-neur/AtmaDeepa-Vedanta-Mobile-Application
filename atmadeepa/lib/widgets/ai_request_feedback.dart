@@ -7,6 +7,7 @@ import '../app_theme.dart';
 import '../services/acharya_service.dart';
 import '../ui_components.dart';
 import 'atma_loading_indicator.dart';
+import 'atma_skeletons.dart';
 
 /// Shows the small recovery prompt used when an AI request cannot reach the
 /// provider or takes too long.
@@ -76,14 +77,12 @@ class AcharyaContemplationCard extends StatefulWidget {
       _AcharyaContemplationCardState();
 }
 
-class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
-    with SingleTickerProviderStateMixin {
+class _AcharyaContemplationCardState extends State<AcharyaContemplationCard> {
   int _elapsedSeconds = 0;
   int _retryElapsedSeconds = 0;
   late final DateTime _startedAt;
   DateTime? _retryStartedAt;
   Timer? _elapsedTimer;
-  late final AnimationController _auraController;
 
   String _statusLabelFor(AppLanguage lang) {
     return switch (lang) {
@@ -100,10 +99,6 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
     if (widget.retryAttempt > 0) {
       _retryStartedAt = DateTime.now();
     }
-    _auraController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    )..repeat(reverse: true);
 
     _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -134,7 +129,6 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
   @override
   void dispose() {
     _elapsedTimer?.cancel();
-    _auraController.dispose();
     super.dispose();
   }
 
@@ -145,14 +139,9 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
     final statusText = _statusLabelFor(lang);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AtmaColors.accent(context);
-    final gold = AtmaColors.gold;
 
-    final titleColor = isDark
-        ? const Color(0xFFFAF3EB)
-        : const Color(0xFF23150C);
-    final subtitleColor = isDark
-        ? const Color(0xFFC8B9AC)
-        : const Color(0xFF66564B);
+    final titleColor = Theme.of(context).colorScheme.onSurface;
+    final subtitleColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     final stopLabel = switch (lang) {
       AppLanguage.hindi => 'रोकें',
@@ -162,61 +151,14 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
 
     return Padding(
       padding: widget.margin,
-      child: AnimatedBuilder(
-        animation: _auraController,
-        builder: (context, _) {
-          final pulse = Curves.easeInOutSine.transform(_auraController.value);
-          final borderAlpha = isDark
-              ? (0.24 + pulse * 0.22)
-              : (0.20 + pulse * 0.18);
-          final glowAlpha = isDark
-              ? (0.10 + pulse * 0.10)
-              : (0.05 + pulse * 0.07);
-
-          return Container(
-            key: const ValueKey('acharya-contemplation-card'),
-            width: double.infinity,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        const Color(0xFF261A13),
-                        Color.lerp(
-                          const Color(0xFF1C130E),
-                          const Color(0xFF2D1C13),
-                          pulse,
-                        )!,
-                      ]
-                    : [
-                        const Color(0xFFFFFCF8),
-                        Color.lerp(
-                          const Color(0xFFFAF1E6),
-                          const Color(0xFFFFF5E6),
-                          pulse,
-                        )!,
-                      ],
-              ),
-              border: Border.all(
-                color: Color.lerp(
-                  accent,
-                  gold,
-                  pulse,
-                )!.withValues(alpha: borderAlpha),
-                width: 1.1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: glowAlpha),
-                  blurRadius: 10 + pulse * 6,
-                  spreadRadius: pulse * 0.5,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
+      child: Container(
+        key: const ValueKey('acharya-contemplation-card'),
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+          color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+        ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -241,8 +183,9 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
                           key: ValueKey('status_${lang.name}'),
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: titleColor,
+                            fontWeight: FontWeight.w500,
+                            fontStyle: FontStyle.italic,
+                            color: titleColor.withValues(alpha: 0.65),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -259,11 +202,6 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
                           color: (isDark ? Colors.white : Colors.black)
                               .withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: (isDark ? Colors.white : Colors.black)
-                                .withValues(alpha: 0.08),
-                            width: 0.6,
-                          ),
                         ),
                         child: Text(
                           '${_elapsedSeconds}s',
@@ -295,10 +233,6 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
                                   alpha: isDark ? 0.22 : 0.12,
                                 ),
                                 borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: accent.withValues(alpha: 0.38),
-                                  width: 0.8,
-                                ),
                               ),
                               child: Tooltip(
                                 message: stopLabel,
@@ -332,8 +266,9 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
                             ),
                             style: TextStyle(
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: subtitleColor,
+                              fontWeight: FontWeight.w500,
+                              fontStyle: FontStyle.italic,
+                              color: subtitleColor.withValues(alpha: 0.80),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -348,11 +283,6 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
                             color: (isDark ? Colors.white : Colors.black)
                                 .withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: (isDark ? Colors.white : Colors.black)
-                                  .withValues(alpha: 0.07),
-                              width: 0.6,
-                            ),
                           ),
                           child: Text(
                             '${_retryElapsedSeconds}s',
@@ -370,19 +300,17 @@ class _AcharyaContemplationCardState extends State<AcharyaContemplationCard>
                       ],
                     ),
                   ),
-                LinearProgressIndicator(
-                  minHeight: 2.5,
-                  backgroundColor: accent.withValues(
-                    alpha: isDark ? 0.10 : 0.08,
-                  ),
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    Color.lerp(accent, gold, pulse)!,
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(48, 0, 14, 12),
+                  child: AtmaTextSkeleton(
+                    lines: 2,
+                    lineHeight: 11,
+                    gap: 7,
+                    lastLineFraction: 0.64,
                   ),
                 ),
               ],
             ),
-          );
-        },
       ),
     );
   }

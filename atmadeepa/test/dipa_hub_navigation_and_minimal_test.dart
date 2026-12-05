@@ -227,27 +227,27 @@ void main() {
       expect(find.text('Invite Friends'), findsOneWidget);
       expect(find.text('Have an invite code?'), findsOneWidget);
 
-      // Verify Rewards cards use borderless gradient decorations
+      // Verify Rewards & Gold cards use borderless flat decorations
       final checkInBox = tester.widget<Container>(
         find.byKey(const ValueKey('daily-check-in-entry')),
       );
       final checkInDec = checkInBox.decoration as BoxDecoration;
       expect(checkInDec.border, isNull);
-      expect(checkInDec.gradient, isNotNull);
+      expect(checkInDec.gradient, isNull);
 
       final sankalpaBox = tester.widget<Container>(
         find.byKey(const ValueKey('sankalpa-hub-entry')),
       );
       final sankalpaDec = sankalpaBox.decoration as BoxDecoration;
       expect(sankalpaDec.border, isNull);
-      expect(sankalpaDec.gradient, isNotNull);
+      expect(sankalpaDec.gradient, isNull);
 
       final streaksBox = tester.widget<Container>(
         find.byKey(const ValueKey('streaks-milestones-entry')),
       );
       final streaksDec = streaksBox.decoration as BoxDecoration;
       expect(streaksDec.border, isNull);
-      expect(streaksDec.gradient, isNotNull);
+      expect(streaksDec.gradient, isNull);
 
       // Switch to Shop & Offer and verify 2x2 borderless gradient price-tag cards & Gold card
       await tester.tap(find.text('Shop & Offer'));
@@ -266,7 +266,7 @@ void main() {
       );
       final goldDec = goldBox.decoration as BoxDecoration;
       expect(goldDec.border, isNull);
-      expect(goldDec.gradient, isNotNull);
+      expect(goldDec.gradient, isNull);
 
       final pradipaRect = tester.getRect(
         find.byKey(const ValueKey('dipa_pack_pack_pradipa')),

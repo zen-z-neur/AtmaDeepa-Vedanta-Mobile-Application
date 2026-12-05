@@ -104,6 +104,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/icons/moon/
     - assets/audio/splash_twinkle.mp3
     - assets/audio/dipa_bonus.mp3
     - assets/audio/sadhana/meditation_bell.mp3
@@ -122,6 +123,19 @@ flutter:
     - assets/content/ai_models.json
 
   fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
     - family: Mulish
       fonts:
         - asset: assets/fonts/Mulish-Variable.ttf

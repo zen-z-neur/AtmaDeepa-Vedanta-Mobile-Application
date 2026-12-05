@@ -7,6 +7,8 @@ import 'package:atmadeepa/widgets/dipa_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/backend_fakes.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late LocalCatalog catalog;
@@ -87,7 +89,7 @@ void main() {
   testWidgets('Acharya generation uses the shared diya loader without a bar', (
     tester,
   ) async {
-    final app = AppController(catalog);
+    final app = AppController(catalog, auth: signedInTestAuth());
     app.satsangSending = true;
     app.conversation.add({
       'id': 'pending-question',

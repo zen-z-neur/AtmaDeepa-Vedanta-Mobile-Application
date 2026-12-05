@@ -367,7 +367,6 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(19),
-              border: Border.all(color: color),
             ),
             child: Row(
               children: [
@@ -452,27 +451,17 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
     final rewarded = quiz.rewardClaimed;
     final canClaim = app.auth.isAuthenticated && quiz.canClaimReward;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final claimedGreen = isDark
-        ? const Color(0xFF66BB6A)
-        : const Color(0xFF2E7D32);
+    final claimedGreen = AtmaColors.touchUp(context);
     final accent = AtmaColors.accent(context);
 
     return [
       const SizedBox(height: 24),
       Center(
         child: rewarded
-            ? Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: claimedGreen.withValues(alpha: isDark ? 0.22 : 0.14),
-                ),
-                child: Icon(
-                  Icons.verified_rounded,
-                  size: 40,
-                  color: claimedGreen,
-                ),
+            ? Icon(
+                Icons.verified_rounded,
+                size: 48,
+                color: claimedGreen,
               )
             : const DipaIcon(size: 64),
       ),
@@ -483,7 +472,7 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
         textAlign: TextAlign.center,
         style: const TextStyle(
           fontSize: 54,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           height: 1.15,
         ),
       ),
@@ -492,21 +481,17 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
         copy(perfect ? 'Perfect' : 'Quiz complete'),
         translate: false,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 18),
 
-      // Differentiated Reward Section: Manual Claim CTA vs. Claimed Green Card
+      // Differentiated Reward Section
       if (rewarded)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF14261B) : const Color(0xFFEAF7EE),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: claimedGreen.withValues(alpha: isDark ? 0.55 : 0.45),
-              width: 1.3,
-            ),
+            color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -522,7 +507,7 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
                   style: TextStyle(
                     color: claimedGreen,
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -535,12 +520,8 @@ class _DailyQuizScreenState extends State<DailyQuizScreen>
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF281A12) : const Color(0xFFFFF6EC),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: accent.withValues(alpha: isDark ? 0.55 : 0.45),
-              width: 1.3,
-            ),
+            color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
           ),
           child: Column(
             children: [

@@ -299,12 +299,6 @@ class _AtmaToastOverlayState extends State<_AtmaToastOverlay>
           ).withValues(alpha: solid ? 1.0 : 0.92)
         : AtmaColors.elevatedLight.withValues(alpha: solid ? 1.0 : 0.96);
 
-    final borderColor = solid
-        ? Theme.of(context).colorScheme.outline
-        : (dark
-              ? AtmaColors.outlineDark.withValues(alpha: 0.85)
-              : AtmaColors.outlineLight.withValues(alpha: 0.90));
-
     final textColor = dark
         ? AtmaColors.textPrimaryDark
         : AtmaColors.textPrimaryLight;
@@ -328,7 +322,6 @@ class _AtmaToastOverlayState extends State<_AtmaToastOverlay>
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderColor, width: 1.0),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),

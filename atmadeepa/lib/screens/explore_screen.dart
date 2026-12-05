@@ -224,7 +224,7 @@ const _groups = <(_Copy, AtmaTone, List<_Feature>)>[
   ),
   (
     ('Your journey', 'आपकी यात्रा', 'तपाईंको यात्रा'),
-    AtmaTone.scripture,
+    AtmaTone.contemplation,
     [
       _Feature(
         'saved',
@@ -326,6 +326,34 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   final _search = TextEditingController();
+  int? _selectedGroup;
+
+  static const _chipLabels = <_Copy>[
+    ('Read', 'पठन', 'पठन'),
+    ('Practise', 'साधना', 'साधना'),
+    ('Connect', 'संवाद', 'संवाद'),
+    ('Journey', 'यात्रा', 'यात्रा'),
+  ];
+
+  bool _isTealTone(AtmaTone tone) => tone == AtmaTone.contemplation;
+
+  Color _toneColor(BuildContext context, AtmaTone tone) =>
+      _isTealTone(tone) ? AtmaColors.touchUp(context) : AtmaColors.accent(context);
+
+  Color _toneTint(BuildContext context, AtmaTone tone) {
+    if (_isTealTone(tone)) return AtmaColors.touchUpTint(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? AtmaColors.accentTintDark : AtmaColors.accentTintLight;
+  }
+
+  Color _toneTintText(BuildContext context, AtmaTone tone) =>
+      _isTealTone(tone)
+      ? AtmaColors.touchUpTintText(context)
+      : AtmaColors.accent(context);
+
+  Color _tonePillBg(AtmaTone tone) =>
+      _isTealTone(tone) ? AtmaColors.tealLight : AtmaColors.primaryCta;
+
   @override
   void dispose() {
     _search.dispose();
@@ -376,13 +404,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
       widget.app.connectivity,
     ]),
     builder: (context, _) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      final accent = AtmaColors.accent(context);
+      final hasQuery = _search.text.trim().isNotEmpty;
       final groups = [
-        for (final group in _groups)
-          (
-            group.$1,
-            group.$2,
-            group.$3.where((f) => _matches(context, f)).toList(),
-          ),
+        for (var i = 0; i < _groups.length; i++)
+          if (hasQuery || _selectedGroup == null || _selectedGroup == i)
+            (
+              _groups[i].$1,
+              _groups[i].$2,
+              _groups[i].$3.where((f) => _matches(context, f)).toList(),
+            ),
       ];
       return Scaffold(
         appBar: PageHeader(
@@ -394,38 +426,89 @@ class _ExploreScreenState extends State<ExploreScreen> {
           pageStorageKey: const PageStorageKey('explore-directory'),
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
           children: [
-            AtmaText(
-              _text(context, (
-                'A path for every day',
-                'हर दिन के लिए एक मार्ग',
-                'हरेक दिनका लागि एउटा मार्ग',
-              )),
-              translate: false,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                decoration: BoxDecoration(
+                  color: dark
+                      ? AtmaColors.accentTintDark
+                      : AtmaColors.accentTintLight,
+                  border: Border(left: BorderSide(color: accent, width: 3.5)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.explore_outlined,
+                          size: 15,
+                          color: accent,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: AtmaText(
+                            _text(context, ('EXPLORE', 'अन्वेषण', 'अन्वेषण')),
+                            translate: false,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.9,
+                              color: accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    AtmaText(
+                      _text(context, (
+                        'A path for every day',
+                        'हर दिन के लिए एक मार्ग',
+                        'हरेक दिनका लागि एउटा मार्ग',
+                      )),
+                      translate: false,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 6),
+                    AtmaText(
+                      _text(context, (
+                        'Read, reflect and grow at your own pace.',
+                        'अपनी गति से पढ़ें, मनन करें और आगे बढ़ें।',
+                        'आफ्नै गतिमा पढ्नुहोस्, मनन गर्नुहोस् र अघि बढ्नुहोस्।',
+                      )),
+                      translate: false,
+                      style: TextStyle(
+                        color: AtmaColors.muted(context),
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 8),
-            AtmaText(
-              _text(context, (
-                'Read, reflect and grow at your own pace.',
-                'अपनी गति से पढ़ें, मनन करें और आगे बढ़ें।',
-                'आफ्नै गतिमा पढ्नुहोस्, मनन गर्नुहोस् र अघि बढ्नुहोस्।',
-              )),
-              translate: false,
-              style: TextStyle(color: AtmaColors.muted(context), height: 1.5),
-            ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 14),
             TextField(
               key: const ValueKey('explore-feature-search'),
               controller: _search,
-              onChanged: (_) => setState(() {}),
+              onChanged: (value) => setState(() {
+                if (value.trim().isNotEmpty) {
+                  _selectedGroup = null;
+                }
+              }),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: dark
+                    ? AtmaColors.surfaceDark
+                    : AtmaColors.surfaceLight,
                 hintText: _text(context, (
                   'Find a feature',
                   'सुविधा खोजें',
                   'सुविधा खोज्नुहोस्',
                 )),
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: Icon(Icons.search_rounded, color: accent),
                 suffixIcon: _search.text.isEmpty
                     ? null
                     : IconButton(
@@ -442,9 +525,45 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
               ),
             ),
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildFilterChip(
+                    context,
+                    label: _text(context, ('All', 'सभी', 'सबै')),
+                    tone: AtmaTone.scripture,
+                    showDot: false,
+                    selected: _selectedGroup == null && !hasQuery,
+                    onTap: () => setState(() {
+                      _selectedGroup = null;
+                    }),
+                  ),
+                  for (var i = 0; i < _groups.length; i++) ...[
+                    const SizedBox(width: 8),
+                    _buildFilterChip(
+                      context,
+                      label: _text(context, _chipLabels[i]),
+                      tone: _groups[i].$2,
+                      showDot: true,
+                      selected: _selectedGroup == i && !hasQuery,
+                      onTap: () => setState(() {
+                        _selectedGroup = _selectedGroup == i ? null : i;
+                      }),
+                    ),
+                  ],
+                ],
+              ),
+            ),
             for (final group in groups)
               if (group.$3.isNotEmpty) ...[
-                SectionLabel(_text(context, group.$1)),
+                _buildSectionHeader(
+                  context,
+                  _text(context, group.$1),
+                  group.$2,
+                  group.$3.length,
+                ),
                 GlassCard(
                   dense: true,
                   child: Column(
@@ -453,11 +572,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         _row(context, group.$3[i], group.$2),
                         if (i < group.$3.length - 1)
                           Padding(
-                            padding: const EdgeInsets.only(left: 76, right: 18),
+                            padding: const EdgeInsets.only(left: 56, right: 16),
                             child: Divider(
                               height: 1,
-                              color: AtmaColors.line(context)
-                                  .withValues(alpha: .35),
+                              color: Theme.of(context).colorScheme.outlineVariant,
                             ),
                           ),
                       ],
@@ -473,7 +591,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     Icon(
                       Icons.search_off_rounded,
                       size: 36,
-                      color: AtmaColors.muted(context),
+                      color: accent,
                     ),
                     const SizedBox(height: 12),
                     AtmaText(
@@ -487,6 +605,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     TextButton(
                       onPressed: () {
                         _search.clear();
+                        _selectedGroup = null;
                         setState(() {});
                       },
                       child: AtmaText(
@@ -506,8 +625,120 @@ class _ExploreScreenState extends State<ExploreScreen> {
       );
     },
   );
+  Widget _buildFilterChip(
+    BuildContext context, {
+    required String label,
+    required AtmaTone tone,
+    required bool showDot,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bg = selected
+        ? _tonePillBg(tone)
+        : (dark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight);
+    final ink = selected
+        ? Colors.white
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+    final dotColor = selected ? Colors.white : _toneColor(context, tone);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showDot) ...[
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
+              ],
+              AtmaText(
+                label,
+                translate: false,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String title,
+    AtmaTone tone,
+    int count,
+  ) {
+    final sectionColor = _toneColor(context, tone);
+    return Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 3.5,
+            height: 14,
+            decoration: BoxDecoration(
+              color: sectionColor,
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: AtmaText(
+              title,
+              translate: false,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+                color: sectionColor,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: _toneTint(context, tone),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: _toneTintText(context, tone),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _row(BuildContext context, _Feature feature, AtmaTone tone) {
-    final color = tone.accent(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final sectionColor = _toneColor(context, tone);
     final gated =
         feature.gate != null &&
         (widget.app.isGuest ||
@@ -518,17 +749,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
         key: ValueKey('explore-${feature.id}'),
         onTap: () => _open(feature),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(14),
+              SizedBox(
+                width: 24,
+                child: Center(
+                  child: Icon(
+                    feature.icon,
+                    color: sectionColor,
+                    size: AtmaTokens.iconLg,
+                  ),
                 ),
-                child: Icon(feature.icon, color: color, size: 23),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -540,11 +772,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       translate: false,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     AtmaText(
                       _text(context, feature.detail),
                       translate: false,
@@ -569,7 +801,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: AtmaColors.muted(context),
+                color: sectionColor.withValues(alpha: dark ? 0.65 : 0.55),
               ),
             ],
           ),

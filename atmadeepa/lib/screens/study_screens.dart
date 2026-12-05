@@ -53,23 +53,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
 
   Color _categoryAccent(String rawCategory, bool isDark) {
     final c = rawCategory.toLowerCase();
-    if (c.contains('tattva')) {
-      return isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706);
-    }
-    if (c.contains('pramana')) {
-      return isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
-    }
-    if (c.contains('sadhana')) {
-      return isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
-    }
-    if (c.contains('consciousness')) {
-      return isDark ? const Color(0xFFA78BFA) : const Color(0xFF7C3AED);
-    }
-    if (c.contains('moksha')) {
-      return isDark ? const Color(0xFFE4C391) : const Color(0xFF876338);
-    }
-    if (c.contains('cosmology')) {
-      return isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0D9488);
+    if (c.contains('moksha') || c.contains('tattva')) {
+      return isDark ? AtmaColors.goldDark : AtmaColors.goldLight;
     }
     return isDark ? AtmaColors.primaryDark : AtmaColors.primaryLight;
   }
@@ -163,20 +148,13 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         children: [
           // 1. Minimal Translucent Search Bar (Borderless)
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
             child: Container(
               decoration: BoxDecoration(
                 color: isDark
-                    ? AtmaColors.surfaceDark.withValues(alpha: 0.78)
-                    : Colors.white.withValues(alpha: 0.84),
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+                    ? AtmaColors.surfaceDark
+                    : AtmaColors.surfaceLight,
+                borderRadius: BorderRadius.circular(999),
               ),
               child: TextField(
                 controller: _searchController,
@@ -184,7 +162,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white : const Color(0xFF1E120C),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 decoration: InputDecoration(
                   filled: false,
@@ -372,33 +350,21 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     required VoidCallback onTap,
   }) {
     final accent = _categoryAccent(label, isDark);
+    final selectedBg =
+        AtmaColors.actionColors[Theme.of(context).brightness]!.first;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(999),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            gradient: selected ? AtmaColors.actionFill(context) : null,
             color: selected
-                ? null
-                : (isDark
-                      ? AtmaColors.surfaceDark.withValues(alpha: 0.74)
-                      : Colors.white.withValues(alpha: 0.82)),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: selected
-                    ? AtmaColors.primaryCta.withValues(
-                        alpha: isDark ? 0.28 : 0.20,
-                      )
-                    : Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+                ? selectedBg
+                : (isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight),
+            borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -413,10 +379,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 label,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: selected
                       ? AtmaColors.onAction
-                      : (isDark ? Colors.white : const Color(0xFF1E120C)),
+                      : Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -444,32 +410,13 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       padding: const EdgeInsets.only(bottom: 14),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    const Color(0xFF2D1F18).withValues(alpha: 0.84),
-                    const Color(0xFF1E1612).withValues(alpha: 0.84),
-                  ]
-                : [
-                    const Color(0xFFFFFAF5).withValues(alpha: 0.92),
-                    const Color(0xFFF6E9DD).withValues(alpha: 0.88),
-                  ],
-          ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+          borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
             onTap: () => app.openWord(word['id'] as String),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 15, 16, 16),
@@ -545,19 +492,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                             ),
                           );
                         },
-                        icon: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: accent.withValues(
-                              alpha: isDark ? 0.18 : 0.12,
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.volume_up_rounded,
-                            size: 16,
-                            color: accent,
-                          ),
+                        icon: Icon(
+                          Icons.volume_up_rounded,
+                          size: 19,
+                          color: accent,
                         ),
                       ),
                       IconButton(
@@ -567,19 +505,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           HapticFeedback.selectionClick();
                           setState(() => _featuredOffset++);
                         },
-                        icon: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: accent.withValues(
-                              alpha: isDark ? 0.18 : 0.12,
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.refresh_rounded,
-                            size: 16,
-                            color: accent,
-                          ),
+                        icon: Icon(
+                          Icons.refresh_rounded,
+                          size: 19,
+                          color: accent,
                         ),
                       ),
                     ],
@@ -931,30 +860,11 @@ class WordDetailScreen extends StatelessWidget {
           // 1. Translucent Borderless Hero Card (No Watermark)
           Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        const Color(0xFF2D1F18).withValues(alpha: 0.84),
-                        const Color(0xFF1E1612).withValues(alpha: 0.84),
-                      ]
-                    : [
-                        const Color(0xFFFFFAF5).withValues(alpha: 0.92),
-                        const Color(0xFFF6E9DD).withValues(alpha: 0.88),
-                      ],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.06),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
+              borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -971,10 +881,10 @@ class WordDetailScreen extends StatelessWidget {
                     sanskrit,
                     translate: false,
                     style: TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.3,
-                      color: isDark ? Colors.white : const Color(0xFF1C100B),
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -1191,9 +1101,34 @@ class WordDetailScreen extends StatelessWidget {
           // 6. प्रमाण-श्लोकाः · Key Canonical Verses
           if (keyVerses.isNotEmpty) ...[
             const SectionLabel('प्रमाण-श्लोकाः · Canonical Scripture Verses'),
-            for (final id in keyVerses)
-              if (app.catalog.findPassage(id) != null)
-                PassageTile(passage: app.catalog.findPassage(id)!, app: app),
+            Builder(
+              builder: (context) {
+                final resolved = [
+                  for (final id in keyVerses) ?app.catalog.findPassage(id),
+                ];
+                final catalog = app.catalog;
+                final stillHydrating =
+                    resolved.isEmpty &&
+                    catalog is LocalCatalog &&
+                    catalog.isSplitCatalog &&
+                    catalog.scriptures.any(
+                      (s) => !catalog.isScriptureHydrated(s.id),
+                    );
+                if (stillHydrating) {
+                  return const AtmaListSkeleton(
+                    itemCount: 2,
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final passage in resolved)
+                      PassageTile(passage: passage, app: app),
+                  ],
+                );
+              },
+            ),
           ],
 
           // 7. Related Terms in this Domain (Translucent Borderless Cards)
@@ -1360,15 +1295,36 @@ class _SavedScreenState extends State<SavedScreen> {
                 const SizedBox(height: 12),
               ],
               if (all.isEmpty)
-                EmptyState(
-                  icon: Icons.bookmark_border_rounded,
-                  title: 'शान्तिः · No Bookmarked Verses',
-                  message: 'Save a passage while reading to return to it for daily contemplation.',
-                  action: AtmaFilledButton.icon(
-                    onPressed: () => app.go(Destination.darshanam),
-                    icon: const Icon(Icons.explore_outlined),
-                    label: const AtmaText('Explore Scriptures'),
-                  ),
+                Builder(
+                  builder: (context) {
+                    final catalog = app.catalog;
+                    final hasSavedOrNotes =
+                        app.savedIds.isNotEmpty || app.verseNotes.isNotEmpty;
+                    final stillHydrating =
+                        hasSavedOrNotes &&
+                        catalog is LocalCatalog &&
+                        catalog.isSplitCatalog &&
+                        catalog.scriptures.any(
+                          (s) => !catalog.isScriptureHydrated(s.id),
+                        );
+                    if (stillHydrating) {
+                      return const AtmaListSkeleton(
+                        itemCount: 3,
+                        hasLeadingThumbnail: true,
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                      );
+                    }
+                    return EmptyState(
+                      icon: Icons.bookmark_border_rounded,
+                      title: 'शान्तिः · No Bookmarked Verses',
+                      message: 'Save a passage while reading to return to it for daily contemplation.',
+                      action: AtmaFilledButton.icon(
+                        onPressed: () => app.go(Destination.darshanam),
+                        icon: const Icon(Icons.explore_outlined),
+                        label: const AtmaText('Explore Scriptures'),
+                      ),
+                    );
+                  },
                 )
               else ...[
                 TextField(
@@ -1472,7 +1428,9 @@ class _SavedScreenState extends State<SavedScreen> {
                         const SizedBox(height: 10),
                         Text(
                           verse.original,
+                          locale: const Locale('sa'),
                           style: AtmaType.scripture(
+                            fontName: app.sanskritFont,
                             size: 19 * app.fontScale,
                             height: 1.45,
                           ),
@@ -1509,10 +1467,6 @@ class _SavedScreenState extends State<SavedScreen> {
                               color: Theme.of(context).colorScheme.primary
                                   .withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.primary
-                                    .withValues(alpha: 0.20),
-                              ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1656,7 +1610,8 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     final catalog = widget.app.catalog;
-    final needsHydration = !kIsWeb &&
+    final needsHydration =
+        !kIsWeb &&
         catalog is LocalCatalog &&
         catalog.isSplitCatalog &&
         (selectedScripture != 'all'
@@ -1729,7 +1684,8 @@ class _SearchScreenState extends State<SearchScreen> {
         widget.app.catalog.versesFor(selectedScripture).isEmpty) {
       await widget.app.ensureScriptureLoaded(selectedScripture);
       if (!mounted || seq != _searchSeq) return;
-    } else if (selectedScripture == 'all' && widget.app.catalog is LocalCatalog) {
+    } else if (selectedScripture == 'all' &&
+        widget.app.catalog is LocalCatalog) {
       await (widget.app.catalog as LocalCatalog)
           .hydrateRemainingSplitScriptures();
       if (!mounted || seq != _searchSeq) return;
@@ -1793,7 +1749,10 @@ class _SearchScreenState extends State<SearchScreen> {
             '${scriptureIdx[candidates[i].scriptureId] ?? ''} ${candidates[i].searchIndex}',
           ),
       ];
-      final matchingIndices = await _filterSearchRecordsAsync(rawQuery, records);
+      final matchingIndices = await _filterSearchRecordsAsync(
+        rawQuery,
+        records,
+      );
       if (!mounted || seq != _searchSeq) return;
       matched = [for (final i in matchingIndices) candidates[i]];
     }
@@ -1961,10 +1920,6 @@ class _SearchScreenState extends State<SearchScreen> {
                       color: Theme.of(context).colorScheme.primary
                           .withAlpha(20),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.primary
-                            .withAlpha(50),
-                      ),
                     ),
                     child: Row(
                       children: [
@@ -2391,7 +2346,7 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                   : Brightness.dark,
             ),
             child: Scaffold(
-              backgroundColor: canvasColor,
+              backgroundColor: isDark ? Colors.transparent : canvasColor,
               body: _buildDetailView(context, activeConcept),
             ),
           );
@@ -2786,41 +2741,24 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. The Principle (तत्त्व-सिद्धान्त) - Orange Accent Border Card
+                  // 1. The Principle (तत्त्व-सिद्धान्त)
                   Container(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF201611)
-                          : const Color(0xFFFFFBF7),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.3 : 0.04,
-                          ),
-                          blurRadius: 14,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                          ? AtmaColors.surfaceDark
+                          : AtmaColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AtmaColors.accent(context)
-                                    .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(
-                                Icons.balance_rounded,
-                                size: 16,
-                                color: AtmaColors.accent(context),
-                              ),
+                            Icon(
+                              Icons.balance_rounded,
+                              size: 18,
+                              color: AtmaColors.accent(context),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -2831,17 +2769,16 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                                     'METAPHYSICAL LAW',
                                     style: TextStyle(
                                       fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       letterSpacing: 0.8,
-                                      color: AtmaColors.accent(context)
-                                          .withValues(alpha: 0.9),
+                                      color: AtmaColors.accent(context),
                                     ),
                                   ),
                                   Text(
                                     'The Principle (तत्त्व-सिद्धान्त)',
                                     style: TextStyle(
-                                      fontSize: 16.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
                                       color: headingColor,
                                     ),
                                   ),
@@ -2854,7 +2791,7 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                         Text(
                           concept.principle,
                           style: TextStyle(
-                            fontSize: 15.5,
+                            fontSize: 15,
                             height: 1.6,
                             color: bodyColor,
                           ),
@@ -2862,63 +2799,46 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                  // 2. Classical Metaphor (दृष्टान्त न्याय) - Warm Parchment Card
+                  // 2. Classical Metaphor (दृष्टान्त न्याय)
                   Container(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF1E1510)
-                          : const Color(0xFFFAF5ED),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.3 : 0.04,
-                          ),
-                          blurRadius: 14,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                          ? AtmaColors.surfaceDark
+                          : AtmaColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFC77726)
-                                    .withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(
-                                Icons.auto_stories_rounded,
-                                size: 16,
-                                color: Color(0xFFC77726),
-                              ),
+                            Icon(
+                              Icons.auto_stories_rounded,
+                              size: 18,
+                              color: AtmaColors.touchUp(context),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'CLASSICAL ANALOGY',
                                     style: TextStyle(
                                       fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       letterSpacing: 0.8,
-                                      color: Color(0xFFC77726),
+                                      color: AtmaColors.touchUp(context),
                                     ),
                                   ),
                                   Text(
                                     'Classical Metaphor (दृष्टान्त न्याय)',
                                     style: TextStyle(
-                                      fontSize: 16.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
                                       color: headingColor,
                                     ),
                                   ),
@@ -2931,7 +2851,7 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                         Text(
                           concept.metaphor,
                           style: TextStyle(
-                            fontSize: 15.5,
+                            fontSize: 15,
                             height: 1.6,
                             color: bodyColor,
                           ),
@@ -2939,63 +2859,46 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                  // 3. Direct Self-Verification (स्वानुभव परीक्षा) - Contemplative Sage Tint Card
+                  // 3. Direct Self-Verification (स्वानुभव परीक्षा)
                   Container(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF192019)
-                          : const Color(0xFFF4F7F2),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.3 : 0.04,
-                          ),
-                          blurRadius: 14,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                          ? AtmaColors.surfaceDark
+                          : AtmaColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF2E7D32)
-                                    .withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(
-                                Icons.self_improvement_rounded,
-                                size: 17,
-                                color: Color(0xFF2E7D32),
-                              ),
+                            Icon(
+                              Icons.self_improvement_rounded,
+                              size: 18,
+                              color: AtmaColors.accent(context),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'DIRECT EXPERIENCE',
                                     style: TextStyle(
                                       fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       letterSpacing: 0.8,
-                                      color: Color(0xFF2E7D32),
+                                      color: AtmaColors.accent(context),
                                     ),
                                   ),
                                   Text(
                                     'Test on Yourself (स्वानुभव परीक्षा)',
                                     style: TextStyle(
-                                      fontSize: 16.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
                                       color: headingColor,
                                     ),
                                   ),
@@ -3008,7 +2911,7 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                         Text(
                           concept.selfVerification,
                           style: TextStyle(
-                            fontSize: 15.5,
+                            fontSize: 15,
                             height: 1.6,
                             color: bodyColor,
                           ),
@@ -3016,41 +2919,26 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
 
-                  // 4. Dissect with Acharya AI (Elevated sacred card with upfront Dipa cost)
+                  // 4. Dissect with Acharya AI
                   Container(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E1511) : Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.35 : 0.05,
-                          ),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      color: isDark
+                          ? AtmaColors.surfaceDark
+                          : AtmaColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: AtmaColors.accent(context)
-                                    .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.psychology_rounded,
-                                size: 20,
-                                color: AtmaColors.accent(context),
-                              ),
+                            Icon(
+                              Icons.psychology_rounded,
+                              size: 20,
+                              color: AtmaColors.accent(context),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -3060,8 +2948,8 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                                   Text(
                                     'Dissect with Acharya AI',
                                     style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
                                       color: headingColor,
                                     ),
                                   ),
@@ -3098,15 +2986,17 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Material(
-                              color: isDark
-                                  ? const Color(0xFF2C1A12)
-                                  : const Color(0xFFFFF3E8),
-                              borderRadius: BorderRadius.circular(14),
+                              color: AtmaColors.subtleSurface(context),
+                              borderRadius: BorderRadius.circular(
+                                AtmaTokens.radiusMd,
+                              ),
                               child: InkWell(
                                 onTap: _isDissecting
                                     ? null
                                     : () => _dissectWithAcharya(concept, q),
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(
+                                  AtmaTokens.radiusMd,
+                                ),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 14,
@@ -3171,10 +3061,6 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                                 alpha: isDark ? 0.15 : 0.08,
                               ),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.red.withValues(alpha: 0.3),
-                                width: 0.8,
-                              ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,

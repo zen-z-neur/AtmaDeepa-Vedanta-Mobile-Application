@@ -367,14 +367,9 @@ class _SadhanaSoundSheetState extends State<SadhanaSoundSheet> {
       margin: const EdgeInsets.symmetric(vertical: 3),
       decoration: BoxDecoration(
         color: selected
-            ? SadhanaPalette.gold.withValues(alpha: 0.10)
+            ? SadhanaPalette.gold.withValues(alpha: 0.14)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: selected
-              ? SadhanaPalette.gold.withValues(alpha: 0.36)
-              : Colors.transparent,
-        ),
       ),
       child: Material(
         type: MaterialType.transparency,

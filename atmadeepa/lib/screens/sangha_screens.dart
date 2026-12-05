@@ -12,6 +12,7 @@ import '../sangha/circle_chat_widgets.dart';
 import '../sangha/sangha_models.dart';
 import '../sangha/circle_practice_view.dart';
 import '../sangha/private_rooms.dart';
+import '../widgets/atma_loading_indicator.dart';
 import '../widgets/atma_skeletons.dart';
 import '../widgets/practice_badges.dart';
 import '../sangha/sangha_repository.dart';
@@ -464,7 +465,10 @@ class _SanghaScreenState extends State<SanghaScreen>
                   onRetry: app.sangha.retry,
                 ),
               ),
-            if (app.sangha.loading) const LinearProgressIndicator(minHeight: 2),
+            if (app.sangha.loading)
+              const AtmaShimmerScope(
+                child: AtmaSkeletonBlock(height: 3, radius: 0),
+              ),
             Expanded(
               child: TabBarView(
                 controller: _tabController,
@@ -1357,11 +1361,9 @@ class _SanghaDiscussionFeedState extends State<SanghaDiscussionFeed>
                       );
                     }
                     if (busy) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: Center(
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
+                      return const AtmaFeedCardSkeleton(
+                        itemCount: 1,
+                        padding: EdgeInsets.symmetric(vertical: 12),
                       );
                     }
                     return TextButton(
@@ -1892,7 +1894,14 @@ class _SanghaCircleScreenState extends State<SanghaCircleScreen>
                           ? 'Start the conversation below.'
                           : 'Try a different word.',
                     ),
-                  if (canLoadMore)
+                  if (stream != null &&
+                      snapshot.connectionState == ConnectionState.waiting &&
+                      visible.isNotEmpty)
+                    const AtmaFeedCardSkeleton(
+                      itemCount: 1,
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                    )
+                  else if (canLoadMore)
                     Center(
                       child: TextButton(
                         onPressed: () => setState(() {
@@ -3446,14 +3455,6 @@ class _SanghaThreadScreenState extends State<SanghaThreadScreen> {
                                         .surfaceContainerLow
                                         .withValues(alpha: nested ? 0.62 : 0.8),
                                     borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: nested
-                                          ? accent.withValues(alpha: 0.32)
-                                          : Theme.of(context)
-                                                .colorScheme
-                                                .outlineVariant
-                                                .withValues(alpha: 0.36),
-                                    ),
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
@@ -3579,14 +3580,16 @@ class _SanghaThreadScreenState extends State<SanghaThreadScreen> {
                             },
                           ),
                         if (hasMore && replies.length >= 30)
-                          TextButton(
-                            onPressed: loadingMore
-                                ? null
-                                : () => _more(replyCursor ?? replies.last),
-                            child: AtmaText(
-                              loadingMore ? 'Loading…' : 'More replies',
-                            ),
-                          ),
+                          loadingMore
+                              ? const AtmaListSkeleton(
+                                  itemCount: 2,
+                                  padding: EdgeInsets.symmetric(vertical: 8),
+                                )
+                              : TextButton(
+                                  onPressed: () =>
+                                      _more(replyCursor ?? replies.last),
+                                  child: const AtmaText('More replies'),
+                                ),
                       ],
                     );
                   },
@@ -4599,6 +4602,12 @@ class _SanghaModerationScreenState extends State<SanghaModerationScreen> {
                           stream = widget.app.sangha.repository.watchReports(),
                     ),
                   ),
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData)
+                  const AtmaFeedCardSkeleton(
+                    itemCount: 2,
+                    padding: EdgeInsets.zero,
+                  ),
                 if (snapshot.hasData && snapshot.data!.isEmpty)
                   const _Empty('No open reports', 'The report queue is clear.'),
                 for (final report in snapshot.data ?? <SanghaReport>[])
@@ -4721,11 +4730,20 @@ class _ReportedReply extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FutureBuilder<List<SanghaReply>>(
     future: _find(),
-    builder: (context, snapshot) => AtmaText(
-      snapshot.data?.firstOrNull?.body ??
-          (snapshot.hasError ? 'Reply unavailable' : 'Loading…'),
-      translate: snapshot.data == null,
-    ),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting &&
+          !snapshot.hasData) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 4),
+          child: AtmaTextSkeleton(lines: 2, lineHeight: 11, lastLineFraction: 0.6),
+        );
+      }
+      return AtmaText(
+        snapshot.data?.firstOrNull?.body ??
+            (snapshot.hasError ? 'Reply unavailable' : 'Reply unavailable'),
+        translate: snapshot.data == null,
+      );
+    },
   );
   Future<List<SanghaReply>> _find() async {
     final reply = await app.sangha.repository.getReply(postId, replyId);
@@ -4787,11 +4805,10 @@ class _SanghaAccessScaffold extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (loading)
-                SizedBox(
+                const SizedBox(
                   width: 140,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: const LinearProgressIndicator(minHeight: 3),
+                  child: AtmaShimmerScope(
+                    child: AtmaSkeletonBlock(height: 5, radius: 4),
                   ),
                 )
               else

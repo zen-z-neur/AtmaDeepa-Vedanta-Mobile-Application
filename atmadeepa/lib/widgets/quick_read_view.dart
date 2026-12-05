@@ -9,6 +9,7 @@ import '../app_localizations.dart';
 import '../app_theme.dart';
 import '../content_catalog.dart';
 import '../ui_components.dart';
+import '../widgets/atma_skeletons.dart';
 
 /// Book-like continuous Quick Read view for a verse-based scripture chapter.
 ///
@@ -160,6 +161,13 @@ class QuickReadViewState extends State<QuickReadView> {
   @override
   Widget build(BuildContext context) {
     if (widget.chapters.isEmpty) {
+      if (app.isScriptureLoading(widget.scripture.id) ||
+          app.pendingReaderScriptureId == widget.scripture.id) {
+        return const SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 20, 16, 24),
+          child: AtmaVerseSkeleton(),
+        );
+      }
       return const SizedBox.shrink();
     }
 
@@ -265,6 +273,8 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
   final ScrollController _scrollController = ScrollController();
   final Map<String, GlobalKey> _itemKeys = {};
   final Set<String> _requestedHydrations = {};
+  final Set<String> _pendingHydrationIds = {};
+  bool _hydrationScheduled = false;
   int _handledScrollToken = -1;
 
   @override
@@ -278,6 +288,8 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.app.readingLanguage != widget.app.readingLanguage) {
       _requestedHydrations.clear();
+      _pendingHydrationIds.clear();
+      _hydrationScheduled = false;
     }
     _maybeScrollToTarget();
   }
@@ -376,14 +388,21 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
     if (widget.app.isVerseHydrated(verse.id, langCode)) return;
     final cacheKey = '${verse.id}:$langCode';
     if (!_requestedHydrations.add(cacheKey)) return;
+    _pendingHydrationIds.add(verse.id);
+    if (_hydrationScheduled) return;
+    _hydrationScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      _hydrationScheduled = false;
+      if (!mounted || _pendingHydrationIds.isEmpty) return;
+      final batch = _pendingHydrationIds.toList(growable: false);
+      _pendingHydrationIds.clear();
       unawaited(
-        widget.app
-            .fetchVerseForLanguage(verse.id, langCode, notify: false)
-            .then((_) {
-              if (mounted) setState(() {});
-            }),
+        Future.wait([
+          for (final id in batch)
+            widget.app.fetchVerseForLanguage(id, langCode, notify: false),
+        ]).then((_) {
+          if (mounted) setState(() {});
+        }),
       );
     });
   }
@@ -592,6 +611,10 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
                   final meaning = strict.isNotEmpty
                       ? strict
                       : verse.meaningFor(langCode).trim();
+                  final isHydrating =
+                      !app.isVerseHydrated(verse.id, langCode) ||
+                      app.isVerseLoading(verse.id) ||
+                      app.isScriptureLoading(widget.scripture.id);
                   final verseHeading = chapter.isChapter && multiChapter
                       ? '${context.tr('Verse')} ${context.localizeNumbers(chapter.effectiveChapterNumber)}.${context.localizeNumbers(verse.number)}'
                       : '${context.tr('Verse')} ${context.localizeNumbers(verse.number)}';
@@ -630,6 +653,16 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
                                 color: dark
                                     ? const Color(0xFFEDE0D6)
                                     : const Color(0xFF241710),
+                              ),
+                            )
+                          else if (isHydrating)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 4),
+                              child: AtmaTextSkeleton(
+                                lines: 3,
+                                lineHeight: 13,
+                                gap: 9,
+                                lastLineFraction: 0.66,
                               ),
                             )
                           else

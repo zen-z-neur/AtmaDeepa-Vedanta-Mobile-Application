@@ -194,10 +194,10 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
     final text = isFree && isPaid
         ? 'Free / Paid'
         : (isFree ? 'Free Tier' : 'Paid');
-    final color = isFree ? const Color(0xFF4CAF50) : AtmaColors.accent(context);
+    final color = isFree ? AtmaColors.muted(context) : AtmaColors.accent(context);
     final bg = isFree
-        ? const Color(0xFF2E7D32).withValues(alpha: 0.18)
-        : AtmaColors.accent(context).withValues(alpha: 0.18);
+        ? AtmaColors.subtleSurface(context)
+        : AtmaColors.tint(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -265,27 +265,26 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
           // Access Mode Selector (Dīpti Credit System vs Manual API Key)
           Container(
             decoration: BoxDecoration(
-              color: dark ? const Color(0x335B3B2B) : const Color(0x18C5A58E),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AtmaColors.line(context)),
+              color: AtmaColors.subtleSurface(context),
+              borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
             ),
             padding: const EdgeInsets.all(4),
             child: Row(
               children: [
                 Expanded(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       setState(() => accessMode = AiAccessMode.diptiCredits);
                       widget.app.setAiAccessMode(AiAccessMode.diptiCredits);
                     },
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
+                      duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        gradient: accessMode == AiAccessMode.diptiCredits
-                            ? AtmaColors.actionFill(context)
+                        borderRadius: BorderRadius.circular(10),
+                        color: accessMode == AiAccessMode.diptiCredits
+                            ? AtmaColors.actionColors[Theme.of(context).brightness]!.first
                             : null,
                       ),
                       child: Center(
@@ -379,38 +378,18 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: dark
-                      ? const [Color(0x55E9783D), Color(0x22B94728)]
-                      : const [Color(0x28E86A35), Color(0x10C84926)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AtmaColors.headingContrast(context)
-                      .withValues(alpha: 0.35),
-                  width: 1.2,
-                ),
+                color: AtmaColors.tint(context),
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AtmaColors.headingContrast(context)
-                              .withValues(alpha: 0.18),
-                        ),
-                        child: Icon(
-                          Icons.local_fire_department_rounded,
-                          color: AtmaColors.headingContrast(context),
-                          size: 24,
-                        ),
+                      Icon(
+                        Icons.local_fire_department_rounded,
+                        color: AtmaColors.headingContrast(context),
+                        size: 26,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -589,11 +568,8 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                   Container(
                     margin: const EdgeInsets.only(top: 8, bottom: 12),
                     decoration: BoxDecoration(
-                      color: dark
-                          ? const Color(0x335B3B2B)
-                          : const Color(0x18C5A58E),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AtmaColors.line(context)),
+                      color: AtmaColors.subtleSurface(context),
+                      borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                     ),
                     child: Column(
                       children: [
@@ -670,9 +646,8 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: dark ? const Color(0x335B3B2B) : const Color(0x18C5A58E),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AtmaColors.line(context)),
+                color: AtmaColors.subtleSurface(context),
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
               ),
               child: Row(
                 children: [
@@ -1070,15 +1045,8 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: dark
-                      ? const Color(0xFF1B2E1E)
-                      : const Color(0xFFE8F5E9),
+                  color: AtmaColors.touchUpTint(context),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: dark
-                        ? const Color(0xFF4CAF50).withValues(alpha: 0.5)
-                        : const Color(0xFF81C784),
-                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1119,11 +1087,6 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                       ? AtmaColors.errorContainerDark
                       : AtmaColors.errorContainerLight,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: dark
-                        ? AtmaColors.errorTextDark.withValues(alpha: 0.5)
-                        : AtmaColors.errorTextLight.withValues(alpha: 0.5),
-                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1182,9 +1145,8 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: dark ? const Color(0x335B3B2B) : const Color(0x18C5A58E),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AtmaColors.line(context)),
+                color: AtmaColors.subtleSurface(context),
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1359,13 +1321,8 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: AtmaColors.headingContrast(context)
-                  .withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AtmaColors.headingContrast(context)
-                    .withValues(alpha: 0.3),
-              ),
+              color: AtmaColors.tint(context),
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

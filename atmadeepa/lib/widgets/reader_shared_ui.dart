@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -40,25 +38,12 @@ class ReaderBottomNavDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: dark
-                ? const Color(0xFF231610).withValues(alpha: 0.35)
-                : Colors.white.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? 0.16 : 0.03),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: dark ? AtmaColors.navDark : AtmaColors.navLight,
+        borderRadius: BorderRadius.circular(28),
+      ),
           child: Row(
             children: [
               _ReaderNavCircleButton(
@@ -116,9 +101,7 @@ class ReaderBottomNavDock extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 
@@ -138,27 +121,11 @@ class _ReaderNavCircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final actionGradient = AtmaColors.actionGradient(context);
+    final fill = AtmaColors.actionColors[Theme.of(context).brightness]!.first;
     return Container(
       decoration: ShapeDecoration(
-        gradient: enabled ? AtmaColors.actionFill(context) : null,
-        color: enabled
-            ? null
-            : (dark
-                  ? Colors.white.withValues(alpha: 0.04)
-                  : Colors.black.withValues(alpha: 0.03)),
+        color: enabled ? fill : AtmaColors.subtleSurface(context),
         shape: const CircleBorder(),
-        shadows: enabled
-            ? [
-                BoxShadow(
-                  color: actionGradient[0].withValues(
-                    alpha: dark ? 0.12 : 0.06,
-                  ),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
       ),
       child: IconButton(
         style: IconButton.styleFrom(
@@ -251,7 +218,6 @@ class StudyLanguagePill extends StatelessWidget {
     return AnimatedBuilder(
       animation: app,
       builder: (context, _) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
         final options = optionsFor(scripture);
         if (!scripture.isCoreVedanta && options.length <= 1) {
           return const SizedBox.shrink();
@@ -260,28 +226,15 @@ class StudyLanguagePill extends StatelessWidget {
             ? app.readingLanguage
             : options.first.$1;
 
+        final selectedBg =
+            AtmaColors.actionColors[Theme.of(context).brightness]!.first;
         return Center(
           child: Container(
             key: pillKey,
             padding: const EdgeInsets.all(3.5),
             decoration: BoxDecoration(
-              color: dark
-                  ? const Color(0xFF261811).withValues(alpha: 0.92)
-                  : const Color(0xFFF3ECE4).withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-              border: Border.all(
-                color: dark
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : const Color(0xFF8C4A20).withValues(alpha: 0.16),
-                width: 1,
-              ),
+              color: AtmaColors.subtleSurface(context),
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -291,7 +244,7 @@ class StudyLanguagePill extends StatelessWidget {
                     message: tooltip,
                     child: InkWell(
                       key: ValueKey('${itemKeyPrefix}_${lang.code}'),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AtmaTokens.radiusSm),
                       onTap: () {
                         if (current != lang) {
                           HapticFeedback.selectionClick();
@@ -299,51 +252,29 @@ class StudyLanguagePill extends StatelessWidget {
                         }
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 180),
                         curve: Curves.easeInOut,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: 14,
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          gradient: current == lang
-                              ? LinearGradient(
-                                  colors: dark
-                                      ? const [
-                                          Color(0xFFE65100),
-                                          Color(0xFFC2410C),
-                                        ]
-                                      : const [
-                                          Color(0xFFF97316),
-                                          Color(0xFFEA580C),
-                                        ],
-                                )
-                              : null,
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: current == lang
-                              ? [
-                                  BoxShadow(
-                                    color: const Color(0xFFEA580C)
-                                        .withValues(alpha: dark ? 0.35 : 0.28),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
+                          color: current == lang ? selectedBg : null,
+                          borderRadius: BorderRadius.circular(
+                            AtmaTokens.radiusSm,
+                          ),
                         ),
                         child: Text(
                           label,
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: current == lang
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            letterSpacing: 0.6,
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            letterSpacing: 0.5,
                             color: current == lang
-                                ? Colors.white
-                                : (dark
-                                      ? const Color(0xFFC9B6AA)
-                                      : const Color(0xFF6B5548)),
+                                ? AtmaColors.onAction
+                                : AtmaColors.muted(context),
                           ),
                         ),
                       ),

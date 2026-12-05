@@ -59,18 +59,14 @@ class VoiceEngineSettingsPanel extends StatelessWidget {
                 child: ListTile(
                   key: ValueKey('voice_engine_${engine.$1}'),
                   dense: true,
+                  tileColor: SanskritSpeechService.isEngineSelected(
+                    app.speechEngine,
+                    engine.$1,
+                  )
+                      ? AtmaColors.tint(context)
+                      : AtmaColors.subtleSurface(context),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(tileRadius),
-                    side: BorderSide(
-                      color: SanskritSpeechService.isEngineSelected(
-                        app.speechEngine,
-                        engine.$1,
-                      )
-                          ? theme.colorScheme.primary
-                          : compact
-                          ? AtmaColors.line(context).withValues(alpha: 0.25)
-                          : AtmaColors.line(context),
-                    ),
                   ),
                   leading: Icon(engine.$3, size: compact ? 19 : 24),
                   title: AtmaText(
@@ -157,7 +153,9 @@ class VoiceEngineSettingsPanel extends StatelessWidget {
             if (app.showDeveloperSettings) ...[
               const SizedBox(height: 6),
               AtmaText(
-                'Active host: ${app.vagdhenuBaseUrl} · Configure hosts in Developer Options & AI.',
+                app.useOnlineAtmadeepAudio
+                    ? 'Active source: ${SanskritSpeechService.sourceOnlineAtmadeep} (Cloud .ogg · Streamed) · Configure in Developer Options & AI.'
+                    : 'Active host: ${app.effectiveVagdhenuBaseUrl} · Configure hosts in Developer Options & AI.',
                 translate: false,
                 style: TextStyle(
                   fontSize: 11.5,

@@ -34,7 +34,13 @@ void main() {
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
-    for (final name in ['Mulish', 'GoogleSans', 'NotoSerifDevanagari']) {
+    for (final name in [
+      'Inter',
+      'Mulish',
+      'GoogleSans',
+      'NotoSansDevanagari',
+      'NotoSerifDevanagari',
+    ]) {
       await (FontLoader(
         name,
       )..addFont(rootBundle.load('assets/fonts/$name-Variable.ttf'))).load();

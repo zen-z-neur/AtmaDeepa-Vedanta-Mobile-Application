@@ -11,6 +11,8 @@ import '../content_catalog.dart';
 import '../screens/login_screen.dart';
 import '../ui_components.dart';
 import '../widgets/access_notice.dart';
+import '../widgets/atma_loading_indicator.dart';
+import '../widgets/atma_skeletons.dart';
 import 'sangha_models.dart';
 import 'sangha_service.dart';
 
@@ -115,10 +117,7 @@ class _MemberWaitState extends State<_MemberWait> {
       children: [
         const AtmaText('Opening Sangha…'),
         const SizedBox(height: 14),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: const LinearProgressIndicator(minHeight: 3),
-        ),
+        const AtmaTextSkeleton(lines: 2, lineHeight: 11, lastLineFraction: 0.55),
       ],
     ),
     actions: [
@@ -638,9 +637,6 @@ Future<void> showSanghaInvitePass(
                         ? AtmaColors.accentTintDark
                         : AtmaColors.accentTintLight,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: accent.withValues(alpha: dark ? .32 : .22),
-                    ),
                   ),
                   child: Column(
                     children: [
@@ -713,10 +709,6 @@ Future<void> showSanghaInvitePass(
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Theme.of(context).dividerColor
-                          .withValues(alpha: .28),
-                    ),
                   ),
                   child: Row(
                     children: [
@@ -1323,6 +1315,19 @@ class _SanghaAuthorState extends State<SanghaAuthor> {
     stream: stream,
     builder: (context, snapshot) {
       final profile = snapshot.data;
+      if (snapshot.connectionState == ConnectionState.waiting &&
+          profile == null) {
+        return AtmaShimmerScope(
+          child: Row(
+            textDirection: widget.alignRight ? TextDirection.rtl : null,
+            children: const [
+              AtmaAvatarSkeleton(size: 30),
+              SizedBox(width: 10),
+              AtmaSkeletonBlock(width: 92, height: 12, radius: 6),
+            ],
+          ),
+        );
+      }
       final displayName = profile?.displayName.trim().isNotEmpty == true
           ? profile!.displayName
           : widget.fallback;

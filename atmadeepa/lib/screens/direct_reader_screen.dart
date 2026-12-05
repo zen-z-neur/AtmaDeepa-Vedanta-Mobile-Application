@@ -150,9 +150,7 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
 
         return Scaffold(
           key: _scaffoldKey,
-          backgroundColor: dark
-              ? AtmaColors.canvasDark
-              : AtmaColors.canvasLight,
+          backgroundColor: dark ? Colors.transparent : AtmaColors.canvasLight,
           drawer: chapters.length > 1
               ? Drawer(
                   backgroundColor: dark
@@ -316,110 +314,153 @@ class _DirectReaderScreenState extends State<DirectReaderScreen> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 780),
-              child: ListView(
+              child: CustomScrollView(
                 key: ValueKey(
                   'direct_reader_${scripture.id}_ch$activeChapterNum',
                 ),
                 controller: _scrollController,
-                padding: EdgeInsets.fromLTRB(
-                  18,
-                  14,
-                  18,
-                  chapters.length > 1 ? 96 : 36,
-                ),
-                children: [
-                  if (scripture.availableLanguages.length > 1) ...[
-                    _DirectLanguageSwitcher(
-                      app: app,
-                      availableCodes: scripture.availableLanguages,
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  if (scripture.hasChapters && activeChapter != null) ...[
-                    AtmaText(
-                      activeChapter.titleFor(
-                        AppLanguage.values.firstWhere(
-                          (l) => l.code == langCode,
-                          orElse: () => app.readingLanguage,
-                        ),
+                physics: AtmaScrollPhysics.elastic,
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (scripture.availableLanguages.length > 1) ...[
+                            _DirectLanguageSwitcher(
+                              app: app,
+                              availableCodes: scripture.availableLanguages,
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          if (scripture.hasChapters &&
+                              activeChapter != null) ...[
+                            AtmaText(
+                              activeChapter.titleFor(
+                                AppLanguage.values.firstWhere(
+                                  (l) => l.code == langCode,
+                                  orElse: () => app.readingLanguage,
+                                ),
+                              ),
+                              translate: false,
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            if (activeChapter.summary.trim().isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              AtmaText(
+                                activeChapter.summary,
+                                translate: false,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  height: 1.5,
+                                  color: AtmaColors.muted(context),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            const Divider(height: 1),
+                            const SizedBox(height: 18),
+                          ],
+                        ],
                       ),
-                      translate: false,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    if (activeChapter.summary.trim().isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      AtmaText(
-                        activeChapter.summary,
-                        translate: false,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          height: 1.5,
-                          color: AtmaColors.muted(context),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    const Divider(height: 1),
-                    const SizedBox(height: 18),
-                  ],
+                  ),
                   if (isLoading && blocks.isEmpty && steps.isEmpty)
-                    const AtmaChapterSkeleton()
-                  else if (scripture.isRitualVidhi) ...[
-                    if (steps.isEmpty)
-                      const EmptyState(
-                        icon: Icons.spa_outlined,
-                        title: 'Ritual steps coming soon',
-                        message:
-                            'Steps for this guide have not been added yet.',
-                      )
-                    else
-                      for (final step in steps) ...[
-                        _VidhiStepCard(
-                          step: step,
-                          langCode: langCode,
-                          fontScale: app.fontScale,
+                    const SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: 18),
+                      sliver: SliverToBoxAdapter(child: AtmaChapterSkeleton()),
+                    )
+                  else if (scripture.isRitualVidhi)
+                    (steps.isEmpty
+                        ? const SliverPadding(
+                            padding: EdgeInsets.symmetric(horizontal: 18),
+                            sliver: SliverToBoxAdapter(
+                              child: EmptyState(
+                                icon: Icons.spa_outlined,
+                                title: 'Ritual steps coming soon',
+                                message:
+                                    'Steps for this guide have not been added yet.',
+                              ),
+                            ),
+                          )
+                        : SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            sliver: SliverList.builder(
+                              itemCount: steps.length,
+                              itemBuilder: (context, index) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _VidhiStepCard(
+                                  step: steps[index],
+                                  langCode: langCode,
+                                  fontScale: app.fontScale,
+                                  sanskritFont: app.sanskritFont,
+                                ),
+                              ),
+                            ),
+                          ))
+                  else if (blocks.isEmpty)
+                    const SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: 18),
+                      sliver: SliverToBoxAdapter(
+                        child: EmptyState(
+                          icon: Icons.auto_stories_outlined,
+                          title: 'Story content coming soon',
+                          message:
+                              'Narrative blocks for this chapter are not available yet.',
                         ),
-                        const SizedBox(height: 12),
-                      ],
-                  ] else ...[
-                    if (blocks.isEmpty)
-                      const EmptyState(
-                        icon: Icons.auto_stories_outlined,
-                        title: 'Story content coming soon',
-                        message: 'Narrative blocks for this chapter are not available yet.',
-                      )
-                    else
-                      for (final block in blocks) ...[
-                        _ReadingBlockView(
-                          block: block,
-                          langCode: langCode,
-                          fontScale: app.fontScale,
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                  ],
-                  if (!scripture.isCoreVedanta) ...[
-                    const SizedBox(height: 10),
-                    _OptionalChapterVedanticPerspective(
-                      key: ValueKey(
-                        'direct_vedantic_${scripture.id}_$activeChapterNum',
                       ),
-                      reflectionText:
-                          activeChapter?.vedanticReflectionFor(langCode) ?? '',
-                      onAskAcharya: () {
-                        if (app.isLimitedAccessMode) {
-                          showFeatureUnavailableSheet(
-                            context: context,
-                            app: app,
-                            feature: RestrictedFeature.acharya,
-                          );
-                          return;
-                        }
-                        app.go(Destination.acharya);
-                      },
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      sliver: SliverList.builder(
+                        itemCount: blocks.length,
+                        itemBuilder: (context, index) => Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: _ReadingBlockView(
+                            block: blocks[index],
+                            langCode: langCode,
+                            fontScale: app.fontScale,
+                            sanskritFont: app.sanskritFont,
+                          ),
+                        ),
+                      ),
                     ),
-                  ],
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      18,
+                      10,
+                      18,
+                      chapters.length > 1 ? 96 : 36,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: !scripture.isCoreVedanta
+                          ? _OptionalChapterVedanticPerspective(
+                              key: ValueKey(
+                                'direct_vedantic_${scripture.id}_$activeChapterNum',
+                              ),
+                              reflectionText:
+                                  activeChapter?.vedanticReflectionFor(
+                                    langCode,
+                                  ) ??
+                                  '',
+                              onAskAcharya: () {
+                                if (app.isLimitedAccessMode) {
+                                  showFeatureUnavailableSheet(
+                                    context: context,
+                                    app: app,
+                                    feature: RestrictedFeature.acharya,
+                                  );
+                                  return;
+                                }
+                                app.go(Destination.acharya);
+                              },
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -458,7 +499,6 @@ class _DirectLanguageSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     const allOptions = [
       (AppLanguage.english, 'EN'),
       (AppLanguage.hindi, 'HI'),
@@ -473,16 +513,15 @@ class _DirectLanguageSwitcher extends StatelessWidget {
         ? app.readingLanguage
         : options.first.$1;
 
+    final selectedBg =
+        AtmaColors.actionColors[Theme.of(context).brightness]!.first;
     return Center(
       child: Container(
         key: const ValueKey('direct_reader_language_switcher'),
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: dark
-              ? const Color(0xFF261811).withValues(alpha: 0.92)
-              : const Color(0xFFF3ECE4).withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AtmaColors.glassEdge(context)),
+          color: AtmaColors.subtleSurface(context),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -490,7 +529,7 @@ class _DirectLanguageSwitcher extends StatelessWidget {
             for (final (lang, label) in options)
               InkWell(
                 key: ValueKey('direct_lang_${lang.code}'),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AtmaTokens.radiusSm),
                 onTap: () {
                   if (current != lang) {
                     HapticFeedback.selectionClick();
@@ -504,10 +543,8 @@ class _DirectLanguageSwitcher extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    gradient: current == lang
-                        ? AtmaColors.actionFill(context)
-                        : null,
-                    borderRadius: BorderRadius.circular(16),
+                    color: current == lang ? selectedBg : null,
+                    borderRadius: BorderRadius.circular(AtmaTokens.radiusSm),
                   ),
                   child: Text(
                     label,
@@ -535,11 +572,13 @@ class _ReadingBlockView extends StatefulWidget {
     required this.block,
     required this.langCode,
     required this.fontScale,
+    this.sanskritFont,
   });
 
   final ReadingBlock block;
   final String langCode;
   final double fontScale;
+  final String? sanskritFont;
 
   @override
   State<_ReadingBlockView> createState() => _ReadingBlockViewState();
@@ -550,7 +589,6 @@ class _ReadingBlockViewState extends State<_ReadingBlockView> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final text = widget.block.textFor(widget.langCode);
     final note = widget.block.vedanticNoteFor(widget.langCode);
 
@@ -578,13 +616,13 @@ class _ReadingBlockViewState extends State<_ReadingBlockView> {
               if (widget.block.sanskritText.trim().isNotEmpty) ...[
                 Text(
                   widget.block.sanskritText.trim(),
+                  locale: const Locale('sa'),
                   textAlign: TextAlign.center,
                   style: AtmaType.scripture(
+                    fontName: widget.sanskritFont,
                     size: 18 * widget.fontScale,
                     height: 1.65,
-                    color: dark
-                        ? const Color(0xFFF6E7D8)
-                        : const Color(0xFF2B170E),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 if (widget.block.transliteration.trim().isNotEmpty) ...[
@@ -607,9 +645,7 @@ class _ReadingBlockViewState extends State<_ReadingBlockView> {
                   style: TextStyle(
                     fontSize: 15 * widget.fontScale,
                     height: 1.65,
-                    color: dark
-                        ? const Color(0xFFEDE0D6)
-                        : const Color(0xFF261810),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
             ],
@@ -632,7 +668,7 @@ class _ReadingBlockViewState extends State<_ReadingBlockView> {
               fontSize: 16 * widget.fontScale,
               height: 1.75,
               fontStyle: FontStyle.italic,
-              color: dark ? const Color(0xFFE6D6CA) : const Color(0xFF332117),
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         );
@@ -668,7 +704,7 @@ class _ReadingBlockViewState extends State<_ReadingBlockView> {
             fontSize: 16.5 * widget.fontScale,
             height: 1.78,
             letterSpacing: 0.12,
-            color: dark ? const Color(0xFFEDE0D6) : const Color(0xFF261810),
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         );
     }
@@ -731,11 +767,13 @@ class _VidhiStepCard extends StatefulWidget {
     required this.step,
     required this.langCode,
     required this.fontScale,
+    this.sanskritFont,
   });
 
   final VidhiStep step;
   final String langCode;
   final double fontScale;
+  final String? sanskritFont;
 
   @override
   State<_VidhiStepCard> createState() => _VidhiStepCardState();
@@ -790,8 +828,10 @@ class _VidhiStepCardState extends State<_VidhiStepCard> {
                 children: [
                   Text(
                     widget.step.mantraSanskrit.trim(),
+                    locale: const Locale('sa'),
                     textAlign: TextAlign.center,
                     style: AtmaType.scripture(
+                      fontName: widget.sanskritFont,
                       size: 17 * widget.fontScale,
                       height: 1.6,
                     ),

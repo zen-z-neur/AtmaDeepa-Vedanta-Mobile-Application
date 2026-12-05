@@ -417,18 +417,42 @@ class GranthaVaaniPlayer extends ChangeNotifier {
       );
     }
 
-    // Generate / load the verse audio into cache FIRST without consuming Dipas.
-    // Even if the user's Dipas are finished, we still prepare the next audio
-    // in cache, then interrupt BEFORE playing and prompt the user properly.
-    final synth = await app.speechService.synthesizeVerseToFile(
-      sanskritText: verse.original,
-      speechEngine: app.speechEngine,
-      speechVoice: app.speechVoice,
-      pace: app.pace,
-      apiKey: apiKey,
-      vagdhenuBaseUrl: app.vagdhenuBaseUrl,
-      vagdhenuVoice: app.vagdhenuVoice,
-    );
+    // Generate / load the verse audio source without consuming Dipas first.
+    // When "From Online Atmadeep" is active for Vāgdhenu, verify & stream
+    // the remote `.ogg` directly without writing anything to phone storage.
+    Source? audioSource;
+    String? playbackError;
+    String engineUsed = app.speechEngine;
+
+    if (app.isVagdhenuSelected && app.useOnlineAtmadeepAudio) {
+      final cloudRes = await app.speechService.resolveOnlineAtmadeepAudioUrl(
+        scriptureId: verse.scriptureId,
+        chapterNumber: verse.chapter,
+        verseNumber: verse.number,
+      );
+      if (cloudRes.url != null) {
+        audioSource = UrlSource(cloudRes.url!);
+        engineUsed = SanskritSpeechService.engineVagdhenu;
+      } else {
+        playbackError = cloudRes.error;
+      }
+    } else {
+      final synth = await app.speechService.synthesizeVerseToFile(
+        sanskritText: verse.original,
+        speechEngine: app.speechEngine,
+        speechVoice: app.speechVoice,
+        pace: app.pace,
+        apiKey: apiKey,
+        vagdhenuBaseUrl: app.effectiveVagdhenuBaseUrl,
+        vagdhenuVoice: app.vagdhenuVoice,
+      );
+      engineUsed = synth.engineUsed ?? app.speechEngine;
+      if (synth.file != null) {
+        audioSource = DeviceFileSource(synth.file!.path);
+      } else {
+        playbackError = synth.error;
+      }
+    }
 
     if (epoch != _sessionEpoch || !_isListening || _disposed) {
       return (
@@ -438,11 +462,11 @@ class GranthaVaaniPlayer extends ChangeNotifier {
       );
     }
 
-    if (synth.file == null) {
+    if (audioSource == null) {
       return (
         completedNaturally: false,
         error:
-            synth.error ??
+            playbackError ??
             'Unable to play recitation right now. Please check TTS settings.',
         insufficientDipa: false,
       );
@@ -460,8 +484,8 @@ class GranthaVaaniPlayer extends ChangeNotifier {
     // Deduct [DiptiAction.shlokaRecitation.cost] Dipas now that this verse is
     // actually about to play (applies to both Gemini AI TTS and Vāgdhenu TTS).
     if (needsDipa &&
-        (synth.engineUsed == SanskritSpeechService.engineAi ||
-            synth.engineUsed == SanskritSpeechService.engineVagdhenu)) {
+        (engineUsed == SanskritSpeechService.engineAi ||
+            engineUsed == SanskritSpeechService.engineVagdhenu)) {
       app.dipti.consume(
         DiptiAction.shlokaRecitation,
         note: 'Grantha Vaani: ${verse.location}',
@@ -473,7 +497,7 @@ class GranthaVaaniPlayer extends ChangeNotifier {
     // (no Dipas deducted during prefetch).
     _prefetchNextVerse();
 
-    final played = await _playAudioFileAndWait(synth.file!, epoch);
+    final played = await _playAudioSourceAndWait(audioSource, epoch);
     return (
       completedNaturally: played.completedNaturally,
       error: played.error,
@@ -485,7 +509,8 @@ class GranthaVaaniPlayer extends ChangeNotifier {
     if (_forceDeviceTts ||
         !_isListening ||
         _disposed ||
-        _stopAfterCurrentVerse) {
+        _stopAfterCurrentVerse ||
+        (app.isVagdhenuSelected && app.useOnlineAtmadeepAudio)) {
       return;
     }
     if (_targetShlokaCount != null &&
@@ -498,8 +523,8 @@ class GranthaVaaniPlayer extends ChangeNotifier {
     }
   }
 
-  Future<({bool completedNaturally, String? error})> _playAudioFileAndWait(
-    File file,
+  Future<({bool completedNaturally, String? error})> _playAudioSourceAndWait(
+    Source source,
     int epoch,
   ) async {
     try {
@@ -525,7 +550,7 @@ class GranthaVaaniPlayer extends ChangeNotifier {
 
       await player.setVolume(1.0);
       await player.setPlaybackRate(1.0);
-      await player.play(DeviceFileSource(file.path));
+      await player.play(source);
 
       final finished = await completer.future;
       if (epoch != _sessionEpoch || !_isListening || _disposed) {

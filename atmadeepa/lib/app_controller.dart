@@ -437,6 +437,7 @@ class AppController extends ChangeNotifier {
         : savedVagdhenuUrl;
     vagdhenuVoice = VagdhenuVoice.normalizeId(p['vagdhenuVoice'] as String?);
     useVagdhenuCloudflareUrl = p['useVagdhenuCloudflareUrl'] as bool? ?? true;
+    useOnlineAtmadeepAudio = p['useOnlineAtmadeepAudio'] as bool? ?? false;
     tanpuraEnabled = p['tanpuraEnabled'] as bool? ?? true;
     if (p['sadhanaSound'] is Map) {
       sadhanaSoundSettings = SadhanaSoundSettings.fromJson(
@@ -1066,10 +1067,21 @@ class AppController extends ChangeNotifier {
   }
 
   bool useVagdhenuCloudflareUrl = true;
+  bool useOnlineAtmadeepAudio = false;
 
   String get effectiveVagdhenuBaseUrl => useVagdhenuCloudflareUrl
       ? SanskritSpeechService.defaultVagdhenuCloudflareUrl
       : vagdhenuBaseUrl;
+
+  String get activeVagdhenuSourceLabel {
+    if (useOnlineAtmadeepAudio) {
+      return SanskritSpeechService.sourceOnlineAtmadeep;
+    }
+    if (useVagdhenuCloudflareUrl) {
+      return 'Cloudflare Tunnel (${SanskritSpeechService.defaultVagdhenuCloudflareUrl})';
+    }
+    return vagdhenuBaseUrl;
+  }
   bool granthaVaaniShowMeaning = true;
   int granthaVaaniPauseSeconds = 2;
   ScriptureReadingMode readerMode = ScriptureReadingMode.verseReading;
@@ -1521,6 +1533,10 @@ class AppController extends ChangeNotifier {
       apiKey: key,
       vagdhenuBaseUrl: effectiveVagdhenuBaseUrl,
       vagdhenuVoice: vagdhenuVoice,
+      scriptureId: verse.scriptureId,
+      chapterNumber: verse.chapter,
+      verseNumber: verse.number,
+      useOnlineAtmadeep: useOnlineAtmadeepAudio,
       tanpuraEnabled: tanpuraEnabled,
       keepTanpuraAlive: keepTanpuraAlive,
     );
@@ -1562,14 +1578,16 @@ class AppController extends ChangeNotifier {
         apiKey: key,
       );
     } else if (isVagdhenuSelected) {
+      if (useOnlineAtmadeepAudio) return;
       await speechService.prefetchVerse(
         verseId: verse.id,
         sanskritText: verse.original,
         speechEngine: speechEngine,
         speechVoice: speechVoice,
         pace: pace,
-        vagdhenuBaseUrl: vagdhenuBaseUrl,
+        vagdhenuBaseUrl: effectiveVagdhenuBaseUrl,
         vagdhenuVoice: vagdhenuVoice,
+        useOnlineAtmadeep: useOnlineAtmadeepAudio,
       );
     }
   }
@@ -3020,6 +3038,37 @@ class AppController extends ChangeNotifier {
         ..clear()
         ..add(const AppRoute(Destination.home));
     }
+    authCompleted = false;
+    authSkipped = true;
+    syncService.reset();
+    changed();
+  }
+
+  /// Permanently deletes the signed-in account, purges cloud & local user data,
+  /// and resets the session to Guest mode.
+  Future<void> deleteAccount({String? password}) async {
+    final deletedOwner = _dataOwner;
+    await auth.deleteAccount(password: password);
+    savedIds.clear();
+    favoriteScriptureIds.clear();
+    verseNotes.clear();
+    chatHistoryRecords.clear();
+    conversation.clear();
+    innerStateConversation.clear();
+    aiStudyResults.clear();
+    reportedAiResponseIds.clear();
+    dipti.loadFromJson({'balance': 0});
+    if (writePreferences == null &&
+        deletedOwner.isNotEmpty &&
+        deletedOwner != 'guest') {
+      try {
+        await SharedPreferencesAsync().remove(
+          'atmadipa_private_owner_$deletedOwner',
+        );
+      } catch (_) {}
+    }
+    clearAllScrollOffsets();
+    _switchPrivateOwner('guest');
     authCompleted = false;
     authSkipped = true;
     syncService.reset();
@@ -4545,6 +4594,7 @@ class AppController extends ChangeNotifier {
     speechVoice = SanskritReciterVoice.defaultId;
     vagdhenuVoice = VagdhenuVoice.defaultId;
     useVagdhenuCloudflareUrl = true;
+    useOnlineAtmadeepAudio = false;
     tanpuraEnabled = true;
     pace = 'Quick';
     resetLayers();
@@ -4650,6 +4700,7 @@ class AppController extends ChangeNotifier {
     'vagdhenuVoice': vagdhenuVoice,
     'vagdhenuBaseUrl': vagdhenuBaseUrl,
     'useVagdhenuCloudflareUrl': useVagdhenuCloudflareUrl,
+    'useOnlineAtmadeepAudio': useOnlineAtmadeepAudio,
     'tanpuraEnabled': tanpuraEnabled,
     'sadhanaSound': sadhanaSoundSettings.toJson(),
     'granthaVaaniShowMeaning': granthaVaaniShowMeaning,

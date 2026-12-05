@@ -209,7 +209,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           if (!didPop) _previousPage();
         },
         child: Scaffold(
-          backgroundColor: canvasBg,
+          backgroundColor: isDark ? Colors.transparent : canvasBg,
           body: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: reduceMotion
@@ -379,14 +379,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                                 message: context.tr('Back'),
                                                 child: Container(
                                                   decoration: BoxDecoration(
+                                                    color: isDark
+                                                        ? AtmaColors.elevatedDark
+                                                        : AtmaColors
+                                                              .surfaceSubtleLight,
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                           14,
                                                         ),
-                                                    border: Border.all(
-                                                      color: hairline,
-                                                      width: 1,
-                                                    ),
                                                   ),
                                                   alignment: Alignment.center,
                                                   child: Icon(
@@ -645,7 +645,6 @@ class _OnboardingPreviewSurface extends StatelessWidget {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: hairline, width: 1),
       ),
       child: switch (id) {
         'read' => _buildVersePreview(hairline),
@@ -771,20 +770,7 @@ class _OnboardingPreviewSurface extends StatelessWidget {
         const SizedBox(height: 16),
         Row(
           children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: accent.withValues(alpha: 0.12),
-                border: Border.all(
-                  color: accent.withValues(alpha: 0.35),
-                  width: 1,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Icon(Icons.play_arrow_rounded, size: 17, color: accent),
-            ),
+            Icon(Icons.play_arrow_rounded, size: 22, color: accent),
             const SizedBox(width: 14),
             Expanded(
               child: SizedBox(
@@ -856,8 +842,10 @@ class _OnboardingPreviewSurface extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
+            color: isDark
+                ? AtmaColors.elevatedDark
+                : AtmaColors.surfaceSubtleLight,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: hairline, width: 1),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

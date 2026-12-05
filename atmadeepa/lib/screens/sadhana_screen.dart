@@ -289,11 +289,8 @@ class _SadhanaExplorerViewState extends State<_SadhanaExplorerView> {
                           onPressed: _helpChoose,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: SadhanaPalette.gold,
-                            side: BorderSide(
-                              color: SadhanaPalette.gold.withValues(
-                                alpha: 0.34,
-                              ),
-                            ),
+                            backgroundColor: SadhanaPalette.sheetSurface,
+                            side: BorderSide.none,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 10,
@@ -392,18 +389,13 @@ class _SadhanaExplorerViewState extends State<_SadhanaExplorerView> {
                     child: InkWell(
                       key: const ValueKey('sadhana-today-spotlight'),
                       onTap: () => _openPractice(daily),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
                       child: Container(
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF28170F), Color(0xFF190E0A)],
-                          ),
-                          border: Border.all(
-                            color: SadhanaPalette.gold.withValues(alpha: 0.28),
+                          color: SadhanaPalette.surface,
+                          borderRadius: BorderRadius.circular(
+                            AtmaTokens.radiusLg,
                           ),
                         ),
                         child: Stack(
@@ -491,20 +483,10 @@ class _SadhanaExplorerViewState extends State<_SadhanaExplorerView> {
                                     ),
                                   ),
                                   const SizedBox(width: 12),
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: SadhanaPalette.gold.withValues(
-                                        alpha: 0.14,
-                                      ),
-                                    ),
-                                    child: const Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 18,
-                                      color: SadhanaPalette.gold,
-                                    ),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 20,
+                                    color: SadhanaPalette.gold,
                                   ),
                                 ],
                               ),
@@ -1246,7 +1228,9 @@ class _SadhanaIntroViewState extends State<_SadhanaIntroView> {
                             const SizedBox(height: 10),
                             Text(
                               verse.original.trim(),
+                              locale: const Locale('sa'),
                               style: AtmaType.scripture(
+                                fontName: widget.app.sanskritFont,
                                 size: 17,
                                 weight: FontWeight.w500,
                                 height: 1.54,
