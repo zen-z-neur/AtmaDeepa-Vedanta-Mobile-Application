@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T23:42:30.697Z",
-  "totalRequiredBytes": 31925828,
-  "totalOnDemandBytes": 33637001,
+  "generatedAt": "2026-12-05T12:04:44.264Z",
+  "totalRequiredBytes": 31916660,
+  "totalOnDemandBytes": 34022880,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 295701,
-      "sha256": "54b89e0a920ac7e9fe70966de72b6b74ca03f465f71e0e1bdb4334e58880face"
+      "bytes": 295536,
+      "sha256": "9c6fb13e06199e516961a22c6683ac92632fc91a4d12e5229e70dc5be2d42133"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -85,8 +85,8 @@
     {
       "key": "assets/content/scriptures/durga_saptashati_chandi_path.json.gz",
       "cloudPath": "content/scriptures/durga_saptashati_chandi_path.json.gz",
-      "bytes": 554273,
-      "sha256": "a949f65756128115fd27cbea9349dea46ef2b8ac19758e6f80351b46ecffef6f"
+      "bytes": 549661,
+      "sha256": "d5b4482b20ae9b7f42bf4274533ed3290174f5ece05b02d4ed61a77732ae3aa2"
     },
     {
       "key": "assets/content/scriptures/gita.json.gz",
@@ -181,14 +181,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 961761,
-      "sha256": "e7da94d11bfb92654b1239b3be9743236af91b03f241c82183f4ae0ffe20bddd"
+      "bytes": 962101,
+      "sha256": "f317d0ff26b89481bfac185db600a41b170906731e0f0e4751382c3d800406be"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 5388891,
-      "sha256": "3b079212ce691d626594416ae4f9edd932b93d926f44c708cc4d67fb3dbec041"
+      "bytes": 5384160,
+      "sha256": "3506fe5028622030d18ab0c623fceeede697190e8453e714ac5c3650c7a37dd4"
     },
     {
       "key": "assets/covers/aitareya.webp",
@@ -697,10 +697,46 @@
       "sha256": "7c94a14a1af2bd5c1aa101f4e91c30c77fa84e67d5f7190276c28d37100282b7"
     },
     {
-      "key": "assets/audio/shlokas/manifest.json",
-      "cloudPath": "audio/shlokas/manifest.json",
-      "bytes": 17018,
-      "sha256": "6431dd5c51301bfae6cfd26284dbeed325c63937e96c85c68e5c029f4c60da6d"
+      "key": "assets/audio/shloka_vaani/manifest.json",
+      "cloudPath": "audio/shloka_vaani/manifest.json",
+      "bytes": 641,
+      "sha256": "d141b0f14f7d19593447526848e4e18eefdb12381ed6364c6f20ab23ca95613f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",
+      "bytes": 67115,
+      "sha256": "e79eab7041054a66ad1172c08a6ab082de783722aab8680f9de8f008f9b43881"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_002.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_002.ogg",
+      "bytes": 67657,
+      "sha256": "e4573d093458c997dc3f5ad152c6ce0e64f52c31128e647b92db6f83c76b9121"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_003.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_003.ogg",
+      "bytes": 68028,
+      "sha256": "5c9f9dcbe4bb6abb900a59ddd48a84a6283d6da7251adb4ba5a994649c96e136"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_004.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_004.ogg",
+      "bytes": 67705,
+      "sha256": "3dc4268027e17a2558694e77edf2189c16b1558c453a274731b5c62f47b29811"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_005.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_005.ogg",
+      "bytes": 66131,
+      "sha256": "a94982055b86d46be710fede37c74fcc8c2b99ebec935aa1c83edb234990eea3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_006.ogg",
+      "cloudPath": "audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_006.ogg",
+      "bytes": 65620,
+      "sha256": "562f9991cb8fe5a0f0c2790d4aa3c7fe5aa14d7af037fc9651e9b180ddb87e0b"
     }
   ]
 }
