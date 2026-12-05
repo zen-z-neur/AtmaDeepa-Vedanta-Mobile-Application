@@ -131,7 +131,7 @@ const FORM_AUTOFILL_SCHEMAS = {
       titleNepali: { type: 'string' },
       titleHindi: { type: 'string' },
       realm: { type: 'string', description: 'CORE_VEDANTA or SACRED_HERITAGE' },
-      category: { type: 'string', description: 'One of UPANISHADS, BHAGAVAD_GITA, BRAHMA_SUTRAS, PRAKARANA_GRANTHAS, VEDAS, ITIHASA, PURANAS, KATHA, STOTRAS, DARSHANA_YOGA, AGAMA_PUJA, NITI_DHARMA' },
+      category: { type: 'string', description: 'One of UPANISHADS, BHAGAVAD_GITA, BRAHMA_SUTRAS, PRAKARANA_GRANTHAS, VEDAS, ITIHASA, PURANAS, KATHA, DARSHANA_YOGA, NITI_DHARMA, AGAMA_PUJA, STOTRAS' },
       contentEngine: { type: 'string', description: 'SHLOKA_STUDY, DIRECT_READING, or RITUAL_VIDHI' },
       authenticityTier: { type: 'string', description: 'CANONICAL_SHASTRIC, TRADITIONAL_PARAMPARA, FOLK_CULTURAL, or MORAL_WISDOM' },
       regionOrigin: { type: 'string', description: 'UNIVERSAL, NEPAL, INDIA, HIMALAYAN, MITHILA, or NEWAR' },
@@ -4292,7 +4292,7 @@ USER REQUEST:
 ${userPrompt}
 
 RULES:
-- If the user wants to create a WHOLE NEW scripture (not in EXISTING SCRIPTURES), choose missionType="full_scripture", set scriptureName, slug scriptureId, pick the best matching existing category code, realm (CORE_VEDANTA for Upanishads/Gita/Brahma Sutras/Prakarana; SACRED_HERITAGE for Puranas/Katha/Stotras/Vedas/Vidhi), contentEngine (SHLOKA_STUDY for verse scriptures, DIRECT_READING for prose books/kathas/puranas, RITUAL_VIDHI for puja/vidhi guides), targetChapters (authentic chapter count, or 0 for AI to decide), unitsPerChapter (e.g. 10-20 for shlokas, 5-8 for blocks/steps), contentMode ("chapter_body" if prose book chapters requested, else "fill_missing"), stageMetadata=true, stageOutlines=true, stageContent=true.
+- If the user wants to create a WHOLE NEW scripture (not in EXISTING SCRIPTURES), choose missionType="full_scripture", set scriptureName, slug scriptureId, pick the best matching existing category code, realm (CORE_VEDANTA for Upanishads/Gita/Brahma Sutras/Prakarana; SACRED_HERITAGE for VEDAS, ITIHASA, PURANAS [Purāṇas & Māhātmyas incl. Devī Māhātmya/Durgā Saptaśatī], KATHA [Vrata & Kathā], DARSHANA_YOGA, NITI_DHARMA [Dharma & Nīti Śāstras], AGAMA_PUJA [Āgama, Tantra & Pūjā], STOTRAS [Stotras, Mantras & Bhakti]), contentEngine (SHLOKA_STUDY for verse scriptures, DIRECT_READING for prose books/kathas/puranas, RITUAL_VIDHI for puja/vidhi guides), targetChapters (authentic chapter count, or 0 for AI to decide), unitsPerChapter (e.g. 10-20 for shlokas, 5-8 for blocks/steps), contentMode ("chapter_body" if prose book chapters requested, else "fill_missing"), stageMetadata=true, stageOutlines=true, stageContent=true.
 - If the user wants to generate chapters, verses, reading blocks, chapter prose, word-by-word padaccheda, metadata, or translations for an EXISTING scripture (matching EXISTING SCRIPTURES), choose missionType="scripture_complete", set exact existing scriptureId, and toggle only the needed stages (stageMetadata, stageOutlines, stageContent, stageWordBreakdown, stageTranslateMissing) and chapterNumbers ([] means all chapters).
 - If the user wants bulk work on dictionary, concepts, faqs, canon, or calendar_events, choose missionType="collection_batch", set collection, collectionAction, and collectionCount.
 - Only choose missionType="direct_prompt" for read-only database questions, audits, or tiny single-item edits.

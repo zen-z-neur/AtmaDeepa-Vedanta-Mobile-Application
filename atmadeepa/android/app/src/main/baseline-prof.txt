@@ -1,0 +1,11 @@
+# Startup and critical UI host rules compiled into ART Baseline Profiles
+HSPLcom/atmadeep/atmadeep/MainActivity;->**(**)**
+Lcom/atmadeep/atmadeep/MainActivity;
+HSPLio/flutter/embedding/android/**;->**(**)**
+HSPLio/flutter/embedding/engine/**;->**(**)**
+HSPLio/flutter/plugin/**;->**(**)**
+Lio/flutter/embedding/android/FlutterActivity;
+Lio/flutter/embedding/engine/FlutterEngine;
+Lio/flutter/embedding/engine/FlutterJNI;
+Landroidx/datastore/preferences/**;
+Landroidx/profileinstaller/**;

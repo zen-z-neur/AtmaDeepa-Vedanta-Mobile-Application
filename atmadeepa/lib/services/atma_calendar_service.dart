@@ -336,7 +336,9 @@ class AtmaDateSnapshot {
         : Language.nepali;
     try {
       final formatted = NepaliDateFormat('d MMMM y', bsLang).format(bs);
-      return lang == AppLanguage.english ? '$formatted BS' : '$formatted वि.सं.';
+      return lang == AppLanguage.english
+          ? '$formatted BS'
+          : '$formatted वि.सं.';
     } catch (_) {
       return lang == AppLanguage.english
           ? '${bs.day}/${bs.month}/${bs.year} BS'
@@ -377,16 +379,16 @@ class AtmaCalendarService {
 
   static const double _deg2rad = math.pi / 180.0;
   static const double _synodicMonth = 29.530588853;
-  static final Map<String, AtmaDateSnapshot> _cache = {};
+  static final Map<int, AtmaDateSnapshot> _cache = {};
 
   static DateTime dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
 
   static AtmaDateSnapshot snapshotFor(DateTime date) {
-    final clean = dateOnly(date);
-    final key = '${clean.year}-${clean.month}-${clean.day}';
+    final key = (date.year * 512) + (date.month * 32) + date.day;
     final cached = _cache[key];
     if (cached != null) return cached;
 
+    final clean = dateOnly(date);
     final bs = _adToBs(clean);
     final lunar = _computeLunarDay(clean);
     final ns = _computeNepalSambat(clean, lunar);
@@ -633,7 +635,11 @@ class AtmaCalendarService {
     final omega = 125.04 - 1934.136 * t;
     final lambda = sunTrueLon - 0.00569 - 0.00478 * math.sin(omega * _deg2rad);
     final eps0 =
-        23.0 + (26.0 + ((21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60.0)) / 60.0;
+        23.0 +
+        (26.0 +
+                ((21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) /
+                    60.0)) /
+            60.0;
     final eps = eps0 + 0.00256 * math.cos(omega * _deg2rad);
     final epsRad = eps * _deg2rad;
 
@@ -656,8 +662,10 @@ class AtmaCalendarService {
         math.tan(latRad) * math.tan(decRad);
     final h0Deg = math.acos(cosH0.clamp(-1.0, 1.0)) / _deg2rad;
 
-    final sunriseUtcMinutes = 720.0 - 4.0 * (_kathmanduLon + h0Deg) - eqTimeMinutes;
-    final sunriseNptMinutes = (sunriseUtcMinutes + _nptOffsetHours * 60.0).round();
+    final sunriseUtcMinutes =
+        720.0 - 4.0 * (_kathmanduLon + h0Deg) - eqTimeMinutes;
+    final sunriseNptMinutes = (sunriseUtcMinutes + _nptOffsetHours * 60.0)
+        .round();
     final jdSunrise = jd0 + (sunriseUtcMinutes / 1440.0);
     return (jdSunrise: jdSunrise, sunriseNptMinutes: sunriseNptMinutes);
   }
@@ -763,7 +771,9 @@ class AtmaCalendarService {
     int? tithiEndNptMinutes;
     final nextBoundaryDeg = (tithiIdx + 1) * 12.0;
     final degRemaining = nextBoundaryDeg - elong;
-    final elongPlus6h = _norm360(_moonLongitude(jd + 0.25) - _sunLongitude(jd + 0.25));
+    final elongPlus6h = _norm360(
+      _moonLongitude(jd + 0.25) - _sunLongitude(jd + 0.25),
+    );
     var ratePerDay = (elongPlus6h - elong) * 4.0;
     if (ratePerDay < 0) ratePerDay += 360.0 * 4.0;
     if (ratePerDay > 5.0 && ratePerDay < 20.0) {

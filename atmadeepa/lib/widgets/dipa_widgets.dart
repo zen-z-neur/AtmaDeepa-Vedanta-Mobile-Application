@@ -44,6 +44,9 @@ class DipaIcon extends StatelessWidget {
         brightness: adaptiveToTheme ? Theme.of(context).brightness : null,
       ),
     );
+    final targetPixels = (size * MediaQuery.devicePixelRatioOf(context))
+        .ceil()
+        .clamp(16, 512);
     return SizedBox(
       width: size,
       height: size,
@@ -51,6 +54,8 @@ class DipaIcon extends StatelessWidget {
         lampAssetPath,
         width: size,
         height: size,
+        cacheWidth: targetPixels,
+        cacheHeight: targetPixels,
         fit: BoxFit.contain,
         gaplessPlayback: true,
         filterQuality: FilterQuality.medium,
@@ -1071,14 +1076,17 @@ class InsufficientDipaDialog extends StatelessWidget {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: AtmaColors.actionColors[
-                          Theme.of(context).brightness]!.first,
+                      color: AtmaColors
+                          .actionColors[Theme.of(context).brightness]!
+                          .first,
                       borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
                     ),
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(AtmaTokens.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AtmaTokens.radiusMd,
+                        ),
                         onTap: () {
                           Navigator.of(context).pop();
                           app.openDipaHub(initialTab: 1);

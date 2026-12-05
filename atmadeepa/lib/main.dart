@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -434,9 +433,7 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
                         StartupStage.language => LanguageSelectionScreen(
                           app: app!,
                         ),
-                        StartupStage.onboarding => OnboardingScreen(
-                          app: app!,
-                        ),
+                        StartupStage.onboarding => OnboardingScreen(app: app!),
                         StartupStage.welcome => WelcomeScreen(app: app!),
                         StartupStage.auth => LoginScreen(app: app!),
                         StartupStage.preparingSanctuary =>
@@ -493,7 +490,6 @@ class _ApplicationShellState extends State<ApplicationShell> {
 
   AppController get app => widget.app;
   final PageStorageBucket _bucket = PageStorageBucket();
-  final ValueNotifier<bool> _pageIsScrolling = ValueNotifier<bool>(false);
   final Set<Destination> _visitedTabs = {Destination.home};
   String _tabCacheOwner = '';
 
@@ -501,43 +497,6 @@ class _ApplicationShellState extends State<ApplicationShell> {
   void initState() {
     super.initState();
     app.sangha.start();
-  }
-
-  @override
-  void dispose() {
-    _pageIsScrolling.dispose();
-    super.dispose();
-  }
-
-  bool _trackPageScroll(ScrollNotification notification) {
-    if (notification.metrics.axis != Axis.vertical) return false;
-    // Skip scroll tracking completely when the bottom dock is not visible
-    // (Reader, Grantha Vaani, Quick Read, Scripture overview).
-    if (!_dockTabs.contains(app.route.destination) || app.fullscreen) {
-      if (_pageIsScrolling.value) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _pageIsScrolling.value = false;
-        });
-      }
-      return false;
-    }
-    final bool value;
-    if (notification is ScrollStartNotification) {
-      value = true;
-    } else if (notification is ScrollEndNotification) {
-      value = false;
-    } else {
-      return false;
-    }
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _pageIsScrolling.value = value;
-      });
-    } else {
-      _pageIsScrolling.value = value;
-    }
-    return false;
   }
 
   @override
@@ -587,75 +546,68 @@ class _ApplicationShellState extends State<ApplicationShell> {
           extraBottom: showNav
               ? (MediaQuery.textScalerOf(context).scale(11) > 16 ? 112.0 : 92.0)
               : 0.0,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _trackPageScroll,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                for (final tab in _dockTabs)
-                  if (_visitedTabs.contains(tab))
-                    KeyedSubtree(
-                      key: ValueKey('dock_tab_${_tabCacheOwner}_${tab.name}'),
-                      child: Offstage(
-                        offstage: destination != tab,
-                        child: TickerMode(
-                          enabled: destination == tab,
-                          child: IgnorePointer(
-                            ignoring: destination != tab,
-                            child: RepaintBoundary(
-                              child: _OffstageTabFreeze(
-                                active: destination == tab,
-                                builder: (_) => _page(AppRoute(tab)),
-                              ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final tab in _dockTabs)
+                if (_visitedTabs.contains(tab))
+                  KeyedSubtree(
+                    key: ValueKey('dock_tab_${_tabCacheOwner}_${tab.name}'),
+                    child: Offstage(
+                      offstage: destination != tab,
+                      child: TickerMode(
+                        enabled: destination == tab,
+                        child: IgnorePointer(
+                          ignoring: destination != tab,
+                          child: RepaintBoundary(
+                            child: _OffstageTabFreeze(
+                              active: destination == tab,
+                              builder: (_) => _page(AppRoute(tab)),
                             ),
                           ),
                         ),
                       ),
                     ),
-                AnimatedSwitcher(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 150),
-                  reverseDuration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 130),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    fit: StackFit.expand,
-                    children: <Widget>[...previousChildren, ?currentChild],
                   ),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: animation,
-                      curve: Curves.easeOutQuad,
-                    ),
-                    child: RepaintBoundary(child: child),
-                  ),
-                  child: isDockTab
-                      ? const SizedBox.shrink(
-                          key: ValueKey('dock_tab_overlay_empty'),
-                        )
-                      : KeyedSubtree(
-                          key: ValueKey(app.route),
-                          child: RepaintBoundary(child: _page(app.route)),
-                        ),
+              AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 150),
+                reverseDuration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 130),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[...previousChildren, ?currentChild],
                 ),
-              ],
-            ),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutQuad,
+                  ),
+                  child: RepaintBoundary(child: child),
+                ),
+                child: isDockTab
+                    ? const SizedBox.shrink(
+                        key: ValueKey('dock_tab_overlay_empty'),
+                      )
+                    : KeyedSubtree(
+                        key: ValueKey(app.route),
+                        child: RepaintBoundary(child: _page(app.route)),
+                      ),
+              ),
+            ],
           ),
         ),
         bottomNavigationBar: showNav
             ? ListenableBuilder(
                 listenable: app.sangha,
-                builder: (context, _) => ValueListenableBuilder<bool>(
-                  valueListenable: _pageIsScrolling,
-                  builder: (context, isScrolling, _) => AtmaNavigationDock(
-                    app: app,
-                    destination: destination,
-                    scrolling: isScrolling,
-                    sanghaUnreadCount: app.sangha.unreadActivityCount,
-                  ),
+                builder: (context, _) => AtmaNavigationDock(
+                  app: app,
+                  destination: destination,
+                  sanghaUnreadCount: app.sangha.unreadActivityCount,
                 ),
               )
             : null,
@@ -862,10 +814,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
 /// controller updates (for example Reader/Grantha Vaani state) never rebuild
 /// invisible Home, Scriptures, Dictionary, or Sangha tabs.
 class _OffstageTabFreeze extends StatefulWidget {
-  const _OffstageTabFreeze({
-    required this.active,
-    required this.builder,
-  });
+  const _OffstageTabFreeze({required this.active, required this.builder});
 
   final bool active;
   final WidgetBuilder builder;

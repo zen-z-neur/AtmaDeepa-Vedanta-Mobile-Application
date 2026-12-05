@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../app_controller.dart';
@@ -126,8 +127,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
   final innerScroll = ScrollController();
   double _lastSatsangScrollOffset = 0.0;
   double _lastInnerScrollOffset = 0.0;
-  bool _satsangHasMoreBelow = false;
-  bool _innerHasMoreBelow = false;
+  final ValueNotifier<bool> _satsangHasMoreBelow = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _innerHasMoreBelow = ValueNotifier<bool>(false);
   bool _scrollStateUpdateScheduled = false;
 
   TextEditingController get input =>
@@ -704,12 +705,23 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     );
   }
 
+  void _safeSetState(VoidCallback fn) {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(fn);
+      });
+    } else {
+      setState(fn);
+    }
+  }
+
   void _onTabChanged() {
     final targetMode = _tabController.index == 1
         ? AcharyaMode.innerGuidance
         : AcharyaMode.inquiry;
     if (currentMode != targetMode && mounted) {
-      setState(() {
+      _safeSetState(() {
         currentMode = targetMode;
         if (currentMode == AcharyaMode.innerGuidance) {
           _ensureInnerStateGreetingSeeded();
@@ -722,7 +734,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
   void _onSpeechRecognitionChanged() {
     if (mounted) {
       if (_isListening != app.speechRecognition.isListening) {
-        setState(() => _isListening = app.speechRecognition.isListening);
+        _safeSetState(() => _isListening = app.speechRecognition.isListening);
       }
     }
   }
@@ -846,7 +858,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
 
   void _onTextChanged() {
     _saveSessionState();
-    if (mounted) setState(() {});
+    _safeSetState(() {});
   }
 
   void _scheduleScrollStateUpdate() {
@@ -866,8 +878,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     final max = pos.maxScrollExtent;
     final current = pos.pixels;
     final hasMore = max > 16 && (max - current) > 20;
-    if (_satsangHasMoreBelow != hasMore && mounted) {
-      setState(() => _satsangHasMoreBelow = hasMore);
+    if (_satsangHasMoreBelow.value != hasMore && mounted) {
+      _satsangHasMoreBelow.value = hasMore;
     }
   }
 
@@ -877,15 +889,14 @@ class _AcharyaScreenState extends State<AcharyaScreen>
     final max = pos.maxScrollExtent;
     final current = pos.pixels;
     final hasMore = max > 16 && (max - current) > 20;
-    if (_innerHasMoreBelow != hasMore && mounted) {
-      setState(() => _innerHasMoreBelow = hasMore);
+    if (_innerHasMoreBelow.value != hasMore && mounted) {
+      _innerHasMoreBelow.value = hasMore;
     }
   }
 
   void _onSatsangScroll() {
     if (satsangScroll.hasClients) {
       _lastSatsangScrollOffset = satsangScroll.offset;
-      _saveSessionState();
     }
     _scheduleScrollStateUpdate();
   }
@@ -893,7 +904,6 @@ class _AcharyaScreenState extends State<AcharyaScreen>
   void _onInnerScroll() {
     if (innerScroll.hasClients) {
       _lastInnerScrollOffset = innerScroll.offset;
-      _saveSessionState();
     }
     _scheduleScrollStateUpdate();
   }
@@ -907,6 +917,8 @@ class _AcharyaScreenState extends State<AcharyaScreen>
   @override
   void dispose() {
     _saveSessionState();
+    _satsangHasMoreBelow.dispose();
+    _innerHasMoreBelow.dispose();
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     satsangInput.removeListener(_onTextChanged);
@@ -1405,9 +1417,6 @@ class _AcharyaScreenState extends State<AcharyaScreen>
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _checkScrollPositions(),
-    );
     return ListenableBuilder(
       listenable: Listenable.merge([
         app,
@@ -1430,7 +1439,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
         final subtitleColor = isDark
             ? const Color(0xFFB5ABA2)
             : const Color(0xFF5C554F);
-        final cardBg = isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight;
+        final cardBg = isDark
+            ? AtmaColors.surfaceDark
+            : AtmaColors.surfaceLight;
         final cardBorder = Theme.of(context).colorScheme.outlineVariant;
         final contextVerse = app.catalog.findPassage(widget.verseId ?? '');
 
@@ -1586,353 +1597,380 @@ class _AcharyaScreenState extends State<AcharyaScreen>
             children: [
               NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
+                  if (notification is ScrollEndNotification) {
+                    _saveSessionState();
+                  }
                   _scheduleScrollStateUpdate();
                   return false;
                 },
-                child: ListView(
-                  controller: satsangScroll,
-                  physics: AtmaScrollPhysics.elastic,
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(1600),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-                  children: [
-                    if (!hasChat) ...[
-                      // 1. Clean Welcome Line
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          children: [
-                            const DipaIcon(size: 20),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                _tr(
-                                  context,
-                                  en: 'Namaskaram Sadhak!',
-                                  hi: 'नमस्कारम् साधक!',
-                                  ne: 'नमस्कारम् साधक!',
-                                ),
-                                style: TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w800,
-                                  color: titleColor,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Tag(
-                              app.aiReady
-                                  ? _tr(
-                                      context,
-                                      en: 'AI ready',
-                                      hi: 'AI सक्रिय',
-                                      ne: 'AI सक्रिय',
-                                    )
-                                  : _tr(
-                                      context,
-                                      en: 'FAQ mode',
-                                      hi: 'प्रश्नोत्तर मोड',
-                                      ne: 'प्रश्नोत्तर मोड',
-                                    ),
-                              icon: app.aiReady
-                                  ? Icons.auto_awesome_rounded
-                                  : Icons.offline_bolt_outlined,
-                              tone: app.aiReady ? AtmaTone.contemplation : null,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Setup notice if AI not configured
-                      if (!app.aiReady)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: (isDark ? Colors.white : Colors.black)
-                                  .withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
+                child: !hasChat
+                    ? ListView(
+                        controller: satsangScroll,
+                        physics: AtmaScrollPhysics.elastic,
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(1600),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+                        children: [
+                          // 1. Clean Welcome Line
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.info_outline_rounded,
-                                  size: 18,
-                                  color: AtmaColors.accent(context),
-                                ),
+                                const DipaIcon(size: 20),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     _tr(
                                       context,
-                                      en: 'Set up AI · explore FAQs meanwhile',
-                                      hi: 'AI सेट अप करें · तब तक प्रश्नोत्तरी देखें',
-                                      ne: 'AI सेट अप गर्नुहोस् · तब सम्म प्रश्नोत्तर हेर्नुहोस्',
+                                      en: 'Namaskaram Sadhak!',
+                                      hi: 'नमस्कारम् साधक!',
+                                      ne: 'नमस्कारम् साधक!',
                                     ),
                                     style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: subtitleColor,
-                                      fontWeight: FontWeight.w500,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w800,
+                                      color: titleColor,
                                     ),
                                   ),
                                 ),
-                                TextButton(
-                                  onPressed: () =>
-                                      app.openSettings(section: 'ai'),
-                                  child: const AtmaText('Setup'),
+                                const SizedBox(width: 8),
+                                Tag(
+                                  app.aiReady
+                                      ? _tr(
+                                          context,
+                                          en: 'AI ready',
+                                          hi: 'AI सक्रिय',
+                                          ne: 'AI सक्रिय',
+                                        )
+                                      : _tr(
+                                          context,
+                                          en: 'FAQ mode',
+                                          hi: 'प्रश्नोत्तर मोड',
+                                          ne: 'प्रश्नोत्तर मोड',
+                                        ),
+                                  icon: app.aiReady
+                                      ? Icons.auto_awesome_rounded
+                                      : Icons.offline_bolt_outlined,
+                                  tone: app.aiReady
+                                      ? AtmaTone.contemplation
+                                      : null,
                                 ),
                               ],
                             ),
                           ),
-                        ),
 
-                      // 2. Centered "Start with a question"
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 8),
-                        child: Center(
-                          child: Text(
-                            _tr(
-                              context,
-                              en: 'Start with a question',
-                              hi: 'एक प्रश्न से प्रारम्भ करें',
-                              ne: 'एउटा प्रश्नबाट सुरु गर्नुहोस्',
-                            ),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w800,
-                              color: titleColor,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Button below it renamed to "? Explore FAQs"
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Center(
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: AtmaFilledButton.icon(
-                              onPressed: app.satsangSending ? null : _faq,
-                              icon: const Icon(
-                                Icons.help_outline_rounded,
-                                size: 16,
-                              ),
-                              label: Text(
-                                _tr(
-                                  context,
-                                  en: '? Explore FAQs',
-                                  hi: '? प्रश्नोत्तरी देखें',
-                                  ne: '? प्रश्नोत्तर हेर्नुहोस्',
+                          // Setup notice if AI not configured
+                          if (!app.aiReady)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
                                 ),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
+                                decoration: BoxDecoration(
+                                  color: (isDark ? Colors.white : Colors.black)
+                                      .withValues(alpha: 0.05),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Suggested Inquiries from catalog (localized and interactive)
-                      for (final faq in app.catalog.faqs.take(3))
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _buildFaqCard(
-                            faq: faq,
-                            context: context,
-                            isDark: isDark,
-                            titleColor: titleColor,
-                            cardBorder: cardBorder,
-                            subtitleColor: subtitleColor,
-                          ),
-                        ),
-                      const SizedBox(height: 6),
-
-                      // Two horizontal scrolling rows of suggestion pills
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        physics: const ClampingScrollPhysics(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                for (
-                                  var i = 0;
-                                  i < filteredInquiries.length;
-                                  i += 2
-                                )
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      right: 8,
-                                      bottom: 8,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline_rounded,
+                                      size: 18,
+                                      color: AtmaColors.accent(context),
                                     ),
-                                    child: _buildSuggestionPill(
-                                      q: filteredInquiries[i],
-                                      context: context,
-                                      isDark: isDark,
-                                      titleColor: titleColor,
-                                      cardBorder: cardBorder,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                for (
-                                  var i = 1;
-                                  i < filteredInquiries.length;
-                                  i += 2
-                                )
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      right: 8,
-                                      bottom: 4,
-                                    ),
-                                    child: _buildSuggestionPill(
-                                      q: filteredInquiries[i],
-                                      context: context,
-                                      isDark: isDark,
-                                      titleColor: titleColor,
-                                      cardBorder: cardBorder,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // 3. "Answer through" Stream Filter Section
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          _tr(
-                            context,
-                            en: 'Answer through',
-                            hi: 'के माध्यम से उत्तर',
-                            ne: 'मार्फत उत्तर प्राप्त गर्नुहोस्',
-                          ),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: subtitleColor,
-                          ),
-                        ),
-                      ),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        physics: const ClampingScrollPhysics(),
-                        child: Row(
-                          children: vedantaStreams.map((stream) {
-                            final isSelected = selectedStreamId == stream.id;
-                            final label = _tr(
-                              context,
-                              en: stream.en,
-                              hi: stream.hi,
-                              ne: stream.ne,
-                            );
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(20),
-                                onTap: () {
-                                  setState(() => selectedStreamId = stream.id);
-                                  _saveSessionState();
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AtmaColors.accent(context).withValues(
-                                            alpha: isDark ? 0.22 : 0.14,
-                                          )
-                                        : (isDark ? Colors.white : Colors.black)
-                                              .withValues(alpha: 0.05),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        label,
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _tr(
+                                          context,
+                                          en: 'Set up AI · explore FAQs meanwhile',
+                                          hi: 'AI सेट अप करें · तब तक प्रश्नोत्तरी देखें',
+                                          ne: 'AI सेट अप गर्नुहोस् · तब सम्म प्रश्नोत्तर हेर्नुहोस्',
+                                        ),
                                         style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w600,
-                                          color: isSelected
-                                              ? AtmaColors.accent(context)
-                                              : titleColor,
+                                          fontSize: 12.5,
+                                          color: subtitleColor,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
-                                    ],
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          app.openSettings(section: 'ai'),
+                                      child: const AtmaText('Setup'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                          // 2. Centered "Start with a question"
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8, bottom: 8),
+                            child: Center(
+                              child: Text(
+                                _tr(
+                                  context,
+                                  en: 'Start with a question',
+                                  hi: 'एक प्रश्न से प्रारम्भ करें',
+                                  ne: 'एउटा प्रश्नबाट सुरु गर्नुहोस्',
+                                ),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: titleColor,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Button below it renamed to "? Explore FAQs"
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Center(
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: AtmaFilledButton.icon(
+                                  onPressed: app.satsangSending ? null : _faq,
+                                  icon: const Icon(
+                                    Icons.help_outline_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    _tr(
+                                      context,
+                                      en: '? Explore FAQs',
+                                      hi: '? प्रश्नोत्तरी देखें',
+                                      ne: '? प्रश्नोत्तर हेर्नुहोस्',
+                                    ),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),
+                            ),
+                          ),
+
+                          // Suggested Inquiries from catalog (localized and interactive)
+                          for (final faq in app.catalog.faqs.take(3))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _buildFaqCard(
+                                faq: faq,
+                                context: context,
+                                isDark: isDark,
+                                titleColor: titleColor,
+                                cardBorder: cardBorder,
+                                subtitleColor: subtitleColor,
+                              ),
+                            ),
+                          const SizedBox(height: 6),
+
+                          // Two horizontal scrolling rows of suggestion pills
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const ClampingScrollPhysics(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    for (
+                                      var i = 0;
+                                      i < filteredInquiries.length;
+                                      i += 2
+                                    )
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 8,
+                                          bottom: 8,
+                                        ),
+                                        child: _buildSuggestionPill(
+                                          q: filteredInquiries[i],
+                                          context: context,
+                                          isDark: isDark,
+                                          titleColor: titleColor,
+                                          cardBorder: cardBorder,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    for (
+                                      var i = 1;
+                                      i < filteredInquiries.length;
+                                      i += 2
+                                    )
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 8,
+                                          bottom: 4,
+                                        ),
+                                        child: _buildSuggestionPill(
+                                          q: filteredInquiries[i],
+                                          context: context,
+                                          isDark: isDark,
+                                          titleColor: titleColor,
+                                          cardBorder: cardBorder,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // 3. "Answer through" Stream Filter Section
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              _tr(
+                                context,
+                                en: 'Answer through',
+                                hi: 'के माध्यम से उत्तर',
+                                ne: 'मार्फत उत्तर प्राप्त गर्नुहोस्',
+                              ),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: subtitleColor,
+                              ),
+                            ),
+                          ),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const ClampingScrollPhysics(),
+                            child: Row(
+                              children: vedantaStreams.map((stream) {
+                                final isSelected =
+                                    selectedStreamId == stream.id;
+                                final label = _tr(
+                                  context,
+                                  en: stream.en,
+                                  hi: stream.hi,
+                                  ne: stream.ne,
+                                );
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(20),
+                                    onTap: () {
+                                      setState(
+                                        () => selectedStreamId = stream.id,
+                                      );
+                                      _saveSessionState();
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? AtmaColors.accent(context)
+                                                  .withValues(
+                                                    alpha: isDark ? 0.22 : 0.14,
+                                                  )
+                                            : (isDark
+                                                      ? Colors.white
+                                                      : Colors.black)
+                                                  .withValues(alpha: 0.05),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            label,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w600,
+                                              color: isSelected
+                                                  ? AtmaColors.accent(context)
+                                                  : titleColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.builder(
+                        controller: satsangScroll,
+                        physics: AtmaScrollPhysics.elastic,
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(1600),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+                        itemCount: app.conversation.length + 1,
+                        itemBuilder: (context, index) {
+                          if (index < app.conversation.length) {
+                            return _buildSatsangMessageBubble(
+                              context,
+                              app.conversation[index],
+                              isDark: isDark,
+                              titleColor: titleColor,
+                              subtitleColor: subtitleColor,
                             );
-                          }).toList(),
-                        ),
+                          }
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (lastMessageIsAcharya &&
+                                  !app.satsangSending &&
+                                  isInterrupted)
+                                _buildTapToContinueButton(
+                                  context,
+                                  isDark,
+                                  titleColor,
+                                  contextVerse,
+                                ),
+                              if (!app.satsangSending)
+                                _buildAfterChatBottomOptions(
+                                  context,
+                                  isDark: isDark,
+                                  isInnerState: false,
+                                ),
+                              if (app.satsangSending)
+                                _AiThinkingStatusCard(
+                                  isInnerState: false,
+                                  lang: effectiveLanguage,
+                                  retryAttempt: app.satsangRetryAttempt,
+                                  maxRetries: app.satsangMaxRetries,
+                                  onCancel: () =>
+                                      _cancelInquiry(isInner: false),
+                                ),
+                            ],
+                          );
+                        },
                       ),
-                    ] else ...[
-                      for (final message in app.conversation)
-                        _buildSatsangMessageBubble(
-                          context,
-                          message,
-                          isDark: isDark,
-                          titleColor: titleColor,
-                          subtitleColor: subtitleColor,
-                        ),
-
-                      // 'Tap to continue' button ONLY when interrupted / error
-                      if (lastMessageIsAcharya &&
-                          !app.satsangSending &&
-                          isInterrupted)
-                        _buildTapToContinueButton(
-                          context,
-                          isDark,
-                          titleColor,
-                          contextVerse,
-                        ),
-
-                      // Bottom Clear Chat & FAQ options when conversation is active
-                      if (!app.satsangSending)
-                        _buildAfterChatBottomOptions(
-                          context,
-                          isDark: isDark,
-                          isInnerState: false,
-                        ),
-                    ],
-                    if (app.satsangSending)
-                      _AiThinkingStatusCard(
-                        isInnerState: false,
-                        lang: effectiveLanguage,
-                        retryAttempt: app.satsangRetryAttempt,
-                        maxRetries: app.satsangMaxRetries,
-                        onCancel: () => _cancelInquiry(isInner: false),
-                      ),
-                  ],
-                ),
               ),
               Positioned(
                 right: 16,
                 bottom: 10,
-                child: _buildScrollToBottomButton(
-                  onPressed: () =>
-                      _scrollDown(isInner: false, animatedWithSpeed: true),
-                  isDark: isDark,
-                  visible: _satsangHasMoreBelow,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _satsangHasMoreBelow,
+                  builder: (context, hasMore, _) => _buildScrollToBottomButton(
+                    onPressed: () =>
+                        _scrollDown(isInner: false, animatedWithSpeed: true),
+                    isDark: isDark,
+                    visible: hasMore,
+                  ),
                 ),
               ),
             ],
@@ -1996,54 +2034,65 @@ class _AcharyaScreenState extends State<AcharyaScreen>
             children: [
               NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
+                  if (notification is ScrollEndNotification) {
+                    _saveSessionState();
+                  }
                   _scheduleScrollStateUpdate();
                   return false;
                 },
-                child: ListView(
+                child: ListView.builder(
                   controller: innerScroll,
                   scrollCacheExtent: const ScrollCacheExtent.pixels(500),
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
-                  children: [
-                    for (final message in conversation)
-                      _buildInnerStateMessageBubble(
+                  itemCount: conversation.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index < conversation.length) {
+                      return _buildInnerStateMessageBubble(
                         context,
-                        message,
+                        conversation[index],
                         isDark: isDark,
                         titleColor: titleColor,
                         subtitleColor: subtitleColor,
-                      ),
-
-                    if (conversation.length <= 1)
-                      _buildInnerStateStarters(context, isDark, titleColor),
-
-                    if (conversation.length > 1 && !app.innerSending)
-                      _buildAfterChatBottomOptions(
-                        context,
-                        isDark: isDark,
-                        isInnerState: true,
-                      ),
-
-                    if (app.innerSending)
-                      _AiThinkingStatusCard(
-                        isInnerState: true,
-                        lang: effectiveLanguage,
-                        retryAttempt: app.innerRetryAttempt,
-                        maxRetries: app.innerMaxRetries,
-                        onCancel: () => _cancelInquiry(isInner: true),
-                      ),
-                  ],
+                      );
+                    }
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (conversation.length <= 1)
+                          _buildInnerStateStarters(context, isDark, titleColor),
+                        if (conversation.length > 1 && !app.innerSending)
+                          _buildAfterChatBottomOptions(
+                            context,
+                            isDark: isDark,
+                            isInnerState: true,
+                          ),
+                        if (app.innerSending)
+                          _AiThinkingStatusCard(
+                            isInnerState: true,
+                            lang: effectiveLanguage,
+                            retryAttempt: app.innerRetryAttempt,
+                            maxRetries: app.innerMaxRetries,
+                            onCancel: () => _cancelInquiry(isInner: true),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
               Positioned(
                 right: 16,
                 bottom: 10,
-                child: _buildScrollToBottomButton(
-                  onPressed: () =>
-                      _scrollDown(isInner: true, animatedWithSpeed: true),
-                  isDark: isDark,
-                  visible: _innerHasMoreBelow,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _innerHasMoreBelow,
+                  builder: (context, hasMore, _) => _buildScrollToBottomButton(
+                    onPressed: () =>
+                        _scrollDown(isInner: true, animatedWithSpeed: true),
+                    isDark: isDark,
+                    visible: hasMore,
+                  ),
                 ),
               ),
             ],
@@ -3655,9 +3704,7 @@ class _AcharyaScreenState extends State<AcharyaScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark
-            ? AtmaColors.accentTintDark
-            : AtmaColors.accentTintLight,
+        color: isDark ? AtmaColors.accentTintDark : AtmaColors.accentTintLight,
         borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
       ),
       child: Column(
@@ -3700,8 +3747,9 @@ class _AcharyaScreenState extends State<AcharyaScreen>
                     vertical: 4.5,
                   ),
                   decoration: BoxDecoration(
-                    color: AtmaColors.actionColors[
-                        Theme.of(context).brightness]!.first,
+                    color: AtmaColors
+                        .actionColors[Theme.of(context).brightness]!
+                        .first,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(

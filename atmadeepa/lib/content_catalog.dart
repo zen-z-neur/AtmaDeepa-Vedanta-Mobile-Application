@@ -202,59 +202,59 @@ enum ScriptureCategory {
   ),
   vedas(
     'VEDAS',
-    'वेदाः',
+    'वेदाः सूक्तानि च',
     'Vedas & Sūktas',
     'Śruti Saṃhitā',
-    'Vedic hymns, Śānti Mantras, and foundational Sūktas of Sanātana tradition.',
+    'Ṛgveda, Yajurveda, Sāmaveda, Atharvaveda, Brāhmaṇas, Āraṇyakas, Puruṣa Sūkta, Śrī Sūkta, and Śatarudrīya.',
   ),
   itihasa(
     'ITIHASA',
     'इतिहासः',
     'Itihāsa (Epics)',
     'Epic Heritage',
-    'Rāmāyaṇa, Mahābhārata, Bhānubhakta Rāmāyaṇa, and Yoga Vāsiṣṭha.',
+    'Vālmīki Rāmāyaṇa, Mahābhārata, Harivaṃśa, and Yoga Vāsiṣṭha.',
   ),
   puranas(
     'PURANAS',
-    'पुराणानि',
+    'पुराणानि माहात्म्यानि च',
     'Purāṇas & Māhātmyas',
     'Paurāṇika Tradition',
-    'Devī Māhātmya (Durgā Saptaśatī), Bhāgavata, Nepāl Māhātmya, and sacred chronicles.',
+    'Śrīmad Bhāgavata Purāṇa, Śiva Purāṇa, Viṣṇu Purāṇa, Garuḍa Purāṇa, Devī Bhāgavata, and Devī Māhātmya (Durgā Saptaśatī).',
   ),
   katha(
     'KATHA',
-    'कथाः',
-    'Kathā (Sacred & Folk)',
-    'Storytelling & Vrata',
-    'Swasthani Vrata Kathā, Satyanārāyaṇa, Nepali & Indian legends, and moral tales.',
-  ),
-  stotras(
-    'STOTRAS',
-    'स्तोत्राणि',
-    'Stotras & Mantras',
-    'Devotional Chants',
-    'Hanumān Chālīsā, Sahasranāmas, Aṣṭakams, Kavachas, and daily Āratīs.',
+    'व्रत-कथाः',
+    'Vrata & Kathā',
+    'Vrata & Moral Storytelling',
+    'Satyanārāyaṇa Vrata Kathā, Shree Swasthani, Karvā Cauth / Teej / Ekādaśī Vrata Kathās, Pañcatantra, and Hitopadeśa.',
   ),
   darshanaYoga(
     'DARSHANA_YOGA',
     'दर्शनं योगश्च',
     'Darśana & Yoga',
-    'Contemplative Philosophy',
-    'Patañjali Yoga Sūtras, Sāṃkhya, Bhakti Sūtras, and Eastern contemplative wisdom.',
-  ),
-  agamaPuja(
-    'AGAMA_PUJA',
-    'आगमः पूजा च',
-    'Āgama, Tantra & Pūjā',
-    'Sacred Ritual & Practice',
-    'Śiva Sūtras, Vijñāna Bhairava, and festival Pūjā Vidhi guides.',
+    'Classical Philosophy & Yoga',
+    'Patañjali Yoga Sūtras, Sāṅkhya Kārikā, Nyāya Sūtras, Vaiśeṣika Sūtras, Pūrva Mīmāṁsā, and Haṭha Yoga Pradīpikā.',
   ),
   nitiDharma(
     'NITI_DHARMA',
-    'नीतिः शास्त्रं च',
-    'Nīti, Dharma & Śāstras',
-    'Ethics & Classical Sciences',
-    'Chāṇakya Nīti, Vidura Nīti, Subhāṣitas, Saṃskāras, and classical sciences.',
+    'धर्म-नीति-शास्त्राणि',
+    'Dharma & Nīti Śāstras',
+    'Dharma, Ethics & Polity',
+    'Manusmṛti, Yājñavalkya Smṛti, Vidura Nīti, Cāṇakya Nīti, and Kauṭilya Arthaśāstra.',
+  ),
+  agamaPuja(
+    'AGAMA_PUJA',
+    'आगम-तन्त्र-पूजाः',
+    'Āgama, Tantra & Pūjā',
+    'Sacred Ritual & Sādhanā',
+    'Kāmikāgama, Pāñcarātra Saṃhitās, Mahānirvāṇa Tantra, Kulārṇava Tantra, Nitya Pūjā Vidhi, and Sandhyāvandana.',
+  ),
+  stotras(
+    'STOTRAS',
+    'स्तोत्र-मन्त्र-भक्तिः',
+    'Stotras, Mantras & Bhakti',
+    'Devotional Chants & Bhakti',
+    'Viṣṇu Sahasranāma, Lalitā Sahasranāma, Śiva Tāṇḍava Stotram, Hanumān Cālīsā, Rāmacaritamānasa, and Nārada Bhakti Sūtra.',
   );
 
   const ScriptureCategory(
@@ -303,13 +303,18 @@ enum ScriptureCategory {
     if (normalized == 'VEDAS' ||
         normalized == 'VEDA' ||
         normalized == 'SAMHITA' ||
-        normalized == 'SUKTA') {
+        normalized == 'SUKTA' ||
+        normalized == 'SUKTAS' ||
+        normalized == 'BRAHMANA' ||
+        normalized == 'ARANYAKA') {
       return ScriptureCategory.vedas;
     }
     if (normalized == 'ITIHASA' ||
         normalized == 'EPICS' ||
         normalized == 'RAMAYANA' ||
-        normalized == 'MAHABHARATA') {
+        normalized == 'MAHABHARATA' ||
+        normalized == 'HARIVAMSA' ||
+        normalized == 'YOGA_VASISHTHA') {
       return ScriptureCategory.itihasa;
     }
     if (normalized == 'PURANAS' ||
@@ -318,7 +323,9 @@ enum ScriptureCategory {
         normalized == 'PURANA_VRATA' ||
         normalized == 'PURANAS_AND_VRATA' ||
         normalized == 'MAHATMYA' ||
-        normalized == 'CHANDI') {
+        normalized == 'CHANDI' ||
+        normalized == 'SAPTASHATI' ||
+        normalized == 'DEVI_BHAGAVATA') {
       return ScriptureCategory.puranas;
     }
     if (normalized == 'KATHA' ||
@@ -326,35 +333,48 @@ enum ScriptureCategory {
         normalized == 'VRATA' ||
         normalized == 'VRATA_KATHA' ||
         normalized == 'LOK_KATHA' ||
+        normalized == 'PANCHATANTRA' ||
+        normalized == 'HITOPADESHA' ||
         normalized == 'STORY' ||
         normalized == 'STORIES') {
       return ScriptureCategory.katha;
     }
-    if (normalized == 'STOTRAS' ||
-        normalized == 'STOTRA' ||
-        normalized == 'CHALISA' ||
-        normalized == 'MANTRA' ||
-        normalized == 'MANTRAS') {
-      return ScriptureCategory.stotras;
-    }
     if (normalized == 'DARSHANA_YOGA' ||
         normalized == 'YOGA' ||
-        normalized == 'DARSHANA') {
+        normalized == 'DARSHANA' ||
+        normalized == 'SANKHYA' ||
+        normalized == 'VAISHESHIKA' ||
+        normalized == 'MIMAMSA' ||
+        normalized == 'NYAYA_SUTRA') {
       return ScriptureCategory.darshanaYoga;
-    }
-    if (normalized == 'AGAMA_PUJA' ||
-        normalized == 'AGAMA' ||
-        normalized == 'TANTRA' ||
-        normalized == 'PUJA' ||
-        normalized == 'VIDHI') {
-      return ScriptureCategory.agamaPuja;
     }
     if (normalized == 'NITI_DHARMA' ||
         normalized == 'NITI' ||
         normalized == 'DHARMA' ||
         normalized == 'SHASTRA' ||
-        normalized == 'SHASTRA_VIDYA') {
+        normalized == 'SHASTRA_VIDYA' ||
+        normalized == 'DHARMA_SHASTRA' ||
+        normalized == 'MANUSMRITI' ||
+        normalized == 'ARTHASHASTRA') {
       return ScriptureCategory.nitiDharma;
+    }
+    if (normalized == 'AGAMA_PUJA' ||
+        normalized == 'AGAMA' ||
+        normalized == 'TANTRA' ||
+        normalized == 'PUJA' ||
+        normalized == 'VIDHI' ||
+        normalized == 'SANDHYAVANDANA') {
+      return ScriptureCategory.agamaPuja;
+    }
+    if (normalized == 'STOTRAS' ||
+        normalized == 'STOTRA' ||
+        normalized == 'CHALISA' ||
+        normalized == 'MANTRA' ||
+        normalized == 'MANTRAS' ||
+        normalized == 'BHAKTI' ||
+        normalized == 'SAHASRANAMA' ||
+        normalized == 'RAMACHARITAMANASA') {
+      return ScriptureCategory.stotras;
     }
     for (final v in values) {
       if (v.code == normalized) return v;
@@ -393,38 +413,58 @@ enum ScriptureCategory {
       'VEDA',
       'SAMHITA',
       'SUKTA',
+      'SUKTAS',
+      'BRAHMANA',
+      'ARANYAKA',
       'ITIHASA',
       'EPICS',
       'RAMAYANA',
       'MAHABHARATA',
+      'HARIVAMSA',
+      'YOGA_VASISHTHA',
       'PURANAS',
       'PURANA',
       'MAHATMYA',
       'CHANDI',
+      'SAPTASHATI',
+      'DEVI_BHAGAVATA',
       'KATHA',
       'KATHAS',
       'VRATA_KATHA',
       'LOK_KATHA',
+      'PANCHATANTRA',
+      'HITOPADESHA',
       'STORY',
       'STORIES',
-      'STOTRAS',
-      'STOTRA',
-      'CHALISA',
-      'MANTRA',
-      'MANTRAS',
       'DARSHANA_YOGA',
       'YOGA',
       'DARSHANA',
-      'AGAMA_PUJA',
-      'AGAMA',
-      'TANTRA',
-      'PUJA',
-      'VIDHI',
+      'SANKHYA',
+      'VAISHESHIKA',
+      'MIMAMSA',
+      'NYAYA_SUTRA',
       'NITI_DHARMA',
       'NITI',
       'DHARMA',
       'SHASTRA',
       'SHASTRA_VIDYA',
+      'DHARMA_SHASTRA',
+      'MANUSMRITI',
+      'ARTHASHASTRA',
+      'AGAMA_PUJA',
+      'AGAMA',
+      'TANTRA',
+      'PUJA',
+      'VIDHI',
+      'SANDHYAVANDANA',
+      'STOTRAS',
+      'STOTRA',
+      'CHALISA',
+      'MANTRA',
+      'MANTRAS',
+      'BHAKTI',
+      'SAHASRANAMA',
+      'RAMACHARITAMANASA',
     };
     return builtInAliases.contains(normalized) ||
         values.any((v) => v.code == normalized);

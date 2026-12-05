@@ -93,9 +93,25 @@ const DEFAULT_CATEGORIES = [
     code: 'VEDAS',
     realm: 'SACRED_HERITAGE',
     titleEnglish: 'Vedas & Sūktas',
-    titleSanskrit: 'वेदाः',
+    titleSanskrit: 'वेदाः सूक्तानि च',
     stream: 'Śruti Saṃhitā',
-    description: 'Vedic hymns, Śānti Mantras, and foundational Sūktas of Sanātana tradition.',
+    description: 'Ṛgveda, Yajurveda, Sāmaveda, Atharvaveda, Brāhmaṇas, Āraṇyakas, Puruṣa Sūkta, Śrī Sūkta, and Śatarudrīya.',
+    titles: {
+      en: 'Vedas & Sūktas',
+      sa: 'वेदाः सूक्तानि च',
+      ne: 'वेद र सूक्तहरू',
+      hi: 'वेद और सूक्त',
+    },
+    streams: {
+      en: 'Śruti Saṃhitā',
+      ne: 'श्रुति संहिता',
+      hi: 'श्रुति संहिता',
+    },
+    descriptions: {
+      en: 'Ṛgveda, Yajurveda, Sāmaveda, Atharvaveda, Brāhmaṇas, Āraṇyakas, Puruṣa Sūkta, Śrī Sūkta, and Śatarudrīya.',
+      ne: 'ऋग्वेद, यजुर्वेद, सामवेद, अथर्ववेद, ब्राह्मण, आरण्यक, पुरुष सूक्त, श्री सूक्त र शतरुद्रीय।',
+      hi: 'ऋग्वेद, यजुर्वेद, सामवेद, अथर्ववेद, ब्राह्मण, आरण्यक, पुरुष सूक्त, श्री सूक्त और शतरुद्रीय।',
+    },
     sortOrder: 5,
   },
   {
@@ -104,61 +120,173 @@ const DEFAULT_CATEGORIES = [
     titleEnglish: 'Itihāsa (Epics)',
     titleSanskrit: 'इतिहासः',
     stream: 'Epic Heritage',
-    description: 'Rāmāyaṇa, Mahābhārata, Bhānubhakta Rāmāyaṇa, and Yoga Vāsiṣṭha.',
+    description: 'Vālmīki Rāmāyaṇa, Mahābhārata, Harivaṃśa, and Yoga Vāsiṣṭha.',
+    titles: {
+      en: 'Itihāsa (Epics)',
+      sa: 'इतिहासः',
+      ne: 'इतिहास (महाकाव्य)',
+      hi: 'इतिहास (महाकाव्य)',
+    },
+    streams: {
+      en: 'Epic Heritage',
+      ne: 'इतिहास र महाकाव्य',
+      hi: 'इतिहास और महाकाव्य',
+    },
+    descriptions: {
+      en: 'Vālmīki Rāmāyaṇa, Mahābhārata, Harivaṃśa, and Yoga Vāsiṣṭha.',
+      ne: 'वाल्मीकि रामायण, महाभारत, हरिवंश र योगवासिष्ठ।',
+      hi: 'वाल्मीकि रामायण, महाभारत, हरिवंश और योगवासिष्ठ।',
+    },
     sortOrder: 6,
   },
   {
     code: 'PURANAS',
     realm: 'SACRED_HERITAGE',
     titleEnglish: 'Purāṇas & Māhātmyas',
-    titleSanskrit: 'पुराणानि',
+    titleSanskrit: 'पुराणानि माहात्म्यानि च',
     stream: 'Paurāṇika Tradition',
-    description: 'Devī Māhātmya (Durgā Saptaśatī), Bhāgavata, Nepāl Māhātmya, and sacred chronicles.',
+    description: 'Śrīmad Bhāgavata Purāṇa, Śiva Purāṇa, Viṣṇu Purāṇa, Garuḍa Purāṇa, Devī Bhāgavata, and Devī Māhātmya (Durgā Saptaśatī).',
+    titles: {
+      en: 'Purāṇas & Māhātmyas',
+      sa: 'पुराणानि माहात्म्यानि च',
+      ne: 'पुराण र माहात्म्यहरू',
+      hi: 'पुराण और माहात्म्य',
+    },
+    streams: {
+      en: 'Paurāṇika Tradition',
+      ne: 'पौराणिक परम्परा',
+      hi: 'पौराणिक परम्परा',
+    },
+    descriptions: {
+      en: 'Śrīmad Bhāgavata Purāṇa, Śiva Purāṇa, Viṣṇu Purāṇa, Garuḍa Purāṇa, Devī Bhāgavata, and Devī Māhātmya (Durgā Saptaśatī).',
+      ne: 'श्रीमद्भागवत महापुराण, शिव पुराण, विष्णु पुराण, गरुड पुराण, देवी भागवत र देवी माहात्म्य (दुर्गा सप्तशती)।',
+      hi: 'श्रीमद्भागवत महापुराण, शिव पुराण, विष्णु पुराण, गरुड़ पुराण, देवी भागवत और देवी माहात्म्य (दुर्गा सप्तशती)।',
+    },
     sortOrder: 7,
   },
   {
     code: 'KATHA',
     realm: 'SACRED_HERITAGE',
-    titleEnglish: 'Kathā (Sacred & Folk)',
-    titleSanskrit: 'कथाः',
-    stream: 'Storytelling & Vrata',
-    description: 'Swasthani Vrata Kathā, Satyanārāyaṇa, Nepali & Indian legends, and moral tales.',
+    titleEnglish: 'Vrata & Kathā',
+    titleSanskrit: 'व्रत-कथाः',
+    stream: 'Vrata & Moral Storytelling',
+    description: 'Satyanārāyaṇa Vrata Kathā, Shree Swasthani, Karvā Cauth / Teej / Ekādaśī Vrata Kathās, Pañcatantra, and Hitopadeśa.',
+    titles: {
+      en: 'Vrata & Kathā',
+      sa: 'व्रत-कथाः',
+      ne: 'व्रत र कथा',
+      hi: 'व्रत और कथा',
+    },
+    streams: {
+      en: 'Vrata & Moral Storytelling',
+      ne: 'व्रत र नीति कथा',
+      hi: 'व्रत और नीति कथा',
+    },
+    descriptions: {
+      en: 'Satyanārāyaṇa Vrata Kathā, Shree Swasthani, Karvā Cauth / Teej / Ekādaśī Vrata Kathās, Pañcatantra, and Hitopadeśa.',
+      ne: 'सत्यनारायण व्रत कथा, श्री स्वस्थानी, तीज / एकादशी व्रत कथा, पञ्चतन्त्र र हितोपदेश।',
+      hi: 'सत्यनारायण व्रत कथा, श्री स्वस्थानी, करवा चौथ / तीज / एकादशी व्रत कथा, पंचतंत्र और हितोपदेश।',
+    },
     sortOrder: 8,
-  },
-  {
-    code: 'STOTRAS',
-    realm: 'SACRED_HERITAGE',
-    titleEnglish: 'Stotras & Mantras',
-    titleSanskrit: 'स्तोत्राणि',
-    stream: 'Devotional Chants',
-    description: 'Hanumān Chālīsā, Sahasranāmas, Aṣṭakams, Kavachas, and daily Āratīs.',
-    sortOrder: 9,
   },
   {
     code: 'DARSHANA_YOGA',
     realm: 'SACRED_HERITAGE',
     titleEnglish: 'Darśana & Yoga',
     titleSanskrit: 'दर्शनं योगश्च',
-    stream: 'Contemplative Philosophy',
-    description: 'Patañjali Yoga Sūtras, Sāṃkhya, Bhakti Sūtras, and Eastern contemplative wisdom.',
+    stream: 'Classical Philosophy & Yoga',
+    description: 'Patañjali Yoga Sūtras, Sāṅkhya Kārikā, Nyāya Sūtras, Vaiśeṣika Sūtras, Pūrva Mīmāṁsā, and Haṭha Yoga Pradīpikā.',
+    titles: {
+      en: 'Darśana & Yoga',
+      sa: 'दर्शनं योगश्च',
+      ne: 'दर्शन र योग',
+      hi: 'दर्शन और योग',
+    },
+    streams: {
+      en: 'Classical Philosophy & Yoga',
+      ne: 'षड्दर्शन र योग',
+      hi: 'षड्दर्शन और योग',
+    },
+    descriptions: {
+      en: 'Patañjali Yoga Sūtras, Sāṅkhya Kārikā, Nyāya Sūtras, Vaiśeṣika Sūtras, Pūrva Mīmāṁsā, and Haṭha Yoga Pradīpikā.',
+      ne: 'पतञ्जलि योगसूत्र, सांख्य कारिका, न्याय सूत्र, वैशेषिक सूत्र, पूर्व मीमांसा र हठयोग प्रदीपिका।',
+      hi: 'पतंजलि योगसूत्र, सांख्य कारिका, न्याय सूत्र, वैशेषिक सूत्र, पूर्व मीमांसा और हठयोग प्रदीपिका।',
+    },
+    sortOrder: 9,
+  },
+  {
+    code: 'NITI_DHARMA',
+    realm: 'SACRED_HERITAGE',
+    titleEnglish: 'Dharma & Nīti Śāstras',
+    titleSanskrit: 'धर्म-नीति-शास्त्राणि',
+    stream: 'Dharma, Ethics & Polity',
+    description: 'Manusmṛti, Yājñavalkya Smṛti, Vidura Nīti, Cāṇakya Nīti, and Kauṭilya Arthaśāstra.',
+    titles: {
+      en: 'Dharma & Nīti Śāstras',
+      sa: 'धर्म-नीति-शास्त्राणि',
+      ne: 'धर्म र नीतिशास्त्र',
+      hi: 'धर्म और नीतिशास्त्र',
+    },
+    streams: {
+      en: 'Dharma, Ethics & Polity',
+      ne: 'धर्म, नीति र अर्थशास्त्र',
+      hi: 'धर्म, नीति और अर्थशास्त्र',
+    },
+    descriptions: {
+      en: 'Manusmṛti, Yājñavalkya Smṛti, Vidura Nīti, Cāṇakya Nīti, and Kauṭilya Arthaśāstra.',
+      ne: 'मनुस्मृति, याज्ञवल्क्य स्मृति, विदुर नीति, चाणक्य नीति र कौटिल्य अर्थशास्त्र।',
+      hi: 'मनुस्मृति, याज्ञवल्क्य स्मृति, विदुर नीति, चाणक्य नीति और कौटिल्य अर्थशास्त्र।',
+    },
     sortOrder: 10,
   },
   {
     code: 'AGAMA_PUJA',
     realm: 'SACRED_HERITAGE',
     titleEnglish: 'Āgama, Tantra & Pūjā',
-    titleSanskrit: 'आगमः पूजा च',
-    stream: 'Sacred Ritual & Practice',
-    description: 'Śiva Sūtras, Vijñāna Bhairava, and festival Pūjā Vidhi guides.',
+    titleSanskrit: 'आगम-तन्त्र-पूजाः',
+    stream: 'Sacred Ritual & Sādhanā',
+    description: 'Kāmikāgama, Pāñcarātra Saṃhitās, Mahānirvāṇa Tantra, Kulārṇava Tantra, Nitya Pūjā Vidhi, and Sandhyāvandana.',
+    titles: {
+      en: 'Āgama, Tantra & Pūjā',
+      sa: 'आगम-तन्त्र-पूजाः',
+      ne: 'आगम, तन्त्र र पूजा',
+      hi: 'आगम, तन्त्र और पूजा',
+    },
+    streams: {
+      en: 'Sacred Ritual & Sādhanā',
+      ne: 'आगम, तन्त्र र नित्य पूजा विधि',
+      hi: 'आगम, तन्त्र और नित्य पूजा विधि',
+    },
+    descriptions: {
+      en: 'Kāmikāgama, Pāñcarātra Saṃhitās, Mahānirvāṇa Tantra, Kulārṇava Tantra, Nitya Pūjā Vidhi, and Sandhyāvandana.',
+      ne: 'कामिकागम, पाञ्चरात्र संहिता, महानिर्वाण तन्त्र, कुलार्णव तन्त्र, नित्य पूजा विधि र सन्ध्यावन्दन।',
+      hi: 'कामिकागम, पाञ्चरात्र संहिता, महानिर्वाण तन्त्र, कुलार्णव तन्त्र, नित्य पूजा विधि और सन्ध्यावन्दन।',
+    },
     sortOrder: 11,
   },
   {
-    code: 'NITI_DHARMA',
+    code: 'STOTRAS',
     realm: 'SACRED_HERITAGE',
-    titleEnglish: 'Nīti, Dharma & Śāstras',
-    titleSanskrit: 'नीतिः शास्त्रं च',
-    stream: 'Ethics & Classical Sciences',
-    description: 'Chāṇakya Nīti, Vidura Nīti, Subhāṣitas, Saṃskāras, and classical sciences.',
+    titleEnglish: 'Stotras, Mantras & Bhakti',
+    titleSanskrit: 'स्तोत्र-मन्त्र-भक्तिः',
+    stream: 'Devotional Chants & Bhakti',
+    description: 'Viṣṇu Sahasranāma, Lalitā Sahasranāma, Śiva Tāṇḍava Stotram, Hanumān Cālīsā, Rāmacaritamānasa, and Nārada Bhakti Sūtra.',
+    titles: {
+      en: 'Stotras, Mantras & Bhakti',
+      sa: 'स्तोत्र-मन्त्र-भक्तिः',
+      ne: 'स्तोत्र, मन्त्र र भक्ति',
+      hi: 'स्तोत्र, मन्त्र और भक्ति',
+    },
+    streams: {
+      en: 'Devotional Chants & Bhakti',
+      ne: 'स्तोत्र, मन्त्र र भक्ति साहित्य',
+      hi: 'स्तोत्र, मन्त्र और भक्ति साहित्य',
+    },
+    descriptions: {
+      en: 'Viṣṇu Sahasranāma, Lalitā Sahasranāma, Śiva Tāṇḍava Stotram, Hanumān Cālīsā, Rāmacaritamānasa, and Nārada Bhakti Sūtra.',
+      ne: 'विष्णु सहस्रनाम, ललिता सहस्रनाम, शिव ताण्डव स्तोत्रम्, हनुमान चालिसा, रामचरितमानस र नारद भक्ति सूत्र।',
+      hi: 'विष्णु सहस्रनाम, ललिता सहस्रनाम, शिव ताण्डव स्तोत्रम्, हनुमान चालीसा, रामचरितमानस और नारद भक्ति सूत्र।',
+    },
     sortOrder: 12,
   },
 ];
@@ -233,14 +361,14 @@ function normalizeCategory(code) {
   if (c === 'BRAHMASUTRA' || c === 'BRAHMASUTRAS') return 'BRAHMA_SUTRAS';
   if (c === 'UPANISHAD') return 'UPANISHADS';
   if (c === 'PRAKARANA') return 'PRAKARANA_GRANTHAS';
-  if (c === 'VEDA' || c === 'SAMHITA' || c === 'SUKTA') return 'VEDAS';
-  if (c === 'EPICS' || c === 'RAMAYANA' || c === 'MAHABHARATA') return 'ITIHASA';
-  if (c === 'PURANA' || c === 'MAHATMYA' || c === 'CHANDI') return 'PURANAS';
-  if (c === 'KATHAS' || c === 'VRATA_KATHA' || c === 'LOK_KATHA' || c === 'STORY' || c === 'STORIES') return 'KATHA';
-  if (c === 'STOTRA' || c === 'CHALISA' || c === 'MANTRA' || c === 'MANTRAS') return 'STOTRAS';
-  if (c === 'YOGA' || c === 'DARSHANA') return 'DARSHANA_YOGA';
-  if (c === 'AGAMA' || c === 'TANTRA' || c === 'PUJA' || c === 'VIDHI') return 'AGAMA_PUJA';
-  if (c === 'NITI' || c === 'DHARMA' || c === 'SHASTRA' || c === 'SHASTRA_VIDYA') return 'NITI_DHARMA';
+  if (c === 'VEDA' || c === 'SAMHITA' || c === 'SUKTA' || c === 'SUKTAS' || c === 'BRAHMANA' || c === 'ARANYAKA') return 'VEDAS';
+  if (c === 'EPICS' || c === 'RAMAYANA' || c === 'MAHABHARATA' || c === 'HARIVAMSA' || c === 'YOGA_VASISHTHA') return 'ITIHASA';
+  if (c === 'PURANA' || c === 'MAHATMYA' || c === 'CHANDI' || c === 'SAPTASHATI' || c === 'DEVI_BHAGAVATA') return 'PURANAS';
+  if (c === 'KATHAS' || c === 'VRATA' || c === 'VRATA_KATHA' || c === 'PURANAS_VRATA' || c === 'PURANA_VRATA' || c === 'LOK_KATHA' || c === 'PANCHATANTRA' || c === 'HITOPADESHA' || c === 'STORY' || c === 'STORIES') return 'KATHA';
+  if (c === 'YOGA' || c === 'DARSHANA' || c === 'SANKHYA' || c === 'VAISHESHIKA' || c === 'MIMAMSA' || c === 'NYAYA_SUTRA') return 'DARSHANA_YOGA';
+  if (c === 'NITI' || c === 'DHARMA' || c === 'SHASTRA' || c === 'SHASTRA_VIDYA' || c === 'SMRITI' || c === 'MANUSMRITI' || c === 'ARTHASHASTRA') return 'NITI_DHARMA';
+  if (c === 'AGAMA' || c === 'TANTRA' || c === 'PUJA' || c === 'VIDHI' || c === 'SANDHYAVANDANA') return 'AGAMA_PUJA';
+  if (c === 'STOTRA' || c === 'CHALISA' || c === 'MANTRA' || c === 'MANTRAS' || c === 'BHAKTI' || c === 'SAHASRANAMA' || c === 'RAMACHARITAMANASA') return 'STOTRAS';
   return c || 'PRAKARANA_GRANTHAS';
 }
 
@@ -249,6 +377,9 @@ function defaultRealmForCategory(catCode) {
 }
 
 function normalizeScriptureMetadata(s) {
+  if (s.id === 'durga_saptashati_chandi_path' && s.category === 'STOTRAS') {
+    s.category = 'PURANAS';
+  }
   s.category = normalizeCategory(s.category);
   s.realm = String(s.realm || defaultRealmForCategory(s.category)).trim().toUpperCase();
   if (s.realm !== 'CORE_VEDANTA' && s.realm !== 'SACRED_HERITAGE') {
@@ -514,7 +645,9 @@ class StudioStore {
         ? input.categories
         : structuredClone(DEFAULT_CATEGORIES),
     };
-    // Merge any missing default categories (e.g. upgrading v1 workspace -> v2) without overwriting user edits
+    // Remove retired legacy PURANAS_VRATA group after migrating its scriptures to KATHA
+    out.categories = out.categories.filter(c => c && c.code !== 'PURANAS_VRATA' && c.code !== 'PURANA_VRATA');
+    // Sync canonical default categories (titles, order, streams, descriptions) while preserving any extra user-created categories
     const existingCatCodes = new Set(out.categories.map(c => c.code));
     for (const def of DEFAULT_CATEGORIES) {
       if (!existingCatCodes.has(def.code)) {
@@ -522,9 +655,22 @@ class StudioStore {
         existingCatCodes.add(def.code);
       } else {
         const match = out.categories.find(c => c.code === def.code);
-        if (match && !match.realm) match.realm = def.realm;
+        if (match) {
+          match.realm = def.realm;
+          if (def.realm === 'SACRED_HERITAGE') {
+            match.titleEnglish = def.titleEnglish;
+            match.titleSanskrit = def.titleSanskrit;
+            match.stream = def.stream;
+            match.description = def.description;
+            match.sortOrder = def.sortOrder;
+            if (def.titles) match.titles = structuredClone(def.titles);
+            if (def.streams) match.streams = structuredClone(def.streams);
+            if (def.descriptions) match.descriptions = structuredClone(def.descriptions);
+          }
+        }
       }
     }
+    out.categories.sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
     for (const cat of out.categories) {
       if (!cat.realm) {
         cat.realm = defaultRealmForCategory(categoryCode(cat.code));
@@ -2888,7 +3034,9 @@ class StudioStore {
       const k = `${ch.scriptureId}:${ch.chapterNumber}`;
       // Main chapters and preliminary/concluding sections may share a numeric
       // chapterNumber. Only flag duplicates within the same record class.
-      const slot = `${k}:${isMainChapter(ch) ? 'main' : 'section'}`;
+      const slot = isMainChapter(ch)
+        ? `${k}:main`
+        : `${k}:section:${ch.sectionType || ch.id}`;
       if (chapterNumberSlots.has(slot)) errors.push({ type: 'chapter', id: ch.id, message: `Duplicate ${isMainChapter(ch) ? 'chapter' : 'section'} ${k}` });
       chapterNumberSlots.add(slot);
       chKeys.add(k);

@@ -80,27 +80,6 @@ List<WidgetBuilder> _lazyGridRowBuilders({
   ];
 }
 
-/// Eager [Widget] list variant of [_lazyGridRowBuilders] for short sub-lists.
-List<Widget> _lazyGridRows({
-  required BuildContext context,
-  required int itemCount,
-  required String keyPrefix,
-  required Widget Function(BuildContext context, int index, double width)
-  itemBuilder,
-  double spacing = 12,
-  double wideBreakpoint = 600,
-}) => [
-  for (final builder in _lazyGridRowBuilders(
-    context: context,
-    itemCount: itemCount,
-    keyPrefix: keyPrefix,
-    itemBuilder: itemBuilder,
-    spacing: spacing,
-    wideBreakpoint: wideBreakpoint,
-  ))
-    Builder(builder: builder),
-];
-
 class DarshanamScreen extends StatefulWidget {
   const DarshanamScreen({super.key, required this.app});
   final AppController app;
@@ -351,9 +330,8 @@ class _DarshanamScreenState extends State<DarshanamScreen>
                                 SizedBox(
                                   height:
                                       164 +
-                                      MediaQuery.textScalerOf(
-                                        context,
-                                      ).scale(110) -
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(110) -
                                       110,
                                   child: ListView.separated(
                                     scrollDirection: Axis.horizontal,
@@ -365,8 +343,10 @@ class _DarshanamScreenState extends State<DarshanamScreen>
                                         const SizedBox(width: 12),
                                     itemBuilder: (context, index) {
                                       final item = recentVerses[index];
-                                      final ts = app
-                                          .positionTimestamps[item.scripture.id];
+                                      final ts =
+                                          app.positionTimestamps[item
+                                              .scripture
+                                              .id];
                                       return KeyedSubtree(
                                         key: ValueKey(
                                           'continue_${item.verse.id}',
@@ -375,10 +355,9 @@ class _DarshanamScreenState extends State<DarshanamScreen>
                                           scripture: item.scripture,
                                           verse: item.verse,
                                           lastOpened: ts != null
-                                              ? DateTime
-                                                    .fromMillisecondsSinceEpoch(
-                                                      ts,
-                                                    )
+                                              ? DateTime.fromMillisecondsSinceEpoch(
+                                                  ts,
+                                                )
                                               : null,
                                           onTap: () =>
                                               app.openPassage(item.verse.id),
@@ -650,7 +629,8 @@ class _DarshanamScreenState extends State<DarshanamScreen>
     BuildContext context,
     TabController tabController,
   ) {
-    final selectedBg = AtmaColors.actionColors[Theme.of(context).brightness]!.first;
+    final selectedBg =
+        AtmaColors.actionColors[Theme.of(context).brightness]!.first;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
@@ -771,10 +751,9 @@ class _DarshanamScreenState extends State<DarshanamScreen>
         seen.add(cat.code);
         groups.add((
           code: cat.code,
-          title: app.uiLanguage == AppLanguage.english
-              ? cat.title
-              : cat.sanskrit,
-          askLabel: cat.title,
+          title: _heritageGroupTitle(context, cat.code),
+          askLabel:
+              app.catalog.categoryInfo(cat.code)?.titleEnglish ?? cat.title,
         ));
       }
     }
@@ -833,7 +812,8 @@ class _DarshanamScreenState extends State<DarshanamScreen>
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 color: selected
-                    ? AtmaColors.actionColors[Theme.of(context).brightness]!
+                    ? AtmaColors
+                          .actionColors[Theme.of(context).brightness]!
                           .first
                     : AtmaColors.subtleSurface(context),
                 borderRadius: BorderRadius.circular(999),
@@ -877,9 +857,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
     List<Scripture> allScriptures,
   ) {
     final heritageAll = allScriptures.where((s) => !s.isCoreVedanta).toList();
-    final allGroupCodes = {
-      for (final s in heritageAll) _heritageGroupCode(s),
-    };
+    final allGroupCodes = {for (final s in heritageAll) _heritageGroupCode(s)};
     final effectiveCategoryFilter =
         _heritageCategoryFilter != 'all' &&
             allGroupCodes.contains(_heritageCategoryFilter)
@@ -904,7 +882,7 @@ class _DarshanamScreenState extends State<DarshanamScreen>
               : 'Sacred Heritage library',
           message: hasAnyHeritage
               ? 'Adjust your authenticity, format, or region filters to see more texts.'
-              : 'Vedas, Purāṇas, Itihāsa, Kathās, Stotras, and regional traditions will appear here as they are published.',
+              : 'Vedas & Sūktas, Itihāsa, Purāṇas & Māhātmyas, Vrata & Kathā, Darśana & Yoga, Dharma & Nīti, Āgama & Pūjā, and Stotras will appear here as they are published.',
           action: hasAnyHeritage && !app.heritageFilters.isDefault
               ? AtmaFilledButton.tonalIcon(
                   onPressed: () {
@@ -971,7 +949,8 @@ class _DarshanamScreenState extends State<DarshanamScreen>
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 color: selected
-                    ? AtmaColors.actionColors[Theme.of(context).brightness]!
+                    ? AtmaColors
+                          .actionColors[Theme.of(context).brightness]!
                           .first
                     : AtmaColors.subtleSurface(context),
                 borderRadius: BorderRadius.circular(999),
@@ -1867,7 +1846,8 @@ class _ScriptureArtwork extends StatelessWidget {
     );
 
     final cachedThumb =
-        initialCachedThumb ?? CloudAssetManager.instance.getCachedFile(thumbnail);
+        initialCachedThumb ??
+        CloudAssetManager.instance.getCachedFile(thumbnail);
     if (cachedThumb != null) {
       return Image.file(
         cachedThumb,
@@ -2358,9 +2338,7 @@ class _RealmTabsHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    final bgColor = isDark
-        ? AtmaColors.canvasDarkEdge
-        : AtmaColors.canvasLight;
+    final bgColor = isDark ? AtmaColors.canvasDarkEdge : AtmaColors.canvasLight;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: bgColor,
@@ -2425,14 +2403,14 @@ class _TopProfileAvatar extends StatelessWidget {
             child: InkWell(
               onTap: () => app.go(Destination.profile),
               borderRadius: BorderRadius.circular(22),
-                child: ClipOval(
-                  child: SeekerAvatar(
-                    avatarUrl: user?.avatarUrl,
-                    displayName: user?.displayName ?? 'S',
-                    size: 36,
-                    fallbackToEmblem: false,
-                  ),
+              child: ClipOval(
+                child: SeekerAvatar(
+                  avatarUrl: user?.avatarUrl,
+                  displayName: user?.displayName ?? 'S',
+                  size: 36,
+                  fallbackToEmblem: false,
                 ),
+              ),
             ),
           ),
         );
@@ -2474,6 +2452,211 @@ class _CategoryScreenState extends State<CategoryScreen> {
               ),
         )
         .toList();
+    final items = <WidgetBuilder>[
+      (context) => Panel(
+        tinted: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AtmaText(
+              'शास्त्र-स्वरूपम् · The stream',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 9),
+            AtmaText(
+              category?.description ?? 'The Prasthāna Trayī and foundational Vedanta treatises, collected for reading and inquiry.',
+              style: const TextStyle(height: 1.6),
+            ),
+          ],
+        ),
+      ),
+      (_) => const SizedBox(height: 18),
+      (context) => TextField(
+        onChanged: (v) => setState(() => query = v),
+        decoration: InputDecoration(
+          hintText: context.tr('Find a scripture'),
+          prefixIcon: const Icon(Icons.search_rounded),
+        ),
+      ),
+      if (category == ScriptureCategory.upanishads) ...[
+        (_) => const SizedBox(height: 16),
+        (_) => SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: AtmaText('Available texts')),
+            ButtonSegment(value: true, label: AtmaText('108 Upanishads')),
+          ],
+          selected: {canon},
+          onSelectionChanged: (v) => setState(() => canon = v.first),
+          showSelectedIcon: false,
+        ),
+      ],
+      if (canon && category == ScriptureCategory.upanishads) ...[
+        (_) => const SizedBox(height: 16),
+        (context) => DropdownButtonFormField<String>(
+          initialValue: veda,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: context.tr('Veda')),
+          items: [
+            'All Vedas',
+            ...app.catalog.canon.map((i) => i['veda'] as String).toSet(),
+          ].map((v) => DropdownMenuItem(value: v, child: AtmaText(v))).toList(),
+          onChanged: (v) => setState(() => veda = v!),
+        ),
+        (_) => const SectionLabel('मुक्तिका-क्रमः · The canonical 108'),
+        for (final item in canonItems)
+          (context) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Panel(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                leading: AtmaText(
+                  '${item['number']}',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                title: AtmaText(
+                  app.uiLanguage == AppLanguage.english
+                      ? item['nameEnglish'] as String
+                      : item['nameSanskrit'] as String,
+                  translate: false,
+                ),
+                subtitle: AtmaText(
+                  app.uiLanguage == AppLanguage.english
+                      ? '${item['veda']}\n${item['briefTheme'] ?? ''}'
+                      : '${item['nameEnglish']} · ${item['veda']}\n${item['briefTheme'] ?? ''}',
+                  style: const TextStyle(height: 1.5),
+                ),
+                trailing: Tag(
+                  item['availableScriptureId'] != null ? 'Read' : 'Canon',
+                ),
+                onTap: () {
+                  final id = item['availableScriptureId'] as String?;
+                  if (id != null && app.catalog.versesFor(id).isNotEmpty) {
+                    app.go(Destination.scripture, id: id);
+                  } else {
+                    showGlassBottomSheet<void>(
+                      context: context,
+                      builder: (_) => SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 0, 22, 30),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AtmaText(
+                                item['nameEnglish'] as String,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 10),
+                              AtmaText(item['briefTheme'] as String? ?? ''),
+                              const SizedBox(height: 12),
+                              const AtmaText(
+                                'This text is listed in the canon; its full reading content is not included in this collection.',
+                                style: TextStyle(fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+          ),
+      ] else ...[
+        (context) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SectionLabel('${scriptures.length} available scriptures'),
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(
+                    value: true,
+                    icon: const Icon(Icons.grid_view_rounded, size: 16),
+                    tooltip: context.tr('Bookshelf grid'),
+                  ),
+                  ButtonSegment(
+                    value: false,
+                    icon: const Icon(Icons.view_list_rounded, size: 16),
+                    tooltip: context.tr('List view'),
+                  ),
+                ],
+                selected: {gridView},
+                onSelectionChanged: (v) => setState(() => gridView = v.first),
+                showSelectedIcon: false,
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (gridView)
+          ..._lazyGridRowBuilders(
+            context: context,
+            itemCount: scriptures.length,
+            keyPrefix: 'category_${category?.code ?? 'all'}',
+            wideBreakpoint: 540,
+            itemBuilder: (context, index, itemWidth) {
+              final scripture = scriptures[index];
+              return Panel(
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+                child: BookCard(
+                  heroTag: 'book_cover_${scripture.id}',
+                  coverAssetPath: scripture.coverAssetPath,
+                  title: app.uiLanguage == AppLanguage.english
+                      ? scripture.title
+                      : scripture.sanskrit,
+                  subtitle: app.uiLanguage == AppLanguage.english
+                      ? scripture.sanskrit
+                      : scripture.title,
+                  badge: context.tr(
+                    scripture.totalVerses > 0
+                        ? (scripture.category == ScriptureCategory.sutras
+                              ? '${scripture.totalChapters} ch · ${scripture.totalVerses} s'
+                              : '${scripture.totalChapters} ch · ${scripture.totalVerses} v')
+                        : (app.catalog.mainVerseCountFor(scripture.id) > 0
+                              ? '${app.catalog.mainChapterCountFor(scripture.id)} ch · ${app.catalog.mainVerseCountFor(scripture.id)} v'
+                              : 'Scripture'),
+                  ),
+                  fallbackSymbol: scripture.symbol,
+                  width: itemWidth - 16,
+                  onTap: () => app.go(Destination.scripture, id: scripture.id),
+                ),
+              );
+            },
+          )
+        else
+          for (final s in scriptures)
+            (_) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ScriptureTile(
+                scripture: s,
+                catalog: app.catalog,
+                onTap: () => app.go(Destination.scripture, id: s.id),
+              ),
+            ),
+        if (scriptures.isEmpty)
+          (_) => const EmptyState(
+            icon: Icons.search_off_rounded,
+            title: 'No scriptures found',
+            message: 'Try another title.',
+          ),
+      ],
+    ];
     return Scaffold(
       appBar: PageHeader(
         title: app.uiLanguage == AppLanguage.english
@@ -2481,217 +2664,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
             : category?.sanskrit ?? 'वेदान्त साहित्यम्',
         onBack: app.back,
       ),
-      body: ContentList(
-        children: [
-          Panel(
-            tinted: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AtmaText(
-                  'शास्त्र-स्वरूपम् · The stream',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                AtmaText(
-                  category?.description ?? 'The Prasthāna Trayī and foundational Vedanta treatises, collected for reading and inquiry.',
-                  style: const TextStyle(height: 1.6),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          TextField(
-            onChanged: (v) => setState(() => query = v),
-            decoration: InputDecoration(
-              hintText: context.tr('Find a scripture'),
-              prefixIcon: const Icon(Icons.search_rounded),
-            ),
-          ),
-          if (category == ScriptureCategory.upanishads) ...[
-            const SizedBox(height: 16),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: AtmaText('Available texts')),
-                ButtonSegment(value: true, label: AtmaText('108 Upanishads')),
-              ],
-              selected: {canon},
-              onSelectionChanged: (v) => setState(() => canon = v.first),
-              showSelectedIcon: false,
-            ),
-          ],
-          if (canon && category == ScriptureCategory.upanishads) ...[
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: veda,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: context.tr('Veda')),
-              items:
-                  [
-                        'All Vedas',
-                        ...app.catalog.canon
-                            .map((i) => i['veda'] as String)
-                            .toSet(),
-                      ]
-                      .map(
-                        (v) => DropdownMenuItem(value: v, child: AtmaText(v)),
-                      )
-                      .toList(),
-              onChanged: (v) => setState(() => veda = v!),
-            ),
-            const SectionLabel('मुक्तिका-क्रमः · The canonical 108'),
-            for (final item in canonItems) ...[
-              Panel(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  leading: AtmaText(
-                    '${item['number']}',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  title: AtmaText(
-                    app.uiLanguage == AppLanguage.english
-                        ? item['nameEnglish'] as String
-                        : item['nameSanskrit'] as String,
-                    translate: false,
-                  ),
-                  subtitle: AtmaText(
-                    app.uiLanguage == AppLanguage.english
-                        ? '${item['veda']}\n${item['briefTheme'] ?? ''}'
-                        : '${item['nameEnglish']} · ${item['veda']}\n${item['briefTheme'] ?? ''}',
-                    style: const TextStyle(height: 1.5),
-                  ),
-                  trailing: Tag(
-                    item['availableScriptureId'] != null ? 'Read' : 'Canon',
-                  ),
-                  onTap: () {
-                    final id = item['availableScriptureId'] as String?;
-                    if (id != null && app.catalog.versesFor(id).isNotEmpty) {
-                      app.go(Destination.scripture, id: id);
-                    } else {
-                      showGlassBottomSheet<void>(
-                        context: context,
-                        builder: (_) => SafeArea(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(22, 0, 22, 30),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AtmaText(
-                                  item['nameEnglish'] as String,
-                                  style: Theme.of(context).textTheme.titleLarge,
-                                ),
-                                const SizedBox(height: 10),
-                                AtmaText(item['briefTheme'] as String? ?? ''),
-                                const SizedBox(height: 12),
-                                const AtmaText(
-                                  'This text is listed in the canon; its full reading content is not included in this collection.',
-                                  style: TextStyle(fontSize: 13),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ] else ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SectionLabel('${scriptures.length} available scriptures'),
-                SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(
-                      value: true,
-                      icon: const Icon(Icons.grid_view_rounded, size: 16),
-                      tooltip: context.tr('Bookshelf grid'),
-                    ),
-                    ButtonSegment(
-                      value: false,
-                      icon: const Icon(Icons.view_list_rounded, size: 16),
-                      tooltip: context.tr('List view'),
-                    ),
-                  ],
-                  selected: {gridView},
-                  onSelectionChanged: (v) => setState(() => gridView = v.first),
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (gridView)
-              ..._lazyGridRows(
-                context: context,
-                itemCount: scriptures.length,
-                keyPrefix: 'category_${category?.code ?? 'all'}',
-                wideBreakpoint: 540,
-                itemBuilder: (context, index, itemWidth) {
-                  final scripture = scriptures[index];
-                  return Panel(
-                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-                    child: BookCard(
-                      heroTag: 'book_cover_${scripture.id}',
-                      coverAssetPath: scripture.coverAssetPath,
-                      title: app.uiLanguage == AppLanguage.english
-                          ? scripture.title
-                          : scripture.sanskrit,
-                      subtitle: app.uiLanguage == AppLanguage.english
-                          ? scripture.sanskrit
-                          : scripture.title,
-                      badge: context.tr(
-                        scripture.totalVerses > 0
-                            ? (scripture.category == ScriptureCategory.sutras
-                                  ? '${scripture.totalChapters} ch · ${scripture.totalVerses} s'
-                                  : '${scripture.totalChapters} ch · ${scripture.totalVerses} v')
-                            : (app.catalog.mainVerseCountFor(scripture.id) > 0
-                                  ? '${app.catalog.mainChapterCountFor(scripture.id)} ch · ${app.catalog.mainVerseCountFor(scripture.id)} v'
-                                  : 'Scripture'),
-                      ),
-                      fallbackSymbol: scripture.symbol,
-                      width: itemWidth - 16,
-                      onTap: () =>
-                          app.go(Destination.scripture, id: scripture.id),
-                    ),
-                  );
-                },
-              )
-            else ...[
-              for (final s in scriptures) ...[
-                ScriptureTile(
-                  scripture: s,
-                  catalog: app.catalog,
-                  onTap: () => app.go(Destination.scripture, id: s.id),
-                ),
-                const SizedBox(height: 12),
-              ],
-            ],
-            if (scriptures.isEmpty)
-              const EmptyState(
-                icon: Icons.search_off_rounded,
-                title: 'No scriptures found',
-                message: 'Try another title.',
-              ),
-          ],
-        ],
+      body: ContentList.builder(
+        itemCount: items.length,
+        itemBuilder: (context, index) => items[index](context),
       ),
     );
   }
@@ -2979,8 +2954,12 @@ class _ScriptureDescriptionScreenState
                               ),
                               subtitle: Builder(
                                 builder: (context) {
-                                  final chSummary = c.summaryFor(app.uiLanguage);
-                                  final chEngine = c.effectiveEngineFor(scripture);
+                                  final chSummary = c.summaryFor(
+                                    app.uiLanguage,
+                                  );
+                                  final chEngine = c.effectiveEngineFor(
+                                    scripture,
+                                  );
                                   final countLabel = switch (chEngine) {
                                     ContentEngine.ritualVidhi =>
                                       '${context.localizeNumbers(c.unitCount)} ${context.tr('steps')}',
@@ -3030,7 +3009,8 @@ class _ScriptureDescriptionScreenState
                                 ],
                               ),
                               onTap: !c.isVerseChapterFor(scripture)
-                                  ? () => app.openChapter(scripture.id, c.number)
+                                  ? () =>
+                                        app.openChapter(scripture.id, c.number)
                                   : (c.verses.isEmpty
                                         ? null
                                         : () => app.openChapter(

@@ -24,7 +24,7 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  static const Duration defaultCheckInterval = Duration(seconds: 45);
+  static const Duration defaultCheckInterval = Duration(minutes: 2);
   static const bool _isWeb = bool.fromEnvironment('dart.library.js_interop');
 
   bool _isOnline = true;
@@ -129,9 +129,8 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
         // HttpOverrides 400 blocker).
         for (final host in const ['google.com', 'cloudflare.com', '1.1.1.1']) {
           try {
-            final result = await InternetAddress.lookup(
-              host,
-            ).timeout(const Duration(seconds: 3));
+            final result = await InternetAddress.lookup(host)
+                .timeout(const Duration(seconds: 3));
             if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
               online = true;
               break;

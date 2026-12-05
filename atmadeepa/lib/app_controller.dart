@@ -1083,6 +1083,7 @@ class AppController extends ChangeNotifier {
     }
     return vagdhenuBaseUrl;
   }
+
   bool granthaVaaniShowMeaning = true;
   int granthaVaaniPauseSeconds = 2;
   ScriptureReadingMode readerMode = ScriptureReadingMode.verseReading;
@@ -1814,14 +1815,13 @@ class AppController extends ChangeNotifier {
           : provider,
       60,
     );
-    final resolvedLanguage = _clipReportText(
-      language ?? uiLanguage.code,
-      16,
-    );
+    final resolvedLanguage = _clipReportText(language ?? uiLanguage.code, 16);
 
     final payload = <String, dynamic>{
       'surface': surface,
-      'messageId': trimmedId.isEmpty ? 'unknown' : _clipReportText(trimmedId, 160),
+      'messageId': trimmedId.isEmpty
+          ? 'unknown'
+          : _clipReportText(trimmedId, 160),
       'reason': reason,
       if (cleanDetails.isNotEmpty) 'userDetails': cleanDetails,
       if (cleanPrompt.isNotEmpty) 'promptExcerpt': cleanPrompt,
@@ -2063,7 +2063,9 @@ class AppController extends ChangeNotifier {
           action,
           note: quizFollowUp
               ? 'Quiz AI Explanation'
-              : (verse != null ? 'Verse ${verse.location}' : 'Acharya Dialogue'),
+              : (verse != null
+                    ? 'Verse ${verse.location}'
+                    : 'Acharya Dialogue'),
         );
       }
       dipti.recordAcharyaStudy(
@@ -4018,8 +4020,7 @@ class AppController extends ChangeNotifier {
           final loadedChapters = catalog.chaptersFor(id);
           if (loadedChapters.isNotEmpty) {
             final savedChapter = int.tryParse(positions[id] ?? '');
-            final targetChapter =
-                savedChapter ?? loadedChapters.first.number;
+            final targetChapter = savedChapter ?? loadedChapters.first.number;
             final reloadedCh = catalog.chapterFor(id, targetChapter);
             final targetVerses =
                 reloadedCh?.verses ??
@@ -4027,7 +4028,9 @@ class AppController extends ChangeNotifier {
                     .versesFor(id)
                     .where((v) => v.chapter == targetChapter)
                     .toList();
-            if (sc != null && reloadedCh != null && reloadedCh.isBookChapterFor(sc)) {
+            if (sc != null &&
+                reloadedCh != null &&
+                reloadedCh.isBookChapterFor(sc)) {
               openBookChapter(id, chapterNumber: targetChapter);
               return;
             }
@@ -4261,7 +4264,8 @@ class AppController extends ChangeNotifier {
     // Firestore document reads during scroll/swipe. Trigger at most one
     // batch delta sync for the scripture if online and unchecked.
     final localCatalog = catalog as LocalCatalog;
-    final ramPassage = _verseRamCache[verseId] ?? localCatalog.findPassage(verseId);
+    final ramPassage =
+        _verseRamCache[verseId] ?? localCatalog.findPassage(verseId);
     if (ramPassage != null &&
         localCatalog.isScriptureHydrated(ramPassage.scriptureId)) {
       if (connectivity.isOnline &&
@@ -4350,8 +4354,9 @@ class AppController extends ChangeNotifier {
           if (hydrated) changed();
         }
       }
-      final sc =
-          catalog.scriptures.where((s) => s.id == scriptureId).firstOrNull;
+      final sc = catalog.scriptures
+          .where((s) => s.id == scriptureId)
+          .firstOrNull;
       final expectedChapters = sc?.totalChapters ?? 0;
       final loadedChapters = catalog.chaptersFor(scriptureId).length;
       final hasAllExpectedChapters =
@@ -4880,11 +4885,15 @@ Future<AppController> loadApplication({Future<void>? startupReady}) async {
   final auth = AuthService(prefs: preferences);
   final syncService = CloudSyncService(prefs: preferences);
   String? rawPreferences;
+  late final ContentCatalog catalog;
 
-  // Read preferences and cloud sync state immediately while waiting on any
+  // Overlap release bundle loading, sync init, and preference read with any
   // remaining native startup initializers (assets/covers/Firebase).
   await Future.wait([
     ?startupReady,
+    releaseService.load().then((loaded) {
+      catalog = loaded;
+    }),
     syncService.init(),
     preferences
         .getString('atmadipa_ui_preferences_v2')
@@ -4896,11 +4905,7 @@ Future<AppController> loadApplication({Future<void>? startupReady}) async {
         }),
   ]);
 
-  final results = await Future.wait<Object?>([
-    releaseService.load(),
-    auth.init().then<Object?>((_) => null),
-  ]);
-  final catalog = results[0] as ContentCatalog;
+  await auth.init();
 
   final connectivity = ConnectivityService();
   connectivity.startMonitoring();

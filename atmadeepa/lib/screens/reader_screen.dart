@@ -214,7 +214,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
         });
       }
     } else if (_pendingVerseId == null &&
-        (!_pageController!.hasClients && currentIndex >= 0 && _currentPageIndex != safeIndex)) {
+        (!_pageController!.hasClients &&
+            currentIndex >= 0 &&
+            _currentPageIndex != safeIndex)) {
       _currentPageIndex = safeIndex;
       _lastSettledVerseId = verse.id;
       final oldController = _pageController;
@@ -943,10 +945,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                       );
                                       return;
                                     }
-                                    app.go(
-                                      Destination.acharya,
-                                      id: verse.id,
-                                    );
+                                    app.go(Destination.acharya, id: verse.id);
                                   },
                                   icon: const Icon(
                                     Icons.chat_bubble_outline_rounded,
@@ -1167,23 +1166,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     child: AtmaChapterOutlineSkeleton(itemCount: 7),
                   )
                 : drawerQuery.trim().isNotEmpty
-                ? ListView(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 8,
-                        ),
-                        child: AtmaText(
-                          '${matches.length} matching verses',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AtmaColors.muted(context),
+                ? ListView.builder(
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
+                    itemCount: matches.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 8,
                           ),
-                        ),
-                      ),
-                      for (final v in matches) _drawerVerse(v),
-                    ],
+                          child: AtmaText(
+                            '${matches.length} matching verses',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AtmaColors.muted(context),
+                            ),
+                          ),
+                        );
+                      }
+                      return _drawerVerse(matches[index - 1]);
+                    },
                   )
                 : ListView.builder(
                     scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
@@ -1862,8 +1865,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               vertical: 12,
                             ),
                             decoration: ShapeDecoration(
-                              color: AtmaColors.actionColors[
-                                  Theme.of(context).brightness]!.first,
+                              color: AtmaColors
+                                  .actionColors[Theme.of(context).brightness]!
+                                  .first,
                               shape: const StadiumBorder(),
                             ),
                             child: Row(
@@ -2168,7 +2172,10 @@ class _VerseContentPageState extends State<_VerseContentPage>
 
   void _scheduleScrollCheck() {
     _scrollDebounce?.cancel();
-    _scrollDebounce = Timer(const Duration(milliseconds: 160), _checkScrollCompletion);
+    _scrollDebounce = Timer(
+      const Duration(milliseconds: 160),
+      _checkScrollCompletion,
+    );
   }
 
   void _checkScrollCompletion() {

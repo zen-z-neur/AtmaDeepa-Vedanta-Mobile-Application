@@ -62,19 +62,13 @@ class _HomeScreenState extends State<HomeScreen> {
       initialScrollOffset: app.getScrollOffset(_scrollKey),
       keepScrollOffset: false,
     )..addListener(_rememberScrollPosition);
-    app.speechService.addListener(_onSpeechChange);
     unawaited(app.recordDailyAppOpen());
   }
 
   @override
   void dispose() {
-    app.speechService.removeListener(_onSpeechChange);
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _onSpeechChange() {
-    if (mounted) setState(() {});
   }
 
   void _rememberScrollPosition() {
@@ -323,11 +317,7 @@ class _ScriptureUpdateAvailableBanner extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.auto_stories_outlined,
-                      size: 16,
-                      color: accent,
-                    ),
+                    Icon(Icons.auto_stories_outlined, size: 16, color: accent),
                     const SizedBox(width: 8),
                     Expanded(
                       child: AtmaText(
@@ -479,8 +469,9 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
   @override
   void initState() {
     super.initState();
-    // Refresh periodically so time remains accurate
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+    // Refresh periodically without rebuilding every half-minute when the calendar badge
+    // itself only displays date/lunar granularity.
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
   }
@@ -507,7 +498,9 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
         final region = widget.app.culturalRegion;
         final hasCalendarHighlight =
             repo.eventsOn(snap, region: region).isNotEmpty ||
-            repo.activeEarlyReminders(fromDate: snap.ad, region: region).isNotEmpty;
+            repo
+                .activeEarlyReminders(fromDate: snap.ad, region: region)
+                .isNotEmpty;
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final textColor = AtmaColors.muted(context);
         final dotColor = Theme.of(context).colorScheme.outlineVariant;
@@ -685,9 +678,7 @@ class _HomeDateTimeBadgeState extends State<_HomeDateTimeBadge> {
 /// ("Maghe Sankranti is approaching · 5 days remaining"), filtered by the
 /// seeker's Cultural Region (India / Nepal / Universal).
 class _HomeScriptureOccasionBanner extends StatefulWidget {
-  const _HomeScriptureOccasionBanner({
-    required this.app,
-  });
+  const _HomeScriptureOccasionBanner({required this.app});
   final AppController app;
 
   @override
@@ -876,9 +867,8 @@ class _HomeScriptureOccasionBannerState
                         ),
                         const SizedBox(width: 4),
                         InkWell(
-                          onTap: () => setState(
-                            () => _dismissedIds.add(dismissKey),
-                          ),
+                          onTap: () =>
+                              setState(() => _dismissedIds.add(dismissKey)),
                           borderRadius: BorderRadius.circular(10),
                           child: Padding(
                             padding: const EdgeInsets.all(3),
@@ -943,9 +933,9 @@ class _HomeScriptureOccasionBannerState
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onSurface,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                           ),
                                         ),
                                       ),
@@ -1049,9 +1039,7 @@ class _TodaysSadhanaCard extends StatelessWidget {
           // Clean borderless flat verse card
           Container(
             decoration: BoxDecoration(
-              color: isDark
-                  ? AtmaColors.surfaceDark
-                  : AtmaColors.surfaceLight,
+              color: isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight,
               borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
             ),
             child: Padding(
@@ -1092,9 +1080,8 @@ class _TodaysSadhanaCard extends StatelessWidget {
                           Container(
                             height: 1,
                             width: 36,
-                            color: AtmaColors.accent(
-                              context,
-                            ).withValues(alpha: 0.30),
+                            color: AtmaColors.accent(context)
+                                .withValues(alpha: 0.30),
                           ),
                           const SizedBox(height: 14),
                         ],
@@ -1349,9 +1336,7 @@ class _ResumeCard extends StatelessWidget {
                           lastScripture.isDirectReading ||
                           lastScripture.isRitualVidhi;
                       final lastChapter =
-                          int.tryParse(
-                            app.positions[lastScripture.id] ?? '',
-                          ) ??
+                          int.tryParse(app.positions[lastScripture.id] ?? '') ??
                           app.activeDirectChapterNumber;
                       final directCh = isBookOrRitual
                           ? app.catalog.chapterFor(
@@ -1400,9 +1385,8 @@ class _ResumeCard extends StatelessWidget {
                                       Icon(
                                         Icons.history_rounded,
                                         size: 11,
-                                        color: AtmaColors.muted(
-                                          context,
-                                        ).withValues(alpha: 0.8),
+                                        color: AtmaColors.muted(context)
+                                            .withValues(alpha: 0.8),
                                       ),
                                       const SizedBox(width: 3),
                                       AtmaText(
@@ -1410,9 +1394,8 @@ class _ResumeCard extends StatelessWidget {
                                         translate: false,
                                         style: TextStyle(
                                           fontSize: 10,
-                                          color: AtmaColors.muted(
-                                            context,
-                                          ).withValues(alpha: 0.85),
+                                          color: AtmaColors.muted(context)
+                                              .withValues(alpha: 0.85),
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -1489,9 +1472,7 @@ class _ResumeCard extends StatelessWidget {
                           if (!isBookOrRitual) ...[
                             const SizedBox(width: 4),
                             IconButton(
-                              key: const ValueKey(
-                                'home_resume_grantha_vaani',
-                              ),
+                              key: const ValueKey('home_resume_grantha_vaani'),
                               tooltip: context.tr('Listen to Grantha Vaani'),
                               onPressed: () => app.openGranthaVaani(
                                 scriptureId: lastScripture.id,
@@ -1575,7 +1556,11 @@ class _SacredBookshelfSection extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: const [
-                        AtmaBookCoverSkeleton(width: 62, height: 90, radius: 10),
+                        AtmaBookCoverSkeleton(
+                          width: 62,
+                          height: 90,
+                          radius: 10,
+                        ),
                         SizedBox(height: 8),
                         AtmaTextSkeleton(
                           lines: 2,
@@ -1721,9 +1706,7 @@ class _AnalogyOfTheDayCardState extends State<_AnalogyOfTheDayCard> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final touchAccent = AtmaColors.touchUp(context);
-    final surfaceBg = isDark
-        ? AtmaColors.surfaceDark
-        : AtmaColors.surfaceLight;
+    final surfaceBg = isDark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

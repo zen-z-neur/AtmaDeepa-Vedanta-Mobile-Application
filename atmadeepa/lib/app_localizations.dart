@@ -138,16 +138,71 @@ abstract final class UiCopy {
     return translated;
   }
 
+  static final RegExp _chapterVerseRe = RegExp(
+    r'^Chapter (\d+) · Verse (\d+)$',
+  );
+  static final RegExp _verseRe = RegExp(r'^Verse (\d+)$');
+  static final RegExp _countRe = RegExp(r'^(\d+) (chapters|verses|words)$');
+  static final RegExp _availableScripturesRe = RegExp(
+    r'^(\d+) available scriptures$',
+  );
+  static final RegExp _chaptersInCollectionRe = RegExp(
+    r'^(\d+) chapters in this collection$',
+  );
+  static final RegExp _availableVersesRe = RegExp(
+    r'^(\d+) available verses in this chapter$',
+  );
+  static final RegExp _savedVersesRe = RegExp(
+    r'^(\d+) verses saved on this device$',
+  );
+  static final RegExp _matchingVersesRe = RegExp(r'^(\d+) matching verses$');
+  static final RegExp _resultsRe = RegExp(r'^Results · (\d+) verses$');
+  static final RegExp _remainingRe = RegExp(r'^Show more · (\d+) remaining$');
+  static final RegExp _compactCatalogRe = RegExp(r'^(\d+) ch · (\d+) v$');
+  static final RegExp _compactSutrasRe = RegExp(r'^(\d+) ch · (\d+) s$');
+  static final RegExp _compactMantrasRe = RegExp(r'^(\d+) ch · (\d+) m$');
+  static final RegExp _searchResultsCountRe = RegExp(
+    r'^Search Results \((\d+)\)$',
+  );
+  static final RegExp _matchesForQueryRe = RegExp(r'^Matches for "(.+)"$');
+  static final RegExp _chapterUpperRe = RegExp(r'^CHAPTER (\d+)$');
+  static final RegExp _chapterDotVerseRe = RegExp(
+    r'^Chapter (\d+)\s*[.•·]\s*Verse (\d+)$',
+  );
+  static final RegExp _versesSavedShortRe = RegExp(r'^(\d+) verses? saved$');
+  static final RegExp _principalUpanishadsCountRe = RegExp(
+    r'^(\d+) Principal Upanishads of pure Non-Duality$',
+  );
+  static final RegExp _dayNumMatchRe = RegExp(r'^Day (\d+)$');
+  static final RegExp _claimDayMatchRe = RegExp(
+    r'^Claim Day (\d+) \(\+7, 14, or 21 Dipas\)$',
+  );
+  static final RegExp _plusDipasMatchRe = RegExp(r'^(\+?\d+) Dipas$');
+  static final RegExp _dipasRangeMatchRe = RegExp(r'^(\d+)[–-](\d+) Dipas$');
+  static final RegExp _dipasPerInquiryRe = RegExp(r'^(\d+) Dipas per inquiry$');
+  static final RegExp _dipasPerRecitationRe = RegExp(
+    r'^(\d+) Dipas per shloka recitation$',
+  );
+  static final RegExp _dipasPerMeditationRe = RegExp(
+    r'^(\d+) Dipas per meditation guide$',
+  );
+  static final RegExp _plusBonusMatchRe = RegExp(r'^\+(\d+) bonus$');
+  static final RegExp _minutesAgoRe = RegExp(r'^(\d+) minutes ago$');
+  static final RegExp _hoursAgoRe = RegExp(r'^(\d+) hours ago$');
+  static final RegExp _pronunciationRe = RegExp(r'^Pronunciation for (.+)$');
+  static final RegExp _syncedItemsRe = RegExp(
+    r'^Cloud confirmed (\d+) synchronized items\.$',
+  );
+
   static String _dynamicInternal(String source, AppLanguage language) {
-    final chapterVerse = RegExp(r'^Chapter (\d+) · Verse (\d+)$')
-        .firstMatch(source);
+    final chapterVerse = _chapterVerseRe.firstMatch(source);
     if (chapterVerse != null) {
       return '${language == AppLanguage.hindi ? 'अध्याय' : 'अध्याय'} ${chapterVerse.group(1)} · '
           '${language == AppLanguage.hindi ? 'श्लोक' : 'श्लोक'} ${chapterVerse.group(2)}';
     }
-    final verse = RegExp(r'^Verse (\d+)$').firstMatch(source);
+    final verse = _verseRe.firstMatch(source);
     if (verse != null) return 'श्लोक ${verse.group(1)}';
-    final count = RegExp(r'^(\d+) (chapters|verses|words)$').firstMatch(source);
+    final count = _countRe.firstMatch(source);
     if (count != null) {
       final noun = switch (count.group(2)) {
         'chapters' => 'अध्याय',
@@ -156,165 +211,149 @@ abstract final class UiCopy {
       };
       return '${count.group(1)} $noun';
     }
-    final availableScriptures = RegExp(r'^(\d+) available scriptures$')
-        .firstMatch(source);
+    final availableScriptures = _availableScripturesRe.firstMatch(source);
     if (availableScriptures != null) {
       return language == AppLanguage.hindi
           ? '${availableScriptures.group(1)} उपलब्ध ग्रन्थ'
           : '${availableScriptures.group(1)} उपलब्ध ग्रन्थ';
     }
-    final chaptersInCollection = RegExp(r'^(\d+) chapters in this collection$')
-        .firstMatch(source);
+    final chaptersInCollection = _chaptersInCollectionRe.firstMatch(source);
     if (chaptersInCollection != null) {
       return language == AppLanguage.hindi
           ? 'इस संग्रह में ${chaptersInCollection.group(1)} अध्याय'
           : 'यस सङ्ग्रहमा ${chaptersInCollection.group(1)} अध्याय';
     }
-    final availableVerses = RegExp(r'^(\d+) available verses in this chapter$')
-        .firstMatch(source);
+    final availableVerses = _availableVersesRe.firstMatch(source);
     if (availableVerses != null) {
       return language == AppLanguage.hindi
           ? 'इस अध्याय में ${availableVerses.group(1)} उपलब्ध श्लोक'
           : 'यस अध्यायमा ${availableVerses.group(1)} उपलब्ध श्लोक';
     }
-    final savedVerses = RegExp(r'^(\d+) verses saved on this device$')
-        .firstMatch(source);
+    final savedVerses = _savedVersesRe.firstMatch(source);
     if (savedVerses != null) {
       return language == AppLanguage.hindi
           ? 'इस उपकरण पर ${savedVerses.group(1)} श्लोक सङ्गृहीत हैं'
           : 'यस उपकरणमा ${savedVerses.group(1)} श्लोक सङ्गृहीत छन्';
     }
-    final matchingVerses = RegExp(r'^(\d+) matching verses$')
-        .firstMatch(source);
+    final matchingVerses = _matchingVersesRe.firstMatch(source);
     if (matchingVerses != null) {
       return language == AppLanguage.hindi
           ? '${matchingVerses.group(1)} मिलते श्लोक'
           : '${matchingVerses.group(1)} मिल्दा श्लोक';
     }
-    final results = RegExp(r'^Results · (\d+) verses$').firstMatch(source);
+    final results = _resultsRe.firstMatch(source);
     if (results != null) {
       return language == AppLanguage.hindi
           ? 'परिणाम · ${results.group(1)} श्लोक'
           : 'नतिजा · ${results.group(1)} श्लोक';
     }
-    final remaining = RegExp(r'^Show more · (\d+) remaining$')
-        .firstMatch(source);
+    final remaining = _remainingRe.firstMatch(source);
     if (remaining != null) {
       return language == AppLanguage.hindi
           ? 'और दिखाएँ · ${remaining.group(1)} शेष'
           : 'थप देखाउनुहोस् · ${remaining.group(1)} बाँकी';
     }
-    final compactCatalog = RegExp(r'^(\d+) ch · (\d+) v$').firstMatch(source);
+    final compactCatalog = _compactCatalogRe.firstMatch(source);
     if (compactCatalog != null) {
       return '${compactCatalog.group(1)} अध्याय · ${compactCatalog.group(2)} श्लोक';
     }
-    final compactSutras = RegExp(r'^(\d+) ch · (\d+) s$').firstMatch(source);
+    final compactSutras = _compactSutrasRe.firstMatch(source);
     if (compactSutras != null) {
       return '${compactSutras.group(1)} अध्याय · ${compactSutras.group(2)} सूत्र';
     }
-    final compactMantras = RegExp(r'^(\d+) ch · (\d+) m$').firstMatch(source);
+    final compactMantras = _compactMantrasRe.firstMatch(source);
     if (compactMantras != null) {
       return '${compactMantras.group(1)} अध्याय · ${compactMantras.group(2)} मन्त्र';
     }
-    final searchResultsCount = RegExp(r'^Search Results \((\d+)\)$')
-        .firstMatch(source);
+    final searchResultsCount = _searchResultsCountRe.firstMatch(source);
     if (searchResultsCount != null) {
       return language == AppLanguage.hindi
           ? 'खोज परिणाम (${searchResultsCount.group(1)})'
           : 'खोज परिणाम (${searchResultsCount.group(1)})';
     }
-    final matchesForQuery = RegExp(r'^Matches for "(.+)"$').firstMatch(source);
+    final matchesForQuery = _matchesForQueryRe.firstMatch(source);
     if (matchesForQuery != null) {
       return language == AppLanguage.hindi
           ? '"${matchesForQuery.group(1)}" के परिणाम'
           : '"${matchesForQuery.group(1)}" का परिणामहरू';
     }
-    final chapterUpper = RegExp(r'^CHAPTER (\d+)$').firstMatch(source);
+    final chapterUpper = _chapterUpperRe.firstMatch(source);
     if (chapterUpper != null) {
       return 'अध्याय ${chapterUpper.group(1)}';
     }
-    final chapterDotVerse = RegExp(r'^Chapter (\d+)\s*[.•·]\s*Verse (\d+)$')
-        .firstMatch(source);
+    final chapterDotVerse = _chapterDotVerseRe.firstMatch(source);
     if (chapterDotVerse != null) {
       return 'अध्याय ${chapterDotVerse.group(1)} · श्लोक ${chapterDotVerse.group(2)}';
     }
-    final versesSavedShort = RegExp(r'^(\d+) verses? saved$')
-        .firstMatch(source);
+    final versesSavedShort = _versesSavedShortRe.firstMatch(source);
     if (versesSavedShort != null) {
       return language == AppLanguage.hindi
           ? '${versesSavedShort.group(1)} श्लोक सहेजे गए'
           : '${versesSavedShort.group(1)} श्लोक संग्रह गरियो';
     }
-    final principalUpanishadsCount = RegExp(
-      r'^(\d+) Principal Upanishads of pure Non-Duality$',
-    ).firstMatch(source);
+    final principalUpanishadsCount = _principalUpanishadsCountRe.firstMatch(
+      source,
+    );
     if (principalUpanishadsCount != null) {
       return language == AppLanguage.hindi
           ? 'शुद्ध अद्वैत के ${principalUpanishadsCount.group(1)} प्रमुख उपनिषद्'
           : 'शुद्ध अद्वैतका ${principalUpanishadsCount.group(1)} प्रमुख उपनिषद्';
     }
-    final dayNumMatch = RegExp(r'^Day (\d+)$').firstMatch(source);
+    final dayNumMatch = _dayNumMatchRe.firstMatch(source);
     if (dayNumMatch != null) {
       return 'दिन ${dayNumMatch.group(1)}';
     }
-    final claimDayMatch = RegExp(r'^Claim Day (\d+) \(\+7, 14, or 21 Dipas\)$')
-        .firstMatch(source);
+    final claimDayMatch = _claimDayMatchRe.firstMatch(source);
     if (claimDayMatch != null) {
       return language == AppLanguage.hindi
           ? 'दिन ${claimDayMatch.group(1)} का अर्पण प्राप्त करें (+7, 14, या 21 दीप)'
           : 'दिन ${claimDayMatch.group(1)} को अर्पण प्राप्त गर्नुहोस् (+7, 14, वा 21 दीप)';
     }
-    final plusDipasMatch = RegExp(r'^(\+?\d+) Dipas$').firstMatch(source);
+    final plusDipasMatch = _plusDipasMatchRe.firstMatch(source);
     if (plusDipasMatch != null) {
       return '${plusDipasMatch.group(1)} दीप';
     }
-    final dipasRangeMatch = RegExp(r'^(\d+)[–-](\d+) Dipas$')
-        .firstMatch(source);
+    final dipasRangeMatch = _dipasRangeMatchRe.firstMatch(source);
     if (dipasRangeMatch != null) {
       return '${dipasRangeMatch.group(1)}–${dipasRangeMatch.group(2)} दीप';
     }
-    final dipasPerInquiry = RegExp(r'^(\d+) Dipas per inquiry$')
-        .firstMatch(source);
+    final dipasPerInquiry = _dipasPerInquiryRe.firstMatch(source);
     if (dipasPerInquiry != null) {
       return 'प्रति प्रश्न ${dipasPerInquiry.group(1)} दीप';
     }
-    final dipasPerRecitation = RegExp(r'^(\d+) Dipas per shloka recitation$')
-        .firstMatch(source);
+    final dipasPerRecitation = _dipasPerRecitationRe.firstMatch(source);
     if (dipasPerRecitation != null) {
       return 'प्रति श्लोक पाठ ${dipasPerRecitation.group(1)} दीप';
     }
-    final dipasPerMeditation = RegExp(r'^(\d+) Dipas per meditation guide$')
-        .firstMatch(source);
+    final dipasPerMeditation = _dipasPerMeditationRe.firstMatch(source);
     if (dipasPerMeditation != null) {
       return 'प्रति ध्यान मार्गदर्शन ${dipasPerMeditation.group(1)} दीप';
     }
-    final plusBonusMatch = RegExp(r'^\+(\d+) bonus$').firstMatch(source);
+    final plusBonusMatch = _plusBonusMatchRe.firstMatch(source);
     if (plusBonusMatch != null) {
       return language == AppLanguage.hindi
           ? '+${plusBonusMatch.group(1)} अतिरिक्त'
           : '+${plusBonusMatch.group(1)} बोनस';
     }
-    final minutesAgo = RegExp(r'^(\d+) minutes ago$').firstMatch(source);
+    final minutesAgo = _minutesAgoRe.firstMatch(source);
     if (minutesAgo != null) {
       return language == AppLanguage.hindi
           ? '${minutesAgo.group(1)} मिनट पहले'
           : '${minutesAgo.group(1)} मिनेटअघि';
     }
-    final hoursAgo = RegExp(r'^(\d+) hours ago$').firstMatch(source);
+    final hoursAgo = _hoursAgoRe.firstMatch(source);
     if (hoursAgo != null) {
       return language == AppLanguage.hindi
           ? '${hoursAgo.group(1)} घंटे पहले'
           : '${hoursAgo.group(1)} घण्टाअघि';
     }
-    final pronunciation = RegExp(r'^Pronunciation for (.+)$')
-        .firstMatch(source);
+    final pronunciation = _pronunciationRe.firstMatch(source);
     if (pronunciation != null) {
       return language == AppLanguage.hindi
           ? '${pronunciation.group(1)} का उच्चारण'
           : '${pronunciation.group(1)} को उच्चारण';
     }
-    final syncedItems = RegExp(r'^Cloud confirmed (\d+) synchronized items\.$')
-        .firstMatch(source);
+    final syncedItems = _syncedItemsRe.firstMatch(source);
     if (syncedItems != null) {
       return language == AppLanguage.hindi
           ? 'क्लाउड ने ${syncedItems.group(1)} समन्वित वस्तुओं की पुष्टि की।'
@@ -2216,7 +2255,10 @@ abstract final class UiCopy {
       'निरन्तर स्वाध्याय र वैदिक एप विकासमा सहयोगका लागि',
     ),
     'Acharya Dialogue': ('आचार्य संवाद', 'आचार्य संवाद'),
-    'Inner-State Guidance': ('अन्तःस्थिति मार्गदर्शन', 'अन्तःस्थिति मार्गदर्शन'),
+    'Inner-State Guidance': (
+      'अन्तःस्थिति मार्गदर्शन',
+      'अन्तःस्थिति मार्गदर्शन',
+    ),
     'Vedantic Commentary': ('वेदान्त भाष्य', 'वेदान्त भाष्य'),
     'Concept Dissection': ('तत्त्व विवेचन', 'तत्त्व विवेचन'),
     'Contemplation Guide': ('मनन मार्गदर्शन', 'मनन मार्गदर्शन'),
@@ -2781,10 +2823,11 @@ abstract final class UiCopy {
     'Paused': ('विराम', 'रोकिएको'),
     'Collapse': ('समेटें', 'सानो पार्नुहोस्'),
     // Profile & Settings
-    'Your spiritual sadhana, Dipa offerings, and progress are saved in your account. You can sign in anytime.': (
-      'आपकी आध्यात्मिक साधना, दीप अर्पण और प्रगति आपके खाते में सहेजे जाते हैं। आप कभी भी साइन इन कर सकते हैं।',
-      'तपाईंको आध्यात्मिक साधना, दीप अर्पण र प्रगति तपाईंको खातामा सुरक्षित हुन्छ। तपाईं जतिबेला पनि साइन इन गर्न सक्नुहुन्छ।',
-    ),
+    'Your spiritual sadhana, Dipa offerings, and progress are saved in your account. You can sign in anytime.':
+        (
+          'आपकी आध्यात्मिक साधना, दीप अर्पण और प्रगति आपके खाते में सहेजे जाते हैं। आप कभी भी साइन इन कर सकते हैं।',
+          'तपाईंको आध्यात्मिक साधना, दीप अर्पण र प्रगति तपाईंको खातामा सुरक्षित हुन्छ। तपाईं जतिबेला पनि साइन इन गर्न सक्नुहुन्छ।',
+        ),
     'Version 1.0.0 · Vedānta Study Sanctuary': (
       'संस्करण 1.0.0 · वेदान्त अध्ययन आश्रम',
       'संस्करण १.०.० · वेदान्त अध्ययन आश्रम',
@@ -2836,10 +2879,11 @@ abstract final class UiCopy {
       'श्लोक अनुभागों का क्रम बदलें और चालू/बंद करें',
       'श्लोक खण्डहरूको क्रम मिलाउनुहोस् र खोल्नुहोस्/बन्द गर्नुहोस्',
     ),
-    'Bookmarks, notes, and profile data are private to your account and never shared.': (
-      'बुकमार्क, टिप्पणियाँ और प्रोफ़ाइल डेटा आपके खाते तक ही सीमित हैं और कभी साझा नहीं किए जाते।',
-      'बुकमार्क, नोटहरू र प्रोफाइल डेटा तपाईंको खातामा मात्र सीमित छन् र कहिल्यै साझा गरिँदैनन्।',
-    ),
+    'Bookmarks, notes, and profile data are private to your account and never shared.':
+        (
+          'बुकमार्क, टिप्पणियाँ और प्रोफ़ाइल डेटा आपके खाते तक ही सीमित हैं और कभी साझा नहीं किए जाते।',
+          'बुकमार्क, नोटहरू र प्रोफाइल डेटा तपाईंको खातामा मात्र सीमित छन् र कहिल्यै साझा गरिँदैनन्।',
+        ),
     'Reset Profile Details': (
       'प्रोफ़ाइल विवरण रीसेट करें',
       'प्रोफाइल विवरण रिसेट गर्नुहोस्',
@@ -2905,10 +2949,11 @@ abstract final class UiCopy {
       'वेदान्तिक व्याख्या (वैकल्पिक)',
       'वेदान्तिक व्याख्या (वैकल्पिक)',
     ),
-    'Reflect on the inner symbol of this story through Self-awareness and ask Acharya for a Vedantic insight.': (
-      'आत्म-बोध के माध्यम से इस कथा के आंतरिक प्रतीक पर चिंतन करें और वेदान्तिक दृष्टि के लिए आचार्य से पूछें।',
-      'आत्म-बोध मार्फत यस कथाको आन्तरिक प्रतीकमा चिन्तन गर्नुहोस् र वेदान्तिक दृष्टिका लागि आचार्यसँग सोध्नुहोस्।',
-    ),
+    'Reflect on the inner symbol of this story through Self-awareness and ask Acharya for a Vedantic insight.':
+        (
+          'आत्म-बोध के माध्यम से इस कथा के आंतरिक प्रतीक पर चिंतन करें और वेदान्तिक दृष्टि के लिए आचार्य से पूछें।',
+          'आत्म-बोध मार्फत यस कथाको आन्तरिक प्रतीकमा चिन्तन गर्नुहोस् र वेदान्तिक दृष्टिका लागि आचार्यसँग सोध्नुहोस्।',
+        ),
     'Ch.': ('अ.', 'अ.'),
     'Prev Ch.': ('पिछला अ.', 'अघिल्लो अ.'),
     'Next Ch.': ('अगला अ.', 'अर्को अ.'),
@@ -2944,14 +2989,16 @@ abstract final class UiCopy {
       'पवित्र ग्रंथालय खुल रहा है...',
       'पवित्र ग्रन्थालय खुल्दैछ...',
     ),
-    'Offline mode detected. Cached scriptures are ready to read without internet.': (
-      'ऑफ़लाइन मोड सक्रिय। सहेजे गए शास्त्र बिना इंटरनेट के पढ़ने के लिए तैयार हैं।',
-      'अफलाइन मोड सक्रिय। सुरक्षित शास्त्रहरू इन्टरनेट बिना नै पढ्न तयार छन्।',
-    ),
-    'Internet connection is required on first launch to download the sacred scripture library to your device.': (
-      'पहली बार प्रारंभ करने पर पवित्र शास्त्र संग्रह डाउनलोड करने के लिए इंटरनेट आवश्यक है।',
-      'पहिलो पटक सुरु गर्दा पवित्र शास्त्र संग्रह डाउनलोड गर्न इन्टरनेट आवश्यक छ।',
-    ),
+    'Offline mode detected. Cached scriptures are ready to read without internet.':
+        (
+          'ऑफ़लाइन मोड सक्रिय। सहेजे गए शास्त्र बिना इंटरनेट के पढ़ने के लिए तैयार हैं।',
+          'अफलाइन मोड सक्रिय। सुरक्षित शास्त्रहरू इन्टरनेट बिना नै पढ्न तयार छन्।',
+        ),
+    'Internet connection is required on first launch to download the sacred scripture library to your device.':
+        (
+          'पहली बार प्रारंभ करने पर पवित्र शास्त्र संग्रह डाउनलोड करने के लिए इंटरनेट आवश्यक है।',
+          'पहिलो पटक सुरु गर्दा पवित्र शास्त्र संग्रह डाउनलोड गर्न इन्टरनेट आवश्यक छ।',
+        ),
     'Edit': ('संपादित करें', 'सम्पादन गर्नुहोस्'),
     'Remove': ('हटाएँ', 'हटाउनुहोस्'),
     'Discover another term': ('कोई अन्य शब्द खोजें', 'अर्को शब्द खोज्नुहोस्'),
@@ -2961,7 +3008,10 @@ abstract final class UiCopy {
     ),
     'Word of Contemplation': ('मनन का शब्द', 'मननको शब्द'),
     'Next term': ('अगला शब्द', 'अर्को शब्द'),
-    'Report AI response': ('AI उत्तर की रिपोर्ट करें', 'AI उत्तरको रिपोर्ट गर्नुहोस्'),
+    'Report AI response': (
+      'AI उत्तर की रिपोर्ट करें',
+      'AI उत्तरको रिपोर्ट गर्नुहोस्',
+    ),
     'Help us keep Acharya-AI safe, accurate, and grounded in scripture.': (
       'आचार्य-AI को सुरक्षित, सटीक और शास्त्र-सम्मत बनाए रखने में हमारी सहायता करें।',
       'आचार्य-AI लाई सुरक्षित, सटीक र शास्त्र-सम्मत राख्न हामीलाई मद्दत गर्नुहोस्।',
@@ -2979,27 +3029,33 @@ abstract final class UiCopy {
     'Report response': ('उत्तर की रिपोर्ट करें', 'उत्तरको रिपोर्ट गर्नुहोस्'),
     'Top Up +50 Dīpti': ('+50 दीप्ति जोड़ें', '+५० दीप्ति थप्नुहोस्'),
     'Reset to 50': ('50 पर रीसेट करें', '५० मा रिसेट गर्नुहोस्'),
-    'Save Managed Key': ('प्रबंधित कुंजी सहेजें', 'व्यवस्थित कुञ्जी सुरक्षित गर्नुहोस्'),
-    'Milestones & Streaks: In future updates, seekers can earn Dīpti through Nitya Sadhana streaks and verse completions.': (
-      'मील के पत्थर और स्ट्रीक: आगामी अपडेट में साधक नित्य साधना और श्लोक पूर्ण करके दीप्ति अर्जित कर सकेंगे।',
-      'कोसेढुङ्गा र निरन्तरता: आगामी अपडेटमा साधकहरूले नित्य साधना र श्लोक पूरा गरेर दीप्ति आर्जन गर्न सक्नेछन्।',
+    'Save Managed Key': (
+      'प्रबंधित कुंजी सहेजें',
+      'व्यवस्थित कुञ्जी सुरक्षित गर्नुहोस्',
     ),
+    'Milestones & Streaks: In future updates, seekers can earn Dīpti through Nitya Sadhana streaks and verse completions.':
+        (
+          'मील के पत्थर और स्ट्रीक: आगामी अपडेट में साधक नित्य साधना और श्लोक पूर्ण करके दीप्ति अर्जित कर सकेंगे।',
+          'कोसेढुङ्गा र निरन्तरता: आगामी अपडेटमा साधकहरूले नित्य साधना र श्लोक पूरा गरेर दीप्ति आर्जन गर्न सक्नेछन्।',
+        ),
     'AI Models': ('AI मॉडल', 'AI मोडेलहरू'),
-    'Test connection sends a small request to verify your API key and model access.': (
-      'कनेक्शन परीक्षण आपकी API कुंजी और मॉडल पहुँच की पुष्टि के लिए एक छोटा अनुरोध भेजता है।',
-      'जडान परीक्षणले तपाईंको API कुञ्जी र मोडेल पहुँच प्रमाणित गर्न सानो अनुरोध पठाउँछ।',
+    'Test connection sends a small request to verify your API key and model access.':
+        (
+          'कनेक्शन परीक्षण आपकी API कुंजी और मॉडल पहुँच की पुष्टि के लिए एक छोटा अनुरोध भेजता है।',
+          'जडान परीक्षणले तपाईंको API कुञ्जी र मोडेल पहुँच प्रमाणित गर्न सानो अनुरोध पठाउँछ।',
+        ),
+    'Initial catalog checked 19 October 2026. Free tiers have limits; pricing and availability are set by each provider.':
+        (
+          'प्रारंभिक सूची 19 अक्टूबर 2026 को जाँची गई। निःशुल्क स्तरों की सीमाएँ हैं; मूल्य और उपलब्धता प्रत्येक प्रदाता द्वारा तय की जाती हैं।',
+          'प्रारम्भिक सूची १९ अक्टोबर २०२६ मा जाँचिएको। निःशुल्क स्तरका सीमाहरू छन्; मूल्य र उपलब्धता प्रत्येक प्रदाताले निर्धारण गर्छन्।',
+        ),
+    'Chanting... · Stop': (
+      'पाठ हो रहा है... · रोकें',
+      'पाठ हुँदैछ... · रोक्नुहोस्',
     ),
-    'Initial catalog checked 19 October 2026. Free tiers have limits; pricing and availability are set by each provider.': (
-      'प्रारंभिक सूची 19 अक्टूबर 2026 को जाँची गई। निःशुल्क स्तरों की सीमाएँ हैं; मूल्य और उपलब्धता प्रत्येक प्रदाता द्वारा तय की जाती हैं।',
-      'प्रारम्भिक सूची १९ अक्टोबर २०२६ मा जाँचिएको। निःशुल्क स्तरका सीमाहरू छन्; मूल्य र उपलब्धता प्रत्येक प्रदाताले निर्धारण गर्छन्।',
-    ),
-    'Chanting... · Stop': ('पाठ हो रहा है... · रोकें', 'पाठ हुँदैछ... · रोक्नुहोस्'),
     'Claim': ('प्राप्त करें', 'दाबी गर्नुहोस्'),
     "Today's Practice": ('आज का अभ्यास', 'आजको अभ्यास'),
-    'Clear all notifications': (
-      'सभी सूचनाएँ हटाएँ',
-      'सबै सूचनाहरू हटाउनुहोस्',
-    ),
+    'Clear all notifications': ('सभी सूचनाएँ हटाएँ', 'सबै सूचनाहरू हटाउनुहोस्'),
     'Sign in': ('साइन इन करें', 'साइन इन गर्नुहोस्'),
     'Personal Reflection': ('व्यक्तिगत मनन', 'व्यक्तिगत चिन्तन'),
     'Private reflection synced to your cloud account': (

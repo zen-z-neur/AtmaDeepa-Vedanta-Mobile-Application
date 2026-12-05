@@ -669,6 +669,7 @@ class MainActivity : FlutterActivity() {
         if (now - lastEarconTimestampMs < 350L) return
         lastEarconTimestampMs = now
 
+        if (earconExecutor.isShutdown) return
         earconExecutor.execute {
             try {
                 val sampleRate = 44100
@@ -730,6 +731,7 @@ class MainActivity : FlutterActivity() {
         destroySpeechRecognizer()
         speechChannel?.setMethodCallHandler(null)
         speechChannel = null
+        earconExecutor.shutdownNow()
         super.onDestroy()
     }
 }

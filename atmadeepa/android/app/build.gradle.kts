@@ -62,6 +62,7 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     if (findProject(":integration_test") != null) {
         implementation(project(":integration_test"))
     }

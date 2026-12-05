@@ -103,14 +103,8 @@ class DatabaseContentService {
     final activeScriptureIds = authoritative.scriptures
         .map((s) => s.id)
         .toSet();
-    await _removeRecordsNotMatchingScriptures(
-      localPrefs,
-      activeScriptureIds,
-    );
-    await _updateDeletedScriptureIds(
-      localPrefs,
-      resurrect: activeScriptureIds,
-    );
+    await _removeRecordsNotMatchingScriptures(localPrefs, activeScriptureIds);
+    await _updateDeletedScriptureIds(localPrefs, resurrect: activeScriptureIds);
     // Preserve or establish incremental baseline so the newly applied release
     // does not force a full re-read on every subsequent startup.
     final existingSyncMs = await localPrefs.getInt(_scripturesLastSyncMsKey);
@@ -214,7 +208,8 @@ class DatabaseContentService {
     String encoded,
   ) async {
     final existing = await localPrefs.getString(key);
-    if (existing != null && existing.isNotEmpty && existing != encoded) {
+    if (existing == encoded) return;
+    if (existing != null && existing.isNotEmpty) {
       await localPrefs.setString(_backupKeyFor(key), existing);
     }
     await localPrefs.setString(key, encoded);
@@ -226,8 +221,9 @@ class DatabaseContentService {
     String? primaryRaw,
     T Function(String raw) decode,
   ) async {
-    Future<T> runDecode(String raw) =>
-        kIsWeb ? Future<T>.value(decode(raw)) : Isolate.run(() => decode(raw));
+    Future<T> runDecode(String raw) => (kIsWeb || raw.length < 8192)
+        ? Future<T>.value(decode(raw))
+        : Isolate.run(() => decode(raw));
 
     if (primaryRaw != null && primaryRaw.isNotEmpty) {
       try {
@@ -355,9 +351,8 @@ class DatabaseContentService {
     final sortedItems =
         items.map((item) => normalize(item) as Map<String, dynamic>).toList()
           ..sort(
-            (a, b) => (a['id'] as String? ?? '').compareTo(
-              b['id'] as String? ?? '',
-            ),
+            (a, b) =>
+                (a['id'] as String? ?? '').compareTo(b['id'] as String? ?? ''),
           );
     return jsonEncode(sortedItems);
   }
@@ -534,7 +529,11 @@ class DatabaseContentService {
       final prefs = _prefs;
       if (prefs != null) {
         if (cacheChanged) {
-          await _writeCacheWithBackup(prefs, _scripturesCacheKey, encodedToWrite);
+          await _writeCacheWithBackup(
+            prefs,
+            _scripturesCacheKey,
+            encodedToWrite,
+          );
         }
         if (removedIds.isNotEmpty) {
           await _removeScripturesFromDependentCaches(prefs, removedIds);
@@ -593,7 +592,8 @@ class DatabaseContentService {
               for (final doc in snap.docs) {
                 final raw = doc.data();
                 final ts = raw['updatedAt'];
-                if (ts is Timestamp && ts.millisecondsSinceEpoch > maxUpdatedMs) {
+                if (ts is Timestamp &&
+                    ts.millisecondsSinceEpoch > maxUpdatedMs) {
                   maxUpdatedMs = ts.millisecondsSinceEpoch;
                 }
                 if (raw['isDeleted'] == true) {
@@ -629,7 +629,8 @@ class DatabaseContentService {
                   maxUpdatedMs > 0 &&
                   !removedFromCatalog &&
                   prefs != null) {
-                final prevMs = await prefs.getInt(_scripturesLastSyncMsKey) ?? 0;
+                final prevMs =
+                    await prefs.getInt(_scripturesLastSyncMsKey) ?? 0;
                 if (maxUpdatedMs <= prevMs &&
                     activeIds.every(
                       (id) => catalog.scriptures.any((s) => s.id == id),
@@ -676,7 +677,8 @@ class DatabaseContentService {
                   resurrect: activeIds,
                 );
                 if (maxUpdatedMs > 0) {
-                  final prevMs = await prefs.getInt(_scripturesLastSyncMsKey) ?? 0;
+                  final prevMs =
+                      await prefs.getInt(_scripturesLastSyncMsKey) ?? 0;
                   if (maxUpdatedMs > prevMs) {
                     await prefs.setInt(_scripturesLastSyncMsKey, maxUpdatedMs);
                   }
@@ -921,9 +923,8 @@ class DatabaseContentService {
         }
       }
 
-      ({List<Map<String, dynamic>> active, Set<String> deletedIds}) extractDelta(
-        List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-      ) {
+      ({List<Map<String, dynamic>> active, Set<String> deletedIds})
+      extractDelta(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
         final out = <Map<String, dynamic>>[];
         final deletedIds = <String>{};
         for (final doc in docs) {
@@ -996,7 +997,9 @@ class DatabaseContentService {
 
       if (stepDelta != null && stepDelta.deletedIds.isNotEmpty) {
         catalog.removeVidhiStepsByIds(stepDelta.deletedIds);
-        unawaited(_enqueueCacheRemoval(_vidhiStepsCacheKey, stepDelta.deletedIds));
+        unawaited(
+          _enqueueCacheRemoval(_vidhiStepsCacheKey, stepDelta.deletedIds),
+        );
         changedAny = true;
       }
       if (rawSteps.isNotEmpty) {

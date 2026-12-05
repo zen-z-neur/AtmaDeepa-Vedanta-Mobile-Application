@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +15,22 @@ import 'atma_skeletons.dart';
 
 /// Renders a sacred symbol, custom user photo, or initial badge for a seeker.
 class SeekerAvatar extends StatelessWidget {
+  static final Map<String, Uint8List> _base64ImageCache = <String, Uint8List>{};
+
+  static Uint8List _decodeCachedBase64(String key, String encoded) {
+    final existing = _base64ImageCache.remove(key);
+    if (existing != null) {
+      _base64ImageCache[key] = existing;
+      return existing;
+    }
+    final bytes = base64Decode(encoded);
+    if (_base64ImageCache.length >= 24) {
+      _base64ImageCache.remove(_base64ImageCache.keys.first);
+    }
+    _base64ImageCache[key] = bytes;
+    return bytes;
+  }
+
   const SeekerAvatar({
     super.key,
     this.avatarUrl,
@@ -138,7 +155,7 @@ class SeekerAvatar extends StatelessWidget {
       final commaIndex = url.indexOf(',');
       if (commaIndex != -1) {
         try {
-          final bytes = base64Decode(url.substring(commaIndex + 1));
+          final bytes = _decodeCachedBase64(url, url.substring(commaIndex + 1));
           return _buildImageCircle(
             child: Image.memory(
               bytes,
@@ -195,9 +212,7 @@ class SeekerAvatar extends StatelessWidget {
           cacheHeight: targetPixels,
           gaplessPlayback: true,
           loadingBuilder: (context, child, loadingProgress) =>
-              loadingProgress == null
-              ? child
-              : AtmaAvatarSkeleton(size: size),
+              loadingProgress == null ? child : AtmaAvatarSkeleton(size: size),
           frameBuilder: (ctx, child, frame, sync) => atmaImageFrameTransition(
             context: ctx,
             child: child,
@@ -674,11 +689,7 @@ class _AvatarSourceCard extends StatelessWidget {
               child: Center(
                 child:
                     leading ??
-                    Icon(
-                      icon,
-                      size: 22,
-                      color: theme.colorScheme.primary,
-                    ),
+                    Icon(icon, size: 22, color: theme.colorScheme.primary),
               ),
             ),
             const SizedBox(height: 6),

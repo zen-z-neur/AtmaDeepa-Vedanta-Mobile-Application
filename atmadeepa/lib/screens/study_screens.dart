@@ -625,9 +625,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               : Colors.white.withValues(alpha: 0.84),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: AtmaColors.glassEdge(
-              context,
-            ).withValues(alpha: isDark ? 0.22 : 0.35),
+            color: AtmaColors.glassEdge(context)
+                .withValues(alpha: isDark ? 0.22 : 0.35),
           ),
         ),
         child: Material(
@@ -1148,9 +1147,8 @@ class WordDetailScreen extends StatelessWidget {
                           : Colors.white.withValues(alpha: 0.84),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: AtmaColors.glassEdge(
-                          context,
-                        ).withValues(alpha: isDark ? 0.22 : 0.35),
+                        color: AtmaColors.glassEdge(context)
+                            .withValues(alpha: isDark ? 0.22 : 0.35),
                       ),
                     ),
                     child: Material(
@@ -1218,9 +1216,8 @@ class WordDetailScreen extends StatelessWidget {
         color: bgColor,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AtmaColors.glassEdge(
-            context,
-          ).withValues(alpha: isDark ? 0.22 : 0.35),
+          color: AtmaColors.glassEdge(context)
+              .withValues(alpha: isDark ? 0.22 : 0.35),
         ),
       ),
       child: Row(
@@ -1278,47 +1275,46 @@ class _SavedScreenState extends State<SavedScreen> {
                       .contains(query.toLowerCase()),
             )
             .toList();
-        return Scaffold(
-          appBar: PageHeader(title: 'सङ्गृहीतमन्त्राः', onBack: app.back),
-          body: ContentList(
-            children: [
-              if (app.isOffline) ...[
-                AccessRestrictionBanner(app: app, compact: true),
-                const SizedBox(height: 12),
-              ],
-              if (all.isEmpty)
-                Builder(
-                  builder: (context) {
-                    final catalog = app.catalog;
-                    final hasSavedOrNotes =
-                        app.savedIds.isNotEmpty || app.verseNotes.isNotEmpty;
-                    final stillHydrating =
-                        hasSavedOrNotes &&
-                        catalog is LocalCatalog &&
-                        catalog.isSplitCatalog &&
-                        catalog.scriptures.any(
-                          (s) => !catalog.isScriptureHydrated(s.id),
-                        );
-                    if (stillHydrating) {
-                      return const AtmaListSkeleton(
-                        itemCount: 3,
-                        hasLeadingThumbnail: true,
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                      );
-                    }
-                    return EmptyState(
-                      icon: Icons.bookmark_border_rounded,
-                      title: 'शान्तिः · No Bookmarked Verses',
-                      message: 'Save a passage while reading to return to it for daily contemplation.',
-                      action: AtmaFilledButton.icon(
-                        onPressed: () => app.go(Destination.darshanam),
-                        icon: const Icon(Icons.explore_outlined),
-                        label: const AtmaText('Explore Scriptures'),
-                      ),
-                    );
-                  },
-                )
-              else ...[
+        final items = <WidgetBuilder>[
+          if (app.isOffline)
+            (_) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AccessRestrictionBanner(app: app, compact: true),
+            ),
+          if (all.isEmpty)
+            (context) {
+              final catalog = app.catalog;
+              final hasSavedOrNotes =
+                  app.savedIds.isNotEmpty || app.verseNotes.isNotEmpty;
+              final stillHydrating =
+                  hasSavedOrNotes &&
+                  catalog is LocalCatalog &&
+                  catalog.isSplitCatalog &&
+                  catalog.scriptures.any(
+                    (s) => !catalog.isScriptureHydrated(s.id),
+                  );
+              if (stillHydrating) {
+                return const AtmaListSkeleton(
+                  itemCount: 3,
+                  hasLeadingThumbnail: true,
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                );
+              }
+              return EmptyState(
+                icon: Icons.bookmark_border_rounded,
+                title: 'शान्तिः · No Bookmarked Verses',
+                message: 'Save a passage while reading to return to it for daily contemplation.',
+                action: AtmaFilledButton.icon(
+                  onPressed: () => app.go(Destination.darshanam),
+                  icon: const Icon(Icons.explore_outlined),
+                  label: const AtmaText('Explore Scriptures'),
+                ),
+              );
+            }
+          else ...[
+            (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 TextField(
                   onChanged: (v) => setState(() => query = v),
                   decoration: InputDecoration(
@@ -1367,174 +1363,179 @@ class _SavedScreenState extends State<SavedScreen> {
                   onChanged: (v) => setState(() => scriptureId = v!),
                 ),
                 const SizedBox(height: 20),
-                for (final verse in results) ...[
-                  Panel(
-                    tone: AtmaTone.scripture,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            BookThumbnail(
-                              assetPath: app.catalog
-                                  .scripture(verse.scriptureId)
-                                  .coverAssetPath,
-                              width: 22,
-                              height: 32,
-                              elevation: 1.5,
-                              showSpine: false,
-                              fallbackSymbol: app.catalog
-                                  .scripture(verse.scriptureId)
-                                  .symbol,
-                              fallbackTitle: app.catalog
-                                  .scripture(verse.scriptureId)
-                                  .latinMonogram,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: AtmaText(
-                                '${app.catalog.scripture(verse.scriptureId).title} · ${verse.location}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
+              ],
+            ),
+            for (final verse in results)
+              (context) => Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Panel(
+                  tone: AtmaTone.scripture,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          BookThumbnail(
+                            assetPath: app.catalog
+                                .scripture(verse.scriptureId)
+                                .coverAssetPath,
+                            width: 22,
+                            height: 32,
+                            elevation: 1.5,
+                            showSpine: false,
+                            fallbackSymbol: app.catalog
+                                .scripture(verse.scriptureId)
+                                .symbol,
+                            fallbackTitle: app.catalog
+                                .scripture(verse.scriptureId)
+                                .latinMonogram,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: AtmaText(
+                              '${app.catalog.scripture(verse.scriptureId).title} · ${verse.location}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
-                            IconButton(
-                              tooltip: context.tr('Remove bookmark'),
-                              icon: const Icon(Icons.bookmark_rounded),
-                              onPressed: () {
-                                app.toggleSaved(verse.id);
-                                showMessage(
-                                  context,
-                                  'Bookmark removed',
-                                  actionLabel: 'Undo',
-                                  onAction: () => app.toggleSaved(verse.id),
-                                  duration: const Duration(milliseconds: 3200),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          verse.original,
-                          locale: const Locale('sa'),
-                          style: AtmaType.scripture(
-                            fontName: app.sanskritFont,
-                            size: 19 * app.fontScale,
-                            height: 1.45,
                           ),
-                        ),
-                        if (app.visibleLayers.contains(
-                          VerseLayer.transliteration,
-                        )) ...[
-                          const SizedBox(height: 14),
-                          AtmaText(
-                            verse.transliteration,
-                            translate: false,
-                            style: TextStyle(
-                              fontStyle: FontStyle.italic,
-                              color: AtmaColors.muted(context),
-                              height: 1.6,
-                            ),
-                          ),
-                        ],
-                        const Divider(),
-                        AtmaText(
-                          verse.meaningFor(app.readingLanguage.code),
-                          translate: false,
-                          style: const TextStyle(fontSize: 15, height: 1.7),
-                        ),
-                        if (app.hasVerseNote(verse.id)) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary
-                                  .withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.edit_note_rounded,
-                                  size: 18,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    app.getVerseNote(verse.id),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontStyle: FontStyle.italic,
-                                      height: 1.45,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 5,
-                          children: [
-                            for (final c in verse.concepts.take(3)) Tag(c),
-                          ],
-                        ),
-                        const SizedBox(height: 13),
-                        Row(
-                          children: [
-                            IconButton(
-                              tooltip: context.tr('Copy verse'),
-                              onPressed: () => copyText(
+                          IconButton(
+                            tooltip: context.tr('Remove bookmark'),
+                            icon: const Icon(Icons.bookmark_rounded),
+                            onPressed: () {
+                              app.toggleSaved(verse.id);
+                              showMessage(
                                 context,
-                                '${verse.reference}\n${verse.original}\n${verse.meaningFor(app.readingLanguage.code)}',
-                              ),
-                              icon: const Icon(Icons.copy_outlined, size: 20),
-                            ),
-                            IconButton(
-                              tooltip: context.tr('Share verse'),
-                              onPressed: () => sharePassage(context, verse),
-                              icon: const Icon(
-                                Icons.ios_share_rounded,
-                                size: 20,
-                              ),
-                            ),
-                            const Spacer(),
-                            TextButton.icon(
-                              onPressed: () => app.openPassage(verse.id),
-                              iconAlignment: IconAlignment.end,
-                              icon: const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 17,
-                              ),
-                              label: const AtmaText('Read in Context'),
-                            ),
-                          ],
+                                'Bookmark removed',
+                                actionLabel: 'Undo',
+                                onAction: () => app.toggleSaved(verse.id),
+                                duration: const Duration(milliseconds: 3200),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        verse.original,
+                        locale: const Locale('sa'),
+                        style: AtmaType.scripture(
+                          fontName: app.sanskritFont,
+                          size: 19 * app.fontScale,
+                          height: 1.45,
+                        ),
+                      ),
+                      if (app.visibleLayers.contains(
+                        VerseLayer.transliteration,
+                      )) ...[
+                        const SizedBox(height: 14),
+                        AtmaText(
+                          verse.transliteration,
+                          translate: false,
+                          style: TextStyle(
+                            fontStyle: FontStyle.italic,
+                            color: AtmaColors.muted(context),
+                            height: 1.6,
+                          ),
                         ),
                       ],
-                    ),
+                      const Divider(),
+                      AtmaText(
+                        verse.meaningFor(app.readingLanguage.code),
+                        translate: false,
+                        style: const TextStyle(fontSize: 15, height: 1.7),
+                      ),
+                      if (app.hasVerseNote(verse.id)) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary
+                                .withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.edit_note_rounded,
+                                size: 18,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  app.getVerseNote(verse.id),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontStyle: FontStyle.italic,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 5,
+                        children: [
+                          for (final c in verse.concepts.take(3)) Tag(c),
+                        ],
+                      ),
+                      const SizedBox(height: 13),
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: context.tr('Copy verse'),
+                            onPressed: () => copyText(
+                              context,
+                              '${verse.reference}\n${verse.original}\n${verse.meaningFor(app.readingLanguage.code)}',
+                            ),
+                            icon: const Icon(Icons.copy_outlined, size: 20),
+                          ),
+                          IconButton(
+                            tooltip: context.tr('Share verse'),
+                            onPressed: () => sharePassage(context, verse),
+                            icon: const Icon(Icons.ios_share_rounded, size: 20),
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => app.openPassage(verse.id),
+                            iconAlignment: IconAlignment.end,
+                            icon: const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 17,
+                            ),
+                            label: const AtmaText('Read in Context'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 14),
-                ],
-                if (results.isEmpty)
-                  const EmptyState(
-                    icon: Icons.search_off_rounded,
-                    title: 'No saved matches',
-                    message: 'Try another filter.',
-                  ),
-              ],
-            ],
+                ),
+              ),
+            if (results.isEmpty)
+              (_) => const EmptyState(
+                icon: Icons.search_off_rounded,
+                title: 'No saved matches',
+                message: 'Try another filter.',
+              ),
+          ],
+        ];
+        return Scaffold(
+          appBar: PageHeader(title: 'सङ्गृहीतमन्त्राः', onBack: app.back),
+          body: ContentList.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) => items[index](context),
           ),
         );
       },
@@ -2425,9 +2426,8 @@ Answer in $language. Keep it lucid, elegant, and directly to the point. Start di
                   : Colors.white.withValues(alpha: 0.84),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AtmaColors.glassEdge(
-                  context,
-                ).withValues(alpha: isDark ? 0.22 : 0.35),
+                color: AtmaColors.glassEdge(context)
+                    .withValues(alpha: isDark ? 0.22 : 0.35),
               ),
             ),
             child: TextField(

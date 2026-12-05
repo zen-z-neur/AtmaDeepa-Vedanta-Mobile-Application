@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -33,20 +31,10 @@ class InnerStateGuidanceScreen extends StatefulWidget {
 }
 
 class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
-    with TickerProviderStateMixin {
-  late final AnimationController _orbitController;
-  late final AnimationController _snapController;
-
-  double _wheelAngle = math.pi / 2;
-  double _snapStartAngle = math.pi / 2;
-  double _snapTargetAngle = math.pi / 2;
-
-  int? _selectedIndex = 0;
+    with SingleTickerProviderStateMixin {
+  int _selectedIndex = 0;
   late final TabController _guidanceTabController;
   final Set<String> _completedSteps = <String>{};
-
-  bool get _isTestEnv =>
-      WidgetsBinding.instance.runtimeType.toString().contains('Test');
 
   @override
   void initState() {
@@ -60,101 +48,13 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
       if (found != -1) initIdx = found;
     }
     _selectedIndex = initIdx;
-
-    final count = kInnerStates.length;
-    final step = (2 * math.pi) / count;
-    _wheelAngle = (math.pi / 2 - initIdx * step) % (2 * math.pi);
-    _snapStartAngle = _wheelAngle;
-    _snapTargetAngle = _wheelAngle;
-
-    _orbitController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 48),
-    )..addListener(_onOrbitTick);
-
-    _snapController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 620),
-    )..addListener(_onSnapTick);
-
     _guidanceTabController = TabController(length: 2, vsync: this);
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (!_isTestEnv && !MediaQuery.disableAnimationsOf(context)) {
-        _orbitController.repeat();
-      }
-    });
-  }
-
-  void _onOrbitTick() {
-    if (_snapController.isAnimating || !mounted) return;
-    setState(() {
-      _wheelAngle = (_wheelAngle + 0.0022) % (2 * math.pi);
-    });
-  }
-
-  void _onSnapTick() {
-    if (!mounted) return;
-    final t = Curves.easeOutCubic.transform(_snapController.value);
-    setState(() {
-      _wheelAngle = _snapStartAngle + (_snapTargetAngle - _snapStartAngle) * t;
-    });
   }
 
   @override
   void dispose() {
-    _orbitController.dispose();
-    _snapController.dispose();
     _guidanceTabController.dispose();
     super.dispose();
-  }
-
-  void _selectStateIndex(int index) {
-    final count = kInnerStates.length;
-    final step = (2 * math.pi) / count;
-    final desiredMod = (math.pi / 2 - index * step) % (2 * math.pi);
-    final currentMod = _wheelAngle % (2 * math.pi);
-
-    double delta = desiredMod - currentMod;
-    if (delta > math.pi) delta -= 2 * math.pi;
-    if (delta < -math.pi) delta += 2 * math.pi;
-
-    setState(() {
-      _selectedIndex = index;
-      _snapStartAngle = _wheelAngle;
-      _snapTargetAngle = _wheelAngle + delta;
-    });
-
-    if (_isTestEnv || MediaQuery.disableAnimationsOf(context)) {
-      setState(() {
-        _wheelAngle = _snapTargetAngle;
-      });
-    } else {
-      _snapController.forward(from: 0).then((_) {
-        if (mounted &&
-            !_isTestEnv &&
-            !MediaQuery.disableAnimationsOf(context)) {
-          _orbitController.repeat();
-        }
-      });
-    }
-  }
-
-  int _frontMostIndex() {
-    final count = kInnerStates.length;
-    final step = (2 * math.pi) / count;
-    int bestIdx = 0;
-    double bestSin = -2.0;
-    for (int i = 0; i < count; i++) {
-      final theta = _wheelAngle + i * step;
-      final s = math.sin(theta);
-      if (s > bestSin) {
-        bestSin = s;
-        bestIdx = i;
-      }
-    }
-    return bestIdx;
   }
 
   void _seekAcharyaGuidance(InnerStateItem state, [String? initialPrompt]) {
@@ -187,7 +87,7 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
         final isDark = theme.brightness == Brightness.dark;
         final lang = widget.app.uiLanguage;
         final gender = widget.app.effectiveGender;
-        final focusedIndex = _selectedIndex ?? _frontMostIndex();
+        final focusedIndex = _selectedIndex;
         final focusedState = kInnerStates[focusedIndex];
         final accent = focusedState.accentFor(isDark);
         final verse =
@@ -231,15 +131,17 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Top Dynamic Rotating Wheel (Concentric layout, always orbiting)
-                  _buildRotatingWheel(
-                    context: context,
-                    focusedIndex: focusedIndex,
-                    focusedState: focusedState,
-                    gender: gender,
-                    lang: lang,
+                  // 1. Top Dynamic Rotating Wheel (paint-only Flow + CustomPaint)
+                  BhavaChakraWheel(
                     isDark: isDark,
-                    accent: accent,
+                    lang: lang,
+                    gender: gender,
+                    initialStateId: widget.initialStateId,
+                    onFocusedChanged: (idx) {
+                      if (_selectedIndex != idx) {
+                        setState(() => _selectedIndex = idx);
+                      }
+                    },
                   ),
 
                   const SizedBox(height: 18),
@@ -498,305 +400,6 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
           ),
         );
       },
-    );
-  }
-
-  /// Builds the dynamic rotating Bhava-Chakra wheel concentric to the rings.
-  Widget _buildRotatingWheel({
-    required BuildContext context,
-    required int focusedIndex,
-    required InnerStateItem focusedState,
-    required String gender,
-    required AppLanguage lang,
-    required bool isDark,
-    required Color accent,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxW = constraints.maxWidth;
-        final wheelSize = maxW.clamp(300.0, 360.0);
-        final center = Offset(wheelSize / 2, wheelSize / 2);
-        final orbitRadius = wheelSize * 0.355;
-        final innerRadius = wheelSize * 0.19;
-        final hubRadius = wheelSize * 0.17;
-        final count = kInnerStates.length;
-        final stepAngle = (2 * math.pi) / count;
-        final focusedAngle = _wheelAngle + focusedIndex * stepAngle;
-
-        return Center(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onPanStart: (_) => _snapController.stop(),
-            onPanUpdate: (details) {
-              final dx = details.localPosition.dx - center.dx;
-              final dy = details.localPosition.dy - center.dy;
-              final dist = math.sqrt(dx * dx + dy * dy);
-              if (dist < 24) return;
-              final deltaAngle =
-                  (details.delta.dx * (-dy) + details.delta.dy * dx) /
-                  (dist * dist * 1.15);
-              setState(() {
-                _wheelAngle = (_wheelAngle + deltaAngle) % (2 * math.pi);
-                _selectedIndex = _frontMostIndex();
-              });
-            },
-            onPanEnd: (_) {
-              if (!_isTestEnv && !MediaQuery.disableAnimationsOf(context)) {
-                _orbitController.repeat();
-              }
-            },
-            child: SizedBox(
-              width: wheelSize,
-              height: wheelSize,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  // Ambient radial glow behind wheel
-                  Container(
-                    width: wheelSize * 0.88,
-                    height: wheelSize * 0.88,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          accent.withValues(alpha: isDark ? 0.18 : 0.13),
-                          AtmaColors.gold.withValues(
-                            alpha: isDark ? 0.06 : 0.05,
-                          ),
-                          Colors.transparent,
-                        ],
-                        stops: const [0.0, 0.58, 1.0],
-                      ),
-                    ),
-                  ),
-
-                  // Sacred Mandala & Concentric Orbital Rings Painter
-                  CustomPaint(
-                    size: Size(wheelSize, wheelSize),
-                    painter: BhavaChakraPainter(
-                      wheelAngle: _wheelAngle,
-                      nodeCount: count,
-                      accentColor: accent,
-                      isDark: isDark,
-                      orbitRadius: orbitRadius,
-                      innerRadius: innerRadius,
-                      focusedAngle: focusedAngle,
-                    ),
-                  ),
-
-                  // Center Focal Hub
-                  Container(
-                    width: hubRadius * 2,
-                    height: hubRadius * 2,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: isDark ? 0.38 : 0.25),
-                          blurRadius: 24,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ClipOval(
-                          child: CloudAssetManager.instance.buildImage(
-                            assetPath: focusedState.assetForGender(gender),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Container(
-                              color: accent.withValues(alpha: 0.2),
-                              child: Icon(
-                                focusedState.icon,
-                                color: accent,
-                                size: 36,
-                              ),
-                            ),
-                          ),
-                        ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                Colors.black.withValues(alpha: 0.15),
-                                Colors.black.withValues(alpha: 0.72),
-                              ],
-                              stops: const [0.0, 0.52, 1.0],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 8,
-                          right: 8,
-                          bottom: 12,
-                          child: Text(
-                            focusedState.titleFor(lang),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFFFFE5A3),
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Orbiting 9 Nodes — Concentric to orbital ring
-                  for (int i = 0; i < count; i++)
-                    _buildOrbitingNode(
-                      context: context,
-                      index: i,
-                      state: kInnerStates[i],
-                      center: center,
-                      orbitRadius: orbitRadius,
-                      stepAngle: stepAngle,
-                      isFocused: i == focusedIndex,
-                      gender: gender,
-                      lang: lang,
-                      isDark: isDark,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildOrbitingNode({
-    required BuildContext context,
-    required int index,
-    required InnerStateItem state,
-    required Offset center,
-    required double orbitRadius,
-    required double stepAngle,
-    required bool isFocused,
-    required String gender,
-    required AppLanguage lang,
-    required bool isDark,
-  }) {
-    final theta = _wheelAngle + index * stepAngle;
-    final x = center.dx + orbitRadius * math.cos(theta);
-    final y = center.dy + orbitRadius * math.sin(theta);
-    final depthFactor = (math.sin(theta) + 1.0) / 2.0;
-    final nodeSize = 46.0 + depthFactor * 16.0;
-    final accent = state.accentFor(isDark);
-    const boxWidth = 96.0;
-
-    return Positioned(
-      left: x - boxWidth / 2,
-      top: y - nodeSize / 2,
-      width: boxWidth,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _selectStateIndex(index),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            AnimatedScale(
-              scale: isFocused ? 1.15 : 1.0,
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutBack,
-              child: Container(
-                width: nodeSize,
-                height: nodeSize,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isFocused
-                        ? accent
-                        : accent.withValues(alpha: 0.35 + depthFactor * 0.40),
-                    width: isFocused ? 2.8 : 1.6,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isFocused
-                          ? accent.withValues(alpha: 0.50)
-                          : Colors.black.withValues(
-                              alpha: isDark ? 0.35 : 0.12,
-                            ),
-                      blurRadius: isFocused ? 14 : 6,
-                      spreadRadius: isFocused ? 2 : 0,
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    ClipOval(
-                      child: CloudAssetManager.instance.buildImage(
-                        assetPath: state.assetForGender(gender),
-                        fit: BoxFit.cover,
-                        width: nodeSize,
-                        height: nodeSize,
-                      ),
-                    ),
-                    Positioned(
-                      right: -2,
-                      bottom: -2,
-                      child: Container(
-                        padding: const EdgeInsets.all(3.5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accent,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 3,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          state.icon,
-                          size: (10 + depthFactor * 3.5).clamp(10.0, 13.5),
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 3),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? AtmaColors.surfaceDark.withValues(alpha: 0.92)
-                    : Colors.white.withValues(alpha: 0.94),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                state.titleFor(lang),
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isFocused ? FontWeight.w700 : FontWeight.w600,
-                  color: isFocused
-                      ? accent
-                      : (isDark
-                            ? Colors.white.withValues(alpha: 0.88)
-                            : Colors.black.withValues(alpha: 0.88)),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1101,9 +704,7 @@ class _InnerStateGuidanceScreenState extends State<InnerStateGuidanceScreen>
                         child: Icon(
                           isDone ? Icons.check_circle_rounded : step.icon,
                           size: 20,
-                          color: isDone
-                              ? AtmaColors.touchUp(context)
-                              : accent,
+                          color: isDone ? AtmaColors.touchUp(context) : accent,
                         ),
                       ),
                       const SizedBox(width: 12),

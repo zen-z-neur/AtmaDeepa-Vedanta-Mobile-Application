@@ -778,7 +778,9 @@ class AtmaBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: AtmaColors.backgroundGradient(context)),
+      decoration: BoxDecoration(
+        gradient: AtmaColors.backgroundGradient(context),
+      ),
       child: child,
     );
   }
@@ -882,6 +884,8 @@ class AtmaNavigationDock extends StatelessWidget {
   final bool scrolling;
   final int sanghaUnreadCount;
 
+  static final Map<Object, double> _heightCache = <Object, double>{};
+
   @override
   Widget build(BuildContext context) {
     final selected = switch (destination) {
@@ -890,9 +894,10 @@ class AtmaNavigationDock extends StatelessWidget {
       Destination.sangha => 4,
       _ => 0,
     };
-    final large = MediaQuery.textScalerOf(context).scale(11) > 16;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final large = textScaler.scale(11) > 16;
     final minimumHeight = large
-        ? math.max(80.0, MediaQuery.textScalerOf(context).scale(10) * 3.2 + 40)
+        ? math.max(80.0, textScaler.scale(10) * 3.2 + 40)
         : 56.0;
     const topInset = 29.0;
     final entries = <(IconData, IconData, String, VoidCallback)>[
@@ -939,44 +944,64 @@ class AtmaNavigationDock extends StatelessWidget {
     ];
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final textDirection = Directionality.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final baseBodyStyle = Theme.of(context).textTheme.bodyMedium;
     return LayoutBuilder(
       builder: (context, constraints) {
         final dockWidth = math.min(constraints.maxWidth, 620.0);
-        final labelWidth = math.max(1.0, (dockWidth - 12) / entries.length);
-        var height = minimumHeight;
-        for (var index = 0; index < entries.length; index++) {
-          final label = context.displayText(
-            entries[index].$3.split('\n').first,
-            translate: true,
-          );
-          final painter = TextPainter(
-            text: TextSpan(
-              text: label,
-              style: Theme.of(context).textTheme.bodyMedium?.merge(
-                AtmaType.forText(
-                  label,
-                  _dockLabelStyle(
-                    context,
-                    large: large,
-                    selected: index != 2 && selected == index,
+        final cacheKey = (
+          dockWidth,
+          textScaler,
+          locale,
+          textDirection,
+          app.uiLanguage,
+          large,
+          selected,
+        );
+        var height = _heightCache[cacheKey];
+        if (height == null) {
+          final labelWidth = math.max(1.0, (dockWidth - 12) / entries.length);
+          var measuredHeight = minimumHeight;
+          for (var index = 0; index < entries.length; index++) {
+            final label = context.displayText(
+              entries[index].$3.split('\n').first,
+              translate: true,
+            );
+            final painter = TextPainter(
+              text: TextSpan(
+                text: label,
+                style: baseBodyStyle?.merge(
+                  AtmaType.forText(
+                    label,
+                    _dockLabelStyle(
+                      context,
+                      large: large,
+                      selected: index != 2 && selected == index,
+                    ),
                   ),
                 ),
               ),
-            ),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-            locale: Localizations.maybeLocaleOf(context),
-            maxLines: large ? 2 : 1,
-            ellipsis: '…',
-          )..layout(maxWidth: labelWidth);
-          final reservedHeight = index == 2
-              ? (large ? 36.0 : 38.0) + (large ? 0.0 : 1.0)
-              : (large ? 23.0 : 22.0) + 3.0;
-          height = math.max(
-            height,
-            (reservedHeight + painter.height).ceilToDouble(),
-          );
-          painter.dispose();
+              textDirection: textDirection,
+              textScaler: textScaler,
+              locale: locale,
+              maxLines: large ? 2 : 1,
+              ellipsis: '…',
+            )..layout(maxWidth: labelWidth);
+            final reservedHeight = index == 2
+                ? (large ? 36.0 : 38.0) + (large ? 0.0 : 1.0)
+                : (large ? 23.0 : 22.0) + 3.0;
+            measuredHeight = math.max(
+              measuredHeight,
+              (reservedHeight + painter.height).ceilToDouble(),
+            );
+            painter.dispose();
+          }
+          if (_heightCache.length >= 24) {
+            _heightCache.clear();
+          }
+          _heightCache[cacheKey] = measuredHeight;
+          height = measuredHeight;
         }
         return RepaintBoundary(
           child: Center(
@@ -990,23 +1015,19 @@ class AtmaNavigationDock extends StatelessWidget {
                   children: [
                     Positioned.fill(
                       top: topInset,
-                      child: CustomPaint(
-                        child: ClipPath(
-                          key: const ValueKey('navigation-dock-center-cradle'),
-                          clipper: const _NavigationDockClipper(),
-                          clipBehavior: Clip.antiAlias,
-                          child: AtmaGlass(
-                            key: const ValueKey('tonal-navigation-dock'),
-                            radius: 0,
-                            border: false,
-                            tint: dark
-                                ? AtmaColors.navDark
-                                : AtmaColors.navLight,
-                            fillOpacity: 1.0,
-                            blurBackground: false,
-                            shadow: false,
-                            child: const SizedBox.expand(),
-                          ),
+                      child: ClipPath(
+                        key: const ValueKey('navigation-dock-center-cradle'),
+                        clipper: const _NavigationDockClipper(),
+                        clipBehavior: Clip.antiAlias,
+                        child: AtmaGlass(
+                          key: const ValueKey('tonal-navigation-dock'),
+                          radius: 0,
+                          border: false,
+                          tint: dark ? AtmaColors.navDark : AtmaColors.navLight,
+                          fillOpacity: 1.0,
+                          blurBackground: false,
+                          shadow: false,
+                          child: const SizedBox.expand(),
                         ),
                       ),
                     ),
@@ -1088,7 +1109,11 @@ class _NavigationDockClipper extends CustomClipper<Path> {
   static const double _cradleRadius = 34;
   static const double _cradleCenterY = 0;
 
+  static final Map<Size, Path> _pathCache = <Size, Path>{};
+
   static Path pathFor(Size size) {
+    final cached = _pathCache[size];
+    if (cached != null) return cached;
     final host = Offset.zero & size;
     final roundedHost = Path()
       ..addRRect(
@@ -1106,11 +1131,16 @@ class _NavigationDockClipper extends CustomClipper<Path> {
       host,
       guest,
     );
-    return Path.combine(
+    final path = Path.combine(
       PathOperation.intersect,
       roundedHost,
       smoothlyNotchedHost,
     );
+    if (_pathCache.length >= 8) {
+      _pathCache.clear();
+    }
+    _pathCache[size] = path;
+    return path;
   }
 
   @override
@@ -1667,9 +1697,7 @@ class Panel extends StatelessWidget {
       color:
           tone?.surface(context) ??
           (tinted
-              ? (dark
-                    ? AtmaColors.accentTintDark
-                    : AtmaColors.accentTintLight)
+              ? (dark ? AtmaColors.accentTintDark : AtmaColors.accentTintLight)
               : null),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AtmaTokens.radiusLg),
@@ -1852,39 +1880,39 @@ class BookThumbnail extends StatelessWidget {
                         _buildCoverContent(context, width, computedHeight, rev),
                   ),
 
-              // 2. Realistic 3D Left Spine Lighting
-              if (showSpine)
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: math.max(6.0, width * 0.085),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.65),
-                          Colors.white.withValues(alpha: 0.22),
-                          Colors.white.withValues(alpha: 0.03),
-                          Colors.black.withValues(alpha: 0.40),
-                          Colors.transparent,
-                        ],
-                        stops: const [0.0, 0.22, 0.45, 0.85, 1.0],
+                // 2. Realistic 3D Left Spine Lighting
+                if (showSpine)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: math.max(6.0, width * 0.085),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.65),
+                            Colors.white.withValues(alpha: 0.22),
+                            Colors.white.withValues(alpha: 0.03),
+                            Colors.black.withValues(alpha: 0.40),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.22, 0.45, 0.85, 1.0],
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-              // 3. Subtle Right Edge Page Rim
-              Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                width: 1.5,
-                child: Container(color: Colors.white.withValues(alpha: 0.18)),
-              ),
+                // 3. Subtle Right Edge Page Rim
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 1.5,
+                  child: Container(color: Colors.white.withValues(alpha: 0.18)),
+                ),
               ],
             ),
           ),
@@ -2934,9 +2962,9 @@ Future<void> showSanskritFontPicker(BuildContext context, AppController app) {
                                       size: 19,
                                       weight: FontWeight.w500,
                                       height: 1.35,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurface,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                     ),
                                   ),
                                 ),
@@ -3133,9 +3161,8 @@ Future<void> showLayerEditor(
                           size: index == 0 ? 22 : 28,
                           color: index == 0
                               ? AtmaColors.muted(context)
-                              : AtmaColors.accent(
-                                  context,
-                                ).withValues(alpha: 0.78),
+                              : AtmaColors.accent(context)
+                                    .withValues(alpha: 0.78),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
