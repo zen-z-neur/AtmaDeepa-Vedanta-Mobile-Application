@@ -13,7 +13,7 @@ void main() {
   });
 
   testWidgets(
-    'Scroll state is remembered during session and forgotten when session ends',
+    'Verse scroll state is remembered when leaving and reopening the reader',
     (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1;
@@ -99,15 +99,14 @@ void main() {
       );
       expect(scrollable0RestoredState.position.pixels, equals(savedOffset));
 
-      // When the reader session is closed (user navigates back / exits reading session):
+      // Leaving the reader preserves each verse's scroll position.
       app.back();
       await tester.pumpAndSettle();
 
-      // All verse scroll offsets from the closed session are completely disposed
-      expect(app.getScrollOffset('verse:${verses[0].id}'), 0.0);
+      expect(app.getScrollOffset('verse:${verses[0].id}'), savedOffset);
       expect(app.getScrollOffset('verse:${verses[1].id}'), 0.0);
 
-      // Reopening the verse starts a fresh session, always from the top (offset 0.0)
+      // Reopening the verse restores the previous position.
       app.openPassage(verses[0].id);
       await tester.pumpAndSettle();
 
@@ -123,8 +122,8 @@ void main() {
             )
             .first,
       );
-      expect(reenteredScrollable0State.position.pixels, 0.0);
-      expect(app.getScrollOffset('verse:${verses[0].id}'), 0.0);
+      expect(reenteredScrollable0State.position.pixels, savedOffset);
+      expect(app.getScrollOffset('verse:${verses[0].id}'), savedOffset);
     },
   );
 

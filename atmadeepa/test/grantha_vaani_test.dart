@@ -115,21 +115,78 @@ void main() {
         findsOneWidget,
       );
       // Full-scripture virtualized scrolling: all verses are reachable via scroll
-      final listView = tester.widget<ListView>(
-        find.byKey(const ValueKey('grantha_vaani_list')),
-      );
+      final granthaListKey = const ValueKey('grantha_vaani_list_isha_ch1');
+      final granthaListFinder = find.byKey(granthaListKey);
+      final listView = tester.widget<ListView>(granthaListFinder);
       final delegate = listView.childrenDelegate as SliverChildBuilderDelegate;
       expect(delegate.estimatedChildCount, catalog.versesFor('isha').length);
 
       // Scroll down into unloaded verses: dynamically hydrates and renders cards
-      await tester.drag(
-        find.byKey(const ValueKey('grantha_vaani_list')),
-        const Offset(0, -1800),
-      );
+      await tester.drag(granthaListFinder, const Offset(0, -1800));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
       expect(find.byType(GranthaVaaniScreen), findsOneWidget);
+      final granthaScroll = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: granthaListFinder,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      final granthaOffset = granthaScroll.position.pixels;
+      expect(granthaOffset, greaterThan(0));
+
+      await tester.tap(find.byKey(const ValueKey('approach_mode_quick_read')));
+      await tester.pumpAndSettle();
+      final quickReadListFinder = find.byKey(
+        const ValueKey('quick_read_scroll_isha_1'),
+      );
+      await tester.drag(quickReadListFinder, const Offset(0, -800));
+      await tester.pumpAndSettle();
+      final quickReadScroll = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: quickReadListFinder,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      final quickReadOffset = quickReadScroll.position.pixels;
+      expect(quickReadOffset, greaterThan(0));
+
+      await tester.tap(
+        find.byKey(const ValueKey('approach_mode_grantha_vaani')),
+      );
+      await tester.pumpAndSettle();
+      final restoredGranthaScroll = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: granthaListFinder,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(
+        restoredGranthaScroll.position.pixels,
+        closeTo(granthaOffset, 1.0),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('approach_mode_quick_read')));
+      await tester.pumpAndSettle();
+      final restoredQuickReadScroll = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: quickReadListFinder,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(
+        restoredQuickReadScroll.position.pixels,
+        closeTo(quickReadOffset, 1.0),
+      );
 
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
@@ -221,6 +278,7 @@ void main() {
         catalog,
         speechService: SanskritSpeechService(enableBackgroundTanpura: false),
       )..enterPreview();
+      app.speechEngine = SanskritSpeechService.engineDevice;
       final ishaVerses = catalog.versesFor('isha');
       expect(ishaVerses.length, greaterThanOrEqualTo(3));
 
@@ -317,6 +375,7 @@ void main() {
         catalog,
         speechService: SanskritSpeechService(enableBackgroundTanpura: false),
       )..enterPreview();
+      app.speechEngine = SanskritSpeechService.engineDevice;
       app.setGranthaVaaniPauseSeconds(1);
       final ishaVerses = catalog.versesFor('isha');
       app.openGranthaVaani(scriptureId: 'isha', verseId: ishaVerses[0].id);
@@ -336,7 +395,7 @@ void main() {
 
       final scrollableBefore = tester.state<ScrollableState>(
         find.descendant(
-          of: find.byKey(const ValueKey('grantha_vaani_list')),
+          of: find.byKey(const ValueKey('grantha_vaani_list_isha_ch1')),
           matching: find.byType(Scrollable),
         ),
       );
@@ -421,6 +480,7 @@ void main() {
         catalog,
         speechService: SanskritSpeechService(enableBackgroundTanpura: false),
       )..enterPreview();
+      app.speechEngine = SanskritSpeechService.engineDevice;
       final ishaVerses = catalog.versesFor('isha');
       app.openGranthaVaani(scriptureId: 'isha', verseId: ishaVerses[0].id);
 

@@ -564,7 +564,7 @@ void main() {
         try {
           expect(CloudAssetManager.instance.hasScriptureCorpusCached, isTrue);
 
-          final catalog = await LocalCatalog.load();
+          final catalog = await LocalCatalog.load(hydrateAllForTests: false);
           expect(catalog.isSplitCatalog, isTrue);
           expect(catalog.scriptures.length, 2);
           // Only first scripture hydrated on cold boot (instant boot, minimal RAM)

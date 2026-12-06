@@ -203,7 +203,9 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _hydrateActiveAndAdjacent();
-      _scrollToIndex(_activeIndex, animated: true);
+      if (!_hasSavedActiveChapterScrollOffset) {
+        _scrollToIndex(_activeIndex, animated: true);
+      }
     });
   }
 
@@ -319,14 +321,39 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
   }
 
   ScrollController _scrollControllerForChapter(int chapterNumber) =>
-      _chapterScrollControllers.putIfAbsent(
-        chapterNumber,
-        () => ScrollController(),
-      );
+      _chapterScrollControllers.putIfAbsent(chapterNumber, () {
+        final offsetKey = _chapterScrollOffsetKey(chapterNumber);
+        final controller = ScrollController(
+          initialScrollOffset: app.getScrollOffset(offsetKey),
+        );
+        controller.addListener(() {
+          if (controller.hasClients) {
+            app.saveScrollOffset(offsetKey, controller.offset);
+          }
+        });
+        return controller;
+      });
+
+  String _chapterScrollOffsetKey(int chapterNumber) =>
+      'grantha-vaani:$_scriptureId:chapter:$chapterNumber';
+
+  bool get _hasSavedActiveChapterScrollOffset {
+    final chapterNumber = _activeVerse?.chapter ?? _activeBookChapterNumber;
+    return app.pageScrollOffsets.containsKey(
+      _chapterScrollOffsetKey(chapterNumber),
+    );
+  }
 
   void _disposeChapterScrollControllers() {
-    for (final c in _chapterScrollControllers.values) {
-      c.dispose();
+    for (final entry in _chapterScrollControllers.entries) {
+      final controller = entry.value;
+      if (controller.hasClients) {
+        app.saveScrollOffset(
+          _chapterScrollOffsetKey(entry.key),
+          controller.offset,
+        );
+      }
+      controller.dispose();
     }
     _chapterScrollControllers.clear();
   }
@@ -340,10 +367,10 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
         _isBookShlokaMode && nextBookChapter != _lastBookChapterNum;
     if (nextScripture != _scriptureId || chapterChanged) {
       unawaited(_stopListening(fadeOut: false));
+      _disposeChapterScrollControllers();
       _scriptureId = nextScripture;
       _lastBookChapterNum = nextBookChapter;
       _lastBookLangCode = app.readingLanguage.code;
-      _disposeChapterScrollControllers();
       _itemKeys.clear();
       _itemHeights.clear();
       _numberedCache.clear();
@@ -364,7 +391,9 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _hydrateActiveAndAdjacent();
-        _scrollToIndex(_activeIndex, animated: false);
+        if (!_hasSavedActiveChapterScrollOffset) {
+          _scrollToIndex(_activeIndex, animated: false);
+        }
       });
     }
   }
@@ -1818,146 +1847,146 @@ class _GranthaVaaniScreenState extends State<GranthaVaaniScreen>
               ).withValues(alpha: dark ? 0.28 : 0.45),
             ),
           ),
-              child: Row(
-                children: [
-                  // Previous Verse Button
-                  Container(
-                    decoration: ShapeDecoration(
-                      gradient: hasPrev ? AtmaColors.actionFill(context) : null,
-                      color: hasPrev
-                          ? null
-                          : (dark
-                                ? Colors.white.withValues(alpha: 0.04)
-                                : Colors.black.withValues(alpha: 0.03)),
-                      shape: const CircleBorder(),
-                    ),
-                    child: IconButton(
-                      key: const ValueKey('grantha_vaani_prev_button'),
-                      style: IconButton.styleFrom(
-                        foregroundColor: AtmaColors.onAction,
-                        disabledForegroundColor:
-                            (dark ? Colors.white : Colors.black).withValues(
-                              alpha: 0.25,
-                            ),
-                        shape: const CircleBorder(),
-                        minimumSize: const Size(44, 44),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        padding: EdgeInsets.zero,
-                      ),
-                      tooltip: context.tr('Previous verse'),
-                      onPressed: hasPrev
-                          ? () => _selectVerseIndex(_activeIndex - 1)
-                          : null,
-                      icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                    ),
+          child: Row(
+            children: [
+              // Previous Verse Button
+              Container(
+                decoration: ShapeDecoration(
+                  gradient: hasPrev ? AtmaColors.actionFill(context) : null,
+                  color: hasPrev
+                      ? null
+                      : (dark
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : Colors.black.withValues(alpha: 0.03)),
+                  shape: const CircleBorder(),
+                ),
+                child: IconButton(
+                  key: const ValueKey('grantha_vaani_prev_button'),
+                  style: IconButton.styleFrom(
+                    foregroundColor: AtmaColors.onAction,
+                    disabledForegroundColor:
+                        (dark ? Colors.white : Colors.black).withValues(
+                          alpha: 0.25,
+                        ),
+                    shape: const CircleBorder(),
+                    minimumSize: const Size(44, 44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: EdgeInsets.zero,
                   ),
-                  const SizedBox(width: 8),
+                  tooltip: context.tr('Previous verse'),
+                  onPressed: hasPrev
+                      ? () => _selectVerseIndex(_activeIndex - 1)
+                      : null,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                ),
+              ),
+              const SizedBox(width: 8),
 
-                  // Center Start Listening / Pause Listening Button
-                  Expanded(
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: const ValueKey('grantha_vaani_start_stop_button'),
-                        borderRadius: BorderRadius.circular(26),
-                        onTap: verses.isEmpty
-                            ? null
-                            : () {
-                                HapticFeedback.mediumImpact();
-                                if (_isListening) {
-                                  unawaited(_stopListening(fadeOut: true));
-                                } else {
-                                  unawaited(_startListening());
-                                }
-                              },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 240),
-                          curve: Curves.easeOutCubic,
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: ShapeDecoration(
+              // Center Start Listening / Pause Listening Button
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const ValueKey('grantha_vaani_start_stop_button'),
+                    borderRadius: BorderRadius.circular(26),
+                    onTap: verses.isEmpty
+                        ? null
+                        : () {
+                            HapticFeedback.mediumImpact();
+                            if (_isListening) {
+                              unawaited(_stopListening(fadeOut: true));
+                            } else {
+                              unawaited(_startListening());
+                            }
+                          },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: ShapeDecoration(
                             color: AtmaColors.actionColors[
                                 Theme.of(context).brightness]!.first,
-                            shape: const StadiumBorder(),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (isProcessing)
-                                const SizedBox(
-                                  width: 17,
-                                  height: 17,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AtmaColors.onAction,
-                                  ),
-                                )
-                              else
-                                Icon(
-                                  _isListening
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  size: 21,
-                                  color: AtmaColors.onAction,
-                                ),
-                              const SizedBox(width: 7),
-                              Flexible(
-                                child: AtmaText(
-                                  _isListening ? 'Pause' : 'Start Listening',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: AtmaColors.onAction,
-                                    height: 1.15,
-                                  ),
-                                ),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (isProcessing)
+                            const SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AtmaColors.onAction,
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Next Verse Button
-                  Container(
-                    decoration: ShapeDecoration(
-                      gradient: hasNext ? AtmaColors.actionFill(context) : null,
-                      color: hasNext
-                          ? null
-                          : (dark
-                                ? Colors.white.withValues(alpha: 0.04)
-                                : Colors.black.withValues(alpha: 0.03)),
-                      shape: const CircleBorder(),
-                    ),
-                    child: IconButton(
-                      key: const ValueKey('grantha_vaani_next_button'),
-                      style: IconButton.styleFrom(
-                        foregroundColor: AtmaColors.onAction,
-                        disabledForegroundColor:
-                            (dark ? Colors.white : Colors.black).withValues(
-                              alpha: 0.25,
+                            )
+                          else
+                            Icon(
+                              _isListening
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 21,
+                              color: AtmaColors.onAction,
                             ),
-                        shape: const CircleBorder(),
-                        minimumSize: const Size(44, 44),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        padding: EdgeInsets.zero,
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: AtmaText(
+                              _isListening ? 'Pause' : 'Start Listening',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: AtmaColors.onAction,
+                                height: 1.15,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      tooltip: context.tr('Next verse'),
-                      onPressed: hasNext
-                          ? () => _selectVerseIndex(_activeIndex + 1)
-                          : null,
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 20),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
-        );
+              const SizedBox(width: 8),
+
+              // Next Verse Button
+              Container(
+                decoration: ShapeDecoration(
+                  gradient: hasNext ? AtmaColors.actionFill(context) : null,
+                  color: hasNext
+                      ? null
+                      : (dark
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : Colors.black.withValues(alpha: 0.03)),
+                  shape: const CircleBorder(),
+                ),
+                child: IconButton(
+                  key: const ValueKey('grantha_vaani_next_button'),
+                  style: IconButton.styleFrom(
+                    foregroundColor: AtmaColors.onAction,
+                    disabledForegroundColor:
+                        (dark ? Colors.white : Colors.black).withValues(
+                          alpha: 0.25,
+                        ),
+                    shape: const CircleBorder(),
+                    minimumSize: const Size(44, 44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: EdgeInsets.zero,
+                  ),
+                  tooltip: context.tr('Next verse'),
+                  onPressed: hasNext
+                      ? () => _selectVerseIndex(_activeIndex + 1)
+                      : null,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   void _handleMenu(BuildContext context, String value) {
@@ -2865,166 +2894,166 @@ class _GranthaVaaniVerseBox extends StatelessWidget {
                   : (dark ? AtmaColors.surfaceDark : AtmaColors.surfaceLight),
             ),
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Minimal top metadata row
-                  Row(
-                    children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Minimal top metadata row
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? accent.withValues(alpha: dark ? 0.26 : 0.14)
+                            : AtmaColors.badgeMass(context),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        locationLabel,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                    if (isMahavakya) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.star_rounded, size: 15, color: accent),
+                    ],
+                    const Spacer(),
+                    if (isActive && isListening)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
+                          horizontal: 9,
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: isActive
-                              ? accent.withValues(alpha: dark ? 0.26 : 0.14)
-                              : AtmaColors.badgeMass(context),
+                          gradient: AtmaColors.actionFill(context),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(
-                          locationLabel,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: accent,
-                          ),
-                        ),
-                      ),
-                      if (isMahavakya) ...[
-                        const SizedBox(width: 6),
-                        Icon(Icons.star_rounded, size: 15, color: accent),
-                      ],
-                      const Spacer(),
-                      if (isActive && isListening)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: AtmaColors.actionFill(context),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (isProcessing)
-                                const SizedBox(
-                                  width: 11,
-                                  height: 11,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 1.8,
-                                    color: AtmaColors.onAction,
-                                  ),
-                                )
-                              else
-                                const Icon(
-                                  Icons.graphic_eq_rounded,
-                                  size: 13,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isProcessing)
+                              const SizedBox(
+                                width: 11,
+                                height: 11,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.8,
                                   color: AtmaColors.onAction,
                                 ),
-                              const SizedBox(width: 4),
-                              Text(
-                                isProcessing
-                                    ? context.tr('Preparing...')
-                                    : context.tr('Chanting'),
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AtmaColors.onAction,
-                                ),
+                              )
+                            else
+                              const Icon(
+                                Icons.graphic_eq_rounded,
+                                size: 13,
+                                color: AtmaColors.onAction,
                               ),
-                            ],
-                          ),
-                        ),
-                      IconButton(
-                        key: ValueKey('grantha_vaani_open_reader_${verse.id}'),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
-                        ),
-                        tooltip: context.tr('Read in context'),
-                        onPressed: onOpenInReader,
-                        icon: Icon(
-                          Icons.menu_book_outlined,
-                          size: 18.5,
-                          color: isActive ? accent : AtmaColors.muted(context),
+                            const SizedBox(width: 4),
+                            Text(
+                              isProcessing
+                                  ? context.tr('Preparing...')
+                                  : context.tr('Chanting'),
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: AtmaColors.onAction,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
-                        ),
-                        tooltip: isSaved
-                            ? context.tr('Remove bookmark')
-                            : context.tr('Bookmark verse'),
-                        onPressed: onToggleSave,
-                        icon: Icon(
-                          isSaved
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          size: 19,
-                          color: isSaved ? accent : AtmaColors.muted(context),
-                        ),
+                    IconButton(
+                      key: ValueKey('grantha_vaani_open_reader_${verse.id}'),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Mūla Sanskritam
-                  Text(
-                    numberedText,
-                    textAlign: TextAlign.center,
-                    textHeightBehavior: const TextHeightBehavior(
-                      applyHeightToFirstAscent: false,
-                      applyHeightToLastDescent: false,
-                    ),
-                    style: AtmaType.scripture(
-                      fontName: sanskritFont,
-                      size: (isActive ? 20.5 : 19.0) * fontScale,
-                      weight: FontWeight.w600,
-                      height: 1.5,
-                      color: dark
-                          ? const Color(0xFFFFF6EE)
-                          : const Color(0xFF1E1008),
-                    ),
-                  ),
-
-                  // As It Is Meaning in the same box
-                  if (showMeaning && meaningText.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 1,
-                        color: accent.withValues(alpha: dark ? 0.35 : 0.28),
+                      tooltip: context.tr('Read in context'),
+                      onPressed: onOpenInReader,
+                      icon: Icon(
+                        Icons.menu_book_outlined,
+                        size: 18.5,
+                        color: isActive ? accent : AtmaColors.muted(context),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    Text(
-                      meaningText,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        height: 1.55,
-                        color: dark
-                            ? const Color(0xFFEDE0D6)
-                            : const Color(0xFF2D1D14),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                      tooltip: isSaved
+                          ? context.tr('Remove bookmark')
+                          : context.tr('Bookmark verse'),
+                      onPressed: onToggleSave,
+                      icon: Icon(
+                        isSaved
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        size: 19,
+                        color: isSaved ? accent : AtmaColors.muted(context),
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 14),
+
+                // Mūla Sanskritam
+                Text(
+                  numberedText,
+                  textAlign: TextAlign.center,
+                  textHeightBehavior: const TextHeightBehavior(
+                    applyHeightToFirstAscent: false,
+                    applyHeightToLastDescent: false,
+                  ),
+                  style: AtmaType.scripture(
+                    fontName: sanskritFont,
+                    size: (isActive ? 20.5 : 19.0) * fontScale,
+                    weight: FontWeight.w600,
+                    height: 1.5,
+                    color: dark
+                        ? const Color(0xFFFFF6EE)
+                        : const Color(0xFF1E1008),
+                  ),
+                ),
+
+                // As It Is Meaning in the same box
+                if (showMeaning && meaningText.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 1,
+                      color: accent.withValues(alpha: dark ? 0.35 : 0.28),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    meaningText,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      height: 1.55,
+                      color: dark
+                          ? const Color(0xFFEDE0D6)
+                          : const Color(0xFF2D1D14),
+                    ),
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 }
 
@@ -3064,75 +3093,75 @@ class _GranthaVaaniSkeletonCard extends StatelessWidget {
                 .withValues(alpha: (dark ? 0.65 : 0.78) * cardAlpha),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: AnimatedBuilder(
-              animation: shimmer,
-              builder: (context, _) {
-                final slide = disableAnimations
-                    ? 0.0
-                    : (shimmer.value * 2.4) - 0.7;
-                final gradient = disableAnimations
-                    ? null
-                    : LinearGradient(
-                        begin: Alignment(slide - 0.6, -0.2),
-                        end: Alignment(slide + 0.6, 0.2),
-                        colors: [baseColor, highlightColor, baseColor],
-                        stops: const [0.1, 0.5, 0.9],
-                      );
+          child: AnimatedBuilder(
+            animation: shimmer,
+            builder: (context, _) {
+              final slide = disableAnimations
+                  ? 0.0
+                  : (shimmer.value * 2.4) - 0.7;
+              final gradient = disableAnimations
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment(slide - 0.6, -0.2),
+                      end: Alignment(slide + 0.6, 0.2),
+                      colors: [baseColor, highlightColor, baseColor],
+                      stops: const [0.1, 0.5, 0.9],
+                    );
 
-                Widget bar(
-                  double widthFactor,
-                  double height, {
-                  double radius = 8,
-                }) {
-                  return FractionallySizedBox(
-                    widthFactor: widthFactor,
-                    child: Container(
-                      height: height,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(radius),
-                        color: gradient == null ? baseColor : null,
-                        gradient: gradient,
+              Widget bar(
+                double widthFactor,
+                double height, {
+                double radius = 8,
+              }) {
+                return FractionallySizedBox(
+                  widthFactor: widthFactor,
+                  child: Container(
+                    height: height,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(radius),
+                      color: gradient == null ? baseColor : null,
+                      gradient: gradient,
+                    ),
+                  ),
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 96,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: gradient == null ? baseColor : null,
+                          gradient: gradient,
+                        ),
                       ),
-                    ),
-                  );
-                }
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 96,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            color: gradient == null ? baseColor : null,
-                            gradient: gradient,
-                          ),
+                      const Spacer(),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: gradient == null ? baseColor : null,
+                          gradient: gradient,
                         ),
-                        const Spacer(),
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: gradient == null ? baseColor : null,
-                            gradient: gradient,
-                          ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: gradient == null ? baseColor : null,
+                          gradient: gradient,
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: gradient == null ? baseColor : null,
-                            gradient: gradient,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 18),
                   Center(child: bar(0.84, 18, radius: 9)),
                   const SizedBox(height: 10),
@@ -3147,12 +3176,12 @@ class _GranthaVaaniSkeletonCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Center(child: bar(0.76, 13, radius: 7)),
                   ],
-                  ],
-                );
-              },
-            ),
+                ],
+              );
+            },
           ),
         ),
-      );
+      ),
+    );
   }
 }

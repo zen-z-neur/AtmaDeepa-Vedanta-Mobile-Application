@@ -44,8 +44,8 @@ class SplashScreen extends StatefulWidget {
   /// Optional callback invoked when the wordmark animation sound triggers.
   final VoidCallback? onWordmarkSound;
 
-  static const revealDuration = Duration(milliseconds: 2500);
-  static const displayDuration = Duration(milliseconds: 3000);
+  static const revealDuration = Duration(milliseconds: 900);
+  static const displayDuration = Duration(milliseconds: 1100);
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();

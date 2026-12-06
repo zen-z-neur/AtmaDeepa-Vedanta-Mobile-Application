@@ -10,8 +10,7 @@ import '../services/cloud_asset_manager.dart';
 import '../ui_components.dart';
 
 /// Screen displayed before opening the home sanctuary for the first time,
-/// streaming and caching compressed scriptures, cover art, illustrations, and
-/// core audio into App Data with live MB progress.
+/// caching the initial scripture content into App Data with live progress.
 class PreparingSanctuaryScreen extends StatefulWidget {
   const PreparingSanctuaryScreen({super.key, required this.app});
 
@@ -28,8 +27,9 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
   late final Animation<double> _pulseAnimation;
 
   double _progress = 0.0;
+  String _progressMb = '0.00 MB / 0.00 MB';
   int _completed = 0;
-  int _total = CloudAssetManager.allAssets.length;
+  int _total = CloudAssetManager.startupAssets.length;
   bool _isHydrating = false;
   bool _isDone = false;
   bool _hasError = false;
@@ -47,7 +47,7 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
       curve: Curves.easeInOutSine,
     );
 
-    _total = CloudAssetManager.allAssets.length;
+    _total = CloudAssetManager.startupAssets.length;
     widget.app.connectivity.addListener(_onConnectivityChanged);
     _startPrefetch();
   }
@@ -96,7 +96,7 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
       _isHydrating = false;
     });
 
-    if (CloudAssetManager.instance.isAssetsCached) {
+    if (CloudAssetManager.instance.isStartupContentCached) {
       setState(() {
         _progress = 1.0;
         _isHydrating = true;
@@ -119,12 +119,14 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
     unawaited(
       CloudAssetManager.instance
           .prefetchAllAssets(
+            assets: CloudAssetManager.startupAssets,
             onByteProgress: (progress) {
               if (!mounted) return;
               setState(() {
                 _completed = progress.completedFiles;
                 _total = progress.totalFiles;
                 _progress = progress.fraction;
+                _progressMb = progress.formattedMbProgress;
               });
             },
           )
@@ -132,7 +134,7 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
             if (!mounted) return;
             if (success ||
                 _completed >= _total ||
-                CloudAssetManager.instance.isAssetsCached) {
+                CloudAssetManager.instance.isStartupContentCached) {
               setState(() {
                 _progress = 1.0;
                 _isHydrating = true;
@@ -185,7 +187,7 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
         : AtmaColors.outlineLight.withValues(alpha: 0.85);
     final canContinueOffline =
         widget.app.catalog.passages.isNotEmpty ||
-        CloudAssetManager.instance.hasScriptureCorpusCached;
+        CloudAssetManager.instance.isStartupContentCached;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
@@ -256,7 +258,7 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                       _isHydrating
                           ? context.tr('Opening the sacred library...')
                           : context.tr(
-                              'Storing scriptures and art for offline contemplation...',
+                              'Preparing essential scriptures for your first reading...',
                             ),
                       style: TextStyle(
                         fontSize: 13.5,
@@ -290,6 +292,18 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                               ),
                             ),
                           ),
+                          const SizedBox(height: 10),
+                          Text(
+                            _progressMb,
+                            key: const ValueKey('sanctuary-mb-progress'),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: secondaryText,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -303,7 +317,7 @@ class _PreparingSanctuaryScreenState extends State<PreparingSanctuaryScreen>
                                 'Offline mode detected. Cached scriptures are ready to read without internet.',
                               )
                             : context.tr(
-                                'Internet connection is required on first launch to download the sacred scripture library to your device.',
+                                'Internet connection is required on first launch to download essential scripture content.',
                               ),
                         textAlign: TextAlign.center,
                         style: TextStyle(

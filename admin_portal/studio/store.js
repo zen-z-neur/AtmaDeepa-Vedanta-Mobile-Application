@@ -6,6 +6,7 @@ const zlib = require('node:zlib');
 const { createHash } = require('node:crypto');
 const { DEFAULT_CALENDAR_EVENTS } = require('./default_calendar_events');
 
+const ASHTAVAKRA_GITA_ID = 'ashtavakra_gita';
 const COLLECTIONS = [
   'scriptures',
   'chapters',
@@ -529,6 +530,13 @@ function compareVersesOrder(a, b) {
   return (Number(a.verseNumber) || 0) - (Number(b.verseNumber) || 0);
 }
 
+function compareVersesForScripture(scriptureId, a, b) {
+  if (scriptureId === ASHTAVAKRA_GITA_ID) {
+    return (Number(a.verseNumber) || 0) - (Number(b.verseNumber) || 0);
+  }
+  return compareVersesOrder(a, b);
+}
+
 function normalizeVerseTranslations(row) {
   const translations = row.translations && typeof row.translations === 'object'
     ? structuredClone(row.translations)
@@ -721,6 +729,9 @@ class StudioStore {
       }
       delete v.ismahavakyam;
       if (v.translations) v.translations = normalizeVerseTranslations(v);
+      if (v.scriptureId === ASHTAVAKRA_GITA_ID) {
+        v.sortOrder = (Number(v.chapterNumber) || 1) * 1000 + (Number(v.verseNumber) || 0);
+      }
     }
     return out;
   }
@@ -1275,7 +1286,7 @@ class StudioStore {
       });
     }
     for (const arr of versesByChapter.values()) {
-      arr.sort(compareVersesOrder);
+      arr.sort((a, b) => compareVersesForScripture(a.scriptureId, a, b));
     }
 
     const blocksByChapter = new Map();
@@ -1594,7 +1605,7 @@ class StudioStore {
     const sc = this.data.scriptures.find(s => s.id === ch.scriptureId);
     const verses = this.data.verses
       .filter(v => v.scriptureId === ch.scriptureId && v.chapterNumber === ch.chapterNumber)
-      .sort(compareVersesOrder);
+      .sort((a, b) => compareVersesForScripture(ch.scriptureId, a, b));
     const readingBlocks = this.data.reading_blocks
       .filter(b => b.scriptureId === ch.scriptureId && (b.chapterNumber || 1) === ch.chapterNumber)
       .sort((a, b) => a.blockNumber - b.blockNumber);
@@ -2164,7 +2175,9 @@ class StudioStore {
       mahavakyaText: String(input.mahavakyaText ?? target?.mahavakyaText ?? '').trim(),
       contemplationQuestion,
       audioAssetUrl: String(input.audioAssetUrl ?? target?.audioAssetUrl ?? '').trim(),
-      sortOrder: Number.isSafeInteger(Number(input.sortOrder)) ? Number(input.sortOrder) : (target?.sortOrder ?? (chapterNumber * 1000 + verseNumber)),
+      sortOrder: scriptureId === ASHTAVAKRA_GITA_ID
+        ? chapterNumber * 1000 + verseNumber
+        : Number.isSafeInteger(Number(input.sortOrder)) ? Number(input.sortOrder) : (target?.sortOrder ?? (chapterNumber * 1000 + verseNumber)),
       translations,
     };
 
@@ -2187,12 +2200,15 @@ class StudioStore {
     return this._withHistory(`Move verse ${id} ${direction < 0 ? 'up' : 'down'}`, () => {
       const verse = this.data.verses.find(v => v.id === id);
       if (!verse) throw new Error('Verse not found.');
+      if (verse.scriptureId === ASHTAVAKRA_GITA_ID) {
+        throw new Error('Ashtavakra Gita verses must remain in canonical numeric order.');
+      }
       const step = Number(direction);
       if (![ -1, 1 ].includes(step)) throw new Error('Verse move direction must be -1 or 1.');
 
       const siblings = this.data.verses
         .filter(v => v.scriptureId === verse.scriptureId && v.chapterNumber === verse.chapterNumber)
-        .sort(compareVersesOrder);
+        .sort((a, b) => compareVersesForScripture(verse.scriptureId, a, b));
       const index = siblings.findIndex(v => v.id === id);
       const target = siblings[index + step];
       if (!target) return { moved: false, verse: this.getVerse(id) };

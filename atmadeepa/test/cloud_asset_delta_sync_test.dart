@@ -160,6 +160,69 @@ void main() {
   );
 
   test(
+    'cached-only manifest sync leaves uncached assets for on-demand loading',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'atmadeepa_cached_sync_',
+      );
+      addTearDown(() async {
+        CloudAssetManager.instance.resetForTesting();
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final cachedBytes = utf8.encode('cached-cover');
+      final missingBytes = utf8.encode('not-yet-cached');
+      String shaOf(List<int> bytes) => sha256.convert(bytes).toString();
+      final cachedFile = File(
+        '${tempDir.path}/assets/covers/cached.jpg',
+      )..createSync(recursive: true);
+      cachedFile.writeAsBytesSync(cachedBytes);
+      final downloadedUrls = <String>[];
+
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/manifest.json')) {
+          return http.Response(
+            jsonEncode({
+              'requiredAssets': [
+                {
+                  'key': 'assets/covers/cached.jpg',
+                  'sha256': shaOf(cachedBytes),
+                },
+                {
+                  'key': 'assets/covers/missing.jpg',
+                  'sha256': shaOf(missingBytes),
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        downloadedUrls.add(request.url.toString());
+        return http.Response.bytes(missingBytes, 200);
+      });
+
+      final manager = CloudAssetManager.instance;
+      manager.resetForTesting(
+        httpClient: client,
+        cacheDirPath: tempDir.path,
+        ignoreWorkspace: true,
+      );
+      await manager.initialize();
+
+      final result = await manager.syncAssetsFromManifest(
+        cachedAssetsOnly: true,
+      );
+
+      expect(result.added, 0);
+      expect(result.unchanged, 1);
+      expect(downloadedUrls, isEmpty);
+      expect(manager.getCachedFile('assets/covers/missing.jpg'), isNull);
+    },
+  );
+
+  test(
     'downloadAsset caches external cloud URLs directly into App Data and reuses disk cache',
     () async {
       final tempDir = await Directory.systemTemp.createTemp('atmadeepa_url_');

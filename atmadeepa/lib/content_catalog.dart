@@ -1847,7 +1847,7 @@ class LocalCatalog implements ContentCatalog {
     canon = _records(indexJson, 'canon');
   }
 
-  static Future<LocalCatalog> load() async {
+  static Future<LocalCatalog> load({bool hydrateAllForTests = true}) async {
     if (!kIsWeb) {
       final splitIndexFile = CloudAssetManager.instance.getCachedFile(
         CloudAssetManager.splitCatalogIndexAssetKey,
@@ -1879,14 +1879,21 @@ class LocalCatalog implements ContentCatalog {
             return Isolate.run(() => _readJsonMapFromFile(filePath));
           },
         );
-        // Hydrate the first scripture immediately (~10–25 ms) so Home & initial
-        // passage selection are populated on frame 1 without decoding all 24 texts.
+        // Prefer locally available content only; the rest stays lazy until opened.
         if (catalog.scriptures.isNotEmpty) {
           await catalog.ensureScriptureHydrated(catalog.scriptures.first.id);
+          final defaultScripture = catalog.scriptures
+              .where((scripture) => scripture.id == 'tattvabodha')
+              .firstOrNull;
+          if (defaultScripture != null &&
+              defaultScripture.id != catalog.scriptures.first.id) {
+            await catalog.ensureScriptureHydrated(defaultScripture.id);
+          }
         }
         // Unit and widget tests expect LocalCatalog.load() to expose the full
         // corpus synchronously once the await completes.
-        if (io.Platform.environment.containsKey('FLUTTER_TEST')) {
+        if (hydrateAllForTests &&
+            io.Platform.environment.containsKey('FLUTTER_TEST')) {
           await catalog.hydrateRemainingSplitScriptures();
         }
         return catalog;
@@ -2009,10 +2016,12 @@ class LocalCatalog implements ContentCatalog {
     return future;
   }
 
-  /// Hydrates remaining split `.json.gz` scripture files asynchronously after
-  /// first-frame startup so global search, Daily Shloka, and Acharya work
-  /// across every text with zero startup freeze.
-  Future<void> hydrateRemainingSplitScriptures({VoidCallback? onUpdated}) {
+  /// Hydrates remaining split scriptures when a feature explicitly needs the
+  /// full corpus, such as an "All Scriptures" search.
+  Future<void> hydrateRemainingSplitScriptures({
+    VoidCallback? onUpdated,
+    bool downloadIfMissing = false,
+  }) {
     if (!isSplitCatalog || _splitScriptureLoader == null) {
       return Future<void>.value();
     }
@@ -2035,7 +2044,14 @@ class LocalCatalog implements ContentCatalog {
                 ? i + chunkSize
                 : pending.length;
             final results = await Future.wait(
-              pending.sublist(i, end).map(ensureScriptureHydrated),
+              pending
+                  .sublist(i, end)
+                  .map(
+                    (id) => ensureScriptureHydrated(
+                      id,
+                      downloadIfMissing: downloadIfMissing,
+                    ),
+                  ),
             );
             if (results.any((ok) => ok)) hydratedAny = true;
             // Let a frame render before indexing the next full scripture.

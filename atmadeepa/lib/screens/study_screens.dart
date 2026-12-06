@@ -1680,7 +1680,9 @@ class _SearchScreenState extends State<SearchScreen> {
     } else if (selectedScripture == 'all' &&
         widget.app.catalog is LocalCatalog) {
       await (widget.app.catalog as LocalCatalog)
-          .hydrateRemainingSplitScriptures();
+          .hydrateRemainingSplitScriptures(
+            downloadIfMissing: widget.app.connectivity.isOnline,
+          );
       if (!mounted || seq != _searchSeq) return;
     }
 

@@ -63,7 +63,7 @@ class CloudDownloadProgress {
 
 /// CloudAssetManager streams and caches scripture data and optional media from
 /// GitHub cloud storage into the device's App Data directory. Scripture is the
-/// only first-entry download; covers, artwork, and audio load when requested.
+/// only initial download; covers, artwork, and audio load when requested.
 ///
 /// Only lightweight icons, fonts, and essential UI elements stay inside the APK
 /// bundle, while all heavy data lives in App Data and works 100% offline once
@@ -204,9 +204,9 @@ class CloudAssetManager {
   /// Normal first launch fetches only [startupAssets].
   static const List<String> allAssets = kRequiredCloudAssets;
 
-  /// Only the compressed split catalog index + initial text block first entry.
-  /// Remaining scriptures, images, quiz references, and music load lazily or
-  /// in the background so the app opens fast.
+  /// Only the compressed split catalog index and initial Tattvabodha text.
+  /// Remaining scriptures, images, quiz references, and music load on demand
+  /// so the app opens fast.
   static const List<String> startupAssets = [
     splitCatalogIndexAssetKey,
     'assets/content/scriptures/tattvabodha.json.gz',
@@ -219,6 +219,7 @@ class CloudAssetManager {
 
   static final Set<String> knownAssetKeys = {
     ...allAssets,
+    ...contentAssets,
     ...onDemandAudioAssets,
     splitCatalogIndexAssetKey,
     splitSearchIndexAssetKey,
@@ -234,18 +235,18 @@ class CloudAssetManager {
   );
 
   bool _isCached = false;
+  bool _fullAssetsCacheValidated = false;
   bool? isAssetsCachedOverride;
   bool ignoreWorkspaceFiles = false;
 
   bool get isAssetsCached {
     if (kIsWeb) return true;
     if (isAssetsCachedOverride != null) return isAssetsCachedOverride!;
-    if (_isCached) return true;
-    if (checkAllAssetsOnDisk()) {
-      _isCached = true;
-      return true;
+    if (!_fullAssetsCacheValidated) {
+      _isCached = checkAllAssetsOnDisk();
+      _fullAssetsCacheValidated = true;
     }
-    return false;
+    return _isCached;
   }
 
   /// True if the primary scripture corpus is already available in App Data or
@@ -258,8 +259,15 @@ class CloudAssetManager {
   }
 
   bool get isStartupContentCached {
+    if (kIsWeb) return true;
     if (isAssetsCachedOverride != null) return isAssetsCachedOverride!;
-    return hasScriptureCorpusCached;
+    if (hasCachedFile(splitCatalogIndexAssetKey)) {
+      return startupAssets.every(hasCachedFile);
+    }
+    final hasLegacyCorpus =
+        hasCachedFile(scriptureCorpusAssetKey) ||
+        hasCachedFile('assets/content/ui_fixture.json');
+    return hasLegacyCorpus;
   }
 
   bool checkAllAssetsOnDisk() {
@@ -290,6 +298,7 @@ class CloudAssetManager {
     _cacheDirPath = cacheDirPath;
     _initialized = false;
     _isCached = false;
+    _fullAssetsCacheValidated = false;
     isAssetsCachedOverride = null;
     ignoreWorkspaceFiles = ignoreWorkspace;
     _activeDownloads.clear();
@@ -312,6 +321,7 @@ class CloudAssetManager {
         _fileMemo.clear();
         _missingMemo.clear();
         _isCached = false;
+        _fullAssetsCacheValidated = false;
       }
       _cacheDirPath = customCacheDirPath;
     } else if (!kIsWeb && _cacheDirPath == null) {
@@ -332,20 +342,10 @@ class CloudAssetManager {
         _cacheDirPath = tempDir.path;
       }
     }
+    _fullAssetsCacheValidated = false;
     try {
       _prefs ??= SharedPreferencesAsync();
       _isCached = await _prefs!.getBool(cachePrefKey) ?? false;
-      if (_isCached && !checkAllAssetsOnDisk()) {
-        _isCached = false;
-        try {
-          await _prefs!.setBool(cachePrefKey, false);
-        } catch (_) {}
-      } else if (!_isCached && checkAllAssetsOnDisk()) {
-        _isCached = true;
-        try {
-          await _prefs!.setBool(cachePrefKey, true);
-        } catch (_) {}
-      }
     } catch (_) {}
     _initialized = true;
   }
@@ -534,6 +534,7 @@ class CloudAssetManager {
         return cached;
       }
     }
+    _fullAssetsCacheValidated = false;
 
     final key = normalizeKey(pathOrUrl);
     if (!forceRefresh && _activeDownloads.containsKey(key)) {
@@ -597,6 +598,7 @@ class CloudAssetManager {
       }
 
       if (downloaded != null && downloaded.existsSync()) {
+        _fullAssetsCacheValidated = false;
         _fileMemo[key] = downloaded;
         _missingMemo.remove(key);
         final dotIdx = key.lastIndexOf('.');
@@ -746,11 +748,15 @@ class CloudAssetManager {
   }) async {
     if (kIsWeb) {
       _isCached = true;
+      _fullAssetsCacheValidated = true;
       return true;
     }
     try {
       if (!_initialized) await initialize();
       final selectedAssets = assets ?? allAssets;
+      final isFullLibrarySelection =
+          selectedAssets.length == allAssets.length &&
+          allAssets.every(selectedAssets.contains);
       final totalFiles = selectedAssets.length;
       var completedFiles = 0;
       var totalBytes = assets == null ? kTotalRequiredCloudBytes : 0;
@@ -774,6 +780,10 @@ class CloudAssetManager {
           missing.add(asset);
         }
       }
+      if (isFullLibrarySelection && missing.isNotEmpty) {
+        _isCached = false;
+        _fullAssetsCacheValidated = false;
+      }
 
       void emit(String label, {bool force = false}) {
         if (downloadedBytes > totalBytes) {
@@ -795,13 +805,14 @@ class CloudAssetManager {
 
       if (missing.isEmpty) {
         downloadedBytes = totalBytes;
-        _isCached = checkAllAssetsOnDisk();
-        emit('Your sanctuary is ready', force: true);
-        if (_isCached) {
+        if (isFullLibrarySelection) {
+          _isCached = true;
+          _fullAssetsCacheValidated = true;
           try {
             await _prefs?.setBool(cachePrefKey, true);
           } catch (_) {}
         }
+        emit('Your sanctuary is ready', force: true);
         return true;
       }
 
@@ -859,13 +870,14 @@ class CloudAssetManager {
       final allOnDisk = selectedAssets.every(hasCachedFile);
       if (allOnDisk) {
         downloadedBytes = totalBytes;
-        _isCached = checkAllAssetsOnDisk();
-        emit('Your sanctuary is ready', force: true);
-        if (_isCached) {
+        if (isFullLibrarySelection) {
+          _isCached = true;
+          _fullAssetsCacheValidated = true;
           try {
             await _prefs?.setBool(cachePrefKey, true);
           } catch (_) {}
         }
+        emit('Your sanctuary is ready', force: true);
         return true;
       }
       return false;
@@ -879,19 +891,24 @@ class CloudAssetManager {
 
   /// Fast SHA-256 delta sync against remote `cloud_data/manifest.json`.
   ///
-  /// - **Added assets** (e.g. a newly added scripture cover): downloaded in parallel.
+  /// - **Added assets** (e.g. a newly added scripture cover): downloaded in parallel
+  ///   unless [cachedAssetsOnly] is true.
   /// - **Updated assets** (same filename, changed SHA-256): force re-downloaded & image cache evicted.
   /// - **Deleted assets** (removed from manifest): deleted from local App Data cache.
   /// - **Unchanged assets** (matching SHA-256): skipped with 0 network bytes.
+  /// With [cachedAssetsOnly], absent assets stay lazy and only cached files are
+  /// checked for updates.
   Future<AssetSyncResult> syncAssetsFromManifest({
     String? cacheBuster,
     bool includeContentBundles = false,
+    bool cachedAssetsOnly = false,
     VoidCallback? onAssetsChanged,
   }) {
     if (kIsWeb) return Future.value(const AssetSyncResult());
     return _activeManifestSync ??= _runManifestDeltaSync(
       cacheBuster: cacheBuster,
       includeContentBundles: includeContentBundles,
+      cachedAssetsOnly: cachedAssetsOnly,
       onAssetsChanged: onAssetsChanged,
     ).whenComplete(() => _activeManifestSync = null);
   }
@@ -913,6 +930,7 @@ class CloudAssetManager {
   Future<AssetSyncResult> _runManifestDeltaSync({
     String? cacheBuster,
     required bool includeContentBundles,
+    required bool cachedAssetsOnly,
     VoidCallback? onAssetsChanged,
   }) async {
     try {
@@ -963,8 +981,8 @@ class CloudAssetManager {
           continue;
         }
         final key = normalizeKey(rawKey);
-        // Always allow delta sync of media assets plus lightweight split/quiz
-        // bundles; only skip the monolithic 4.7MB ui_fixture unless requested.
+        // Keep split and quiz bundles eligible for updates, but do not download
+        // absent assets during automatic cached-only refreshes.
         if (!includeContentBundles &&
             key == scriptureCorpusAssetKey) {
           continue;
@@ -986,7 +1004,7 @@ class CloudAssetManager {
         final exactOnDisk = _existingNonEmptyFile(exactPath);
 
         if (exactOnDisk == null) {
-          toAdd.add(entry);
+          if (!cachedAssetsOnly) toAdd.add(entry);
         } else if (localSha == null) {
           needsHashing.add((
             key: key,
@@ -1127,6 +1145,7 @@ class CloudAssetManager {
         changedKeys: Set<String>.unmodifiable(changedKeys),
       );
       if (result.hasChanges) {
+        _fullAssetsCacheValidated = false;
         if (updated > 0 || deleted > 0) {
           try {
             PaintingBinding.instance.imageCache.clear();
@@ -1150,7 +1169,10 @@ class CloudAssetManager {
   Future<void> prefetchOnFirstLaunch({
     void Function(int completed, int total)? onProgress,
   }) async {
-    await prefetchAllAssets(onProgress: (c, t, _) => onProgress?.call(c, t));
+    await prefetchAllAssets(
+      assets: startupAssets,
+      onProgress: (c, t, _) => onProgress?.call(c, t),
+    );
   }
 
   /// Builds a widget displaying the asset, checking local device cache first,

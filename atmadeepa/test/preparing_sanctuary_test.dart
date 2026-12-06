@@ -54,7 +54,7 @@ void main() {
       expect(find.text('तपोवनं सज्जीक्रियते'), findsOneWidget);
       expect(find.text('Preparing your sanctuary...'), findsOneWidget);
       expect(
-        find.text('Storing scriptures and art for offline contemplation...'),
+        find.text('Preparing essential scriptures for your first reading...'),
         findsOneWidget,
       );
 
@@ -181,7 +181,7 @@ void main() {
 
       expect(
         find.text(
-          'Internet connection is required on first launch to download the sacred scripture library to your device.',
+          'Internet connection is required on first launch to download essential scripture content.',
         ),
         findsOneWidget,
       );

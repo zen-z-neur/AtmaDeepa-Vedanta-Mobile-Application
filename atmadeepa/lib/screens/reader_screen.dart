@@ -91,7 +91,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
     _verseScrollControllers.clear();
     drawerSearch.dispose();
-    widget.app.clearVerseScrollOffsets();
     super.dispose();
   }
 
@@ -207,7 +206,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _pageController = PageController(initialPage: _currentPageIndex);
       _sessionBucket = PageStorageBucket();
       _revealedContainerKeys.clear();
-      widget.app.clearVerseScrollOffsets();
       if (oldController != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           oldController.dispose();

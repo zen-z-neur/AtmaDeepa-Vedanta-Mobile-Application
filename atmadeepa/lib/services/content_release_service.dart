@@ -657,6 +657,7 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
         unawaited(
           CloudAssetManager.instance.syncAssetsFromManifest(
             cacheBuster: downloadedVersion,
+            cachedAssetsOnly: true,
             onAssetsChanged: _emit,
           ),
         );
@@ -873,11 +874,12 @@ class ContentReleaseService extends ChangeNotifier with WidgetsBindingObserver {
     _failedVersion = null;
     _failedRetryBlocked = false;
     _inFlightRemoteVersion = null;
-    // Sync any newly added, updated, or deleted cover/media assets after the
-    // release snapshot is safely persisted.
+    // Refresh cached assets after persisting the release snapshot. New assets
+    // remain lazy and are fetched when a screen requests them.
     unawaited(
       CloudAssetManager.instance.syncAssetsFromManifest(
         cacheBuster: version,
+        cachedAssetsOnly: true,
         onAssetsChanged: _emit,
       ),
     );

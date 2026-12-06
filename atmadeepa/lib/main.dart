@@ -307,13 +307,13 @@ class _AtmadipaAppState extends State<AtmadipaApp> with WidgetsBindingObserver {
         onTimeout: () => null,
       );
       await _splashRevealDone.future.timeout(
-        const Duration(milliseconds: 3500),
+        SplashScreen.revealDuration + const Duration(milliseconds: 350),
         onTimeout: () => null,
       );
       final remaining = SplashScreen.displayDuration - launchClock.elapsed;
-      final hold = remaining > const Duration(milliseconds: 380)
+      final hold = remaining > const Duration(milliseconds: 160)
           ? remaining
-          : const Duration(milliseconds: 380);
+          : const Duration(milliseconds: 160);
       await Future.delayed(hold);
       if (!mounted) {
         loaded.dispose();

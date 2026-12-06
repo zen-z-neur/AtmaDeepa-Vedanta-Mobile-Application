@@ -52,6 +52,9 @@ class QuickReadViewState extends State<QuickReadView> {
 
   AppController get app => widget.app;
 
+  String _chapterScrollOffsetKey(int chapterNumber) =>
+      'quick-read:${widget.scripture.id}:chapter:$chapterNumber';
+
   @override
   void initState() {
     super.initState();
@@ -75,7 +78,13 @@ class QuickReadViewState extends State<QuickReadView> {
         ? chapters[_currentChapterIndex].number
         : currentVerse.chapter;
     _pendingVerseId = null;
-    if (scrollToCurrentVerse) {
+    _scrollToVerseId = null;
+    final hasSavedScrollOffset =
+        chapters.isNotEmpty &&
+        app.pageScrollOffsets.containsKey(
+          _chapterScrollOffsetKey(chapters[_currentChapterIndex].number),
+        );
+    if (scrollToCurrentVerse && !hasSavedScrollOffset) {
       _scrollToVerseId = currentVerse.id;
       _scrollRequestToken++;
     }
@@ -275,7 +284,7 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
   static const int _initialReadyWindow = 7;
   static const int _maxViewportHydrationBatch = 10;
 
-  final ScrollController _scrollController = ScrollController();
+  late final ScrollController _scrollController;
   GlobalKey? _jumpTargetKey;
   String? _jumpTargetVerseId;
   final LinkedHashSet<String> _readyVerseIds = LinkedHashSet<String>();
@@ -289,8 +298,23 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController(
+      initialScrollOffset: widget.app.getScrollOffset(_chapterScrollOffsetKey),
+    )..addListener(_saveScrollOffset);
     _seedInitialReadyVerses();
     _maybeScrollToTarget();
+  }
+
+  String get _chapterScrollOffsetKey =>
+      'quick-read:${widget.scripture.id}:chapter:${widget.chapter.number}';
+
+  void _saveScrollOffset() {
+    if (_scrollController.hasClients) {
+      widget.app.saveScrollOffset(
+        _chapterScrollOffsetKey,
+        _scrollController.offset,
+      );
+    }
   }
 
   @override
@@ -315,6 +339,8 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
   void dispose() {
     _hydrationDebounce?.cancel();
     _hydrationVersion.dispose();
+    _saveScrollOffset();
+    _scrollController.removeListener(_saveScrollOffset);
     _scrollController.dispose();
     super.dispose();
   }
@@ -545,261 +571,207 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
             controller: _scrollController,
             scrollCacheExtent: const ScrollCacheExtent.pixels(350),
             physics: AtmaScrollPhysics.elastic,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Tooltip(
-                              message: context.tr('Table of contents'),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: widget.onOpenToc,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 6,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.toc_rounded,
-                                        size: 26,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Tooltip(
+                                message: context.tr('Table of contents'),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(10),
+                                  onTap: widget.onOpenToc,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 6,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.toc_rounded,
+                                          size: 26,
                                         color: Theme.of(
                                           context,
                                         ).colorScheme.primary,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Flexible(
-                                        child: AtmaText(
-                                          chapter.isChapter && multiChapter
-                                              ? '${context.tr('Chapter')} ${context.localizeNumbers(chapter.effectiveChapterNumber)}'
-                                              : widget.scripture.localizedTitle(
-                                                  app.uiLanguage,
-                                                ),
-                                          translate: false,
-                                          overflow: TextOverflow.ellipsis,
-                                          maxLines: 1,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium
-                                              ?.copyWith(
-                                                fontSize: 16.5,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: 0.2,
-                                              ),
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: AtmaText(
+                                            chapter.isChapter && multiChapter
+                                                ? '${context.tr('Chapter')} ${context.localizeNumbers(chapter.effectiveChapterNumber)}'
+                                              : widget.scripture.localizedTitle(
+                                                        app.uiLanguage,
+                                                      ),
+                                            translate: false,
+                                            overflow: TextOverflow.ellipsis,
+                                            maxLines: 1,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium
+                                                ?.copyWith(
+                                                  fontSize: 16.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: 0.2,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          IconButton(
-                            tooltip: isBookmarked
-                                ? context.tr('Remove bookmark')
-                                : context.tr('Bookmark verse'),
-                            onPressed: widget.onBookmarkVerse,
-                            icon: Icon(
-                              isBookmarked
-                                  ? Icons.bookmark_rounded
-                                  : Icons.bookmark_border_rounded,
-                              color: isBookmarked
-                                  ? Theme.of(context).colorScheme.primary
-                                  : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (chapterTitle.isNotEmpty) ...[
-                            Text(
-                              chapterTitle,
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.35,
-                                    color: dark
-                                        ? const Color(0xFFF5EAE0)
-                                        : const Color(0xFF21140D),
-                                  ),
-                            ),
-                            const SizedBox(height: 4),
-                          ],
-                          Text(
-                            '${context.localizeNumbers(verses.length)} ${context.tr(verses.length == 1 ? 'verse' : 'verses')}',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              color: AtmaColors.muted(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (widget.languageSwitcher != null &&
-                widget.languageSwitcherHeight > 0)
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _QuickReadLanguageHeaderDelegate(
-                  topGap: switcherTopGap,
-                  height: widget.languageSwitcherHeight,
-                  child: widget.languageSwitcher!,
-                ),
-              ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 138),
-              sliver: AnimatedBuilder(
-                animation: _hydrationVersion,
-                builder: (context, _) => SliverList.builder(
-                  addAutomaticKeepAlives: false,
-                  addRepaintBoundaries: true,
-                  itemCount: verses.length + (widget.hasNextChapter ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (index >= verses.length) {
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 10, bottom: 8),
-                        child: Center(
-                          child: Panel(
-                            tone: AtmaTone.meaning,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 11,
-                            ),
-                            onTap: widget.onNextChapter,
-                            child: Row(
-                              key: const ValueKey(
-                                'quick_read_next_chapter_inline',
+                            IconButton(
+                              tooltip: isBookmarked
+                                  ? context.tr('Remove bookmark')
+                                  : context.tr('Bookmark verse'),
+                              onPressed: widget.onBookmarkVerse,
+                              icon: Icon(
+                                isBookmarked
+                                    ? Icons.bookmark_rounded
+                                    : Icons.bookmark_border_rounded,
+                                color: isBookmarked
+                                    ? Theme.of(context).colorScheme.primary
+                                    : null,
                               ),
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  widget.nextChapter != null &&
-                                          !widget.nextChapter!.isChapter
-                                      ? widget.nextChapter!.titleFor(
-                                          app.readingLanguage,
-                                        )
-                                      : context.tr('Continue to Chapter'),
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (chapterTitle.isNotEmpty) ...[
+                              Text(
+                                chapterTitle,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.35,
+                                      color: dark
+                                          ? const Color(0xFFF5EAE0)
+                                          : const Color(0xFF21140D),
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                            ],
+                            Text(
+                              '${context.localizeNumbers(verses.length)} ${context.tr(verses.length == 1 ? 'verse' : 'verses')}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                color: AtmaColors.muted(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.languageSwitcher != null &&
+                  widget.languageSwitcherHeight > 0)
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _QuickReadLanguageHeaderDelegate(
+                    topGap: switcherTopGap,
+                    height: widget.languageSwitcherHeight,
+                    child: widget.languageSwitcher!,
+                  ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 138),
+                sliver: AnimatedBuilder(
+                  animation: _hydrationVersion,
+                  builder: (context, _) => SliverList.builder(
+                    addAutomaticKeepAlives: false,
+                    addRepaintBoundaries: true,
+                    itemCount: verses.length + (widget.hasNextChapter ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index >= verses.length) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 10, bottom: 8),
+                          child: Center(
+                            child: Panel(
+                              tone: AtmaTone.meaning,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 11,
+                              ),
+                              onTap: widget.onNextChapter,
+                              child: Row(
+                                key: const ValueKey(
+                                  'quick_read_next_chapter_inline',
+                                ),
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    widget.nextChapter != null &&
+                                            !widget.nextChapter!.isChapter
+                                        ? widget.nextChapter!.titleFor(
+                                            app.readingLanguage,
+                                          )
+                                        : context.tr('Continue to Chapter'),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AtmaColors.accent(context),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 16,
                                     color: AtmaColors.accent(context),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 16,
-                                  color: AtmaColors.accent(context),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }
+                        );
+                      }
 
-                    final verse = verses[index];
-                    final deferItem =
-                        _isActivelyScrolling ||
+                      final verse = verses[index];
+                      final deferItem =
+                          _isActivelyScrolling ||
                         Scrollable.recommendDeferredLoadingForContext(context);
-                    final isReady =
-                        _readyVerseIds.contains(verse.id) ||
-                        _jumpTargetVerseId == verse.id ||
-                        app.currentId == verse.id;
-                    if (!isReady ||
-                        (!app.isVerseMeaningHydrated(verse.id, langCode) &&
+                      final isReady =
+                          _readyVerseIds.contains(verse.id) ||
+                          _jumpTargetVerseId == verse.id ||
+                          app.currentId == verse.id;
+                      if (!isReady ||
+                          (!app.isVerseMeaningHydrated(verse.id, langCode) &&
                             !app.hasAttemptedVerseFetch(verse.id, langCode))) {
-                      _enqueueViewportVerse(index, verse, langCode);
-                    }
+                        _enqueueViewportVerse(index, verse, langCode);
+                      }
 
-                    final verseHeading =
-                        (chapter.isChapter && multiChapter
-                                ? '${context.tr('Verse')} ${context.localizeNumbers(chapter.effectiveChapterNumber)}.${context.localizeNumbers(verse.number)}'
-                                : '${context.tr('Verse')} ${context.localizeNumbers(verse.number)}')
-                            .toUpperCase();
+                      final verseHeading =
+                          (chapter.isChapter && multiChapter
+                                  ? '${context.tr('Verse')} ${context.localizeNumbers(chapter.effectiveChapterNumber)}.${context.localizeNumbers(verse.number)}'
+                                  : '${context.tr('Verse')} ${context.localizeNumbers(verse.number)}')
+                              .toUpperCase();
 
-                    if (!isReady && deferItem) {
-                      return Padding(
+                      if (!isReady && deferItem) {
+                        return Padding(
                         key: _jumpTargetVerseId == verse.id ? _jumpTargetKey : null,
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Panel(
-                          key: ValueKey('quick_read_skeleton_${verse.id}'),
-                          tone: AtmaTone.meaning,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 16,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                verseHeading,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
-                                  color: AtmaColors.headingContrast(context),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              const AtmaTextSkeleton(
-                                lines: 3,
-                                lineHeight: 13,
-                                gap: 9,
-                                lastLineFraction: 0.66,
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-
-                    final strict = verse.meaningStrict(langCode).trim();
-                    final meaning = strict.isNotEmpty
-                        ? strict
-                        : verse.meaningFor(langCode).trim();
-                    final isHydrating =
-                        !app.isVerseMeaningHydrated(verse.id, langCode) &&
-                        (app.isVerseLoading(verse.id, langCode) ||
-                            app.isScriptureLoading(widget.scripture.id) ||
-                            !app.hasAttemptedVerseFetch(verse.id, langCode));
-                    final animatePanel =
-                        !deferItem &&
-                        meaning.isNotEmpty &&
-                        _revealedPanelIds.add('${verse.id}:$langCode');
-
-                    return Padding(
-                      key: _jumpTargetVerseId == verse.id ? _jumpTargetKey : null,
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: RepaintBoundary(
-                        child: AtmaSmoothReveal(
-                          key: ValueKey('quick_read_reveal_${verse.id}_$langCode'),
-                          animate: animatePanel,
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: Panel(
-                            key: ValueKey('quick_read_verse_${verse.id}'),
+                            key: ValueKey('quick_read_skeleton_${verse.id}'),
                             tone: AtmaTone.meaning,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -818,55 +790,109 @@ class _QuickReadChapterPageState extends State<_QuickReadChapterPage> {
                                     color: AtmaColors.headingContrast(context),
                                   ),
                                 ),
-                                const SizedBox(height: 8),
-                              if (meaning.isNotEmpty)
-                                Text(
-                                  meaning,
-                                  style: TextStyle(
-                                    fontSize: 16 * app.fontScale,
-                                    height: 1.68,
-                                    letterSpacing: 0.1,
-                                    color: dark
-                                        ? const Color(0xFFEDE0D6)
-                                        : const Color(0xFF241710),
-                                  ),
-                                )
-                              else if (isHydrating)
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 4),
-                                  child: AtmaTextSkeleton(
-                                    lines: 3,
-                                    lineHeight: 13,
-                                    gap: 9,
-                                    lastLineFraction: 0.66,
-                                  ),
-                                )
-                              else
-                                Text(
-                                  switch (app.readingLanguage) {
-                                    AppLanguage.english => 'No Content',
-                                    AppLanguage.hindi =>
-                                      'कोई सामग्री उपलब्ध नहीं है',
-                                    AppLanguage.nepali =>
-                                      'कुनै सामग्री उपलब्ध छैन',
-                                  },
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontStyle: FontStyle.italic,
-                                    color: AtmaColors.muted(context),
-                                  ),
+                                const SizedBox(height: 10),
+                                const AtmaTextSkeleton(
+                                  lines: 3,
+                                  lineHeight: 13,
+                                  gap: 9,
+                                  lastLineFraction: 0.66,
                                 ),
-                            ],
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      final strict = verse.meaningStrict(langCode).trim();
+                      final meaning = strict.isNotEmpty
+                          ? strict
+                          : verse.meaningFor(langCode).trim();
+                      final isHydrating =
+                          !app.isVerseMeaningHydrated(verse.id, langCode) &&
+                          (app.isVerseLoading(verse.id, langCode) ||
+                              app.isScriptureLoading(widget.scripture.id) ||
+                              !app.hasAttemptedVerseFetch(verse.id, langCode));
+                      final animatePanel =
+                          !deferItem &&
+                          meaning.isNotEmpty &&
+                          _revealedPanelIds.add('${verse.id}:$langCode');
+
+                      return Padding(
+                      key: _jumpTargetVerseId == verse.id ? _jumpTargetKey : null,
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: RepaintBoundary(
+                          child: AtmaSmoothReveal(
+                          key: ValueKey('quick_read_reveal_${verse.id}_$langCode'),
+                            animate: animatePanel,
+                            child: Panel(
+                              key: ValueKey('quick_read_verse_${verse.id}'),
+                              tone: AtmaTone.meaning,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 16,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    verseHeading,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.8,
+                                    color: AtmaColors.headingContrast(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  if (meaning.isNotEmpty)
+                                    Text(
+                                      meaning,
+                                      style: TextStyle(
+                                        fontSize: 16 * app.fontScale,
+                                        height: 1.68,
+                                        letterSpacing: 0.1,
+                                        color: dark
+                                            ? const Color(0xFFEDE0D6)
+                                            : const Color(0xFF241710),
+                                      ),
+                                    )
+                                  else if (isHydrating)
+                                    const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 4),
+                                      child: AtmaTextSkeleton(
+                                        lines: 3,
+                                        lineHeight: 13,
+                                        gap: 9,
+                                        lastLineFraction: 0.66,
+                                      ),
+                                    )
+                                  else
+                                    Text(
+                                      switch (app.readingLanguage) {
+                                        AppLanguage.english => 'No Content',
+                                        AppLanguage.hindi =>
+                                          'कोई सामग्री उपलब्ध नहीं है',
+                                        AppLanguage.nepali =>
+                                          'कुनै सामग्री उपलब्ध छैन',
+                                      },
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontStyle: FontStyle.italic,
+                                        color: AtmaColors.muted(context),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
             ],
           ),
         ),

@@ -148,6 +148,58 @@ void main() {
       expect(text, payload);
     });
 
+    test(
+      'startup prefetch caches only the essential scripture assets',
+      () async {
+        final requested = <String>[];
+        final manager = CloudAssetManager.instance;
+        manager.ignoreWorkspaceFiles = true;
+        await manager.initialize(
+          client: MockClient((request) async {
+            requested.add(request.url.toString());
+            return http.Response.bytes([1, 2, 3], 200);
+          }),
+          customCacheDirPath: tempDir.path,
+        );
+
+        final ready = await manager.prefetchAllAssets(
+          assets: CloudAssetManager.startupAssets,
+        );
+
+        expect(ready, isTrue);
+        expect(requested, hasLength(CloudAssetManager.startupAssets.length));
+        expect(manager.isStartupContentCached, isTrue);
+        expect(manager.isAssetsCached, isFalse);
+      },
+    );
+
+    test(
+      'startup readiness requires both the split index and initial text',
+      () async {
+        final manager = CloudAssetManager.instance;
+        manager.ignoreWorkspaceFiles = true;
+        await manager.initialize(customCacheDirPath: tempDir.path);
+        final indexFile = File(
+          '${tempDir.path}/${CloudAssetManager.splitCatalogIndexAssetKey}',
+        )..createSync(recursive: true);
+        indexFile.writeAsBytesSync([1]);
+
+        expect(manager.isStartupContentCached, isFalse);
+
+        manager.resetForTesting(
+          cacheDirPath: tempDir.path,
+          ignoreWorkspace: true,
+        );
+        await manager.initialize(customCacheDirPath: tempDir.path);
+        final scriptureFile = File(
+          '${tempDir.path}/assets/content/scriptures/tattvabodha.json.gz',
+        )..createSync(recursive: true);
+        scriptureFile.writeAsBytesSync([1]);
+
+        expect(manager.isStartupContentCached, isTrue);
+      },
+    );
+
     test('CloudDownloadProgress formats MB to 2 decimal places', () {
       const progress = CloudDownloadProgress(
         downloadedBytes: 12 * 1024 * 1024 + 471859,

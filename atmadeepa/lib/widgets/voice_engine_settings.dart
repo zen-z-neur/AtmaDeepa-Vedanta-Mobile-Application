@@ -60,9 +60,9 @@ class VoiceEngineSettingsPanel extends StatelessWidget {
                   key: ValueKey('voice_engine_${engine.$1}'),
                   dense: true,
                   tileColor: SanskritSpeechService.isEngineSelected(
-                    app.speechEngine,
-                    engine.$1,
-                  )
+                        app.speechEngine,
+                        engine.$1,
+                      )
                       ? AtmaColors.tint(context)
                       : AtmaColors.subtleSurface(context),
                   shape: RoundedRectangleBorder(
@@ -149,6 +149,34 @@ class VoiceEngineSettingsPanel extends StatelessWidget {
               VagdhenuVoice.byId(app.vagdhenuVoice).subtitle,
               translate: false,
               style: TextStyle(fontSize: 12, color: AtmaColors.muted(context)),
+            ),
+            Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                key: const ValueKey('vagdhenu_online_atmadeep_checkbox'),
+                dense: compact,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: AtmaText(
+                  SanskritSpeechService.sourceOnlineAtmadeep,
+                  translate: false,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: AtmaText(
+                  'Stream pre-generated Shloka Vaani .ogg directly from cloud storage without downloading onto phone.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AtmaColors.muted(context),
+                  ),
+                ),
+                value: app.useOnlineAtmadeepAudio,
+                onChanged: (value) {
+                  app.useOnlineAtmadeepAudio = value ?? false;
+                  app.changed();
+                },
+              ),
             ),
             if (app.showDeveloperSettings) ...[
               const SizedBox(height: 6),

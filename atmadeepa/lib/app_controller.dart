@@ -428,7 +428,7 @@ class AppController extends ChangeNotifier {
               .toSet();
     visibleLayers.add(VerseLayer.original);
     final savedSpeech =
-        p['speechEngine'] as String? ?? SanskritSpeechService.engineDevice;
+        p['speechEngine'] as String? ?? SanskritSpeechService.engineVagdhenu;
     speechEngine = SanskritSpeechService.normalizeEngineName(savedSpeech);
     speechVoice = SanskritReciterVoice.normalizeId(p['speechVoice'] as String?);
     final savedVagdhenuUrl = (p['vagdhenuBaseUrl'] as String? ?? '').trim();
@@ -437,7 +437,7 @@ class AppController extends ChangeNotifier {
         : savedVagdhenuUrl;
     vagdhenuVoice = VagdhenuVoice.normalizeId(p['vagdhenuVoice'] as String?);
     useVagdhenuCloudflareUrl = p['useVagdhenuCloudflareUrl'] as bool? ?? true;
-    useOnlineAtmadeepAudio = p['useOnlineAtmadeepAudio'] as bool? ?? false;
+    useOnlineAtmadeepAudio = p['useOnlineAtmadeepAudio'] as bool? ?? true;
     tanpuraEnabled = p['tanpuraEnabled'] as bool? ?? true;
     if (p['sadhanaSound'] is Map) {
       sadhanaSoundSettings = SadhanaSoundSettings.fromJson(
@@ -1034,7 +1034,7 @@ class AppController extends ChangeNotifier {
   late String lastScriptureId;
   List<VerseLayer> layerOrder = VerseLayer.values.toList();
   Set<VerseLayer> visibleLayers = VerseLayer.values.toSet();
-  String speechEngine = SanskritSpeechService.engineDevice,
+  String speechEngine = SanskritSpeechService.engineVagdhenu,
       speechVoice = SanskritReciterVoice.defaultId,
       vagdhenuBaseUrl = SanskritSpeechService.defaultVagdhenuBaseUrl,
       vagdhenuVoice = VagdhenuVoice.defaultId,
@@ -1068,7 +1068,7 @@ class AppController extends ChangeNotifier {
   }
 
   bool useVagdhenuCloudflareUrl = true;
-  bool useOnlineAtmadeepAudio = false;
+  bool useOnlineAtmadeepAudio = true;
 
   String get effectiveVagdhenuBaseUrl => useVagdhenuCloudflareUrl
       ? SanskritSpeechService.defaultVagdhenuCloudflareUrl
@@ -2773,11 +2773,6 @@ class AppController extends ChangeNotifier {
       unawaited(() async {
         if (localCatalog.isSplitCatalog) {
           await localCatalog.ensureScriptureHydrated(lastScriptureId);
-          unawaited(
-            localCatalog.hydrateRemainingSplitScriptures(
-              onUpdated: notifyContentUpdated,
-            ),
-          );
         }
         final installedVer = contentSync.installedVersion;
         if (installedVer != null && installedVer.isNotEmpty) {
@@ -2804,7 +2799,7 @@ class AppController extends ChangeNotifier {
   }
 
   StartupStage get _sanctuaryOrReadyStage =>
-      !CloudAssetManager.instance.isAssetsCached
+      !CloudAssetManager.instance.isStartupContentCached
       ? StartupStage.preparingSanctuary
       : StartupStage.ready;
 
@@ -2956,8 +2951,8 @@ class AppController extends ChangeNotifier {
     changed();
   }
 
-  /// Reloads [LocalCatalog] from App Data after [PreparingSanctuaryScreen]
-  /// finishes downloading the compressed scripture corpus.
+  /// Reloads [LocalCatalog] after [PreparingSanctuaryScreen] caches the
+  /// essential startup scripture assets.
   Future<void> reloadCatalogFromAppData() async {
     if (_disposed) return;
     if (catalog.passages.isNotEmpty) {
@@ -2972,6 +2967,12 @@ class AppController extends ChangeNotifier {
     }
     try {
       final loaded = await LocalCatalog.load();
+      if (loaded.isSplitCatalog &&
+          loaded.scriptures.any(
+            (scripture) => scripture.id == lastScriptureId,
+          )) {
+        await loaded.ensureScriptureHydrated(lastScriptureId);
+      }
       if (_disposed || loaded.passages.isEmpty) return;
       catalog = loaded;
       if (catalog.versesFor(lastScriptureId).isEmpty) {
@@ -2989,13 +2990,6 @@ class AppController extends ChangeNotifier {
         if (match != null) openScripture(match.id);
       }
       _purgeLegacySqliteCorpusIfNeeded();
-      if (loaded.isSplitCatalog) {
-        unawaited(
-          loaded.hydrateRemainingSplitScriptures(
-            onUpdated: notifyContentUpdated,
-          ),
-        );
-      }
       unawaited(
         AtmaCalendarRepository.instance
             .initialize(database)
@@ -3610,9 +3604,6 @@ class AppController extends ChangeNotifier {
       }
       navigationEpoch++;
       _pageScrollOffsets.remove(popped.routeKey);
-      if (popped.destination == Destination.reader) {
-        clearVerseScrollOffsets();
-      }
       changed();
       return true;
     }
@@ -3806,7 +3797,6 @@ class AppController extends ChangeNotifier {
       if (fullscreen) setFullscreen(false);
       navDirection = NavDirection.back;
       navigationEpoch++;
-      clearVerseScrollOffsets();
       _routes[_routes.length - 1] = const AppRoute(Destination.reader);
       changed();
       unawaited(
@@ -4112,7 +4102,6 @@ class AppController extends ChangeNotifier {
     positionTimestamps[verse.scriptureId] =
         DateTime.now().millisecondsSinceEpoch;
     if (route.destination != Destination.reader) {
-      clearVerseScrollOffsets();
       go(Destination.reader);
     }
     changed();
@@ -4164,7 +4153,10 @@ class AppController extends ChangeNotifier {
     AssetSyncResult assetResult = const AssetSyncResult();
     final tasks = <Future<void>>[
       CloudAssetManager.instance
-          .syncAssetsFromManifest(onAssetsChanged: notifyListeners)
+          .syncAssetsFromManifest(
+            cachedAssetsOnly: true,
+            onAssetsChanged: notifyListeners,
+          )
           .then((result) {
             assetResult = result;
           }),
@@ -4643,11 +4635,11 @@ class AppController extends ChangeNotifier {
     fontScale = 1;
     sanskritFont = defaultSanskritFont;
     setKeepAwake(false);
-    speechEngine = SanskritSpeechService.engineDevice;
+    speechEngine = SanskritSpeechService.engineVagdhenu;
     speechVoice = SanskritReciterVoice.defaultId;
     vagdhenuVoice = VagdhenuVoice.defaultId;
     useVagdhenuCloudflareUrl = true;
-    useOnlineAtmadeepAudio = false;
+    useOnlineAtmadeepAudio = true;
     tanpuraEnabled = true;
     pace = 'Quick';
     resetLayers();
@@ -4832,7 +4824,15 @@ class AppController extends ChangeNotifier {
       _purgeLegacySqliteCorpusIfNeeded();
       if (next.isSplitCatalog) {
         unawaited(
-          next.hydrateRemainingSplitScriptures(onUpdated: notifyContentUpdated),
+          next
+              .ensureScriptureHydrated(lastScriptureId)
+              .then((hydrated) {
+                if (hydrated) notifyContentUpdated();
+              })
+              .catchError((Object e) {
+                debugPrint('Active scripture hydration notice: $e');
+                return null;
+              }),
         );
       }
       notifyListeners();

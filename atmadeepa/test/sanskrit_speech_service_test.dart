@@ -258,82 +258,99 @@ void main() {
       service.dispose();
     });
 
-    test('synthesizes WAV via POST /api/tts when Vagdhenu TTS is selected', () async {
-      Map<String, dynamic>? capturedBody;
-      final fakeWav = Uint8List.fromList([
-        // Minimal 46-byte RIFF/WAVE header + 2 bytes payload
-        0x52, 0x49, 0x46, 0x46, 0x26, 0x00, 0x00, 0x00,
-        0x57, 0x41, 0x56, 0x45, 0x66, 0x6d, 0x74, 0x20,
-        0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
-        0xc0, 0x5d, 0x00, 0x00, 0x80, 0xbb, 0x00, 0x00,
-        0x02, 0x00, 0x10, 0x00, 0x64, 0x61, 0x74, 0x61,
-        0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
-      ]);
-
-      final client = MockClient((request) async {
-        expect(request.method, 'POST');
-        expect(request.url.toString(), 'http://127.0.0.1:7860/api/tts');
-        capturedBody = jsonDecode(request.body) as Map<String, dynamic>;
-        return http.Response.bytes(fakeWav, 200);
-      });
-
-      final service = SanskritSpeechService(httpClient: client);
-      final structure = SanskritSpeechService.analyzeVerseStructure(
-        'वसुदेवसुतं देवं कंसचाणूरमर्दनम् ।\n'
-        'देवकीपरमानन्दं कृष्णं वन्दे जगद्गुरुम् ॥',
-      );
-      expect(structure.vagdhenuTranscript, isNotEmpty);
-
-      // Verify payload schema directly via checkVagdhenuStatus + HTTP mock
-      final res = await client.post(
-        Uri.parse('http://127.0.0.1:7860/api/tts'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'text': structure.vagdhenuTranscript,
-          'meter': structure.vagdhenuMeterHint,
-          'voice': 'armA',
-          'nfe': 32,
-          'speed': SanskritSpeechService.vagdhenuSpeedForPace('Balanced'),
-          'seed': 60,
-        }),
-      );
-      expect(res.statusCode, 200);
-      expect(capturedBody?['voice'], 'armA');
-      expect(capturedBody?['speed'], 0.80);
-      expect(capturedBody?['meter'], '__auto__');
-      service.dispose();
-    });
-
     test(
-      'AppController preserves Vagdhenu TTS engine, voice, and server URL across reload',
+      'synthesizes WAV via POST /api/tts when Vagdhenu TTS is selected',
       () async {
-        TestWidgetsFlutterBinding.ensureInitialized();
-        final catalog = await LocalCatalog.load();
-        final app = AppController(
-          catalog,
-          preferences: {
-            'speechEngine': 'Vagdhenu TTS',
-            'vagdhenuVoice': 'armA',
-            'vagdhenuBaseUrl': 'http://192.168.1.55:7860',
-          },
-        );
-        addTearDown(app.dispose);
+        Map<String, dynamic>? capturedBody;
+        final fakeWav = Uint8List.fromList([
+          // Minimal 46-byte RIFF/WAVE header + 2 bytes payload
+          0x52, 0x49, 0x46, 0x46, 0x26, 0x00, 0x00, 0x00,
+          0x57, 0x41, 0x56, 0x45, 0x66, 0x6d, 0x74, 0x20,
+          0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+          0xc0, 0x5d, 0x00, 0x00, 0x80, 0xbb, 0x00, 0x00,
+          0x02, 0x00, 0x10, 0x00, 0x64, 0x61, 0x74, 0x61,
+          0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ]);
 
-        expect(app.speechEngine, SanskritSpeechService.engineVagdhenu);
-        expect(app.isVagdhenuSelected, isTrue);
-        expect(app.isAiVoiceSelected, isFalse);
-        expect(app.requiresDipaForChant, isFalse);
-        expect(app.vagdhenuVoice, 'armA');
-        expect(app.vagdhenuBaseUrl, 'http://192.168.1.55:7860');
+        final client = MockClient((request) async {
+          expect(request.method, 'POST');
+          expect(request.url.toString(), 'http://127.0.0.1:7860/api/tts');
+          capturedBody = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response.bytes(fakeWav, 200);
+        });
+
+        final service = SanskritSpeechService(httpClient: client);
+        final structure = SanskritSpeechService.analyzeVerseStructure(
+          'वसुदेवसुतं देवं कंसचाणूरमर्दनम् ।\n'
+          'देवकीपरमानन्दं कृष्णं वन्दे जगद्गुरुम् ॥',
+        );
+        expect(structure.vagdhenuTranscript, isNotEmpty);
+
+        // Verify payload schema directly via checkVagdhenuStatus + HTTP mock
+        final res = await client.post(
+          Uri.parse('http://127.0.0.1:7860/api/tts'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'text': structure.vagdhenuTranscript,
+            'meter': structure.vagdhenuMeterHint,
+            'voice': 'armA',
+            'nfe': 32,
+            'speed': SanskritSpeechService.vagdhenuSpeedForPace('Balanced'),
+            'seed': 60,
+          }),
+        );
+        expect(res.statusCode, 200);
+        expect(capturedBody?['voice'], 'armA');
+        expect(capturedBody?['speed'], 0.80);
+        expect(capturedBody?['meter'], '__auto__');
+        service.dispose();
       },
     );
 
+    test('AppController preserves Vagdhenu TTS engine, voice, and server URL across reload', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final catalog = await LocalCatalog.load();
+      final app = AppController(
+        catalog,
+        preferences: {
+          'speechEngine': 'Vagdhenu TTS',
+          'vagdhenuVoice': 'armA',
+          'vagdhenuBaseUrl': 'http://192.168.1.55:7860',
+        },
+      );
+      addTearDown(app.dispose);
+
+      expect(app.speechEngine, SanskritSpeechService.engineVagdhenu);
+      expect(app.isVagdhenuSelected, isTrue);
+      expect(app.isAiVoiceSelected, isFalse);
+      expect(app.requiresDipaForChant, isFalse);
+      expect(app.vagdhenuVoice, 'armA');
+      expect(app.vagdhenuBaseUrl, 'http://192.168.1.55:7860');
+    });
+
+    test('AppController defaults to online Atmadeep TTS', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final catalog = await LocalCatalog.load();
+      final app = AppController(catalog);
+      addTearDown(app.dispose);
+
+      expect(app.speechEngine, SanskritSpeechService.engineVagdhenu);
+      expect(app.useOnlineAtmadeepAudio, isTrue);
+      expect(
+        app.activeVagdhenuSourceLabel,
+        SanskritSpeechService.sourceOnlineAtmadeep,
+      );
+    });
+
     testWidgets(
-      'VoiceEngineSettingsPanel keeps Vagdhenu TTS and voice without developer host inputs',
+      'VoiceEngineSettingsPanel defaults to online Atmadeep without developer host inputs',
       (tester) async {
         final catalog = await tester.runAsync(() => LocalCatalog.load());
         final app = AppController(catalog!);
         addTearDown(app.dispose);
+
+        expect(app.speechEngine, SanskritSpeechService.engineVagdhenu);
+        expect(app.useOnlineAtmadeepAudio, isTrue);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -351,9 +368,15 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.text('Vagdhenu TTS'), findsOneWidget);
-        await tester.tap(
-          find.byKey(const ValueKey('voice_engine_Vagdhenu TTS')),
+        expect(
+          find.byKey(const ValueKey('vagdhenu_online_atmadeep_checkbox')),
+          findsOneWidget,
         );
+        final vagdhenuEngine = find.byKey(
+          const ValueKey('voice_engine_Vagdhenu TTS'),
+        );
+        await tester.ensureVisible(vagdhenuEngine);
+        await tester.tap(vagdhenuEngine);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
@@ -425,6 +448,11 @@ void main() {
           app.effectiveVagdhenuBaseUrl,
           SanskritSpeechService.defaultVagdhenuCloudflareUrl,
         );
+        await tester.tap(
+          find.byKey(const ValueKey('vagdhenu_online_atmadeep_checkbox')),
+        );
+        await tester.pump();
+        expect(app.useOnlineAtmadeepAudio, isFalse);
         expect(
           find.byKey(const ValueKey('vagdhenu_cloudflare_checkbox')),
           findsOneWidget,
@@ -465,83 +493,75 @@ void main() {
       },
     );
 
-    test(
-      'AI powered TTS returns user-friendly no-internet message without fallback when offline',
-      () async {
-        TestWidgetsFlutterBinding.ensureInitialized();
-        final catalog = await LocalCatalog.load();
-        final connectivity = ConnectivityService(initialOnline: false);
-        final app = AppController(
-          catalog,
-          connectivity: connectivity,
-          preferences: {'speechEngine': SanskritSpeechService.engineAi},
-        );
-        addTearDown(app.dispose);
+    test('AI powered TTS returns user-friendly no-internet message without fallback when offline', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final catalog = await LocalCatalog.load();
+      final connectivity = ConnectivityService(initialOnline: false);
+      final app = AppController(
+        catalog,
+        connectivity: connectivity,
+        preferences: {'speechEngine': SanskritSpeechService.engineAi},
+      );
+      addTearDown(app.dispose);
 
-        final err = await app.playVerseChant(catalog.passages.first);
-        expect(err, isNotNull);
-        expect(err!.toLowerCase(), contains('no internet connection'));
-        expect(app.activeEngineUsed, isNull);
-      },
-    );
+      final err = await app.playVerseChant(catalog.passages.first);
+      expect(err, isNotNull);
+      expect(err!.toLowerCase(), contains('no internet connection'));
+      expect(app.activeEngineUsed, isNull);
+    });
 
-    test(
-      'Vagdhenu TTS and AI powered TTS report user-friendly errors without falling back',
-      () async {
-        TestWidgetsFlutterBinding.ensureInitialized();
-        const channel = MethodChannel('plugins.flutter.io/path_provider');
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(
-          channel,
-          (call) async => Directory.systemTemp.path,
-        );
-        addTearDown(
-          () => TestDefaultBinaryMessengerBinding
-              .instance
-              .defaultBinaryMessenger
-              .setMockMethodCallHandler(channel, null),
-        );
+    test('Vagdhenu TTS and AI powered TTS report user-friendly errors without falling back', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            channel,
+            (call) async => Directory.systemTemp.path,
+          );
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
 
-        final offlineVagdhenu = SanskritSpeechService(
-          enableBackgroundTanpura: false,
-          httpClient: MockClient((_) async => throw const SocketException('refused')),
-        );
-        final vagdhenuOk = await offlineVagdhenu.speakVerse(
-          verseId: 'v1',
-          sanskritText: 'वसुदेवसुतं देवं कंसचाणूरमर्दनम् ॥',
-          speechEngine: SanskritSpeechService.engineVagdhenu,
-          speechVoice: 'steer',
-          pace: 'Balanced',
-        );
-        expect(vagdhenuOk, isFalse);
-        expect(
-          offlineVagdhenu.lastError,
-          contains('Vagdhenu TTS is not available'),
-        );
-        expect(offlineVagdhenu.activeEngineUsed, isNull);
-        offlineVagdhenu.dispose();
+      final offlineVagdhenu = SanskritSpeechService(
+        enableBackgroundTanpura: false,
+        httpClient: MockClient((_) async => throw const SocketException('refused')),
+      );
+      final vagdhenuOk = await offlineVagdhenu.speakVerse(
+        verseId: 'v1',
+        sanskritText: 'वसुदेवसुतं देवं कंसचाणूरमर्दनम् ॥',
+        speechEngine: SanskritSpeechService.engineVagdhenu,
+        speechVoice: 'steer',
+        pace: 'Balanced',
+      );
+      expect(vagdhenuOk, isFalse);
+      expect(
+        offlineVagdhenu.lastError,
+        contains('Vagdhenu TTS is not available'),
+      );
+      expect(offlineVagdhenu.activeEngineUsed, isNull);
+      offlineVagdhenu.dispose();
 
-        final noNetAi = SanskritSpeechService(
-          enableBackgroundTanpura: false,
-          httpClient: MockClient((_) async => throw const SocketException('no net')),
-        );
-        final aiOk = await noNetAi.speakVerse(
-          verseId: 'v1',
-          sanskritText: 'वसुदेवसुतं देवं कंसचाणूरमर्दनम् ॥',
-          speechEngine: SanskritSpeechService.engineAi,
-          speechVoice: 'Maitreyi',
-          pace: 'Balanced',
-          apiKey: 'fake-key',
-        );
-        expect(aiOk, isFalse);
-        expect(
-          noNetAi.lastError!.toLowerCase(),
-          contains('no internet connection'),
-        );
-        expect(noNetAi.activeEngineUsed, isNull);
-        noNetAi.dispose();
-      },
-    );
+      final noNetAi = SanskritSpeechService(
+        enableBackgroundTanpura: false,
+        httpClient: MockClient((_) async => throw const SocketException('no net')),
+      );
+      final aiOk = await noNetAi.speakVerse(
+        verseId: 'v1',
+        sanskritText: 'वसुदेवसुतं देवं कंसचाणूरमर्दनम् ॥',
+        speechEngine: SanskritSpeechService.engineAi,
+        speechVoice: 'Maitreyi',
+        pace: 'Balanced',
+        apiKey: 'fake-key',
+      );
+      expect(aiOk, isFalse);
+      expect(
+        noNetAi.lastError!.toLowerCase(),
+        contains('no internet connection'),
+      );
+      expect(noNetAi.activeEngineUsed, isNull);
+      noNetAi.dispose();
+    });
 
     testWidgets(
       'TtsSettingsBottomSheet opens as bottom slider and allows changing TTS options',
@@ -577,105 +597,102 @@ void main() {
         );
         expect(find.text('Chant Setting'), findsOneWidget);
         expect(find.text('Vagdhenu TTS'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('tanpura_background_switch')),
-          findsOneWidget,
+        final tanpuraSwitch = find.byKey(
+          const ValueKey('tanpura_background_switch'),
         );
+        expect(tanpuraSwitch, findsOneWidget);
         expect(app.tanpuraEnabled, isTrue);
 
-        await tester.tap(
-          find.byKey(const ValueKey('tanpura_background_switch')),
-        );
+        await tester.ensureVisible(tanpuraSwitch);
+        await tester.tap(tanpuraSwitch);
         await tester.pump();
         expect(app.tanpuraEnabled, isFalse);
 
-        await tester.tap(
-          find.byKey(const ValueKey('voice_engine_Vagdhenu TTS')),
+        final vagdhenuEngine = find.byKey(
+          const ValueKey('voice_engine_Vagdhenu TTS'),
         );
+        await tester.ensureVisible(vagdhenuEngine);
+        await tester.pumpAndSettle();
+        await tester.tap(vagdhenuEngine);
         await tester.pump();
         expect(app.speechEngine, SanskritSpeechService.engineVagdhenu);
       },
     );
 
-    test(
-      'cloudShlokaAudioUrl & resolveOnlineAtmadeepAudioUrl resolve Shloka Vaani cloud asset without local writes',
-      () async {
-        TestWidgetsFlutterBinding.ensureInitialized();
-        final url = SanskritSpeechService.cloudShlokaAudioUrl(
-          scriptureId: 'nirvana_shatkam',
-          chapterNumber: 1,
-          verseNumber: 3,
-        );
-        expect(
-          url,
-          'https://raw.githubusercontent.com/zen-z-neur/AtmaDeepa-Vedanta-Mobile-Application/main/cloud_data/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_003.ogg',
-        );
+    test('cloudShlokaAudioUrl & resolveOnlineAtmadeepAudioUrl resolve Shloka Vaani cloud asset without local writes', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final url = SanskritSpeechService.cloudShlokaAudioUrl(
+        scriptureId: 'nirvana_shatkam',
+        chapterNumber: 1,
+        verseNumber: 3,
+      );
+      expect(
+        url,
+        'https://raw.githubusercontent.com/zen-z-neur/AtmaDeepa-Vedanta-Mobile-Application/main/cloud_data/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_003.ogg',
+      );
 
-        final requests = <http.BaseRequest>[];
-        final tempDir = Directory.systemTemp.createTempSync('atmadeepa_online_test_');
-        addTearDown(() {
-          if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
-        });
-        const channel = MethodChannel('plugins.flutter.io/path_provider');
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, (call) async => tempDir.path);
-        addTearDown(
-          () => TestDefaultBinaryMessengerBinding
-              .instance
-              .defaultBinaryMessenger
-              .setMockMethodCallHandler(channel, null),
-        );
+      final requests = <http.BaseRequest>[];
+      final tempDir = Directory.systemTemp.createTempSync('atmadeepa_online_test_');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async => tempDir.path);
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
 
-        final fakePlayer = _FakeAudioPlayer();
-        final onlineSvc = SanskritSpeechService(
-          enableBackgroundTanpura: false,
-          audioPlayer: fakePlayer,
-          httpClient: MockClient((req) async {
-            requests.add(req);
-            if (req.url.toString().endsWith('nirvana_shatkam_01_003.ogg')) {
-              return http.Response('', 200);
-            }
-            return http.Response('', 404);
-          }),
-        );
+      final fakePlayer = _FakeAudioPlayer();
+      final onlineSvc = SanskritSpeechService(
+        enableBackgroundTanpura: false,
+        audioPlayer: fakePlayer,
+        httpClient: MockClient((req) async {
+          requests.add(req);
+          if (req.url.toString().endsWith('nirvana_shatkam_01_003.ogg')) {
+            return http.Response('', 200);
+          }
+          return http.Response('', 404);
+        }),
+      );
 
-        final found = await onlineSvc.resolveOnlineAtmadeepAudioUrl(
-          scriptureId: 'nirvana_shatkam',
-          chapterNumber: 1,
-          verseNumber: 3,
-        );
-        expect(found.url, url);
-        expect(found.error, isNull);
-        expect(requests.single.method, 'HEAD');
+      final found = await onlineSvc.resolveOnlineAtmadeepAudioUrl(
+        scriptureId: 'nirvana_shatkam',
+        chapterNumber: 1,
+        verseNumber: 3,
+      );
+      expect(found.url, url);
+      expect(found.error, isNull);
+      expect(requests.single.method, 'HEAD');
 
-        final missing = await onlineSvc.resolveOnlineAtmadeepAudioUrl(
-          scriptureId: 'gita',
-          chapterNumber: 2,
-          verseNumber: 47,
-        );
-        expect(missing.url, isNull);
-        expect(missing.error, contains('not yet synced'));
+      final missing = await onlineSvc.resolveOnlineAtmadeepAudioUrl(
+        scriptureId: 'gita',
+        chapterNumber: 2,
+        verseNumber: 47,
+      );
+      expect(missing.url, isNull);
+      expect(missing.error, contains('not yet synced'));
 
-        final spoke = await onlineSvc.speakVerse(
-          verseId: 'ns_1_3',
-          sanskritText: 'न मे द्वेषरागौ न मे लोभमोहौ',
-          speechEngine: SanskritSpeechService.engineVagdhenu,
-          speechVoice: 'steer',
-          pace: 'Balanced',
-          scriptureId: 'nirvana_shatkam',
-          chapterNumber: 1,
-          verseNumber: 3,
-          useOnlineAtmadeep: true,
-          tanpuraEnabled: false,
-        );
-        expect(spoke, isTrue);
-        expect(fakePlayer.lastPlayedSource, isA<UrlSource>());
-        expect((fakePlayer.lastPlayedSource! as UrlSource).url, url);
-        // Zero audio files downloaded onto phone storage
-        expect(tempDir.listSync(recursive: true), isEmpty);
-        onlineSvc.dispose();
-      },
-    );
+      final spoke = await onlineSvc.speakVerse(
+        verseId: 'ns_1_3',
+        sanskritText: 'न मे द्वेषरागौ न मे लोभमोहौ',
+        speechEngine: SanskritSpeechService.engineVagdhenu,
+        speechVoice: 'steer',
+        pace: 'Balanced',
+        scriptureId: 'nirvana_shatkam',
+        chapterNumber: 1,
+        verseNumber: 3,
+        useOnlineAtmadeep: true,
+        tanpuraEnabled: false,
+      );
+      expect(spoke, isTrue);
+      expect(fakePlayer.lastPlayedSource, isA<UrlSource>());
+      expect((fakePlayer.lastPlayedSource! as UrlSource).url, url);
+      // Zero audio files downloaded onto phone storage
+      expect(tempDir.listSync(recursive: true), isEmpty);
+      onlineSvc.dispose();
+    });
 
     testWidgets(
       'VagdhenuDeveloperHostPanel toggles From Online Atmadeep streaming mode',
@@ -684,7 +701,7 @@ void main() {
         final app = AppController(catalog!);
         addTearDown(app.dispose);
 
-        expect(app.useOnlineAtmadeepAudio, isFalse);
+        expect(app.useOnlineAtmadeepAudio, isTrue);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -704,6 +721,10 @@ void main() {
         );
         expect(onlineCheckboxFinder, findsOneWidget);
 
+        await tester.tap(onlineCheckboxFinder);
+        await tester.pump();
+
+        expect(app.useOnlineAtmadeepAudio, isFalse);
         await tester.tap(onlineCheckboxFinder);
         await tester.pump();
 

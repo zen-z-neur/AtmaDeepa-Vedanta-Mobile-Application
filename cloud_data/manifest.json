@@ -1,8 +1,8 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-06T00:20:43.840Z",
+  "generatedAt": "2026-12-06T00:21:53.090Z",
   "totalRequiredBytes": 33110674,
-  "totalOnDemandBytes": 77975357,
+  "totalOnDemandBytes": 78050262,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
@@ -1211,6 +1211,18 @@
       "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_003.ogg",
       "bytes": 32447,
       "sha256": "61132e69238c5ba6b3a525fec27f8d46b6d5f81f313d8215c61645c060e6adb1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_004.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_004.ogg",
+      "bytes": 40567,
+      "sha256": "3a852dbacacf6e90cfe9f7a7f81db7afb8c0fca68e1f97a7df6d2c7f7f3526ff"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_005.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_005.ogg",
+      "bytes": 33726,
+      "sha256": "a38ea42f4299767b30311c21c8dc72459978fb752a8068e419d0ad5e088a2199"
     },
     {
       "key": "assets/audio/shloka_vaani/gita/gita_01_001.ogg",
@@ -5487,8 +5499,8 @@
     {
       "key": "assets/audio/shloka_vaani/manifest.json",
       "cloudPath": "audio/shloka_vaani/manifest.json",
-      "bytes": 81689,
-      "sha256": "01a7daac57b630bf1dd6f12ee63f75b3783d107176668463234826cc602f3dbd"
+      "bytes": 82301,
+      "sha256": "abdae67936a42479900053a82adcce3ef5c1f0119af2665377e67bfa260934cf"
     },
     {
       "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",

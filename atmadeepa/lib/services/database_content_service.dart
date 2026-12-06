@@ -691,6 +691,7 @@ class DatabaseContentService {
               onUpdated();
               unawaited(
                 CloudAssetManager.instance.syncAssetsFromManifest(
+                  cachedAssetsOnly: true,
                   onAssetsChanged: onUpdated,
                 ),
               );
