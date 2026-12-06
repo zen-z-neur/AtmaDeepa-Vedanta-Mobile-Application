@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-05T22:52:58.570Z",
-  "totalRequiredBytes": 33134479,
-  "totalOnDemandBytes": 74780329,
+  "generatedAt": "2026-12-06T00:18:18.859Z",
+  "totalRequiredBytes": 33114740,
+  "totalOnDemandBytes": 77826505,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 305927,
-      "sha256": "a84d89c845b34f2484e20676b6c2fb93f19398bbdcb5c7d550a38713c0126118"
+      "bytes": 305924,
+      "sha256": "d823a50e45a7beef004da9f936673c24709928991160ba45156a2e6e878398c5"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -91,8 +91,8 @@
     {
       "key": "assets/content/scriptures/garuda_purana_saroddhara.json.gz",
       "cloudPath": "content/scriptures/garuda_purana_saroddhara.json.gz",
-      "bytes": 698092,
-      "sha256": "38a3e60162432ff0d7063fab455845650e8ba98a0255793b35d5759e0453fe77"
+      "bytes": 688499,
+      "sha256": "bb595830a53feed11f5e4d15d3523f02caa04919b2687d4657114b9b1b92c0a9"
     },
     {
       "key": "assets/content/scriptures/gita.json.gz",
@@ -187,14 +187,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 1010810,
-      "sha256": "e1b08a486482c15caa1790e0dab5150bcebb65331e8bc9dd7bf5e55ff673680a"
+      "bytes": 1010084,
+      "sha256": "4de9dac927b168a3ce55f91ab3fc25fed8fd90455a066183e6166808b4c0744c"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 5940269,
-      "sha256": "55fe57607837d7f4664a798711943f1dc65e39216cb71d0b2a90540de173ef98"
+      "bytes": 5930852,
+      "sha256": "3c0fd2fa4e358ee8b0816cb0065eed5c784fb5ff84b12ab3e48d6eb78f1ee1c6"
     },
     {
       "key": "assets/covers/aitareya.webp",
@@ -707,6 +707,486 @@
       "cloudPath": "audio/sadhana/music/sources.json",
       "bytes": 9188,
       "sha256": "7c94a14a1af2bd5c1aa101f4e91c30c77fa84e67d5f7190276c28d37100282b7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_001.ogg",
+      "bytes": 40264,
+      "sha256": "0f5f9143dc90aeaf2c5499c6644e3e324669c9c72422ca2a1a415dc0c49daf32"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_002.ogg",
+      "bytes": 42071,
+      "sha256": "ffac27de69ac93111cf7c4c9ff551cdda954417807daf4790b153d0a72878c3c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_003.ogg",
+      "bytes": 38803,
+      "sha256": "4df0e96ccb4da989234027b316273828c0664ad78847f7c37a3d2a8421375f9d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_004.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_004.ogg",
+      "bytes": 35727,
+      "sha256": "3b5865ee2a4244c1a1ad7b49d5eee4160348ea4b492d430ab9691d61d7db7072"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_005.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_005.ogg",
+      "bytes": 37461,
+      "sha256": "849bd5a337d7d7de87a28071fde3d816b16e00da8bc8cc1e68b963ca45423de3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_006.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_006.ogg",
+      "bytes": 37801,
+      "sha256": "72af79204ce059bb9dbaa2e3db53640e62e5d1531c292761c0530ead420d8c6d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_007.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_007.ogg",
+      "bytes": 38673,
+      "sha256": "d8e167bbfeeaaaf9c9f5f5ad3a858018f6e3429e74b28573231b46ce7bc9fc7a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_008.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_008.ogg",
+      "bytes": 38466,
+      "sha256": "1b8e7177dd17e69920412a4a073c144f69da601299149d0b1ce74e7d99010e0a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_009.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_009.ogg",
+      "bytes": 37780,
+      "sha256": "0b6d903717c6965fdbf5fb236b452b046649c59f02a34f67d55e3ff3aefe05b7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_010.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_010.ogg",
+      "bytes": 34077,
+      "sha256": "1418f320bfd80129c541781929f0ecb196a483c89831ca2c383268a72a223b31"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_011.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_011.ogg",
+      "bytes": 39536,
+      "sha256": "030dc6ccd091131d8adcaaac8fe2586e3764d597ea360a344faa1fbe7985170b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_012.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_012.ogg",
+      "bytes": 40974,
+      "sha256": "9f5b8e257dcaf4a726e9861cb62347b3e4979a640879acee6883c045d65fff3f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_013.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_013.ogg",
+      "bytes": 40450,
+      "sha256": "ea90edfa8bffa37a4cea36302a2b3c209ea2b5b9ed8baa5c92b3759b0d163dcd"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_014.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_014.ogg",
+      "bytes": 39673,
+      "sha256": "e35722e7fa7892a96d8eb0aedfa174cd2bd78591e8a83ab18c4cb73838b4b4f8"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_015.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_015.ogg",
+      "bytes": 35733,
+      "sha256": "994cd801dc75e9fe1c8760c98bd4da1492e1af68c1b27ab7a8a167542b86daab"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_016.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_016.ogg",
+      "bytes": 40256,
+      "sha256": "b45fc1dbb1d3a6938c6e2aa99382907bc34e279685554382c0b302710660e8f7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_017.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_017.ogg",
+      "bytes": 35887,
+      "sha256": "90c54659708bbba43b3167a48eb59d5829613a8714f802c93344d3817debe33d"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_018.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_018.ogg",
+      "bytes": 36762,
+      "sha256": "092cf4e32386b56b10668e48c55e6cdd42044f0cd1d2d814e661eae82d76b040"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_019.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_019.ogg",
+      "bytes": 37797,
+      "sha256": "8902d6d7339a58b2c85e7163f4f19365b5789d6ccd2661610acffd35add32a6f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_020.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_01_020.ogg",
+      "bytes": 34568,
+      "sha256": "db2dc7a459ce733693504fb7b1a0b3bc87eca976616c08c82a16f831a3df7394"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_001.ogg",
+      "bytes": 42961,
+      "sha256": "68f3d40a94cb0e7f53ed6e4d26995dfe0ab963822a5cc91ac51a95f32d462922"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_002.ogg",
+      "bytes": 33337,
+      "sha256": "ffd6a22bca6d8068b3cac60369d6100f4923c4d2efe33718c89a7adf8bc08a00"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_003.ogg",
+      "bytes": 36631,
+      "sha256": "d9e5cda34cd00ffb8fd4754f536e8bf8db6a11a35215ece43dc479d179936603"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_004.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_004.ogg",
+      "bytes": 37160,
+      "sha256": "ccf78d9ceb986cd47eb04d3b02f7ac7322d5c190e390c0aef490869a0dd4ed93"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_005.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_005.ogg",
+      "bytes": 39312,
+      "sha256": "e59c2aab347b055472c453ed0a4240ed9f69ca4f4b888339ab301b0daad084f0"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_006.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_006.ogg",
+      "bytes": 40299,
+      "sha256": "e714ac9b6365cc8c3903bbfccff8d8ff7b70f84ebc63a7e5b13e435d5ac9f89a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_007.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_007.ogg",
+      "bytes": 39982,
+      "sha256": "c57f4e5ec84de97acdb2702fed8e7d431ec0144f0c02e280322f902dd7c850b5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_008.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_008.ogg",
+      "bytes": 36456,
+      "sha256": "d11ec9bbe88e8d82e10fd4e9c4fb5493803f05494fd432b4f8667a0b29a13cc5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_009.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_009.ogg",
+      "bytes": 37161,
+      "sha256": "418fa194ee171a1ff69fffeb48305edce624004f3fc193c4a8cf39ad8ca44db2"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_010.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_010.ogg",
+      "bytes": 35562,
+      "sha256": "8fc10cd5a7c56cf319d48381ed123484c5225f71078a7eb57761bfb89e1d427c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_011.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_011.ogg",
+      "bytes": 37725,
+      "sha256": "ebde07e58cfc3364ff9fc17a794920cfbf8003a49d7ede91771131238fc55c0f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_012.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_012.ogg",
+      "bytes": 37086,
+      "sha256": "b5764cb6404ade71075031ee99db21dba376d253f3478df7d14f200394f37a1a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_013.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_013.ogg",
+      "bytes": 36272,
+      "sha256": "e6a08b2430d19bdff8f98352e2d8876cb3a06b51d24411fa699e9dc78d3b3e6e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_014.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_014.ogg",
+      "bytes": 35576,
+      "sha256": "014b8d95ee75c2b971a5175d4207ef55c052d0b9d4c2e3a78fffc5724267f29a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_015.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_015.ogg",
+      "bytes": 39836,
+      "sha256": "4ca0097b5eed16b6b6f12df9ffc3fa6e5047a7e429e6b798bb11916b7d1f84fb"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_016.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_016.ogg",
+      "bytes": 41012,
+      "sha256": "4f9b9084baa379f945d632ea3b86e37af6b398fc2918c883206ccebe51faf6f7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_017.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_017.ogg",
+      "bytes": 39221,
+      "sha256": "0f77693d893047be00c22611262fa307172b1b8aaa8f39009abd889a3e472a4e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_018.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_018.ogg",
+      "bytes": 38412,
+      "sha256": "33ad76bab06760aeb75daf582946e95786bc016ded7868a1e6a3fc0232bf701b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_019.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_019.ogg",
+      "bytes": 35406,
+      "sha256": "a761de124238c13f119903f35c70b1a4e71bc227c14a145c712e44e25d264db8"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_020.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_020.ogg",
+      "bytes": 38502,
+      "sha256": "4cb8c073564494f31c301cc241362bbf194b92d83cbd89808f3cd4574fea2ed5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_021.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_021.ogg",
+      "bytes": 34388,
+      "sha256": "6cce5be2fea06197e91458180f40174ef1c7d4451cf08d4da8c5774207aebcc9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_022.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_022.ogg",
+      "bytes": 35969,
+      "sha256": "d401361c50632ba4194e4b2a4564dce400f734f8ea7b457a02d09c8868a1b64e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_023.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_023.ogg",
+      "bytes": 37828,
+      "sha256": "2fc25a646784d520cd482da60a1ada9846e837f8eb04fae57ad3658bf4cbc131"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_024.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_024.ogg",
+      "bytes": 39051,
+      "sha256": "06abb719f5db0aa2c1b879f23af8314b9c268f46acb5e6236fa37bbb05662178"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_025.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_02_025.ogg",
+      "bytes": 38985,
+      "sha256": "0e7adb8d3650a3c3aeaceb8ab39fe89e60ff13714d90132c5d9425627f403da7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_001.ogg",
+      "bytes": 44881,
+      "sha256": "1e5054a4ff2cf353f80898f3d142d04a89b160b12b8cc4a66875b5b232387309"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_002.ogg",
+      "bytes": 38497,
+      "sha256": "ade81b30ebf43873eb2719d98b3a2be281922ab30aab46371868edc798c4ea99"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_003.ogg",
+      "bytes": 36171,
+      "sha256": "a97dff9f32455db027ac999a59f35769a7a6132c09fad65c5ccabf5c89d0dbe3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_004.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_004.ogg",
+      "bytes": 37665,
+      "sha256": "a76436858f90b9231be5089484d62ecc1af9ea0b01b702eb9c8d301c35933da7"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_005.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_005.ogg",
+      "bytes": 37748,
+      "sha256": "bb19e3895e24aabf6879e9ed5152f0cee6786157867cc7734d4722daaec4d2c1"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_006.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_006.ogg",
+      "bytes": 38089,
+      "sha256": "7a8e0ab4f87fb2d7efc43e01af9860cd63a3fbb160bc2f08ddea4e702c2de49b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_007.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_007.ogg",
+      "bytes": 40214,
+      "sha256": "96c6653581a447708eb869f504f30163f153040149fcd395ae89daab284346b6"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_008.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_008.ogg",
+      "bytes": 39053,
+      "sha256": "96818e46676d6289d420d9d31990b2ab0ce26166532aa768c8469196bfc76de9"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_009.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_009.ogg",
+      "bytes": 34972,
+      "sha256": "f9f9e9496787cd338e1a461b371342d2ff1fa36127e87fdb03ed83e7cfccc21a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_010.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_010.ogg",
+      "bytes": 37389,
+      "sha256": "3e542c56bd7dcd0fea17f98f39690354e933bb22cb6eb66713f567aa9dbb3bef"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_011.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_011.ogg",
+      "bytes": 36542,
+      "sha256": "1ddfea4dbdf4b166c0bb0e5669a275bf4a83481c4afebc25f727a4b7e3d8e353"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_012.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_012.ogg",
+      "bytes": 37683,
+      "sha256": "44e7bbca1fef755bbfd64f873914d23668e3feeaa1dcf3192a7de4597cff720a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_013.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_013.ogg",
+      "bytes": 37709,
+      "sha256": "00b5cc3936a116fcd8cde65785549f00c78787bd2efec0e6fa1d12caf4a927d5"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_014.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_03_014.ogg",
+      "bytes": 36160,
+      "sha256": "49450b046fdc7c8a701c0ab7a68eb80da5ef249464ea7d8c035e0c03615ad61f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_001.ogg",
+      "bytes": 42580,
+      "sha256": "c822f2671eb7e8e8ebd609a1d578f14f3b804ed216ca3890e4acc5a04e79b253"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_002.ogg",
+      "bytes": 38129,
+      "sha256": "04dc450eb84fa044dd8e29347d827ad68707ffd052cac00fcece09780b58fa9f"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_003.ogg",
+      "bytes": 39518,
+      "sha256": "c02b7a3c11cf46c9d9ee0926e78653d98085860d7ef288756e22e76d07c64514"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_004.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_004.ogg",
+      "bytes": 39486,
+      "sha256": "a35fb22e1ba07b417dd7973a7662f9ef6906b0249c0007fd1d2fb5f5a6b7018a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_005.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_005.ogg",
+      "bytes": 39870,
+      "sha256": "e488a1eccbddde99693439ca3329d1a8093b4ecdbe1013ae89bd6fc870a034e3"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_006.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_04_006.ogg",
+      "bytes": 35008,
+      "sha256": "4233744de73c1a13dd116235db9ee4f27677fc103afeaa590a39fd209597303c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_05_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_05_001.ogg",
+      "bytes": 41920,
+      "sha256": "24ce98da652d69cc248eda3e229bb99d8c4eb85feecef6a56049b2a35fc15a91"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_05_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_05_002.ogg",
+      "bytes": 35649,
+      "sha256": "2825e2275a1940471b267cc57cb15dc44a2a235995728c2689588ad0f9df0f73"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_05_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_05_003.ogg",
+      "bytes": 36795,
+      "sha256": "24fbaf9103e666efa4a09ae44491801941564128a4930b4f453512fa86471f3a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_05_004.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_05_004.ogg",
+      "bytes": 35650,
+      "sha256": "39c6db021732f82f80a18438f3d20561b3d3a807c2a4b85ea44c8b93aeaeb7f6"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_06_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_06_001.ogg",
+      "bytes": 41790,
+      "sha256": "26f63e995b3b1e1857874bf69ed4cc4421d9fcaee5080074494e38d09ab67227"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_06_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_06_002.ogg",
+      "bytes": 36864,
+      "sha256": "648233af0d3a18f68b2a6ec86792f7b933a020fa3c57078d042f307cc20ff0dd"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_06_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_06_003.ogg",
+      "bytes": 36133,
+      "sha256": "ca35ae5c3697f50edf93d82786a514f57a95a8bf8d7acb0c62b249b081357b5b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_001.ogg",
+      "bytes": 40778,
+      "sha256": "ffa9285dbc51124efbbc1fd3e1011e6a45bc89fe057a52c22761593c50e9de99"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_002.ogg",
+      "bytes": 37100,
+      "sha256": "2d6d236051dca32f1f8548a66d6402d777a8f80e1d251680731f49fd19373d81"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_003.ogg",
+      "bytes": 36479,
+      "sha256": "02bb2fd50b501d89d14c1a1eaa38e9bf4fd22c4467baf74826c7d0f26bf3686a"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_004.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_004.ogg",
+      "bytes": 38936,
+      "sha256": "81d7bb9028e768b7bd72888c779314999204512d2cd6b8bbcfdf89cb3f35c935"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_005.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_07_005.ogg",
+      "bytes": 35448,
+      "sha256": "f61eeb8c49f89c665d12f40040d6de272875c88f272903b10c00e0b56108a212"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_001.ogg",
+      "bytes": 41603,
+      "sha256": "3b39f55a88dad5cb84b31a93ede049dec7699b079f381701415da2680412e087"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_002.ogg",
+      "bytes": 31996,
+      "sha256": "df25ab7ae69bd3c229a02b1f3806bdc1bf10d4bd2f1302f1f2eafdda3fa9845c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_003.ogg",
+      "bytes": 36595,
+      "sha256": "89c1e75304a661dd57696e3788c4cf02aced7754433b0b11d59c7cba2a11cb2b"
     },
     {
       "key": "assets/audio/shloka_vaani/gita/gita_01_001.ogg",
@@ -4983,8 +5463,8 @@
     {
       "key": "assets/audio/shloka_vaani/manifest.json",
       "cloudPath": "audio/shloka_vaani/manifest.json",
-      "bytes": 73502,
-      "sha256": "eba3faf48a18e8b525af34e07c0acb9ade37c433c765ba3fbc9f1a0bdd4de867"
+      "bytes": 81689,
+      "sha256": "01a7daac57b630bf1dd6f12ee63f75b3783d107176668463234826cc602f3dbd"
     },
     {
       "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",
