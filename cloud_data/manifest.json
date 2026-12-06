@@ -1,14 +1,14 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-06T00:18:01.444Z",
-  "totalRequiredBytes": 33114740,
-  "totalOnDemandBytes": 77788890,
+  "generatedAt": "2026-12-06T00:20:43.840Z",
+  "totalRequiredBytes": 33110674,
+  "totalOnDemandBytes": 77975357,
   "requiredAssets": [
     {
       "key": "assets/content/catalog_index.json.gz",
       "cloudPath": "content/catalog_index.json.gz",
-      "bytes": 305924,
-      "sha256": "d823a50e45a7beef004da9f936673c24709928991160ba45156a2e6e878398c5"
+      "bytes": 305934,
+      "sha256": "5491f3c58fcbeccb6623e1c167f508508b9c21a28266b6e6a3322648ecb7f7b0"
     },
     {
       "key": "assets/content/quiz_references.json.gz",
@@ -145,8 +145,8 @@
     {
       "key": "assets/content/scriptures/patanjali_yoga_sutras.json.gz",
       "cloudPath": "content/scriptures/patanjali_yoga_sutras.json.gz",
-      "bytes": 71345,
-      "sha256": "49e418e5a4327cb84f5c30c37bb110d20883a77f17d4136298948574c291e6a8"
+      "bytes": 69257,
+      "sha256": "32ff49c7f85e4d878c6d4a337ba7e7a99b5aff47bf8bd740553e6c30c4346f83"
     },
     {
       "key": "assets/content/scriptures/prashna.json.gz",
@@ -187,14 +187,14 @@
     {
       "key": "assets/content/search_index.json.gz",
       "cloudPath": "content/search_index.json.gz",
-      "bytes": 1010084,
-      "sha256": "4de9dac927b168a3ce55f91ab3fc25fed8fd90455a066183e6166808b4c0744c"
+      "bytes": 1009968,
+      "sha256": "f2ca2fb5de498f6136e254dd2a5b668ee6d669b42a4aa5a42af9826243ccd281"
     },
     {
       "key": "assets/content/ui_fixture.json.gz",
       "cloudPath": "content/ui_fixture.json.gz",
-      "bytes": 5930852,
-      "sha256": "3c0fd2fa4e358ee8b0816cb0065eed5c784fb5ff84b12ab3e48d6eb78f1ee1c6"
+      "bytes": 5928980,
+      "sha256": "8b13fac8988d89ef063526717c0ee7c91a71a0746f951cd1bbb4183b291eabe7"
     },
     {
       "key": "assets/covers/aitareya.webp",
@@ -1181,6 +1181,36 @@
       "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_002.ogg",
       "bytes": 31996,
       "sha256": "df25ab7ae69bd3c229a02b1f3806bdc1bf10d4bd2f1302f1f2eafdda3fa9845c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_003.ogg",
+      "bytes": 36595,
+      "sha256": "89c1e75304a661dd57696e3788c4cf02aced7754433b0b11d59c7cba2a11cb2b"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_004.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_08_004.ogg",
+      "bytes": 36563,
+      "sha256": "697fba5ed813fb82c9d348b5eab7e9689389e706e22b7ae2ba0c59fe40d7ec8e"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_001.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_001.ogg",
+      "bytes": 41991,
+      "sha256": "41651552baed10b088033c3cfb2e6d7e3ffe3b5f07935d6a09a98821f8362a44"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_002.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_002.ogg",
+      "bytes": 37851,
+      "sha256": "7fec1e81cad92de797a8ffd9f82ac049bdc764c5acea886624197d4cc905777c"
+    },
+    {
+      "key": "assets/audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_003.ogg",
+      "cloudPath": "audio/shloka_vaani/ashtavakra_gita/ashtavakra_gita_09_003.ogg",
+      "bytes": 32447,
+      "sha256": "61132e69238c5ba6b3a525fec27f8d46b6d5f81f313d8215c61645c060e6adb1"
     },
     {
       "key": "assets/audio/shloka_vaani/gita/gita_01_001.ogg",
@@ -5457,8 +5487,8 @@
     {
       "key": "assets/audio/shloka_vaani/manifest.json",
       "cloudPath": "audio/shloka_vaani/manifest.json",
-      "bytes": 80669,
-      "sha256": "d1ffcc5766d90538db3fcc7f50d9d448591c2e0fc9d78f7f9cf2b8ec0cd28767"
+      "bytes": 81689,
+      "sha256": "01a7daac57b630bf1dd6f12ee63f75b3783d107176668463234826cc602f3dbd"
     },
     {
       "key": "assets/audio/shloka_vaani/nirvana_shatkam/nirvana_shatkam_01_001.ogg",
